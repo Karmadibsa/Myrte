@@ -13,6 +13,10 @@ export async function getTrendEvidence(client: SupabaseClient, trendId: string) 
   return client.from('trend_evidence').select('*').eq('trend_id', trendId).order('created_at', { ascending: true });
 }
 
+export async function getTrendEvidenceDetails(client: SupabaseClient, trendId: string) {
+  return client.rpc('get_trend_evidence_details', { p_trend_id: trendId });
+}
+
 export async function setTrendStatus(client: SupabaseClient, input: SetTrendStatusInput) {
   return client.rpc('set_trend_status', {
     p_trend_id: input.trendId,
