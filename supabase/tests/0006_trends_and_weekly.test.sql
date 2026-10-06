@@ -4,7 +4,7 @@ select plan(7);
 -- Seed PTEST01 should produce a recurring fatigue reason trend.
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000001';
-select ok((select count(*) from public.evaluate_trends(current_date)) >= 1,'PTEST01 evaluates at least one trend');
+select ok((select count(*) from public.evaluate_trends()) >= 1,'PTEST01 evaluates at least one trend');
 select ok(exists(select 1 from public.trends where user_id=auth.uid() and trend_type='recurring_reason' and numerator>=3),'recurring reason trend has explicit numerator');
 select ok(exists(select 1 from public.trend_evidence e join public.trends t on t.id=e.trend_id where t.user_id=auth.uid() and t.trend_type='recurring_reason'),'recurring reason exposes evidence rows');
 
@@ -20,7 +20,7 @@ select ok(exists(select 1 from public.weekly_reviews where user_id=auth.uid() an
 reset role;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000002';
-select ok((select count(*) from public.evaluate_trends(current_date)) >= 1,'PTEST02 evaluates planning-context trend');
+select ok((select count(*) from public.evaluate_trends()) >= 1,'PTEST02 evaluates planning-context trend');
 select ok(exists(select 1 from public.trends where user_id=auth.uid() and trend_type='planning_context' and denominator>=4 and numerator>=3),'planning trend exposes numerator and denominator');
 
 select * from finish();
