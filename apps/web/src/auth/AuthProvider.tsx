@@ -15,18 +15,44 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [state, setState] = useState<AuthState>({ loading: true, session: null, user: null });
 
   useEffect(() => {
-    let mounted = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setState({ loading: false, session: data.session, user: data.session?.user ?? null });
-    });
+    let active = true;
+    let authEventSeen = false;
+    let currentUserId: string | null = null;
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') void clearAllLocalData();
-      setState({ loading: false, session, user: session?.user ?? null });
+      if (!active) return;
+      authEventSeen = true;
+
+      const nextUserId = session?.user.id ?? null;
+      const accountChanged =
+        currentUserId !== null
+        && nextUserId !== null
+        && currentUserId !== nextUserId;
+
+      if (event === 'SIGNED_OUT' || accountChanged) {
+        void clearAllLocalData();
+      }
+
+      currentUserId = nextUserId;
+      setState({
+        loading: false,
+        session,
+        user: session?.user ?? null,
+      });
+    });
+
+    void supabase.auth.getSession().then(({ data: sessionData }) => {
+      if (!active || authEventSeen) return;
+      currentUserId = sessionData.session?.user.id ?? null;
+      setState({
+        loading: false,
+        session: sessionData.session,
+        user: sessionData.session?.user ?? null,
+      });
     });
 
     return () => {
-      mounted = false;
+      active = false;
       data.subscription.unsubscribe();
     };
   }, []);
