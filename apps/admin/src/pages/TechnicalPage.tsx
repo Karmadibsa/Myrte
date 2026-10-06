@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { getAdminNotificationHealth, getAdminTechnicalSummary } from '@myrte/database';
+import {
+  getAdminNotificationHealth,
+  getAdminRecentTechnicalEvents,
+  getAdminTechnicalSummary,
+  resolveAdminTechnicalEvent,
+} from '@myrte/database';
 import { supabase } from '../lib/supabase';
 
 type Summary = {
@@ -22,6 +27,16 @@ type NotificationHealth = {
   oldest_pending_age_seconds: number;
 };
 
+type TechnicalEvent = {
+  event_id: string;
+  severity: 'info' | 'warning' | 'error' | 'critical';
+  source: string;
+  error_code: string;
+  app_version: string | null;
+  occurred_at: string;
+  resolved_at: string | null;
+};
+
 function formatAge(seconds: number) {
   if (seconds < 60) return `${seconds} s`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
@@ -31,23 +46,52 @@ function formatAge(seconds: number) {
 export function TechnicalPage() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [notificationHealth, setNotificationHealth] = useState<NotificationHealth | null>(null);
+  const [events,setEvents]=useState<TechnicalEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [resolvingId,setResolvingId]=useState<string|null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    void Promise.all([
-      getAdminTechnicalSummary(supabase),
-      getAdminNotificationHealth(supabase),
-    ]).then(([summaryResult, notificationResult]) => {
+  async function refresh(){
+    setError(null);
+    try{
+      const [summaryResult, notificationResult,eventResult] = await Promise.all([
+        getAdminTechnicalSummary(supabase),
+        getAdminNotificationHealth(supabase),
+        getAdminRecentTechnicalEvents(supabase,50),
+      ]);
+
       if (summaryResult.error) setError(summaryResult.error.message);
       else setSummary((((summaryResult.data ?? [])[0] ?? null) as Summary | null));
 
       if (notificationResult.error) setError(notificationResult.error.message);
       else setNotificationHealth((((notificationResult.data ?? [])[0] ?? null) as NotificationHealth | null));
 
+      if(eventResult.error)setError(eventResult.error.message);
+      else setEvents((eventResult.data??[]) as TechnicalEvent[]);
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'technical_dashboard_load_failed');
+    }finally{
       setLoading(false);
-    });
+    }
+  }
+
+  useEffect(() => {
+    void refresh();
   }, []);
+
+  async function resolveEvent(eventId:string){
+    if(resolvingId)return;
+    setResolvingId(eventId);setError(null);
+    try{
+      const result=await resolveAdminTechnicalEvent(supabase,eventId);
+      if(result.error){setError(result.error.message);return;}
+      await refresh();
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'technical_event_resolve_failed');
+    }finally{
+      setResolvingId(null);
+    }
+  }
 
   return <section>
     <h1>Technique</h1>
@@ -80,5 +124,19 @@ export function TechnicalPage() {
         <dt>Retard du plus ancien job dû</dt><dd>{formatAge(notificationHealth.oldest_pending_age_seconds)}</dd>
       </dl>
     </section> : null}
+
+    <section aria-labelledby="technical-events-title">
+      <h2 id="technical-events-title">Événements techniques récents</h2>
+      <p>Cette liste est volontairement limitée à des codes techniques génériques. Aucun utilisateur, endpoint Push ou texte métier n’y est affiché.</p>
+      {!loading&&events.length===0?<p>Aucun événement technique enregistré.</p>:<ul>{events.map(event=><li key={event.event_id}>
+        <strong>{event.severity}</strong> — {event.source} — <code>{event.error_code}</code> — {new Date(event.occurred_at).toLocaleString('fr-FR')}
+        {event.app_version?` — version ${event.app_version}`:''}
+        {event.resolved_at
+          ? ` — résolu le ${new Date(event.resolved_at).toLocaleString('fr-FR')}`
+          : <> {' '}<button type="button" disabled={resolvingId!==null} onClick={()=>void resolveEvent(event.event_id)}>
+              {resolvingId===event.event_id?'Résolution…':'Marquer résolu'}
+            </button></>}
+      </li>)}</ul>}
+    </section>
   </section>;
 }
