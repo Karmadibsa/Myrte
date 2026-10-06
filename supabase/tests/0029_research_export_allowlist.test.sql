@@ -107,11 +107,14 @@ select ok(
   'research export audit records aggregate participant count'
 );
 
+set local request.jwt.claims =
+  '{"sub":"90000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}';
+
 select throws_ok(
-  $$select public.admin_export_research()$$,
-  null,
-  null,
-  'placeholder'
+  $select public.admin_export_research()$,
+  '42501',
+  'admin_forbidden',
+  'technical admin cannot generate research export'
 );
 
 select * from finish();
