@@ -142,7 +142,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0018` ;
+- migrations `0001` à `0019` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ;
@@ -158,9 +158,9 @@ Déjà implémenté statiquement :
 - admin researcher/technical AAL2, H1/H2/Étude/technique/exports ;
 - export utilisateur et export recherche pseudonymisé ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0016_notification_worker.test.sql` ;
+- pgTAP jusqu'à `0017_weekly_review_reminders.test.sql` ;
 - Playwright public/auth/offline préparé ;
-- audit statique : 18 migrations.
+- audit statique : 19 migrations.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
