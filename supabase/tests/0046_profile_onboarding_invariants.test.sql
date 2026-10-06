@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(12);
 
 select has_function(
   'private','validate_profile_identity_settings',
