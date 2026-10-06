@@ -84,49 +84,76 @@ export function RelationPage() {
   async function updateOverride(permissionKey: SharingPermissionKey, value: 'inherit' | 'allow' | 'deny') {
     if (!relationship || busy) return;
     setBusy(true); setError(null); setStatus(null);
-    const result = value === 'inherit'
-      ? await clearPersonSharingOverride(supabase, relationship.other_user_id, permissionKey)
-      : await setPersonSharingOverride(supabase, relationship.other_user_id, permissionKey, value === 'allow');
-    if (result.error) setError(result.error.message);
-    else { setStatus('Exception enregistrée.'); await refresh(); }
-    setBusy(false);
+    try {
+      const result = value === 'inherit'
+        ? await clearPersonSharingOverride(supabase, relationship.other_user_id, permissionKey)
+        : await setPersonSharingOverride(supabase, relationship.other_user_id, permissionKey, value === 'allow');
+      if (result.error) setError(result.error.message);
+      else { setStatus('Exception enregistrée.'); await refresh(); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'sharing_override_failed');
+    } finally {
+      setBusy(false);
+    }
   }
 
 
   async function updatePersonNotification(category: NotificationCategory, value: 'inherit' | 'allow' | 'deny') {
     if (!relationship || busy) return;
     setBusy(true); setError(null); setStatus(null);
-    const result = value === 'inherit'
-      ? await clearPersonNotificationPreference(supabase, relationship.other_user_id, category)
-      : await setPersonNotificationPreference(supabase, relationship.other_user_id, category, value === 'allow');
-    if (result.error) setError(result.error.message);
-    else { setStatus('Préférence de notification enregistrée.'); await refresh(); }
-    setBusy(false);
+    try {
+      const result = value === 'inherit'
+        ? await clearPersonNotificationPreference(supabase, relationship.other_user_id, category)
+        : await setPersonNotificationPreference(supabase, relationship.other_user_id, category, value === 'allow');
+      if (result.error) setError(result.error.message);
+      else { setStatus('Préférence de notification enregistrée.'); await refresh(); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'person_notification_preference_failed');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function toggleCloseFriend() {
     if (!relationship || busy) return;
     setBusy(true); setError(null); setStatus(null);
-    const result = await setCloseFriend(supabase, relationship.other_user_id, !relationship.is_close_friend);
-    if (result.error) setError(result.error.message);
-    else { setStatus('Niveau de relation enregistré.'); await refresh(); }
-    setBusy(false);
+    try {
+      const result = await setCloseFriend(supabase, relationship.other_user_id, !relationship.is_close_friend);
+      if (result.error) setError(result.error.message);
+      else { setStatus('Niveau de relation enregistré.'); await refresh(); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'close_friend_update_failed');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function remove() {
     if (!relationship || busy || !window.confirm(`Retirer ${relationship.display_name} de vos amis ?`)) return;
-    setBusy(true);
-    const result = await removeFriendship(supabase, relationship.friendship_id);
-    if (result.error) { setError(result.error.message); setBusy(false); return; }
-    navigate('/cercle', { replace: true });
+    setBusy(true); setError(null);
+    try {
+      const result = await removeFriendship(supabase, relationship.friendship_id);
+      if (result.error) { setError(result.error.message); return; }
+      navigate('/cercle', { replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'friendship_remove_failed');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function block() {
     if (!relationship || busy || !window.confirm(`Bloquer ${relationship.display_name} ? La relation sera supprimée et les accès seront révoqués.`)) return;
-    setBusy(true);
-    const result = await blockUser(supabase, relationship.other_user_id);
-    if (result.error) { setError(result.error.message); setBusy(false); return; }
-    navigate('/cercle', { replace: true });
+    setBusy(true); setError(null);
+    try {
+      const result = await blockUser(supabase, relationship.other_user_id);
+      if (result.error) { setError(result.error.message); return; }
+      navigate('/cercle', { replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'block_user_failed');
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (loading) return <p role="status">Chargement de la relation…</p>;
