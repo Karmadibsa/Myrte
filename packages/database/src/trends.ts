@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SetTrendStatusInput } from '@myrte/domain';
 
-export async function evaluateTrends(client: SupabaseClient, asOf?: string) {
-  return client.rpc('evaluate_trends', { p_as_of: asOf ?? new Date().toISOString().slice(0, 10) });
+export async function evaluateTrends(client: SupabaseClient) {
+  return client.rpc('evaluate_trends');
 }
 
 export async function getTrends(client: SupabaseClient, limit = 25) {
