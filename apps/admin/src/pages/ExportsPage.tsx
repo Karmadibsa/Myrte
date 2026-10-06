@@ -20,13 +20,19 @@ export function ExportsPage() {
   async function exportResearch() {
     if (busy || !window.confirm('Générer un export de recherche pseudonymisé ? Cette action sera inscrite dans le journal d’audit administrateur.')) return;
     setBusy(true); setError(null); setStatus(null);
-    const result = await exportResearchData(supabase);
-    if (result.error) setError(result.error.message);
-    else {
+    try {
+      const result = await exportResearchData(supabase);
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
       downloadJson(`myrte-recherche-${new Date().toISOString().slice(0, 10)}.json`, result.data);
       setStatus('Export de recherche généré.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'research_export_failed');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   return <section aria-labelledby="exports-title"><h1 id="exports-title">Exports</h1>
