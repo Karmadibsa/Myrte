@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getNotificationPreferences, setNotificationPreference, type NotificationCategory } from '@myrte/database';
+import { getNotificationPreferences, setNotificationPreference, setNotificationQuietHours, type NotificationCategory } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { disableBrowserPush, enableBrowserPush, getBrowserPushSubscription, pushSupportState } from '../notifications/push';
 
@@ -75,18 +75,15 @@ export function NotificationSettingsPage() {
     } finally { setBusy(false); }
   }
 
-  async function saveQuietHours(event: React.FormEvent<HTMLFormElement>) {
+  async function saveQuietHoursForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(null); setStatus(null);
-    const results = await Promise.all(categories.map((category) => setNotificationPreference(
+    const result = await setNotificationQuietHours(
       supabase,
-      category.key,
-      enabled.get(category.key) ?? false,
       quietStart || null,
       quietEnd || null,
-    )));
-    const failed = results.find((result) => result.error);
-    if (failed?.error) setError(failed.error.message);
+    );
+    if (result.error) setError(result.error.message);
     else { setStatus('Plage de silence enregistrée.'); await refresh(); }
     setBusy(false);
   }
@@ -114,7 +111,7 @@ export function NotificationSettingsPage() {
       <label><input type="checkbox" checked={enabled.get(category.key) ?? false} disabled={busy} onChange={(event) => void saveCategory(category.key, event.target.checked)} /> <strong>{category.label}</strong></label>
       <p>{category.description}</p>
     </li>)}</ul>
-    <form onSubmit={saveQuietHours}>
+    <form onSubmit={saveQuietHoursForm}>
       <h2>Plage de silence</h2>
       <p>Pendant cette plage, aucune notification non essentielle n’est envoyée.</p>
       <label>Début <input type="time" value={quietStart} onChange={(event) => setQuietStart(event.target.value)} required /></label>{' '}

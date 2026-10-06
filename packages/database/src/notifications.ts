@@ -18,28 +18,23 @@ export async function setNotificationPreference(
   quietHoursStart?: string | null,
   quietHoursEnd?: string | null,
 ) {
-  const { data: userData, error: userError } = await client.auth.getUser();
-  if (userError || !userData.user) return { data: null, error: userError ?? new Error('not_authenticated') };
-  return client.from('notification_preferences').upsert({
-    user_id: userData.user.id,
-    category,
-    enabled,
-    quiet_hours_start: quietHoursStart ?? null,
-    quiet_hours_end: quietHoursEnd ?? null,
-  }, { onConflict: 'user_id,category' }).select().single();
+  return client.rpc('set_notification_preference', {
+    p_category: category,
+    p_enabled: enabled,
+    p_quiet_hours_start: quietHoursStart ?? null,
+    p_quiet_hours_end: quietHoursEnd ?? null,
+  });
 }
 
-export async function saveQuietHours(
+export async function setNotificationQuietHours(
   client: SupabaseClient,
   quietHoursStart: string | null,
   quietHoursEnd: string | null,
 ) {
-  const { data: userData, error: userError } = await client.auth.getUser();
-  if (userError || !userData.user) return { data: null, error: userError ?? new Error('not_authenticated') };
-  return client.from('notification_preferences')
-    .update({ quiet_hours_start: quietHoursStart, quiet_hours_end: quietHoursEnd })
-    .eq('user_id', userData.user.id)
-    .select();
+  return client.rpc('set_notification_quiet_hours', {
+    p_quiet_hours_start: quietHoursStart,
+    p_quiet_hours_end: quietHoursEnd,
+  });
 }
 
 export async function setPersonNotificationPreference(
@@ -48,14 +43,11 @@ export async function setPersonNotificationPreference(
   category: NotificationCategory,
   enabled: boolean,
 ) {
-  const { data: userData, error: userError } = await client.auth.getUser();
-  if (userError || !userData.user) return { data: null, error: userError ?? new Error('not_authenticated') };
-  return client.from('notification_person_preferences').upsert({
-    user_id: userData.user.id,
-    source_user_id: sourceUserId,
-    category,
-    enabled,
-  }, { onConflict: 'user_id,source_user_id,category' }).select().single();
+  return client.rpc('set_person_notification_preference', {
+    p_source_user_id: sourceUserId,
+    p_category: category,
+    p_enabled: enabled,
+  });
 }
 
 export async function getPersonNotificationPreferences(client: SupabaseClient, sourceUserId: string) {
@@ -70,8 +62,8 @@ export async function clearPersonNotificationPreference(
   sourceUserId: string,
   category: NotificationCategory,
 ) {
-  return client.from('notification_person_preferences')
-    .delete()
-    .eq('source_user_id', sourceUserId)
-    .eq('category', category);
+  return client.rpc('clear_person_notification_preference', {
+    p_source_user_id: sourceUserId,
+    p_category: category,
+  });
 }
