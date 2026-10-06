@@ -24,6 +24,10 @@ export async function getAdminTechnicalSummary(client: SupabaseClient) {
   return client.rpc('admin_technical_summary');
 }
 
+export async function getAdminNotificationHealth(client: SupabaseClient) {
+  return client.rpc('admin_notification_health');
+}
+
 export async function getAdminParticipantList(client: SupabaseClient) {
   return client.rpc('admin_participant_list');
 }
