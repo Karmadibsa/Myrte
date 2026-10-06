@@ -29,34 +29,58 @@ export function ActivitiesSettingsPage(){
   const preferredIds=useMemo(()=>new Set(preferences.map(item=>item.activity_type_id)),[preferences]);
 
   async function toggle(activity:Activity,enabled:boolean){
-    if(busy)return;setBusy(true);setError(null);setStatus(null);
-    const result=enabled?await setActivityPreference(supabase,activity.id,preferences.length):await removeActivityPreference(supabase,activity.id);
-    if(result.error)setError(result.error.message);else{setStatus('Activités fréquentes mises à jour.');await refresh();}
-    setBusy(false);
+    if(busy)return;
+    setBusy(true);setError(null);setStatus(null);
+    try{
+      const result=enabled?await setActivityPreference(supabase,activity.id,preferences.length):await removeActivityPreference(supabase,activity.id);
+      if(result.error)setError(result.error.message);else{setStatus('Activités fréquentes mises à jour.');await refresh();}
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'activity_preference_failed');
+    }finally{
+      setBusy(false);
+    }
   }
 
   async function create(event:React.FormEvent<HTMLFormElement>){
-    event.preventDefault();if(busy)return;setBusy(true);setError(null);setStatus(null);
-    const form=new FormData(event.currentTarget);
-    const result=await createCustomActivity(supabase,{
-      label:String(form.get('label')??''),
-      supportsDuration:form.get('supportsDuration')==='on',
-      supportsDistance:form.get('supportsDistance')==='on',
-    });
-    if(result.error)setError(result.error.message);else{
+    event.preventDefault();if(busy)return;
+    setBusy(true);setError(null);setStatus(null);
+    const formElement=event.currentTarget;
+    const form=new FormData(formElement);
+    try{
+      const result=await createCustomActivity(supabase,{
+        label:String(form.get('label')??''),
+        supportsDuration:form.get('supportsDuration')==='on',
+        supportsDistance:form.get('supportsDistance')==='on',
+      });
+      if(result.error){setError(result.error.message);return;}
       const row=result.data as {id:string}|null;
-      if(row?.id)await setActivityPreference(supabase,row.id,preferences.length);
-      event.currentTarget.reset();setStatus('Activité personnalisée ajoutée.');await refresh();
+      if(row?.id){
+        const preferenceResult=await setActivityPreference(supabase,row.id,preferences.length);
+        if(preferenceResult.error){
+          setError(preferenceResult.error.message);
+          await refresh();
+          return;
+        }
+      }
+      formElement.reset();setStatus('Activité personnalisée ajoutée.');await refresh();
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'custom_activity_create_failed');
+    }finally{
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   async function hide(activity:Activity){
     if(busy||activity.is_system||!window.confirm(`Masquer ${activity.label} ? Les anciennes séances restent conservées.`))return;
     setBusy(true);setError(null);setStatus(null);
-    const result=await hideCustomActivity(supabase,activity.id);
-    if(result.error)setError(result.error.message);else{setStatus('Activité masquée.');await refresh();}
-    setBusy(false);
+    try{
+      const result=await hideCustomActivity(supabase,activity.id);
+      if(result.error)setError(result.error.message);else{setStatus('Activité masquée.');await refresh();}
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'custom_activity_hide_failed');
+    }finally{
+      setBusy(false);
+    }
   }
 
   return <section aria-labelledby="activities-title">
