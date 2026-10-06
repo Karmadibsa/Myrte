@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
-import { enrollTotpFactor, getAdminAssuranceLevel, listMfaFactors, verifyTotpFactor } from '@myrte/database';
+import {
+  enrollTotpFactor,
+  getAdminAssuranceLevel,
+  listMfaFactors,
+  verifyTotpFactor,
+} from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 
@@ -19,31 +24,66 @@ type ReadyState =
 export function MfaPage() {
   const { loading, user } = useAuth();
   const navigate = useNavigate();
-  const started = useRef(false);
+  const startedForUser = useRef<string | null>(null);
   const [state, setState] = useState<ReadyState>({ kind: 'loading' });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    if (loading || !user || started.current) return;
-    started.current = true;
+    let cancelled = false;
+
+    if (loading || !user) {
+      startedForUser.current = null;
+      setState({ kind: 'loading' });
+      setError(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (startedForUser.current === user.id) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    startedForUser.current = user.id;
+    setState({ kind: 'loading' });
+    setError(null);
+
     void (async () => {
       const aal = await getAdminAssuranceLevel(supabase);
+      if (cancelled) return;
+
       if (!aal.error && aal.data?.currentLevel === 'aal2') {
         navigate('/', { replace: true });
         return;
       }
 
       const factors = await listMfaFactors(supabase);
-      if (factors.error || !factors.data) { setState({ kind: 'error' }); return; }
-      const verifiedTotp = factors.data.totp?.find((factor) => factor.status === 'verified');
+      if (cancelled) return;
+
+      if (factors.error || !factors.data) {
+        setState({ kind: 'error' });
+        return;
+      }
+
+      const verifiedTotp = factors.data.totp?.find(
+        (factor) => factor.status === 'verified',
+      );
       if (verifiedTotp) {
         setState({ kind: 'verify', factorId: verifiedTotp.id });
         return;
       }
 
       const enrollment = await enrollTotpFactor(supabase);
-      if (enrollment.error || !enrollment.data?.totp) { setState({ kind: 'error' }); return; }
+      if (cancelled) return;
+
+      if (enrollment.error || !enrollment.data?.totp) {
+        setState({ kind: 'error' });
+        return;
+      }
+
       setState({
         kind: 'enroll',
         enrollment: {
@@ -53,7 +93,11 @@ export function MfaPage() {
         },
       });
     })();
-  }, [loading, navigate, user]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, navigate, user?.id]);
 
   if (loading) return <p role="status">Chargement…</p>;
   if (!user) return <Navigate to="/connexion" replace />;
@@ -63,14 +107,31 @@ export function MfaPage() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    const code = String(new FormData(event.currentTarget).get('code') ?? '').replace(/\s/g, '');
-    if (!/^\d{6}$/.test(code)) { setError('Saisissez le code à 6 chiffres de votre application d’authentification.'); return; }
+    const code = String(
+      new FormData(event.currentTarget).get('code') ?? '',
+    ).replace(/\s/g, '');
+
+    if (!/^\d{6}$/.test(code)) {
+      setError('Saisissez le code à 6 chiffres de votre application d’authentification.');
+      return;
+    }
+
     if (state.kind !== 'verify' && state.kind !== 'enroll') return;
-    const factorId = state.kind === 'verify' ? state.factorId : state.enrollment.factorId;
+
+    const factorId =
+      state.kind === 'verify'
+        ? state.factorId
+        : state.enrollment.factorId;
+
     setPending(true);
     const verified = await verifyTotpFactor(supabase, factorId, code);
     setPending(false);
-    if (verified.error) { setError('Code invalide ou expiré.'); return; }
+
+    if (verified.error) {
+      setError('Code invalide ou expiré.');
+      return;
+    }
+
     navigate('/', { replace: true });
   }
 
@@ -91,9 +152,18 @@ export function MfaPage() {
       )}
       <form onSubmit={onSubmit} noValidate>
         <label htmlFor="mfa-code">Code à 6 chiffres</label>
-        <input id="mfa-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required />
+        <input
+          id="mfa-code"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]{6}"
+          required
+        />
         {error ? <p role="alert">{error}</p> : null}
-        <button type="submit" disabled={pending}>{pending ? 'Vérification…' : 'Vérifier'}</button>
+        <button type="submit" disabled={pending}>
+          {pending ? 'Vérification…' : 'Vérifier'}
+        </button>
       </form>
     </section>
   );
