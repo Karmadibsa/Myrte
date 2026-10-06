@@ -7,17 +7,38 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [state, setState] = useState<AuthState>({ loading: true, session: null, user: null });
+
   useEffect(() => {
-    let mounted = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setState({ loading: false, session: data.session, user: data.session?.user ?? null });
-    });
+    let active = true;
+    let authEventSeen = false;
+
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setState({ loading: false, session, user: session?.user ?? null });
+      if (!active) return;
+      authEventSeen = true;
+      setState({
+        loading: false,
+        session,
+        user: session?.user ?? null,
+      });
     });
-    return () => { mounted = false; data.subscription.unsubscribe(); };
+
+    void supabase.auth.getSession().then(({ data: sessionData }) => {
+      if (!active || authEventSeen) return;
+      setState({
+        loading: false,
+        session: sessionData.session,
+        user: sessionData.session?.user ?? null,
+      });
+    });
+
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
   }, []);
-  return <AuthContext.Provider value={useMemo(() => state, [state])}>{children}</AuthContext.Provider>;
+
+  const value = useMemo(() => state, [state]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
