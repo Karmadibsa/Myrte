@@ -20,14 +20,20 @@ export function DataSettingsPage() {
   async function onExport() {
     if (busy) return;
     setBusy(true); setError(null); setStatus(null);
-    const result = await exportMyData(supabase);
-    if (result.error) setError(result.error.message);
-    else {
+    try {
+      const result = await exportMyData(supabase);
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
       const date = new Date().toISOString().slice(0, 10);
       downloadJson(`myrte-mes-donnees-${date}.json`, result.data);
       setStatus('Export JSON généré dans votre navigateur.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'data_export_failed');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   return <section aria-labelledby="data-title">
