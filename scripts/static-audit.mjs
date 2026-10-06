@@ -19,6 +19,45 @@ async function walk(dir) {
 const files = await walk(root);
 const sqlFiles = files.filter((f) => f.includes('/supabase/migrations/') && f.endsWith('.sql')).sort();
 
+
+const pgTapFiles = files.filter((f) => f.includes('/supabase/tests/') && f.endsWith('.sql')).sort();
+const pgTapAssertionNames = [
+  'ok',
+  'is',
+  'isnt',
+  'like',
+  'unlike',
+  'matches',
+  'imatches',
+  'throws_ok',
+  'lives_ok',
+  'is_empty',
+  'isnt_empty',
+  'has_function',
+  'has_table',
+  'has_column',
+  'has_index',
+  'function_privs_are',
+  'table_privs_are',
+  'policies_are',
+];
+
+for (const file of pgTapFiles) {
+  const text = await readFile(file, 'utf8');
+  const planMatch = text.match(/select\s+plan\((\d+)\)/i);
+  if (!planMatch) continue;
+
+  const expected = Number(planMatch[1]);
+  let detected = 0;
+  for (const name of pgTapAssertionNames) {
+    detected += (text.match(new RegExp(`^\\s*select\\s+${name}\\s*\\(`, 'gmi')) ?? []).length;
+  }
+
+  if (detected !== expected) {
+    failures.push(`${relative(root, file)}: pgTAP plan expects ${expected} assertions but static audit detected ${detected}`);
+  }
+}
+
 const migrationNumbers = sqlFiles.map((file) => {
   const match = basename(file).match(/^(\d{4})_/);
   if (!match) {
