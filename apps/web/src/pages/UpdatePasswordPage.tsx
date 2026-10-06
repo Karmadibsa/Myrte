@@ -14,11 +14,20 @@ export function UpdatePasswordPage() {
     setStatus(null);
     const password = passwordSchema.safeParse(new FormData(event.currentTarget).get('password'));
     if (!password.success) { setError('Le mot de passe doit contenir au moins 10 caractères.'); return; }
+    if (pending) return;
     setPending(true);
-    const result = await updatePassword(supabase, password.data);
-    setPending(false);
-    if (result.error) { setError('Impossible de modifier le mot de passe. Le lien a peut-être expiré.'); return; }
-    setStatus('Mot de passe modifié. Vous pouvez poursuivre.');
+    try {
+      const result = await updatePassword(supabase, password.data);
+      if (result.error) {
+        setError('Impossible de modifier le mot de passe. Le lien a peut-être expiré.');
+        return;
+      }
+      setStatus('Mot de passe modifié. Vous pouvez poursuivre.');
+    } catch {
+      setError('Impossible de modifier le mot de passe pour le moment.');
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
