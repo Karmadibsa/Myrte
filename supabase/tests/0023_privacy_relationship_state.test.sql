@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(22);
 
 select ok(
   not has_table_privilege('authenticated','public.sharing_person_overrides','INSERT'),
