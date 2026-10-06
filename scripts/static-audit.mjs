@@ -40,6 +40,64 @@ for (let expected = 1; expected <= migrationNumbers.length; expected += 1) {
 }
 
 const combinedMigrations = (await Promise.all(sqlFiles.map((file) => readFile(file, 'utf8')))).join('\n');
+
+function latestFunctionBlock(source, signature) {
+  const start = source.lastIndexOf(signature);
+  if (start < 0) return null;
+  const bodyStart = source.indexOf('as $', start);
+  if (bodyStart < 0) return null;
+  const end = source.indexOf('$;', bodyStart);
+  if (end < 0) return null;
+  return source.slice(start, end + 3);
+}
+
+const latestResearchExport = latestFunctionBlock(
+  combinedMigrations,
+  'create or replace function public.admin_export_research()',
+);
+if (!latestResearchExport) {
+  failures.push('supabase/migrations: admin_export_research() definition is missing');
+} else {
+  if (/to_jsonb\s*\(/i.test(latestResearchExport)) {
+    failures.push('supabase/migrations: research export must use explicit field allowlists, not to_jsonb(row)');
+  }
+  for (const key of [
+    'helped_or_complicated_text',
+    'free_text',
+    'other_text',
+    'admin_note',
+    'email',
+  ]) {
+    if (new RegExp(`['"]${key}['"]\\s*,`, 'i').test(latestResearchExport)) {
+      failures.push(`supabase/migrations: research export exposes forbidden key ${key}`);
+    }
+  }
+}
+
+const latestUserExport = latestFunctionBlock(
+  combinedMigrations,
+  'create or replace function public.export_my_data()',
+);
+if (!latestUserExport) {
+  failures.push('supabase/migrations: export_my_data() definition is missing');
+} else {
+  for (const key of [
+    'requester_user_id',
+    'addressee_user_id',
+    'friend_user_id',
+    'viewer_user_id',
+    'source_user_id',
+    'sender_user_id',
+    'recipient_user_id',
+  ]) {
+    if (new RegExp(`['"]${key}['"]\\s*,`, 'i').test(latestUserExport)) {
+      failures.push(`supabase/migrations: personal export exposes raw peer identifier key ${key}`);
+    }
+  }
+  if (!latestUserExport.includes("'myrte-user-export-v2'")) {
+    failures.push('supabase/migrations: latest personal export must keep explicit v2 schema marker');
+  }
+}
 const directSessionGrant = combinedMigrations.lastIndexOf('grant select, insert, update, delete on public.sessions to authenticated');
 const guardedSessionRevoke = combinedMigrations.lastIndexOf('revoke insert, update, delete on public.sessions from authenticated');
 if (directSessionGrant >= 0 && guardedSessionRevoke < directSessionGrant) {
