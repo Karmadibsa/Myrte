@@ -41,14 +41,11 @@ export async function setPersonSharingOverride(
   permissionKey: SharingPermissionKey,
   allowed: boolean,
 ) {
-  const { data: authData, error: authError } = await client.auth.getUser();
-  if (authError || !authData.user) return { data: null, error: authError ?? new Error('not_authenticated') };
-  return client.from('sharing_person_overrides').upsert({
-    owner_user_id: authData.user.id,
-    viewer_user_id: viewerUserId,
-    permission_key: permissionKey,
-    allowed,
-  }, { onConflict: 'owner_user_id,viewer_user_id,permission_key' }).select().single();
+  return client.rpc('set_person_sharing_override', {
+    p_viewer_user_id: viewerUserId,
+    p_permission_key: permissionKey,
+    p_allowed: allowed,
+  });
 }
 
 export async function clearPersonSharingOverride(
@@ -56,7 +53,38 @@ export async function clearPersonSharingOverride(
   viewerUserId: string,
   permissionKey: SharingPermissionKey,
 ) {
-  return client.from('sharing_person_overrides').delete().eq('viewer_user_id', viewerUserId).eq('permission_key', permissionKey);
+  return client.rpc('clear_person_sharing_override', {
+    p_viewer_user_id: viewerUserId,
+    p_permission_key: permissionKey,
+  });
+}
+
+export async function setSessionSharingOverride(
+  client: SupabaseClient,
+  sessionId: string,
+  viewerUserId: string,
+  permissionKey: SharingPermissionKey,
+  allowed: boolean,
+) {
+  return client.rpc('set_session_sharing_override', {
+    p_session_id: sessionId,
+    p_viewer_user_id: viewerUserId,
+    p_permission_key: permissionKey,
+    p_allowed: allowed,
+  });
+}
+
+export async function clearSessionSharingOverride(
+  client: SupabaseClient,
+  sessionId: string,
+  viewerUserId: string,
+  permissionKey: SharingPermissionKey,
+) {
+  return client.rpc('clear_session_sharing_override', {
+    p_session_id: sessionId,
+    p_viewer_user_id: viewerUserId,
+    p_permission_key: permissionKey,
+  });
 }
 
 export async function getEffectiveSharingForPerson(client: SupabaseClient, viewerUserId: string) {

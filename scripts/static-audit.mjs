@@ -40,6 +40,8 @@ const guardedMutationSurfaces = [
   ['user_blocks', 'revoke insert, update, delete on public.user_blocks from authenticated'],
   ['activity_types', 'revoke insert, update, delete on public.activity_types from authenticated'],
   ['user_activity_preferences', 'revoke insert, update, delete on public.user_activity_preferences from authenticated'],
+  ['sharing_person_overrides', 'revoke insert, update, delete on public.sharing_person_overrides from authenticated'],
+  ['session_sharing_overrides', 'revoke insert, update, delete on public.session_sharing_overrides from authenticated'],
 ];
 
 for (const [table, revokeStatement] of guardedMutationSurfaces) {
