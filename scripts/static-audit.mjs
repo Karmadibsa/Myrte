@@ -38,6 +38,8 @@ const guardedMutationSurfaces = [
   ['practice_profiles', 'revoke insert, update, delete on public.practice_profiles from authenticated'],
   ['close_friend_flags', 'revoke insert, update, delete on public.close_friend_flags from authenticated'],
   ['user_blocks', 'revoke insert, update, delete on public.user_blocks from authenticated'],
+  ['activity_types', 'revoke insert, update, delete on public.activity_types from authenticated'],
+  ['user_activity_preferences', 'revoke insert, update, delete on public.user_activity_preferences from authenticated'],
 ];
 
 for (const [table, revokeStatement] of guardedMutationSurfaces) {

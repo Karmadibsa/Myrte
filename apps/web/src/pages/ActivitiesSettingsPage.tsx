@@ -55,7 +55,7 @@ export function ActivitiesSettingsPage(){
     if(busy||activity.is_system||!window.confirm(`Masquer ${activity.label} ? Les anciennes séances restent conservées.`))return;
     setBusy(true);setError(null);setStatus(null);
     const result=await hideCustomActivity(supabase,activity.id);
-    if(result.error)setError(result.error.message);else{await removeActivityPreference(supabase,activity.id);setStatus('Activité masquée.');await refresh();}
+    if(result.error)setError(result.error.message);else{setStatus('Activité masquée.');await refresh();}
     setBusy(false);
   }
 

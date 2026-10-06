@@ -142,7 +142,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0023` ;
+- migrations `0001` à `0024` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ;
@@ -152,15 +152,15 @@ Déjà implémenté statiquement :
 - Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ; mutations Ami proche/blocage gardées par RPC ;
 - confidentialité groupe/personne + notifications par personne ; jobs Push sociaux liés aux entités et au sender, revérifiés avant livraison ;
 - profil/rythme/moment bilan + historique léger, mutations profil/pratique gardées par RPC ;
-- activités fréquentes et personnalisées ;
+- activités fréquentes et personnalisées ; préférences et masquage atomiques via RPC avec validation propriétaire ;
 - Web Push : permission progressive, abonnement RPC, worker serveur/quiet hours/invalid endpoint préparés ; rappels de séance liés à l'instant planifié exact et revérifiés avant livraison ;
 - Étude participant ;
 - admin researcher/technical AAL2, H1/H2/Étude/technique/exports ;
 - export utilisateur et export recherche pseudonymisé ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0021_social_notification_jobs.test.sql` ;
+- pgTAP jusqu'à `0022_activity_preferences.test.sql` ;
 - Playwright public/auth/offline préparé ;
-- audit statique : 23 migrations.
+- audit statique : 24 migrations.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 

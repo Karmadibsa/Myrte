@@ -77,19 +77,23 @@ export async function getPracticeProfileChanges(client: SupabaseClient, limit = 
 }
 
 export async function setActivityPreference(client: SupabaseClient, activityTypeId: string, sortOrder = 0) {
-  const { data: authData, error: authError } = await client.auth.getUser();
-  if (authError || !authData.user) return { data: null, error: authError ?? new Error('not_authenticated') };
-  return client.from('user_activity_preferences').upsert({
-    user_id: authData.user.id,
-    activity_type_id: activityTypeId,
-    sort_order: sortOrder,
-  }, { onConflict: 'user_id,activity_type_id' }).select().single();
+  return client.rpc('set_activity_preference', {
+    p_activity_type_id: activityTypeId,
+    p_enabled: true,
+    p_sort_order: sortOrder,
+  });
 }
 
 export async function removeActivityPreference(client: SupabaseClient, activityTypeId: string) {
-  return client.from('user_activity_preferences').delete().eq('activity_type_id', activityTypeId);
+  return client.rpc('set_activity_preference', {
+    p_activity_type_id: activityTypeId,
+    p_enabled: false,
+    p_sort_order: 0,
+  });
 }
 
 export async function hideCustomActivity(client: SupabaseClient, activityTypeId: string) {
-  return client.from('activity_types').update({ hidden_at: new Date().toISOString() }).eq('id', activityTypeId).eq('is_system', false).select().single();
+  return client.rpc('hide_custom_activity', {
+    p_activity_type_id: activityTypeId,
+  });
 }
