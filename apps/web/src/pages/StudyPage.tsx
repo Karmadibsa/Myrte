@@ -21,6 +21,16 @@ type StudyAction = {
   completed_at: string | null;
 };
 
+function safeStudyExternalUrl(value: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function StudyPage() {
   const [context, setContext] = useState<StudyContext | null>(null);
   const [actions, setActions] = useState<StudyAction[]>([]);
@@ -52,10 +62,13 @@ export function StudyPage() {
       <dt>Participation</dt><dd>{context.withdrawn_at ? 'Retirée' : context.study_completed_at ? 'Terminée' : 'En cours'}</dd>
     </dl>
     <h2>À faire</h2>
-    {available.length === 0 ? <p>Aucune action de recherche n’est demandée pour le moment.</p> : <ul>{available.map((action) => <li key={action.action_id}>
-      <strong>{action.action_type}</strong>{action.due_at ? ` — échéance ${new Date(action.due_at).toLocaleString('fr-FR')}` : ''}
-      {action.external_url ? <> — <a href={action.external_url} target="_blank" rel="noreferrer">Ouvrir le formulaire ou l’information</a></> : null}
-    </li>)}</ul>}
+    {available.length === 0 ? <p>Aucune action de recherche n’est demandée pour le moment.</p> : <ul>{available.map((action) => {
+      const externalUrl=safeStudyExternalUrl(action.external_url);
+      return <li key={action.action_id}>
+        <strong>{action.action_type}</strong>{action.due_at ? ` — échéance ${new Date(action.due_at).toLocaleString('fr-FR')}` : ''}
+        {externalUrl ? <> — <a href={externalUrl} target="_blank" rel="noopener noreferrer">Ouvrir le formulaire ou l’information</a></> : null}
+      </li>;
+    })}</ul>}
     <h2>Étapes</h2>
     <ul>{actions.map((action) => <li key={action.action_id}>{action.action_type} — {action.status}{action.completed_at ? ` — terminé le ${new Date(action.completed_at).toLocaleDateString('fr-FR')}` : ''}</li>)}</ul>
     <p><small>Une action externe n’est pas marquée terminée simplement parce que vous avez ouvert son lien.</small></p>
