@@ -11,16 +11,46 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
   const [gate, setGate] = useState<GateState>('loading');
 
   useEffect(() => {
-    if (loading || !user) return;
+    let cancelled = false;
+
+    if (loading || !user) {
+      setGate('loading');
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setGate('loading');
+
     void (async () => {
       const assurance = await getAdminAssuranceLevel(supabase);
-      if (assurance.error || !assurance.data) { setGate('error'); return; }
-      if (assurance.data.currentLevel !== 'aal2') { setGate('aal1'); return; }
+      if (cancelled) return;
+
+      if (assurance.error || !assurance.data) {
+        setGate('error');
+        return;
+      }
+
+      if (assurance.data.currentLevel !== 'aal2') {
+        setGate('aal1');
+        return;
+      }
+
       const admin = await getMyAdminRoles(supabase);
-      if (admin.error) { setGate('error'); return; }
+      if (cancelled) return;
+
+      if (admin.error) {
+        setGate('error');
+        return;
+      }
+
       setGate(admin.roles.length > 0 ? 'allowed' : 'forbidden');
     })();
-  }, [loading, user]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, user?.id]);
 
   if (loading) return <p role="status">Chargement…</p>;
   if (!user) return <Navigate to="/connexion" replace />;
