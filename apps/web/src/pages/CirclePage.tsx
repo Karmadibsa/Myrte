@@ -97,25 +97,33 @@ export function CirclePage() {
   const supportEligible = useMemo(() => accepted.filter((relationship) => relationship.can_request_support), [accepted]);
 
   async function runAction(action: () => Promise<{ error: { message: string } | null }>, success: string) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setError(null);
     setStatusMessage(null);
-    const result = await action();
-    if (result.error) setError(result.error.message);
-    else {
+    try {
+      const result = await action();
+      if (result.error) {
+        setError(result.error.message);
+        return false;
+      }
       setStatusMessage(success);
       await refresh();
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'social_action_failed');
+      return false;
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   async function onFriendRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const handle = String(form.get('socialHandle') ?? '');
-    await runAction(() => requestFriendship(supabase, { socialHandle: handle }), 'Demande envoyée.');
-    if (!error) event.currentTarget.reset();
+    const succeeded = await runAction(() => requestFriendship(supabase, { socialHandle: handle }), 'Demande envoyée.');
+    if (succeeded) event.currentTarget.reset();
   }
 
 
@@ -137,8 +145,8 @@ export function CirclePage() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const token = String(form.get('inviteToken') ?? '').trim();
-    await runAction(() => acceptFriendInvite(supabase, token), 'Invitation acceptée. Vous êtes maintenant amis.');
-    if (!error) {
+    const succeeded = await runAction(() => acceptFriendInvite(supabase, token), 'Invitation acceptée. Vous êtes maintenant amis.');
+    if (succeeded) {
       event.currentTarget.reset();
       setSearchParams((current) => { const next = new URLSearchParams(current); next.delete('invite'); return next; });
     }
@@ -149,8 +157,8 @@ export function CirclePage() {
       setError('Choisissez au moins un Ami proche disponible.');
       return;
     }
-    await runAction(() => createSupportRequest(supabase, selectedSupportRecipients), 'Demande d’encouragement envoyée.');
-    setSelectedSupportRecipients([]);
+    const succeeded = await runAction(() => createSupportRequest(supabase, selectedSupportRecipients), 'Demande d’encouragement envoyée.');
+    if (succeeded) setSelectedSupportRecipients([]);
   }
 
   return (
