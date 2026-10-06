@@ -137,6 +137,46 @@ if (!latestUserExport) {
     failures.push('supabase/migrations: latest personal export must keep explicit v2 schema marker');
   }
 }
+const anonFunctionGrant = /grant\s+execute\s+on\s+function[^;]+\bto\s+anon\b/gi;
+if (anonFunctionGrant.test(combinedMigrations)) {
+  failures.push('supabase/migrations: anon must never receive direct EXECUTE on application RPCs');
+}
+
+const privateTableGrant = /grant\s+(?:select|insert|update|delete|all)(?:\s*,\s*(?:select|insert|update|delete|all))*\s+on\s+(?:table\s+)?private\.[^;]+\bto\s+(?:authenticated|anon)\b/gi;
+if (privateTableGrant.test(combinedMigrations)) {
+  failures.push('supabase/migrations: browser roles must never receive direct private-schema table grants');
+}
+
+function lastRegexIndex(source, regex) {
+  let last = -1;
+  for (const match of source.matchAll(regex)) last = match.index ?? last;
+  return last;
+}
+
+const legacyWeeklyGrant = lastRegexIndex(
+  combinedMigrations,
+  /grant\s+execute\s+on\s+function\s+public\.submit_weekly_review\s*\(\s*date\s*,\s*text\s*,\s*public\.weekly_change_answer\s*\)\s+to\s+authenticated/gi,
+);
+const legacyWeeklyRevoke = lastRegexIndex(
+  combinedMigrations,
+  /revoke\s+(?:all|execute)\s+on\s+function\s+public\.submit_weekly_review\s*\(\s*date\s*,\s*text\s*,\s*public\.weekly_change_answer\s*\)[^;]*\bfrom\b[^;]*\bauthenticated\b/gi,
+);
+if (legacyWeeklyGrant >= 0 && legacyWeeklyRevoke < legacyWeeklyGrant) {
+  failures.push('supabase/migrations: legacy three-argument weekly review RPC is still executable by authenticated');
+}
+
+const datedTrendGrant = lastRegexIndex(
+  combinedMigrations,
+  /grant\s+execute\s+on\s+function\s+public\.evaluate_trends\s*\(\s*date\s*\)\s+to\s+authenticated/gi,
+);
+const datedTrendRevoke = lastRegexIndex(
+  combinedMigrations,
+  /revoke\s+(?:all|execute)\s+on\s+function\s+public\.evaluate_trends\s*\(\s*date\s*\)[^;]*\bfrom\b[^;]*\bauthenticated\b/gi,
+);
+if (datedTrendGrant >= 0 && datedTrendRevoke < datedTrendGrant) {
+  failures.push('supabase/migrations: authenticated can still choose a dated trend evaluation');
+}
+
 const directSessionGrant = combinedMigrations.lastIndexOf('grant select, insert, update, delete on public.sessions to authenticated');
 const guardedSessionRevoke = combinedMigrations.lastIndexOf('revoke insert, update, delete on public.sessions from authenticated');
 if (directSessionGrant >= 0 && guardedSessionRevoke < directSessionGrant) {
@@ -188,6 +228,9 @@ for (const file of sqlFiles) {
 for (const file of files.filter((f) => /\/apps\/(web|admin)\//.test(f) && /\.(ts|tsx|js|jsx)$/.test(f))) {
   const text = await readFile(file, 'utf8');
   if (/service[_-]?role/i.test(text)) failures.push(`${relative(root, file)}: service role reference in browser app`);
+  if (/dangerouslySetInnerHTML/.test(text)) failures.push(`${relative(root, file)}: dangerouslySetInnerHTML is forbidden in browser apps`);
+  if (/\beval\s*\(/.test(text)) failures.push(`${relative(root, file)}: eval() is forbidden in browser apps`);
+  if (/\bnew\s+Function\s*\(/.test(text)) failures.push(`${relative(root, file)}: new Function() is forbidden in browser apps`);
 }
 
 if (files.some((file) => relative(root, file) === '.env')) {
