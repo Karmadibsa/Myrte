@@ -18,11 +18,20 @@ export function SignInPage() {
     const form = new FormData(event.currentTarget);
     const parsed = signInSchema.safeParse({ email: form.get('email'), password: form.get('password') });
     if (!parsed.success) { setError('Informations de connexion invalides.'); return; }
+    if (pending) return;
     setPending(true);
-    const result = await signInWithPassword(supabase, parsed.data);
-    setPending(false);
-    if (result.error) { setError('Connexion impossible.'); return; }
-    navigate('/', { replace: true });
+    try {
+      const result = await signInWithPassword(supabase, parsed.data);
+      if (result.error) {
+        setError('Connexion impossible.');
+        return;
+      }
+      navigate('/', { replace: true });
+    } catch {
+      setError('Connexion impossible pour le moment.');
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
