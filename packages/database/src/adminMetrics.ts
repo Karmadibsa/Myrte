@@ -31,3 +31,11 @@ export async function getAdminNotificationHealth(client: SupabaseClient) {
 export async function getAdminParticipantList(client: SupabaseClient) {
   return client.rpc('admin_participant_list');
 }
+
+export async function getAdminRecentTechnicalEvents(client: SupabaseClient, limit = 50) {
+  return client.rpc('admin_recent_technical_events', { p_limit: limit });
+}
+
+export async function resolveAdminTechnicalEvent(client: SupabaseClient, eventId: string) {
+  return client.rpc('admin_resolve_technical_event', { p_event_id: eventId });
+}
