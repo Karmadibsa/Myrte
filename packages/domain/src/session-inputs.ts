@@ -152,14 +152,96 @@ export const recordSessionResultSchema = z
     adaptation: adaptationSchema.optional(),
   })
   .superRefine((value, ctx) => {
-    if (value.resultStatus === 'cancelled' && value.feelingScore != null) {
-      ctx.addIssue({ code: 'custom', message: 'No feeling score for a cancelled session', path: ['feelingScore'] });
+    const reasonText = value.reasonFreeText?.trim() ?? '';
+    const hasReasons =
+      value.primaryReasonId != null
+      || value.secondaryReasonIds.length > 0
+      || reasonText.length > 0;
+
+    if (new Set(value.secondaryReasonIds).size !== value.secondaryReasonIds.length) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Secondary reasons must be unique',
+        path: ['secondaryReasonIds'],
+      });
     }
+
+    if (
+      value.primaryReasonId != null
+      && value.secondaryReasonIds.includes(value.primaryReasonId)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A reason cannot be both primary and secondary',
+        path: ['secondaryReasonIds'],
+      });
+    }
+
+    if (reasonText && value.primaryReasonId == null) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Reason free text requires a primary reason',
+        path: ['reasonFreeText'],
+      });
+    }
+
+    if (value.resultStatus === 'completed_as_planned' && hasReasons) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Reasons are not allowed for an as-planned result',
+        path: ['primaryReasonId'],
+      });
+    }
+
+    if (value.resultStatus === 'cancelled' && value.feelingScore != null) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'No feeling score for a cancelled session',
+        path: ['feelingScore'],
+      });
+    }
+
+    if (value.feelingScore != null && value.actualStartedAt == null) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A feeling score requires an actual activity timestamp',
+        path: ['actualStartedAt'],
+      });
+    }
+
     if (value.resultStatus === 'completed_adapted') {
       const a = value.adaptation;
-      if (!a || ![a.changedDuration, a.changedDistance, a.changedActivity, a.changedTiming, a.changedPerceivedIntensity, a.changedOther].some(Boolean)) {
-        ctx.addIssue({ code: 'custom', message: 'At least one adaptation is required', path: ['adaptation'] });
+      if (
+        !a
+        || ![
+          a.changedDuration,
+          a.changedDistance,
+          a.changedActivity,
+          a.changedTiming,
+          a.changedPerceivedIntensity,
+          a.changedOther,
+        ].some(Boolean)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'At least one adaptation is required',
+          path: ['adaptation'],
+        });
       }
+
+      if (a?.otherText?.trim() && !a.changedOther) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Adaptation free text requires the Other flag',
+          path: ['adaptation', 'otherText'],
+        });
+      }
+    } else if (value.adaptation != null) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Adaptation details are only allowed for completed_adapted',
+        path: ['adaptation'],
+      });
     }
   });
 
