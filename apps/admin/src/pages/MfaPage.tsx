@@ -4,6 +4,7 @@ import {
   enrollTotpFactor,
   getAdminAssuranceLevel,
   listMfaFactors,
+  unenrollMfaFactor,
   verifyTotpFactor,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
@@ -52,46 +53,72 @@ export function MfaPage() {
     setError(null);
 
     void (async () => {
-      const aal = await getAdminAssuranceLevel(supabase);
-      if (cancelled) return;
+      try {
+        const aal = await getAdminAssuranceLevel(supabase);
+        if (cancelled) return;
 
-      if (!aal.error && aal.data?.currentLevel === 'aal2') {
-        navigate('/', { replace: true });
-        return;
-      }
+        if (!aal.error && aal.data?.currentLevel === 'aal2') {
+          navigate('/', { replace: true });
+          return;
+        }
 
-      const factors = await listMfaFactors(supabase);
-      if (cancelled) return;
+        const factors = await listMfaFactors(supabase);
+        if (cancelled) return;
 
-      if (factors.error || !factors.data) {
+        if (factors.error || !factors.data) {
+          setState({ kind: 'error' });
+          return;
+        }
+
+        const verifiedTotp = factors.data.totp?.find(
+          (factor) => factor.status === 'verified',
+        );
+        if (verifiedTotp) {
+          setState({ kind: 'verify', factorId: verifiedTotp.id });
+          return;
+        }
+
+        const abandonedTotp = factors.data.totp?.filter(
+          (factor) => factor.status !== 'verified',
+        ) ?? [];
+
+        for (const factor of abandonedTotp) {
+          const cleanup = await unenrollMfaFactor(supabase, factor.id);
+          if (cancelled) return;
+          if (cleanup.error) {
+            setError('Un ancien enrôlement MFA incomplet n’a pas pu être nettoyé.');
+            setState({ kind: 'error' });
+            return;
+          }
+        }
+
+        const enrollment = await enrollTotpFactor(supabase);
+
+        if (cancelled) {
+          if (!enrollment.error && enrollment.data?.id) {
+            void unenrollMfaFactor(supabase, enrollment.data.id);
+          }
+          return;
+        }
+
+        if (enrollment.error || !enrollment.data?.totp) {
+          setState({ kind: 'error' });
+          return;
+        }
+
+        setState({
+          kind: 'enroll',
+          enrollment: {
+            factorId: enrollment.data.id,
+            qrCode: enrollment.data.totp.qr_code,
+            secret: enrollment.data.totp.secret,
+          },
+        });
+      } catch (cause) {
+        if (cancelled) return;
+        setError(cause instanceof Error ? cause.message : 'mfa_prepare_failed');
         setState({ kind: 'error' });
-        return;
       }
-
-      const verifiedTotp = factors.data.totp?.find(
-        (factor) => factor.status === 'verified',
-      );
-      if (verifiedTotp) {
-        setState({ kind: 'verify', factorId: verifiedTotp.id });
-        return;
-      }
-
-      const enrollment = await enrollTotpFactor(supabase);
-      if (cancelled) return;
-
-      if (enrollment.error || !enrollment.data?.totp) {
-        setState({ kind: 'error' });
-        return;
-      }
-
-      setState({
-        kind: 'enroll',
-        enrollment: {
-          factorId: enrollment.data.id,
-          qrCode: enrollment.data.totp.qr_code,
-          secret: enrollment.data.totp.secret,
-        },
-      });
     })();
 
     return () => {
@@ -102,10 +129,20 @@ export function MfaPage() {
   if (loading) return <p role="status">Chargement…</p>;
   if (!user) return <Navigate to="/connexion" replace />;
   if (state.kind === 'loading') return <p role="status">Préparation du deuxième facteur…</p>;
-  if (state.kind === 'error') return <p role="alert">Impossible de préparer l’authentification renforcée.</p>;
+  if (state.kind === 'error') return <section>
+    <h1>Authentification renforcée</h1>
+    <p role="alert">{error ?? 'Impossible de préparer l’authentification renforcée.'}</p>
+    <button type="button" onClick={() => {
+      startedForUser.current=null;
+      setError(null);
+      setState({kind:'loading'});
+    }}>Réessayer</button>
+  </section>;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(pending)return;
+
     setError(null);
     const code = String(
       new FormData(event.currentTarget).get('code') ?? '',
@@ -124,15 +161,20 @@ export function MfaPage() {
         : state.enrollment.factorId;
 
     setPending(true);
-    const verified = await verifyTotpFactor(supabase, factorId, code);
-    setPending(false);
+    try {
+      const verified = await verifyTotpFactor(supabase, factorId, code);
 
-    if (verified.error) {
-      setError('Code invalide ou expiré.');
-      return;
+      if (verified.error) {
+        setError('Code invalide ou expiré.');
+        return;
+      }
+
+      navigate('/', { replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'mfa_verify_failed');
+    } finally {
+      setPending(false);
     }
-
-    navigate('/', { replace: true });
   }
 
   return (
@@ -150,7 +192,7 @@ export function MfaPage() {
       ) : (
         <p>Saisissez le code généré par votre application d’authentification.</p>
       )}
-      <form onSubmit={onSubmit} noValidate>
+      <form onSubmit={onSubmit} noValidate aria-busy={pending}>
         <label htmlFor="mfa-code">Code à 6 chiffres</label>
         <input
           id="mfa-code"
