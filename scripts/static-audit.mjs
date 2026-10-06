@@ -33,6 +33,21 @@ if (directWeeklyGrant >= 0 && guardedWeeklyRevoke < directWeeklyGrant) {
   failures.push('supabase/migrations: authenticated retains direct weekly review mutation grants after the latest migration');
 }
 
+const guardedMutationSurfaces = [
+  ['profiles', 'revoke insert, update, delete on public.profiles from authenticated'],
+  ['practice_profiles', 'revoke insert, update, delete on public.practice_profiles from authenticated'],
+  ['close_friend_flags', 'revoke insert, update, delete on public.close_friend_flags from authenticated'],
+  ['user_blocks', 'revoke insert, update, delete on public.user_blocks from authenticated'],
+];
+
+for (const [table, revokeStatement] of guardedMutationSurfaces) {
+  const lastGrant = combinedMigrations.lastIndexOf(`on public.${table} to authenticated`);
+  const lastRevoke = combinedMigrations.lastIndexOf(revokeStatement);
+  if (lastGrant >= 0 && lastRevoke < lastGrant) {
+    failures.push(`supabase/migrations: authenticated may retain direct mutation access on public.${table}`);
+  }
+}
+
 for (const file of sqlFiles) {
   const text = await readFile(file, 'utf8');
   const functionBlocks = [...text.matchAll(/create\s+or\s+replace\s+function[\s\S]*?\$\$\s*;/gi)].map((m) => m[0]);

@@ -38,7 +38,7 @@ Versions stables vérifiées au démarrage du dépôt : Node 24.21.0 LTS, React 
 
 ## État actuel
 
-Le Sprint 0 est structurellement construit. Les fondations des Sprints 1 à 13 sont maintenant largement implémentées statiquement : base métier, Auth, RLS/RPC, séances éditables/déplaçables/supprimables, bilan hebdomadaire, tendances explicables, Cercle et support H2, paramètres profil/activités/confidentialité/notifications, invitations privées, offline queue, socle Web Push/worker, espace Étude, read models admin et exports privacy/recherche. Les migrations vont désormais de `0001` à `0020`, avec rappels de bilan côté serveur et conflits offline protégés par verrou optimiste + idempotence.
+Le Sprint 0 est structurellement construit. Les fondations des Sprints 1 à 13 sont maintenant largement implémentées statiquement : base métier, Auth, RLS/RPC, séances éditables/déplaçables/supprimables, bilan hebdomadaire, tendances explicables, Cercle et support H2, paramètres profil/activités/confidentialité/notifications, invitations privées, offline queue, socle Web Push/worker, espace Étude, read models admin et exports privacy/recherche. Les migrations vont désormais de `0001` à `0021`, avec rappels de bilan côté serveur, conflits offline protégés et mutation des surfaces sensibles uniquement via RPC.
 
 **Le dépôt reste WIP non validé en exécution.** Le build complet et les migrations doivent encore être exécutés sur une machine avec Node 24, accès npm et Docker. Tant que `pnpm db:reset`, `pnpm test:db`, `pnpm check` et `pnpm test:e2e` n'ont pas réussi, ne pas déclarer le Sprint vert.
 
