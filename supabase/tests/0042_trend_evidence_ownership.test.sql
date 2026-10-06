@@ -65,8 +65,16 @@ select lives_ok(
      order by s.created_at limit 1),
     (select e.id
      from public.session_planning_events e
-     join public.sessions s on s.id=e.session_id
-     where s.user_id='00000000-0000-4000-8000-000000000001'
+     where e.session_id=(
+       select s.id
+       from public.sessions s
+       where s.user_id='00000000-0000-4000-8000-000000000001'
+         and exists(
+           select 1 from public.session_planning_events e2
+           where e2.session_id=s.id
+         )
+       order by s.created_at limit 1
+     )
      order by e.occurred_at limit 1),
     'ownership_event_test'
   )$$,
