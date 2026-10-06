@@ -12,8 +12,10 @@ select ok(exists(select 1 from public.trend_evidence e join public.trends t on t
 select lives_ok($$select public.submit_weekly_review(
   (current_date - (extract(isodow from current_date)::int - 1))::date,
   'Semaine de test synthétique',
-  'unsure'
-)$$,'weekly review RPC succeeds for Monday week start');
+  'unsure',
+  null,
+  '06060606-0000-4000-8000-000000000001'::uuid
+)$,'weekly review RPC succeeds for Monday week start');
 select ok(exists(select 1 from public.weekly_reviews where user_id=auth.uid() and factual_snapshot ? 'planned_count'),'weekly review stores factual snapshot');
 
 -- PTEST02 has four comparable weekday sessions, three changed.
