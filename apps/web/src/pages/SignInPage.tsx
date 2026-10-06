@@ -7,6 +7,11 @@ import { supabase } from '../lib/supabase';
 
 type LocationState = { from?: string };
 
+function safeInternalDestination(value: string | undefined) {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/accueil';
+  return value;
+}
+
 export function SignInPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -25,15 +30,21 @@ export function SignInPage() {
       setError('Vérifiez votre adresse e-mail et votre mot de passe.');
       return;
     }
+    if (pending) return;
     setPending(true);
-    const result = await signInWithPassword(supabase, parsed.data);
-    setPending(false);
-    if (result.error) {
-      setError('Connexion impossible. Vérifiez vos informations.');
-      return;
+    try {
+      const result = await signInWithPassword(supabase, parsed.data);
+      if (result.error) {
+        setError('Connexion impossible. Vérifiez vos informations.');
+        return;
+      }
+      const state = location.state as LocationState | null;
+      navigate(safeInternalDestination(state?.from), { replace: true });
+    } catch {
+      setError('Connexion impossible pour le moment.');
+    } finally {
+      setPending(false);
     }
-    const state = location.state as LocationState | null;
-    navigate(state?.from ?? '/accueil', { replace: true });
   }
 
   return (
