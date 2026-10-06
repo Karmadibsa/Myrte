@@ -23,7 +23,7 @@ Ce dépôt contient le **WIP technique du MVP**, volontairement indépendant de 
 - read models admin pseudonymisés researcher/technical + écrans fonctionnels neutres ;
 - export JSON utilisateur + export recherche pseudonymisé audité ;
 - seed PTEST01–08 et scénarios H1/H2 ;
-- audit statique de sécurité ;
+- audit statique de sécurité, plans pgTAP et anciennes surfaces RPC faibles ;
 - brouillons + file de mutations offline Dexie avec replay contrôlé ;
 - PWA `injectManifest`, update différée explicite et socle Web Push ;
 - Vitest / Playwright / axe ;
@@ -38,7 +38,7 @@ Versions stables vérifiées au démarrage du dépôt : Node 24.21.0 LTS, React 
 
 ## État actuel
 
-Le Sprint 0 est structurellement construit. Les fondations des Sprints 1 à 13 sont maintenant largement implémentées statiquement : base métier, Auth, RLS/RPC, séances éditables/déplaçables/supprimables, bilan hebdomadaire, tendances explicables, Cercle et support H2, paramètres profil/activités/confidentialité/notifications, invitations privées, offline queue, socle Web Push/worker, espace Étude, read models admin et exports privacy/recherche. Les migrations vont désormais de `0001` à `0026`, avec réglages de notification transactionnels, rappels versionnés, notifications sociales sûres, préférences d’activités et confidentialité gardées par RPC, nettoyage relationnel et conflits offline protégés.
+Le Sprint 0 est structurellement construit. Les fondations des Sprints 1 à 13 sont maintenant largement implémentées statiquement : base métier, Auth, RLS/RPC, séances éditables/déplaçables/supprimables, bilan hebdomadaire, tendances explicables, Cercle et support H2, paramètres profil/activités/confidentialité/notifications, invitations privées, offline queue, socle Web Push/worker, espace Étude, read models admin et exports privacy/recherche. Les migrations vont désormais de `0001` à `0053`. Les contrats serveur couvrent notamment onboarding/profil, planning, bilans, tendances explicables, Cercle, confidentialité, notifications, étude/recherche, historique propriétaire et observabilité technique privacy-safe.
 
 **Le dépôt reste WIP non validé en exécution.** Le build complet et les migrations doivent encore être exécutés sur une machine avec Node 24, accès npm et Docker. Tant que `pnpm db:reset`, `pnpm test:db`, `pnpm check` et `pnpm test:e2e` n'ont pas réussi, ne pas déclarer le Sprint vert.
 
