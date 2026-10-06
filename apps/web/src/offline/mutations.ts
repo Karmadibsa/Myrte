@@ -46,7 +46,7 @@ export async function queueOfflineMutation(userId: string, mutation: QueueableMu
     kind: mutation.kind,
     payload: mutation.payload,
     status: 'pending',
-    attemptCount: existing?.attemptCount ?? 0,
+    attemptCount: existing && JSON.stringify(existing.payload) === JSON.stringify(mutation.payload) ? existing.attemptCount : 0,
     createdAt: existing?.createdAt ?? now.toISOString(),
     updatedAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + RETENTION_MS).toISOString(),
@@ -57,12 +57,12 @@ export async function queueOfflineMutation(userId: string, mutation: QueueableMu
 
 export async function getPendingMutationCount(userId: string) {
   await clearExpiredLocalData();
-  return localDb.mutations.where('userId').equals(userId).filter((item) => item.status !== 'failed').count();
+  return localDb.mutations.where('userId').equals(userId).filter((item) => item.status === 'pending' || item.status === 'syncing').count();
 }
 
-export async function getFailedMutations(userId: string) {
+export async function getAttentionMutations(userId: string) {
   await clearExpiredLocalData();
-  return localDb.mutations.where('userId').equals(userId).filter((item) => item.status === 'failed').toArray();
+  return localDb.mutations.where('userId').equals(userId).filter((item) => item.status === 'failed' || item.status === 'conflict').toArray();
 }
 
 async function replay(client: SupabaseClient, item: OfflineMutation) {
@@ -73,6 +73,10 @@ async function replay(client: SupabaseClient, item: OfflineMutation) {
     return recordSessionResult(client, recordSessionResultSchema.parse(item.payload));
   }
   return submitWeeklyReview(client, submitWeeklyReviewInputSchema.parse(item.payload));
+}
+
+function isConflictError(error: { code?: string; message: string }) {
+  return error.code === '40001' || error.message.toLowerCase().includes('conflict');
 }
 
 function isRetriableTransportError(message: string) {
@@ -92,7 +96,7 @@ export async function flushOfflineMutations(client: SupabaseClient, userId: stri
   let failed = 0;
 
   for (const item of items) {
-    if (item.status === 'failed') continue;
+    if (item.status === 'failed' || item.status === 'conflict') continue;
     await localDb.mutations.update(item.id, { status: 'syncing', updatedAt: new Date().toISOString() });
 
     try {
@@ -104,6 +108,17 @@ export async function flushOfflineMutations(client: SupabaseClient, userId: stri
       }
 
       const attemptCount = item.attemptCount + 1;
+      if (isConflictError(result.error)) {
+        await localDb.mutations.update(item.id, {
+          status: 'conflict',
+          attemptCount,
+          lastError: 'conflict',
+          updatedAt: new Date().toISOString(),
+        });
+        failed += 1;
+        continue;
+      }
+
       const retriable = isRetriableTransportError(result.error.message);
       const terminal = !retriable || attemptCount >= MAX_ATTEMPTS;
       await localDb.mutations.update(item.id, {
@@ -135,7 +150,7 @@ export async function flushOfflineMutations(client: SupabaseClient, userId: stri
 
 export async function retryFailedMutation(userId: string, mutationIdValue: string) {
   const item = await localDb.mutations.get(mutationIdValue);
-  if (!item || item.userId !== userId) return false;
+  if (!item || item.userId !== userId || item.status === 'conflict') return false;
   await localDb.mutations.update(item.id, {
     status: 'pending',
     attemptCount: 0,
@@ -143,5 +158,13 @@ export async function retryFailedMutation(userId: string, mutationIdValue: strin
     updatedAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + RETENTION_MS).toISOString(),
   });
+  return true;
+}
+
+
+export async function discardOfflineMutation(userId: string, mutationIdValue: string) {
+  const item = await localDb.mutations.get(mutationIdValue);
+  if (!item || item.userId !== userId) return false;
+  await localDb.mutations.delete(item.id);
   return true;
 }

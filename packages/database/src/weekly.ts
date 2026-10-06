@@ -6,6 +6,8 @@ export async function submitWeeklyReview(client: SupabaseClient, input: SubmitWe
     p_week_start: input.weekStart,
     p_helped_or_complicated_text: input.helpedOrComplicatedText,
     p_wants_change: input.wantsChange,
+    p_expected_updated_at: input.expectedUpdatedAt ?? null,
+    p_client_request_id: input.clientRequestId,
   });
 }
 

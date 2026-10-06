@@ -142,12 +142,12 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0019` ;
+- migrations `0001` à `0020` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ;
 - bilan hebdomadaire + tendances explicables ;
-- offline queue Dexie pour création séance / résultat / bilan, rétention 7 jours et nettoyage logout ;
+- offline queue Dexie pour création séance / résultat / bilan, rétention 7 jours, conflits explicites et nettoyage logout ;
 - PWA app-shell sans cache privé et mise à jour jamais forcée ;
 - Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ;
 - confidentialité groupe/personne + notifications par personne ;
@@ -158,9 +158,9 @@ Déjà implémenté statiquement :
 - admin researcher/technical AAL2, H1/H2/Étude/technique/exports ;
 - export utilisateur et export recherche pseudonymisé ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0017_weekly_review_reminders.test.sql` ;
+- pgTAP jusqu'à `0018_weekly_review_conflicts.test.sql` ;
 - Playwright public/auth/offline préparé ;
-- audit statique : 19 migrations.
+- audit statique : 20 migrations.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 

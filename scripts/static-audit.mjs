@@ -27,6 +27,12 @@ if (directSessionGrant >= 0 && guardedSessionRevoke < directSessionGrant) {
   failures.push('supabase/migrations: authenticated retains direct session mutation grants after the latest migration');
 }
 
+const directWeeklyGrant = combinedMigrations.lastIndexOf('grant select, insert, update, delete on public.weekly_reviews to authenticated');
+const guardedWeeklyRevoke = combinedMigrations.lastIndexOf('revoke insert, update, delete on public.weekly_reviews from authenticated');
+if (directWeeklyGrant >= 0 && guardedWeeklyRevoke < directWeeklyGrant) {
+  failures.push('supabase/migrations: authenticated retains direct weekly review mutation grants after the latest migration');
+}
+
 for (const file of sqlFiles) {
   const text = await readFile(file, 'utf8');
   const functionBlocks = [...text.matchAll(/create\s+or\s+replace\s+function[\s\S]*?\$\$\s*;/gi)].map((m) => m[0]);
