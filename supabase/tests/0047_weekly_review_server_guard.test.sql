@@ -73,7 +73,7 @@ select throws_ok(
     user_id,week_start,completed_at,factual_snapshot,wants_change
   ) values (
     '13131313-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    current_date+1,
+    (current_date-(extract(isodow from current_date)::int-1))::date+1,
     now(),
     '{}'::jsonb,
     'no'
