@@ -6,16 +6,34 @@ const activityId = '22222222-2222-4222-8222-222222222222';
 
 it('requires date and time for datetime planning', () => {
   expect(
-    createPlannedSessionSchema.safeParse({ activityTypeId: activityId, planningPrecision: 'datetime', plannedDate: '2026-10-06' }).success,
+    createPlannedSessionSchema.safeParse({
+      activityTypeId: activityId,
+      planningPrecision: 'datetime',
+      plannedDate: '2026-10-06',
+    }).success,
   ).toBe(false);
 });
 
 describe('session result rules', () => {
+  const base = {
+    sessionId,
+    expectedUpdatedAt: '2026-10-05T12:00:00.000Z',
+  };
+
   it('rejects feeling on cancelled sessions', () => {
     const result = recordSessionResultSchema.safeParse({
-      sessionId,
-      expectedUpdatedAt: '2026-10-05T12:00:00.000Z',
+      ...base,
       resultStatus: 'cancelled',
+      feelingScore: 1,
+      actualStartedAt: '2026-10-05T12:00:00.000Z',
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('requires actual activity before accepting a feeling', () => {
+    const result = recordSessionResultSchema.safeParse({
+      ...base,
+      resultStatus: 'completed_as_planned',
       feelingScore: 1,
     });
     expect(result.success).toBe(false);
@@ -23,11 +41,83 @@ describe('session result rules', () => {
 
   it('requires an explicit adaptation dimension for completed_adapted', () => {
     const result = recordSessionResultSchema.safeParse({
-      sessionId,
-      expectedUpdatedAt: '2026-10-05T12:00:00.000Z',
+      ...base,
       resultStatus: 'completed_adapted',
+      actualStartedAt: '2026-10-05T12:00:00.000Z',
       adaptation: {},
     });
     expect(result.success).toBe(false);
+  });
+
+  it('rejects adaptation details on non-adapted results', () => {
+    const result = recordSessionResultSchema.safeParse({
+      ...base,
+      resultStatus: 'completed_as_planned',
+      actualStartedAt: '2026-10-05T12:00:00.000Z',
+      adaptation: { changedDuration: true },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('requires changedOther when adaptation free text is present', () => {
+    const result = recordSessionResultSchema.safeParse({
+      ...base,
+      resultStatus: 'completed_adapted',
+      actualStartedAt: '2026-10-05T12:00:00.000Z',
+      adaptation: {
+        changedDuration: true,
+        otherText: 'Autre adaptation',
+      },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects duplicate or overlapping reasons', () => {
+    expect(recordSessionResultSchema.safeParse({
+      ...base,
+      resultStatus: 'cancelled',
+      secondaryReasonIds: [1, 1],
+    }).success).toBe(false);
+
+    expect(recordSessionResultSchema.safeParse({
+      ...base,
+      resultStatus: 'cancelled',
+      primaryReasonId: 1,
+      secondaryReasonIds: [1],
+    }).success).toBe(false);
+  });
+
+  it('requires a primary reason for reason free text', () => {
+    const result = recordSessionResultSchema.safeParse({
+      ...base,
+      resultStatus: 'cancelled',
+      reasonFreeText: 'Précision',
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects discrepancy reasons when result is as planned', () => {
+    const result = recordSessionResultSchema.safeParse({
+      ...base,
+      resultStatus: 'completed_as_planned',
+      actualStartedAt: '2026-10-05T12:00:00.000Z',
+      primaryReasonId: 1,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('accepts a coherent adapted result', () => {
+    const result = recordSessionResultSchema.safeParse({
+      ...base,
+      resultStatus: 'completed_adapted',
+      actualStartedAt: '2026-10-05T12:00:00.000Z',
+      feelingScore: 2,
+      primaryReasonId: 1,
+      secondaryReasonIds: [2],
+      adaptation: {
+        changedDuration: true,
+      },
+    });
+    expect(result.success).toBe(true);
   });
 });
