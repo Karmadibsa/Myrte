@@ -198,10 +198,14 @@ select ok(
 );
 
 select ok(
-  public.get_social_recent_activity(20)::text
-    not like '%texte personnel%'
-  and public.get_social_recent_activity(20)::text
-    not like '%autre texte personnel%',
+  coalesce((
+    select string_agg(x::text,' ')
+    from public.get_social_recent_activity(20) x
+  ),'') not like '%texte personnel%'
+  and coalesce((
+    select string_agg(x::text,' ')
+    from public.get_social_recent_activity(20) x
+  ),'') not like '%autre texte personnel%',
   'social feed never exposes reason free text'
 );
 
