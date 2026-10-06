@@ -99,7 +99,7 @@ set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 select lives_ok(
-  $$select public.submit_weekly_review('2026-10-05'::date,'','no')$$,
+  $select public.submit_weekly_review('2026-10-05'::date,'','no',null,'17171717-0000-4000-8000-000000000001'::uuid)$,
   'submitting the weekly review succeeds'
 );
 select is(
