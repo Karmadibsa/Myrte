@@ -21,26 +21,41 @@ export function OnboardingPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     setSaving(true);
     setError(null);
     const form = new FormData(event.currentTarget);
-    const result = await completeOnboarding(supabase, {
-      displayName: String(form.get('displayName') ?? ''),
-      socialHandle: String(form.get('socialHandle') ?? '') || undefined,
-      currentSituation: String(form.get('currentSituation') ?? 'restarting') as 'starting' | 'restarting' | 'irregular' | 'stable' | 'other',
-      whyText: String(form.get('whyText') ?? '') || undefined,
-      goalText: String(form.get('goalText') ?? '') || undefined,
-      realisticMinSessionsPerWeek: Number(form.get('realisticMin') ?? 0),
-      normalSessionsPerWeek: Number(form.get('normalRhythm') ?? 0),
-      activityTypeIds: selected,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris',
-    });
-    setSaving(false);
-    if (result.error) {
-      setError(result.error.message);
+    const realisticMin=Number(form.get('realisticMin') ?? 0);
+    const normalRhythm=Number(form.get('normalRhythm') ?? 0);
+
+    if (realisticMin>normalRhythm) {
+      setError('Le minimum réaliste ne peut pas dépasser le rythme normal.');
+      setSaving(false);
       return;
     }
-    navigate('/accueil', { replace: true });
+
+    try {
+      const result = await completeOnboarding(supabase, {
+        displayName: String(form.get('displayName') ?? ''),
+        socialHandle: String(form.get('socialHandle') ?? '') || undefined,
+        currentSituation: String(form.get('currentSituation') ?? 'restarting') as 'starting' | 'restarting' | 'irregular' | 'stable' | 'other',
+        whyText: String(form.get('whyText') ?? '') || undefined,
+        goalText: String(form.get('goalText') ?? '') || undefined,
+        realisticMinSessionsPerWeek: realisticMin,
+        normalSessionsPerWeek: normalRhythm,
+        activityTypeIds: selected,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris',
+      });
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
+      navigate('/accueil', { replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'onboarding_failed');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -57,8 +72,8 @@ export function OnboardingPage() {
           <option value="stable">Ma pratique est plutôt stable</option>
           <option value="other">Autre</option>
         </select></label></p>
-        <p><label>Pourquoi souhaitez-vous bouger davantage ? <textarea name="whyText" rows={3} /></label></p>
-        <p><label>Votre objectif personnel <textarea name="goalText" rows={3} /></label></p>
+        <p><label>Pourquoi souhaitez-vous bouger davantage ? <textarea name="whyText" rows={3} maxLength={2000} /></label></p>
+        <p><label>Votre objectif personnel <textarea name="goalText" rows={3} maxLength={2000} /></label></p>
         <p><label>Minimum réaliste de séances/semaine <input name="realisticMin" type="number" min={0} max={21} defaultValue={1} /></label></p>
         <p><label>Rythme normal souhaité <input name="normalRhythm" type="number" min={0} max={21} defaultValue={2} /></label></p>
         <fieldset>
