@@ -12,7 +12,7 @@ function bytesToBase64Url(buffer: ArrayBuffer) {
   const bytes = new Uint8Array(buffer);
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return btoa(binary).replace(/+/g, '-').replace(///g, '_').replace(/=+$/g, '');
 }
 
 export function pushSupportState() {
@@ -60,4 +60,23 @@ export async function disableBrowserPush() {
   if (result.error) throw result.error;
   await subscription.unsubscribe();
   return true;
+}
+
+export async function detachBrowserPushForSignOut() {
+  const subscription = await getBrowserPushSubscription();
+  if (!subscription) return { remoteRevoked: true, browserUnsubscribed: true };
+
+  const remote = await revokePushSubscription(supabase, subscription.endpoint);
+  let browserUnsubscribed = false;
+
+  try {
+    browserUnsubscribed = await subscription.unsubscribe();
+  } catch {
+    browserUnsubscribed = false;
+  }
+
+  return {
+    remoteRevoked: !remote.error,
+    browserUnsubscribed,
+  };
 }
