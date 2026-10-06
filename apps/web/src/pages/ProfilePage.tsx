@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import {
   getMyPracticeProfile,
   getMyProfile,
   getPracticeProfileChanges,
+  signOut,
   updateProfileSettings,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { detachBrowserPushForSignOut } from '../notifications/push';
 
 type Profile = {
   display_name: string;
@@ -24,6 +27,7 @@ type PracticeProfile = {
 type Change = { id:string; field_name:string; old_value:unknown; new_value:unknown; source:string; changed_at:string };
 
 export function ProfilePage() {
+  const navigate=useNavigate();
   const [profile,setProfile]=useState<Profile|null>(null);
   const [practice,setPractice]=useState<PracticeProfile|null>(null);
   const [changes,setChanges]=useState<Change[]>([]);
@@ -68,6 +72,25 @@ export function ProfilePage() {
     setBusy(false);
   }
 
+  async function onSignOut(){
+    if(busy)return;
+    setBusy(true);setError(null);setStatus(null);
+
+    const pushCleanup=await detachBrowserPushForSignOut();
+    const result=await signOut(supabase);
+
+    if(result.error){
+      setError(result.error.message);
+      if(!pushCleanup.remoteRevoked||!pushCleanup.browserUnsubscribed){
+        setStatus('La déconnexion a échoué, mais Myrte a tenté de détacher les notifications de cet appareil.');
+      }
+      setBusy(false);
+      return;
+    }
+
+    navigate('/connexion',{replace:true});
+  }
+
   if(error&&!profile)return <p role="alert">{error}</p>;
   if(!profile||!practice)return <p role="status">Chargement du profil…</p>;
 
@@ -95,5 +118,10 @@ export function ProfilePage() {
     </form>
     <h2>Historique léger des changements</h2>
     {changes.length===0?<p>Aucun changement important enregistré.</p>:<ul>{changes.map(change=><li key={change.id}>{new Date(change.changed_at).toLocaleString('fr-FR')} — {change.field_name} modifié</li>)}</ul>}
+    <section aria-labelledby="session-title">
+      <h2 id="session-title">Session</h2>
+      <p>La déconnexion retire aussi, au mieux des capacités du navigateur, l’abonnement Push de cet appareil avant de fermer la session.</p>
+      <button type="button" disabled={busy} onClick={()=>void onSignOut()}>Se déconnecter</button>
+    </section>
   </section>;
 }
