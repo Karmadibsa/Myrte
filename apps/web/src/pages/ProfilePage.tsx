@@ -56,39 +56,49 @@ export function ProfilePage() {
     const normal=Number(form.get('normalRhythm'));
     if(min>normal){setError('Le minimum réaliste ne peut pas dépasser le rythme normal.');return;}
     setBusy(true);setError(null);setStatus(null);
-    const result=await updateProfileSettings(supabase,{
-      displayName:String(form.get('displayName')??''),
-      socialHandle:String(form.get('socialHandle')??'')||undefined,
-      currentSituation:String(form.get('currentSituation')) as PracticeProfile['current_situation'],
-      whyText:String(form.get('whyText')??'')||undefined,
-      goalText:String(form.get('goalText')??'')||undefined,
-      realisticMinSessionsPerWeek:min,
-      normalSessionsPerWeek:normal,
-      reviewDayOfWeek:reviewEnabled?Number(form.get('reviewDay')):undefined,
-      reviewTimeLocal:reviewEnabled?String(form.get('reviewTime')??''):undefined,
-      timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||profile.timezone||'Europe/Paris',
-    });
-    if(result.error)setError(result.error.message); else {setStatus('Profil et repères enregistrés.');await refresh();}
-    setBusy(false);
+    try{
+      const result=await updateProfileSettings(supabase,{
+        displayName:String(form.get('displayName')??''),
+        socialHandle:String(form.get('socialHandle')??'')||undefined,
+        currentSituation:String(form.get('currentSituation')) as PracticeProfile['current_situation'],
+        whyText:String(form.get('whyText')??'')||undefined,
+        goalText:String(form.get('goalText')??'')||undefined,
+        realisticMinSessionsPerWeek:min,
+        normalSessionsPerWeek:normal,
+        reviewDayOfWeek:reviewEnabled?Number(form.get('reviewDay')):undefined,
+        reviewTimeLocal:reviewEnabled?String(form.get('reviewTime')??''):undefined,
+        timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||profile.timezone||'Europe/Paris',
+      });
+      if(result.error)setError(result.error.message); else {setStatus('Profil et repères enregistrés.');await refresh();}
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'profile_update_failed');
+    }finally{
+      setBusy(false);
+    }
   }
 
   async function onSignOut(){
     if(busy)return;
     setBusy(true);setError(null);setStatus(null);
 
-    const pushCleanup=await detachBrowserPushForSignOut();
-    const result=await signOut(supabase);
+    try{
+      const pushCleanup=await detachBrowserPushForSignOut();
+      const result=await signOut(supabase);
 
-    if(result.error){
-      setError(result.error.message);
-      if(!pushCleanup.remoteRevoked||!pushCleanup.browserUnsubscribed){
-        setStatus('La déconnexion a échoué, mais Myrte a tenté de détacher les notifications de cet appareil.');
+      if(result.error){
+        setError(result.error.message);
+        if(!pushCleanup.remoteRevoked||!pushCleanup.browserUnsubscribed){
+          setStatus('La déconnexion a échoué, mais Myrte a tenté de détacher les notifications de cet appareil.');
+        }
+        return;
       }
-      setBusy(false);
-      return;
-    }
 
-    navigate('/connexion',{replace:true});
+      navigate('/connexion',{replace:true});
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'sign_out_failed');
+    }finally{
+      setBusy(false);
+    }
   }
 
   if(error&&!profile)return <p role="alert">{error}</p>;
