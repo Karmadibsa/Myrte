@@ -23,14 +23,20 @@ export function SignUpPage() {
       setError('Utilisez une adresse e-mail valide et un mot de passe d’au moins 10 caractères.');
       return;
     }
+    if (pending) return;
     setPending(true);
-    const result = await signUpWithPassword(supabase, parsed.data, `${window.location.origin}/connexion`);
-    setPending(false);
-    if (result.error) {
-      setError('Création du compte impossible.');
-      return;
+    try {
+      const result = await signUpWithPassword(supabase, parsed.data, `${window.location.origin}/connexion`);
+      if (result.error) {
+        setError('Création du compte impossible.');
+        return;
+      }
+      setStatus('Compte créé. Vérifiez votre adresse e-mail avant de vous connecter.');
+    } catch {
+      setError('Création du compte impossible pour le moment.');
+    } finally {
+      setPending(false);
     }
-    setStatus('Compte créé. Vérifiez votre adresse e-mail avant de vous connecter.');
   }
 
   return (
