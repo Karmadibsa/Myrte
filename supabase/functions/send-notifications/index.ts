@@ -7,6 +7,7 @@ const vapidSubject = Deno.env.get('VAPID_SUBJECT') ?? '';
 const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';
 const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
 const workerSecret = Deno.env.get('NOTIFICATION_WORKER_SECRET') ?? '';
+const appVersion = Deno.env.get('MYRTE_APP_VERSION') ?? null;
 
 if (vapidSubject && vapidPublicKey && vapidPrivateKey) {
   webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
@@ -49,6 +50,25 @@ function isTransientPushFailure(statusCode: number) {
     || statusCode >= 500;
 }
 
+async function recordWorkerEvent(
+  severity: 'info' | 'warning' | 'error' | 'critical',
+  errorCode: string,
+  stage: string,
+  extra?: { count?: number; statusCode?: number },
+) {
+  const metadata: Record<string, string | number> = { stage };
+  if (typeof extra?.count === 'number') metadata.count = extra.count;
+  if (typeof extra?.statusCode === 'number') metadata.status_code = extra.statusCode;
+
+  await supabase.rpc('record_technical_event', {
+    p_severity: severity,
+    p_source: 'notification_worker',
+    p_error_code: errorCode,
+    p_app_version: appVersion,
+    p_metadata: metadata,
+  });
+}
+
 Deno.serve(async (request) => {
   if (!workerSecret || request.headers.get('x-myrte-worker-secret') !== workerSecret) {
     return new Response('Unauthorized', { status: 401 });
@@ -62,21 +82,24 @@ Deno.serve(async (request) => {
     p_older_than_minutes: 10,
   });
   if (releaseError) {
-    return Response.json({ error: releaseError.message, stage: 'release_stale' }, { status: 500 });
+    await recordWorkerEvent('error', 'release_stale_failed', 'release_stale');
+    return Response.json({ error: 'release_stale_failed', stage: 'release_stale' }, { status: 500 });
   }
 
   const { data: scheduled, error: scheduleError } = await supabase.rpc('schedule_weekly_review_reminders', {
     p_weeks_ahead: 2,
   });
   if (scheduleError) {
-    return Response.json({ error: scheduleError.message, stage: 'schedule_weekly_reviews' }, { status: 500 });
+    await recordWorkerEvent('error', 'weekly_schedule_failed', 'schedule_weekly_reviews');
+    return Response.json({ error: 'weekly_schedule_failed', stage: 'schedule_weekly_reviews' }, { status: 500 });
   }
 
   const { data: jobs, error: claimError } = await supabase.rpc('claim_due_notification_jobs', {
     p_limit: 50,
   });
   if (claimError) {
-    return Response.json({ error: claimError.message, stage: 'claim' }, { status: 500 });
+    await recordWorkerEvent('error', 'claim_jobs_failed', 'claim');
+    return Response.json({ error: 'claim_jobs_failed', stage: 'claim' }, { status: 500 });
   }
 
   const summary = {
@@ -231,6 +254,15 @@ Deno.serve(async (request) => {
     });
     if (error) summary.workerErrors += 1;
     else summary.failed += 1;
+  }
+
+  if (summary.workerErrors > 0) {
+    await recordWorkerEvent(
+      'warning',
+      'partial_worker_errors',
+      'delivery_loop',
+      { count: summary.workerErrors },
+    );
   }
 
   return Response.json(summary);
