@@ -1,0 +1,120 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type {
+  CreatePlannedSessionInput,
+  CreateSpontaneousSessionInput,
+  DeletePlannedSessionInput,
+  RecordSessionResultInput,
+  RescheduleSessionInput,
+  UpdatePlannedSessionInput,
+} from '@myrte/domain';
+
+export async function createPlannedSession(client: SupabaseClient, input: CreatePlannedSessionInput) {
+  return client.rpc('create_planned_session', {
+    p_activity_type_id: input.activityTypeId,
+    p_planning_precision: input.planningPrecision,
+    p_planned_date: input.plannedDate ?? null,
+    p_planned_time: input.plannedTime ?? null,
+    p_planned_week_start: input.plannedWeekStart ?? null,
+    p_planned_duration_minutes: input.plannedDurationMinutes ?? null,
+    p_planned_distance_meters: input.plannedDistanceMeters ?? null,
+    p_intention_note: input.intentionNote ?? null,
+    p_client_request_id: input.clientRequestId ?? null,
+  });
+}
+
+export async function createSpontaneousSession(client: SupabaseClient, input: CreateSpontaneousSessionInput) {
+  return client.rpc('create_spontaneous_session', {
+    p_activity_type_id: input.activityTypeId,
+    p_actual_started_at: input.actualStartedAt ?? new Date().toISOString(),
+    p_actual_duration_minutes: input.actualDurationMinutes ?? null,
+    p_actual_distance_meters: input.actualDistanceMeters ?? null,
+  });
+}
+
+export async function rescheduleSession(client: SupabaseClient, input: RescheduleSessionInput) {
+  return client.rpc('reschedule_session', {
+    p_session_id: input.sessionId,
+    p_expected_updated_at: input.expectedUpdatedAt,
+    p_new_precision: input.planningPrecision,
+    p_new_date: input.plannedDate ?? null,
+    p_new_time: input.plannedTime ?? null,
+    p_new_week_start: input.plannedWeekStart ?? null,
+  });
+}
+
+export async function updatePlannedSession(client: SupabaseClient, input: UpdatePlannedSessionInput) {
+  return client.rpc('update_planned_session', {
+    p_session_id: input.sessionId,
+    p_expected_updated_at: input.expectedUpdatedAt,
+    p_activity_type_id: input.activityTypeId,
+    p_planning_precision: input.planningPrecision,
+    p_planned_date: input.plannedDate ?? null,
+    p_planned_time: input.plannedTime ?? null,
+    p_planned_week_start: input.plannedWeekStart ?? null,
+    p_planned_duration_minutes: input.plannedDurationMinutes ?? null,
+    p_planned_distance_meters: input.plannedDistanceMeters ?? null,
+    p_intention_note: input.intentionNote ?? null,
+    p_primary_reason_id: input.primaryReasonId ?? null,
+    p_secondary_reason_ids: input.secondaryReasonIds,
+    p_reason_free_text: input.reasonFreeText ?? null,
+  });
+}
+
+export async function deletePlannedSession(client: SupabaseClient, input: DeletePlannedSessionInput) {
+  return client.rpc('delete_planned_session', {
+    p_session_id: input.sessionId,
+    p_expected_updated_at: input.expectedUpdatedAt,
+  });
+}
+
+export async function recordSessionResult(client: SupabaseClient, input: RecordSessionResultInput) {
+  const adaptation = input.adaptation;
+  return client.rpc('record_session_result', {
+    p_session_id: input.sessionId,
+    p_expected_updated_at: input.expectedUpdatedAt,
+    p_result_status: input.resultStatus,
+    p_actual_started_at: input.actualStartedAt ?? null,
+    p_actual_duration_minutes: input.actualDurationMinutes ?? null,
+    p_actual_distance_meters: input.actualDistanceMeters ?? null,
+    p_actual_activity_type_id: input.actualActivityTypeId ?? null,
+    p_feeling_score: input.feelingScore ?? null,
+    p_primary_reason_id: input.primaryReasonId ?? null,
+    p_secondary_reason_ids: input.secondaryReasonIds,
+    p_reason_free_text: input.reasonFreeText ?? null,
+    p_changed_duration: adaptation?.changedDuration ?? false,
+    p_changed_distance: adaptation?.changedDistance ?? false,
+    p_changed_activity: adaptation?.changedActivity ?? false,
+    p_changed_timing: adaptation?.changedTiming ?? false,
+    p_changed_perceived_intensity: adaptation?.changedPerceivedIntensity ?? false,
+    p_changed_other: adaptation?.changedOther ?? false,
+    p_adaptation_other_text: adaptation?.otherText ?? null,
+  });
+}
+
+export async function getSession(client: SupabaseClient, sessionId: string) {
+  return client.from('sessions').select('*').eq('id', sessionId).single();
+}
+
+export async function getRecentSessions(client: SupabaseClient, limit = 25) {
+  return client.from('sessions').select('*').order('created_at', { ascending: false }).limit(limit);
+}
+
+export async function getWeekSessions(client: SupabaseClient, weekStart: string) {
+  return client.rpc('get_week_sessions', { p_week_start: weekStart });
+}
+
+export async function getSystemAndOwnActivityTypes(client: SupabaseClient) {
+  return client.from('activity_types').select('*').is('hidden_at', null).order('is_system', { ascending: false }).order('label');
+}
+
+export async function getReasonCatalog(client: SupabaseClient) {
+  return client.from('reason_catalog').select('*').eq('active', true).order('sort_order');
+}
+
+export async function getSessionFeeling(client: SupabaseClient, sessionId: string) {
+  return client.from('session_feelings').select('*').eq('session_id', sessionId).maybeSingle();
+}
+
+export async function getSessionReasons(client: SupabaseClient, sessionId: string) {
+  return client.from('session_result_reasons').select('*, reason_catalog(*)').eq('session_id', sessionId).order('priority');
+}

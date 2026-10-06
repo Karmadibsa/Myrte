@@ -1,0 +1,167 @@
+# CLAUDE.md — Myrte
+
+## Avant de coder
+
+Myrte est un produit déjà largement spécifié. Ne repars pas de zéro et ne remplace pas une décision simplement parce que tu aurais choisi autrement.
+
+En même temps, **aucune décision existante n'est protégée de la critique**.
+
+Si tu identifies une architecture, une dépendance, une abstraction, une règle métier, une convention, un script, une migration ou une issue qui peut réellement être amélioré(e), fais d'abord un retour explicite.
+
+Pour chaque critique importante :
+
+1. indique précisément ce que tu critiques ;
+2. explique pourquoi ;
+3. distingue : bug / risque / complexité inutile / préférence personnelle / hypothèse ;
+4. propose ton alternative recommandée ;
+5. explique pourquoi elle est meilleure ;
+6. estime l'impact sur le code existant et la migration ;
+7. recommande : corriger maintenant / reporter / conserver l'existant.
+
+Ne valide pas un choix uniquement parce qu'il a déjà demandé du travail. Ne refais pas non plus un choix uniquement pour imposer ta préférence : il faut un bénéfice démontrable.
+
+## Ce que tu peux changer sans attendre la DA
+
+Tu peux avancer sur :
+
+- monorepo / tooling ;
+- TypeScript / lint / format ;
+- routes ;
+- Supabase local ;
+- migrations SQL ;
+- RLS / grants ;
+- Auth ;
+- repositories / query functions ;
+- règles métier pures ;
+- tests SQL / unit / E2E ;
+- seed synthétique ;
+- PWA technique ;
+- offline drafts ;
+- CI ;
+- scripts développeur ;
+- sécurité ;
+- exports / privacy techniques.
+
+## Ce que tu ne dois pas figer avant l'audit DA/Figma
+
+- palette finale ;
+- typographie finale ;
+- logo ;
+- iconographie ;
+- radii / shadows définitifs ;
+- composition visuelle finale ;
+- composants décoratifs ;
+- micro-interactions visuelles finales.
+
+Les shells actuels sont volontairement neutres. Ne les transforme pas en DA provisoire.
+
+## Principes produit à préserver
+
+- observer → comprendre → ajuster ;
+- non prescriptif ;
+- pas de performance maximisée ;
+- pas de streaks / classement / compétition ;
+- pas de médicalisation ;
+- pratique souple compatible avec la vraie vie ;
+- séance déplacée = événement d'organisation, pas résultat final ;
+- séance spontanée légitime ;
+- Feeling Scale seulement après activité réelle ;
+- tendances explicables ;
+- cercle facultatif, choisi et non compétitif ;
+- confidentialité par défaut.
+
+Si tu penses qu'un principe verrouillé doit changer, **ne le changes pas silencieusement** : remonte un arbitrage argumenté.
+
+## Décisions techniques actuelles
+
+- React + TypeScript + Vite ;
+- pnpm monorepo ;
+- React Router ;
+- TanStack Query ;
+- React Hook Form + Zod ;
+- Supabase PostgREST + RPC + RLS ;
+- Edge Functions uniquement secrets / externes / Push / jobs spécifiques ;
+- CSS variables + CSS Modules ;
+- HTML natif d'abord, Radix uniquement si nécessaire ;
+- pas d'ORM ;
+- pas de Tailwind ;
+- pas de Redux ;
+- pas de Realtime au MVP ;
+- pas d'avatar uploadé ;
+- pas de texte social libre ;
+- pas de scroll infini ;
+- pas d'autosave serveur silencieux ;
+- conflits critiques via version/updated_at ;
+- Supabase local + staging synthétique + production ;
+- aucun secret/service_role côté frontend.
+
+## Sécurité et données
+
+Ne jamais ajouter volontairement : diagnostic, traitement, blessure détaillée, poids, fréquence cardiaque, sommeil, GPS ou autres données de santé détaillées au MVP.
+
+Aucune donnée réelle de participant dans les seeds, fixtures, screenshots, tests ou logs.
+
+RLS + GRANT doivent être testés, y compris cas refusés.
+
+Admin avec MFA AAL2 obligatoire avant données réelles.
+
+Le Service Worker ne cache jamais Auth, Data API, RPC, admin, étude ou données privées.
+
+## Definition of Done
+
+Une tâche n'est pas terminée parce que l'écran s'affiche.
+
+Selon la tâche, vérifier :
+
+- nominal ;
+- erreur ;
+- vide ;
+- loading ;
+- permissions serveur ;
+- tests ;
+- accessibilité ;
+- responsive ;
+- offline si pertinent ;
+- privacy ;
+- instrumentation recherche si pertinente ;
+- documentation minimale.
+
+## GitHub
+
+Le dépôt peut être versionné en **WIP** avant validation locale complète afin de sécuriser le travail et permettre la revue. Tant que la gate locale n'est pas verte, aucune branche ne doit être présentée comme prête à déployer. À chaque push :
+
+- créer/reprendre les issues préparées, seulement pour le travail encore à faire ;
+- ne pas créer de fausses issues historiques pour du travail déjà terminé ;
+- conserver `dev` comme branche d'intégration ;
+- travailler ensuite sur branche courte depuis `dev` ;
+- PR vers `dev` ;
+- squash merge ;
+- promotion `dev -> main` uniquement par PR après validation réelle.
+
+## État technique actuel — 6 octobre 2026
+
+Déjà implémenté statiquement :
+
+- migrations `0001` à `0018` ;
+- schéma relationnel principal + private schema ;
+- RLS/GRANT et mutations sensibles par RPC ;
+- séances idempotentes, édition/report/suppression, résultat/adaptation ;
+- bilan hebdomadaire + tendances explicables ;
+- offline queue Dexie pour création séance / résultat / bilan, rétention 7 jours et nettoyage logout ;
+- PWA app-shell sans cache privé et mise à jour jamais forcée ;
+- Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ;
+- confidentialité groupe/personne + notifications par personne ;
+- profil/rythme/moment bilan + historique léger ;
+- activités fréquentes et personnalisées ;
+- Web Push : permission progressive, abonnement RPC, worker serveur/quiet hours/invalid endpoint préparés ;
+- Étude participant ;
+- admin researcher/technical AAL2, H1/H2/Étude/technique/exports ;
+- export utilisateur et export recherche pseudonymisé ;
+- seed PTEST01–08 ;
+- pgTAP jusqu'à `0016_notification_worker.test.sql` ;
+- Playwright public/auth/offline préparé ;
+- audit statique : 18 migrations.
+
+Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
+
+Avant de modifier ce travail, lis les migrations dans l'ordre. Si tu proposes de remplacer une règle déjà codée, explique d'abord le gain attendu et le coût de migration.

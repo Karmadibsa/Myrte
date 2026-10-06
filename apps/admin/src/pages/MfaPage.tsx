@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Navigate, useNavigate } from 'react-router';
+import { enrollTotpFactor, getAdminAssuranceLevel, listMfaFactors, verifyTotpFactor } from '@myrte/database';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../auth/AuthProvider';
+
+type Enrollment = {
+  factorId: string;
+  qrCode: string;
+  secret: string;
+};
+
+type ReadyState =
+  | { kind: 'loading' }
+  | { kind: 'verify'; factorId: string }
+  | { kind: 'enroll'; enrollment: Enrollment }
+  | { kind: 'error' };
+
+export function MfaPage() {
+  const { loading, user } = useAuth();
+  const navigate = useNavigate();
+  const started = useRef(false);
+  const [state, setState] = useState<ReadyState>({ kind: 'loading' });
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (loading || !user || started.current) return;
+    started.current = true;
+    void (async () => {
+      const aal = await getAdminAssuranceLevel(supabase);
+      if (!aal.error && aal.data?.currentLevel === 'aal2') {
+        navigate('/', { replace: true });
+        return;
+      }
+
+      const factors = await listMfaFactors(supabase);
+      if (factors.error || !factors.data) { setState({ kind: 'error' }); return; }
+      const verifiedTotp = factors.data.totp?.find((factor) => factor.status === 'verified');
+      if (verifiedTotp) {
+        setState({ kind: 'verify', factorId: verifiedTotp.id });
+        return;
+      }
+
+      const enrollment = await enrollTotpFactor(supabase);
+      if (enrollment.error || !enrollment.data?.totp) { setState({ kind: 'error' }); return; }
+      setState({
+        kind: 'enroll',
+        enrollment: {
+          factorId: enrollment.data.id,
+          qrCode: enrollment.data.totp.qr_code,
+          secret: enrollment.data.totp.secret,
+        },
+      });
+    })();
+  }, [loading, navigate, user]);
+
+  if (loading) return <p role="status">Chargement…</p>;
+  if (!user) return <Navigate to="/connexion" replace />;
+  if (state.kind === 'loading') return <p role="status">Préparation du deuxième facteur…</p>;
+  if (state.kind === 'error') return <p role="alert">Impossible de préparer l’authentification renforcée.</p>;
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    const code = String(new FormData(event.currentTarget).get('code') ?? '').replace(/\s/g, '');
+    if (!/^\d{6}$/.test(code)) { setError('Saisissez le code à 6 chiffres de votre application d’authentification.'); return; }
+    if (state.kind !== 'verify' && state.kind !== 'enroll') return;
+    const factorId = state.kind === 'verify' ? state.factorId : state.enrollment.factorId;
+    setPending(true);
+    const verified = await verifyTotpFactor(supabase, factorId, code);
+    setPending(false);
+    if (verified.error) { setError('Code invalide ou expiré.'); return; }
+    navigate('/', { replace: true });
+  }
+
+  return (
+    <section aria-labelledby="mfa-title">
+      <h1 id="mfa-title">Authentification renforcée</h1>
+      {state.kind === 'enroll' ? (
+        <>
+          <p>Ajoutez Myrte Admin dans votre application d’authentification, puis saisissez le code généré.</p>
+          <img
+            src={`data:image/svg+xml;utf8,${encodeURIComponent(state.enrollment.qrCode)}`}
+            alt="QR code pour configurer le deuxième facteur Myrte Admin"
+          />
+          <p>Clé manuelle : <code>{state.enrollment.secret}</code></p>
+        </>
+      ) : (
+        <p>Saisissez le code généré par votre application d’authentification.</p>
+      )}
+      <form onSubmit={onSubmit} noValidate>
+        <label htmlFor="mfa-code">Code à 6 chiffres</label>
+        <input id="mfa-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required />
+        {error ? <p role="alert">{error}</p> : null}
+        <button type="submit" disabled={pending}>{pending ? 'Vérification…' : 'Vérifier'}</button>
+      </form>
+    </section>
+  );
+}

@@ -1,0 +1,32 @@
+import { useEffect, useState, type PropsWithChildren } from 'react';
+import { Navigate } from 'react-router';
+import { getAdminAssuranceLevel, getMyAdminRoles } from '@myrte/database';
+import { supabase } from '../lib/supabase';
+import { useAuth } from './AuthProvider';
+
+type GateState = 'loading' | 'allowed' | 'aal1' | 'forbidden' | 'error';
+
+export function AdminAal2Gate({ children }: PropsWithChildren) {
+  const { loading, user } = useAuth();
+  const [gate, setGate] = useState<GateState>('loading');
+
+  useEffect(() => {
+    if (loading || !user) return;
+    void (async () => {
+      const assurance = await getAdminAssuranceLevel(supabase);
+      if (assurance.error || !assurance.data) { setGate('error'); return; }
+      if (assurance.data.currentLevel !== 'aal2') { setGate('aal1'); return; }
+      const admin = await getMyAdminRoles(supabase);
+      if (admin.error) { setGate('error'); return; }
+      setGate(admin.roles.length > 0 ? 'allowed' : 'forbidden');
+    })();
+  }, [loading, user]);
+
+  if (loading) return <p role="status">Chargement…</p>;
+  if (!user) return <Navigate to="/connexion" replace />;
+  if (gate === 'loading') return <p role="status">Vérification de la sécurité…</p>;
+  if (gate === 'aal1') return <Navigate to="/mfa" replace />;
+  if (gate === 'forbidden') return <p role="alert">Ce compte n’a pas de rôle administrateur actif.</p>;
+  if (gate === 'error') return <p role="alert">Impossible de vérifier les droits administrateur.</p>;
+  return <>{children}</>;
+}

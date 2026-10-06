@@ -1,0 +1,261 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import {
+  acceptFriendInvite,
+  createFriendInvite,
+  createSupportRequest,
+  getActiveFriendInvites,
+  getCircleRelationships,
+  getEncouragementInbox,
+  getSocialReactionCatalog,
+  getSocialRecentActivity,
+  getSupportRequestInbox,
+  requestFriendship,
+  revokeFriendInvite,
+  respondFriendship,
+  respondSupportRequest,
+  sendEncouragement,
+  setCloseFriend,
+} from '@myrte/database';
+import { supabase } from '../lib/supabase';
+
+type Relationship = {
+  friendship_id: string;
+  other_user_id: string;
+  display_name: string;
+  social_handle: string | null;
+  relationship_status: 'pending' | 'accepted';
+  request_direction: 'incoming' | 'outgoing' | 'none';
+  is_close_friend: boolean;
+  can_request_support: boolean;
+};
+type Activity = {
+  session_id: string;
+  owner_user_id: string;
+  owner_display_name: string;
+  activity_label: string | null;
+  result_status: string | null;
+};
+type Reaction = { key: 'bravo' | 'courage' | 'bien_joue'; label_fr: string };
+type SupportInbox = {
+  support_request_id: string;
+  requester_display_name: string;
+  created_at: string;
+  closed_at: string | null;
+  response_reaction_key: string | null;
+};
+type Encouragement = {
+  encouragement_id: string;
+  sender_display_name: string;
+  reaction_key: string;
+  created_at: string;
+};
+
+export function CirclePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [relationships, setRelationships] = useState<Relationship[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
+  const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [supportInbox, setSupportInbox] = useState<SupportInbox[]>([]);
+  const [encouragements, setEncouragements] = useState<Encouragement[]>([]);
+  const [selectedSupportRecipients, setSelectedSupportRecipients] = useState<string[]>([]);
+  const [activeInvites, setActiveInvites] = useState<Array<{ id:string; expires_at:string; used_count:number; max_uses:number; created_at:string }>>([]);
+  const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function refresh() {
+    setError(null);
+    const [relationshipResult, activityResult, reactionResult, supportResult, encouragementResult, invitesResult] = await Promise.all([
+      getCircleRelationships(supabase),
+      getSocialRecentActivity(supabase),
+      getSocialReactionCatalog(supabase),
+      getSupportRequestInbox(supabase),
+      getEncouragementInbox(supabase),
+      getActiveFriendInvites(supabase),
+    ]);
+    if (relationshipResult.error) setError(relationshipResult.error.message);
+    else setRelationships((relationshipResult.data ?? []) as Relationship[]);
+    if (activityResult.error) setError(activityResult.error.message);
+    else setActivity((activityResult.data ?? []) as Activity[]);
+    if (reactionResult.error) setError(reactionResult.error.message);
+    else setReactions((reactionResult.data ?? []) as Reaction[]);
+    if (supportResult.error) setError(supportResult.error.message);
+    else setSupportInbox((supportResult.data ?? []) as SupportInbox[]);
+    if (encouragementResult.error) setError(encouragementResult.error.message);
+    else setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
+    if (invitesResult.error) setError(invitesResult.error.message);
+    else setActiveInvites((invitesResult.data ?? []) as typeof activeInvites);
+  }
+
+  useEffect(() => { void refresh(); }, []);
+
+  const incoming = relationships.filter((relationship) => relationship.relationship_status === 'pending' && relationship.request_direction === 'incoming');
+  const outgoing = relationships.filter((relationship) => relationship.relationship_status === 'pending' && relationship.request_direction === 'outgoing');
+  const accepted = relationships.filter((relationship) => relationship.relationship_status === 'accepted');
+  const supportEligible = useMemo(() => accepted.filter((relationship) => relationship.can_request_support), [accepted]);
+
+  async function runAction(action: () => Promise<{ error: { message: string } | null }>, success: string) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setStatusMessage(null);
+    const result = await action();
+    if (result.error) setError(result.error.message);
+    else {
+      setStatusMessage(success);
+      await refresh();
+    }
+    setBusy(false);
+  }
+
+  async function onFriendRequest(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const handle = String(form.get('socialHandle') ?? '');
+    await runAction(() => requestFriendship(supabase, { socialHandle: handle }), 'Demande envoyée.');
+    if (!error) event.currentTarget.reset();
+  }
+
+
+  async function onCreateInvite() {
+    if (busy) return;
+    setBusy(true); setError(null); setStatusMessage(null);
+    const result = await createFriendInvite(supabase, 168);
+    if (result.error) setError(result.error.message);
+    else {
+      const row = Array.isArray(result.data) ? result.data[0] : result.data;
+      setNewInviteToken(row?.token ?? null);
+      setStatusMessage('Invitation privée créée. Le code n’est affiché qu’ici : partagez-le uniquement avec la personne concernée.');
+      await refresh();
+    }
+    setBusy(false);
+  }
+
+  async function onAcceptInvite(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const token = String(form.get('inviteToken') ?? '').trim();
+    await runAction(() => acceptFriendInvite(supabase, token), 'Invitation acceptée. Vous êtes maintenant amis.');
+    if (!error) {
+      event.currentTarget.reset();
+      setSearchParams((current) => { const next = new URLSearchParams(current); next.delete('invite'); return next; });
+    }
+  }
+
+  async function onSupportRequest() {
+    if (selectedSupportRecipients.length === 0) {
+      setError('Choisissez au moins un Ami proche disponible.');
+      return;
+    }
+    await runAction(() => createSupportRequest(supabase, selectedSupportRecipients), 'Demande d’encouragement envoyée.');
+    setSelectedSupportRecipients([]);
+  }
+
+  return (
+    <section aria-labelledby="circle-title">
+      <h1 id="circle-title">Cercle</h1>
+      <p>Le Cercle est facultatif. La recherche fonctionne uniquement avec un identifiant exact : aucun annuaire public.</p>
+      {statusMessage ? <p role="status">{statusMessage}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+
+      <section aria-labelledby="private-invite-title">
+        <h2 id="private-invite-title">Invitation privée</h2>
+        <p>Le lien/code est privé, à usage unique et expire après 7 jours. Il n’ajoute aucun annuaire public.</p>
+        <button type="button" disabled={busy} onClick={() => void onCreateInvite()}>Créer une invitation privée</button>
+        {newInviteToken ? <div>
+          <p><strong>Code temporaire :</strong> <code>{newInviteToken}</code></p>
+          <p><strong>Lien :</strong> <code>{`${window.location.origin}/cercle?invite=${encodeURIComponent(newInviteToken)}`}</code></p>
+        </div> : null}
+        {activeInvites.length > 0 ? <ul>{activeInvites.map((invite) => <li key={invite.id}>
+          Invitation créée le {new Date(invite.created_at).toLocaleString('fr-FR')} — expire le {new Date(invite.expires_at).toLocaleString('fr-FR')}{' '}
+          <button type="button" disabled={busy} onClick={() => void runAction(() => revokeFriendInvite(supabase, invite.id), 'Invitation révoquée.')}>Révoquer</button>
+        </li>)}</ul> : null}
+        <form onSubmit={onAcceptInvite}>
+          <label>Code d’invitation <input name="inviteToken" defaultValue={searchParams.get('invite') ?? ''} required minLength={32} /></label>{' '}
+          <button type="submit" disabled={busy}>Accepter l’invitation</button>
+        </form>
+      </section>
+
+      <form onSubmit={onFriendRequest} aria-busy={busy}>
+        <h2>Ajouter par identifiant exact</h2>
+        <label>Identifiant exact <input name="socialHandle" required minLength={3} maxLength={30} /></label>{' '}
+        <button type="submit" disabled={busy}>Envoyer une demande</button>
+      </form>
+
+      {incoming.length > 0 ? <section aria-labelledby="incoming-title">
+        <h2 id="incoming-title">Demandes reçues</h2>
+        <ul>{incoming.map((relationship) => <li key={relationship.friendship_id}>
+          {relationship.display_name}{relationship.social_handle ? ` (@${relationship.social_handle})` : ''}{' '}
+          <button type="button" disabled={busy} onClick={() => void runAction(() => respondFriendship(supabase, relationship.friendship_id, true), 'Demande acceptée.')}>Accepter</button>{' '}
+          <button type="button" disabled={busy} onClick={() => void runAction(() => respondFriendship(supabase, relationship.friendship_id, false), 'Demande refusée.')}>Refuser</button>
+        </li>)}</ul>
+      </section> : null}
+
+      {outgoing.length > 0 ? <section aria-labelledby="outgoing-title">
+        <h2 id="outgoing-title">Demandes envoyées</h2>
+        <ul>{outgoing.map((relationship) => <li key={relationship.friendship_id}>{relationship.display_name} — en attente</li>)}</ul>
+      </section> : null}
+
+      <section aria-labelledby="friends-title">
+        <h2 id="friends-title">Amis</h2>
+        {accepted.length === 0 ? <p>Vous n’avez encore aucun ami dans Myrte.</p> : <ul>{accepted.map((relationship) => <li key={relationship.friendship_id}>
+          <Link to={`/cercle/${relationship.friendship_id}`}>{relationship.display_name}</Link>{relationship.is_close_friend ? ' — Ami proche' : ''}{' '}
+          <button type="button" disabled={busy} onClick={() => void runAction(
+            () => setCloseFriend(supabase, relationship.other_user_id, !relationship.is_close_friend),
+            relationship.is_close_friend ? 'Retiré des Amis proches.' : 'Ajouté aux Amis proches.',
+          )}>{relationship.is_close_friend ? 'Retirer des Amis proches' : 'Classer Ami proche'}</button>
+          <div aria-label={`Encourager ${relationship.display_name}`}>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void runAction(
+            () => sendEncouragement(supabase, { recipientUserId: relationship.other_user_id, reactionKey: reaction.key }),
+            'Encouragement envoyé.',
+          )}>{reaction.label_fr}</button>)}</div>
+        </li>)}</ul>}
+      </section>
+
+      <section aria-labelledby="support-title">
+        <h2 id="support-title">J’aurais bien besoin d’un encouragement</h2>
+        <p>Cette demande ne contient aucun message libre et peut uniquement être adressée à des Amis proches qui ont accepté ce type de notification.</p>
+        {supportEligible.length === 0 ? <p>Aucun Ami proche n’est actuellement disponible pour ce type de demande.</p> : <>
+          <fieldset><legend>Destinataires</legend>{supportEligible.map((relationship) => <label key={relationship.other_user_id} style={{ display: 'block' }}>
+            <input
+              type="checkbox"
+              checked={selectedSupportRecipients.includes(relationship.other_user_id)}
+              onChange={(event) => setSelectedSupportRecipients((current) => event.target.checked
+                ? [...current, relationship.other_user_id]
+                : current.filter((id) => id !== relationship.other_user_id))}
+            /> {relationship.display_name}
+          </label>)}</fieldset>
+          <button type="button" disabled={busy || selectedSupportRecipients.length === 0} onClick={() => void onSupportRequest()}>Envoyer la demande</button>
+        </>}
+      </section>
+
+      <section aria-labelledby="support-inbox-title">
+        <h2 id="support-inbox-title">Demandes reçues</h2>
+        {supportInbox.length === 0 ? <p>Aucune demande reçue.</p> : <ul>{supportInbox.map((request) => <li key={request.support_request_id}>
+          {request.requester_display_name} a demandé un encouragement.
+          {request.response_reaction_key ? ` Réponse : ${request.response_reaction_key}.` : request.closed_at ? ' Demande fermée.' : <div>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void runAction(
+            () => respondSupportRequest(supabase, request.support_request_id, reaction.key),
+            'Réponse envoyée.',
+          )}>{reaction.label_fr}</button>)}</div>}
+        </li>)}</ul>}
+      </section>
+
+      <section aria-labelledby="encouragement-inbox-title">
+        <h2 id="encouragement-inbox-title">Encouragements reçus</h2>
+        {encouragements.length === 0 ? <p>Aucun encouragement reçu.</p> : <ul>{encouragements.map((item) => <li key={item.encouragement_id}>{item.sender_display_name} — {item.reaction_key}</li>)}</ul>}
+      </section>
+
+      <section aria-labelledby="activity-title">
+        <h2 id="activity-title">Activité partagée récente</h2>
+        {activity.length === 0 ? <p>Aucune activité partagée.</p> : <ul>{activity.map((item) => <li key={item.session_id}>
+          {item.owner_display_name} — {item.activity_label ?? 'activité'} — {item.result_status ?? 'résultat non partagé'}
+          <div>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void runAction(
+            () => sendEncouragement(supabase, { recipientUserId: item.owner_user_id, reactionKey: reaction.key, sessionId: item.session_id }),
+            'Encouragement envoyé.',
+          )}>{reaction.label_fr}</button>)}</div>
+        </li>)}</ul>}
+      </section>
+    </section>
+  );
+}
