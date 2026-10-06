@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(11);
 
 insert into auth.users(id,email) values
 ('dddddddd-aaaa-4aaa-8aaa-aaaaaaaaaaaa','support-a@myrte.test'),
