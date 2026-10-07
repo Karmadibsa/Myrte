@@ -69,7 +69,7 @@ export async function deletePlannedSession(client: SupabaseClient, input: Delete
 
 export async function recordSessionResult(client: SupabaseClient, input: RecordSessionResultInput) {
   const adaptation = input.adaptation;
-  return client.rpc('record_session_result', {
+  return client.rpc('record_session_result_idempotent', {
     p_session_id: input.sessionId,
     p_expected_updated_at: input.expectedUpdatedAt,
     p_result_status: input.resultStatus,
