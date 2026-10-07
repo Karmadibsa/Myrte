@@ -38,10 +38,6 @@ export async function sendEncouragement(client: SupabaseClient, input: SendEncou
   });
 }
 
-export async function getFriendships(client: SupabaseClient) {
-  return client.from('friendships').select('*').order('updated_at', { ascending: false });
-}
-
 export async function getSocialProfileSummary(client: SupabaseClient, ownerUserId: string) {
   return client.rpc('get_social_profile_summary', { p_owner_user_id: ownerUserId });
 }
