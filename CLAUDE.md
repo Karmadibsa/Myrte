@@ -67,8 +67,8 @@ Les shells actuels sont volontairement neutres. Ne les transforme pas en DA prov
 - séance spontanée légitime ;
 - Feeling Scale seulement après activité réelle ;
 - tendances explicables ;
-- cercle facultatif, choisi et non compétitif ;
-- confidentialité par défaut.
+- cercle facultatif, choisi et non compétitif ; blocages et statut Ami proche forcés par RPC ;
+- confidentialité par défaut ; historique de profil minimisé : aucun ancien texte complet d’objectif conservé.
 
 Si tu penses qu'un principe verrouillé doit changer, **ne le changes pas silencieusement** : remonte un arbitrage argumenté.
 
