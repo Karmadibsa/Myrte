@@ -392,8 +392,19 @@ if (!/candidate\.origin\s*===\s*self\.location\.origin/.test(webServiceWorker)) 
   failures.push('apps/web/src/sw.ts: Push navigation must enforce same-origin targets');
 }
 
+const supabaseConfig = await readFile(join(root, 'supabase/config.toml'), 'utf8');
+if (!/\[functions\.send-notifications\][\s\S]*verify_jwt\s*=\s*false/i.test(supabaseConfig)) {
+  failures.push('supabase/config.toml: send-notifications must use its dedicated worker secret auth');
+}
+
 const pushWorkerPath = join(root, 'supabase/functions/send-notifications/index.ts');
 const pushWorker = await readFile(pushWorkerPath, 'utf8');
+if (!/request\.method\s*!==\s*'POST'/.test(pushWorker)) {
+  failures.push('supabase/functions/send-notifications: worker must reject non-POST requests');
+}
+if (!/x-myrte-worker-secret/i.test(pushWorker)) {
+  failures.push('supabase/functions/send-notifications: worker secret header check missing');
+}
 if (!/JSON\.stringify\(\{\s*category:\s*job\.category,\s*url:\s*routeFor\(job\.category\)\s*\}\)/s.test(pushWorker)) {
   failures.push('supabase/functions/send-notifications: Push payload must stay limited to category + internal URL');
 }
