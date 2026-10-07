@@ -16,7 +16,17 @@ export function H2Page() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { void getAdminH2Metrics(supabase).then((result) => { if (result.error) setError(result.error.message); else setRows((result.data ?? []) as Row[]); setLoading(false); }); }, []);
+  useEffect(() => { void (async () => {
+    try {
+      const result = await getAdminH2Metrics(supabase);
+      if (result.error) setError(result.error.message);
+      else setRows((result.data ?? []) as Row[]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'h2_load_failed');
+    } finally {
+      setLoading(false);
+    }
+  })(); }, []);
   return <section><h1>H2 — soutien social</h1><p>Ces volumes décrivent l’usage ; ils ne constituent ni un score social ni une mesure de réussite.</p>
     {error ? <p role="alert">{error}</p> : null}{loading ? <p role="status">Chargement…</p> : null}
     {!loading && !error ? <table><thead><tr><th>Participant</th><th>Amis</th><th>Amis proches</th><th>Encouragements envoyés</th><th>Reçus</th><th>Demandes envoyées</th><th>Reçues</th><th>Répondues</th></tr></thead><tbody>{rows.map((row) => <tr key={row.participant_code}>
