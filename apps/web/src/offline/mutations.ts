@@ -1,5 +1,4 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { ZodError } from 'zod';
 import {
   createPlannedSession,
   recordSessionResult,
@@ -19,9 +18,12 @@ import {
   type OfflineMutation,
   type OfflineMutationKind,
 } from './drafts';
+import {
+  classifyOfflineTransportFailure,
+  classifyThrownOfflineFailure,
+} from './retry-policy';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
-const MAX_ATTEMPTS = 5;
 
 export type QueueableMutation =
   | { kind: 'create_planned_session'; payload: CreatePlannedSessionInput }
@@ -145,14 +147,6 @@ function isConflictError(error: { code?: string; message: string }) {
     || error.message.toLowerCase().includes('conflict');
 }
 
-function isRetriableTransportError(message: string) {
-  const normalized = message.toLowerCase();
-  return normalized.includes('failed to fetch')
-    || normalized.includes('network')
-    || normalized.includes('load failed')
-    || normalized.includes('fetcherror');
-}
-
 export async function flushOfflineMutations(
   client: SupabaseClient,
   userId: string,
@@ -201,37 +195,36 @@ export async function flushOfflineMutations(
         continue;
       }
 
-      const retriable = isRetriableTransportError(result.error.message);
-      const terminal = !retriable || attemptCount >= MAX_ATTEMPTS;
+      const decision = classifyOfflineTransportFailure(
+        result.error.message,
+        attemptCount,
+      );
 
       await localDb.mutations.update(item.id, {
-        status: terminal ? 'failed' : 'pending',
+        status: decision.terminal ? 'failed' : 'pending',
         attemptCount,
         lastError: result.error.message,
         updatedAt: new Date().toISOString(),
       });
 
-      if (terminal) failed += 1;
-      if (retriable) break;
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'offline_mutation_replay_failed';
+      if (decision.terminal) {
+        failed += 1;
+        continue;
+      }
 
+      break;
+    } catch (error) {
       const attemptCount = item.attemptCount + 1;
-      const invalidPayload = error instanceof ZodError;
-      const retriable = !invalidPayload && isRetriableTransportError(message);
-      const terminal = invalidPayload || !retriable || attemptCount >= MAX_ATTEMPTS;
+      const decision = classifyThrownOfflineFailure(error, attemptCount);
 
       await localDb.mutations.update(item.id, {
-        status: terminal ? 'failed' : 'pending',
+        status: decision.terminal ? 'failed' : 'pending',
         attemptCount,
-        lastError: invalidPayload ? 'invalid_offline_payload' : message,
+        lastError: decision.lastError,
         updatedAt: new Date().toISOString(),
       });
 
-      if (terminal) {
+      if (decision.terminal) {
         failed += 1;
         continue;
       }
