@@ -170,7 +170,7 @@ Avant expérimentation réelle / production :
 - vérifier les headers Netlify/CSP en réponse HTTP réelle ;
 - vérifier HTTPS/HSTS ;
 - vérifier noindex tant que l'application ne doit pas être indexée ;
-- tester backup/restauration selon l'environnement Supabase retenu ;
+- tester backup/restauration selon `docs/operations/BACKUP-RESTORE.md` et l'environnement Supabase retenu ;
 - documenter toute exception P1 explicitement.
 
 ## Résultat attendu
