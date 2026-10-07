@@ -25,8 +25,5 @@ export async function revokeAllPushSubscriptions(client: SupabaseClient) {
 }
 
 export async function getOwnPushSubscriptions(client: SupabaseClient) {
-  return client.from('push_subscriptions')
-    .select('id,endpoint,user_agent_summary,created_at,last_validated_at,revoked_at')
-    .is('revoked_at', null)
-    .order('created_at', { ascending: false });
+  return client.rpc('get_my_push_subscriptions');
 }
