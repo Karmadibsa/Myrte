@@ -17,6 +17,7 @@ export function NotificationSettingsPage() {
   const [preferences, setPreferences] = useState<Preference[]>([]);
   const [quietStart, setQuietStart] = useState('22:00');
   const [quietEnd, setQuietEnd] = useState('08:00');
+  const [quietEnabled, setQuietEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -30,6 +31,7 @@ export function NotificationSettingsPage() {
       const rows = (result.data ?? []) as Preference[];
       setPreferences(rows);
       const withQuiet = rows.find((row) => row.quiet_hours_start && row.quiet_hours_end);
+      setQuietEnabled(Boolean(withQuiet));
       if (withQuiet) {
         setQuietStart(withQuiet.quiet_hours_start!.slice(0, 5));
         setQuietEnd(withQuiet.quiet_hours_end!.slice(0, 5));
@@ -103,8 +105,8 @@ export function NotificationSettingsPage() {
     try {
       const result = await setNotificationQuietHours(
         supabase,
-        quietStart || null,
-        quietEnd || null,
+        quietEnabled ? quietStart || null : null,
+        quietEnabled ? quietEnd || null : null,
       );
       if (result.error) setError(result.error.message);
       else { setStatus('Plage de silence enregistrée.'); await refresh(); }
@@ -141,9 +143,27 @@ export function NotificationSettingsPage() {
     <form onSubmit={saveQuietHoursForm}>
       <h2>Plage de silence</h2>
       <p>Pendant cette plage, aucune notification non essentielle n’est envoyée.</p>
-      <label>Début <input type="time" value={quietStart} onChange={(event) => setQuietStart(event.target.value)} required /></label>{' '}
-      <label>Fin <input type="time" value={quietEnd} onChange={(event) => setQuietEnd(event.target.value)} required /></label>{' '}
-      <button type="submit" disabled={busy}>Enregistrer la plage</button>
+      <p><label><input
+        type="checkbox"
+        checked={quietEnabled}
+        disabled={busy}
+        onChange={(event) => setQuietEnabled(event.target.checked)}
+      /> Utiliser une plage de silence</label></p>
+      <label>Début <input
+        type="time"
+        value={quietStart}
+        onChange={(event) => setQuietStart(event.target.value)}
+        required={quietEnabled}
+        disabled={busy || !quietEnabled}
+      /></label>{' '}
+      <label>Fin <input
+        type="time"
+        value={quietEnd}
+        onChange={(event) => setQuietEnd(event.target.value)}
+        required={quietEnabled}
+        disabled={busy || !quietEnabled}
+      /></label>{' '}
+      <button type="submit" disabled={busy}>{quietEnabled ? 'Enregistrer la plage' : 'Désactiver la plage'}</button>
     </form>
   </section>;
 }
