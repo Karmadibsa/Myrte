@@ -1,4 +1,5 @@
 import {
+  createSpontaneousSessionSchema,
   recordSessionResultSchema,
   submitWeeklyReviewInputSchema,
 } from '@myrte/domain';
@@ -14,6 +15,15 @@ export function getOfflineRecovery(
   kind: OfflineMutationKind,
   payload: unknown,
 ): OfflineRecovery {
+  if (kind === 'create_spontaneous_session') {
+    const parsed = createSpontaneousSessionSchema.safeParse(payload);
+    return {
+      label: parsed.success ? 'Activité spontanée' : 'Création d’activité spontanée',
+      href: '/seances/spontanee',
+      actionLabel: 'Rouvrir l’activité spontanée',
+    };
+  }
+
   if (kind === 'record_session_result') {
     const parsed = recordSessionResultSchema.safeParse(payload);
     return {
