@@ -149,9 +149,10 @@ Déjà implémenté statiquement :
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
 - séance spontanée idempotente avec Feeling Scale et parcours web neutre ; l’ancienne RPC non idempotente est révoquée ;
+- queue offline spontanée ajoutée seulement après idempotence serveur, avec récupération dédiée ;
 - onboarding one-shot et sérialisé par utilisateur ; gates de routes pending/complete côté web ;
 - bilan hebdomadaire + tendances explicables ; date d’évaluation imposée par le serveur, calcul sérialisé par utilisateur, ownership des preuves vérifié et projection détaillée consultable par le propriétaire ;
-- offline queue Dexie pour création séance / résultat / bilan, rétention 7 jours, conflits explicites et nettoyage logout ;
+- offline queue Dexie pour création de séance planifiée, activité spontanée, résultat et bilan ; rétention 7 jours, conflits explicites et nettoyage logout ;
 - PWA app-shell sans cache privé et mise à jour jamais forcée ;
 - Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ; mutations Ami proche/blocage gardées par RPC ;
 - demandes d’encouragement envoyées consultables via projection owner-only avec compteur de réponses et fermeture manuelle ;
