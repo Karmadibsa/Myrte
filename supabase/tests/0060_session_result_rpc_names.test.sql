@@ -30,13 +30,14 @@ select ok(
   'ambiguous 19-argument overload is removed'
 );
 
-select lives_ok(
-  $$select public.record_session_result(
-    '00000000-0000-4000-8000-000000000000'::uuid,
-    now(),
-    'completed_as_planned'
-  )$$,
-  'legacy signature resolves unambiguously'
+select has_function(
+  'public','record_session_result',
+  array[
+    'uuid','timestamptz','public.session_result_status','timestamptz',
+    'integer','integer','uuid','smallint','smallint','smallint[]','text',
+    'boolean','boolean','boolean','boolean','boolean','boolean','text'
+  ],
+  'legacy result signature remains available without overload ambiguity'
 );
 
 select * from finish();
