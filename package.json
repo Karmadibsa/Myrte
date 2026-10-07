@@ -21,7 +21,8 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > packages/database/src/database.types.ts",
     "audit:static": "node scripts/static-audit.mjs",
-    "test:e2e:admin": "playwright test --config playwright.admin.config.ts"
+    "test:e2e:admin": "playwright test --config playwright.admin.config.ts",
+    "notifications:serve": "supabase functions serve send-notifications --env-file supabase/functions/.env"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
