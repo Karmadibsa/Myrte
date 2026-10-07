@@ -244,7 +244,7 @@ export function SessionPage() {
       </fieldset>
 
       {status!=='cancelled'&&status!=='moved'?<>
-        <p><label>Durée réelle (min) <input type="number" min={1} name="actualDuration" disabled={busy}/></label></p>
+        <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="actualDuration" disabled={busy}/></label></p>
         <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" disabled={busy}/></label></p>
       </>:null}
 
