@@ -79,6 +79,16 @@ const credentials = {
     email: env.get('MYRTE_ADMIN_E2E_EMAIL') ?? '',
     password: env.get('MYRTE_ADMIN_E2E_PASSWORD') ?? '',
   },
+  socialRequester: {
+    userId: '00000000-0000-4000-8000-000000000004',
+    email: 'ptest04@myrte.local',
+    password: env.get('MYRTE_E2E_PASSWORD') ?? '',
+  },
+  socialRecipient: {
+    userId: '00000000-0000-4000-8000-000000000005',
+    email: 'ptest05@myrte.local',
+    password: env.get('MYRTE_E2E_PASSWORD') ?? '',
+  },
 };
 
 for (const [name, account] of Object.entries(credentials)) {
@@ -139,3 +149,5 @@ for (const [name, account] of Object.entries(credentials)) {
 console.log('Comptes E2E locaux provisionnés sur les identités synthétiques seedées.');
 console.log('- web : PTEST01');
 console.log('- admin : research-admin');
+console.log('- social requester : PTEST04');
+console.log('- social recipient : PTEST05');
