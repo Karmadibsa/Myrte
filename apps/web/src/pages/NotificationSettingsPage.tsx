@@ -53,7 +53,14 @@ export function NotificationSettingsPage() {
     if (busy) return;
     setBusy(true); setError(null); setStatus(null);
     try {
-      const result = await setNotificationPreference(supabase, category, value, quietStart, quietEnd);
+      const current = preferences.find((preference) => preference.category === category);
+      const result = await setNotificationPreference(
+        supabase,
+        category,
+        value,
+        current?.quiet_hours_start ?? null,
+        current?.quiet_hours_end ?? null,
+      );
       if (result.error) setError(result.error.message);
       else { setStatus('Préférence enregistrée.'); await refresh(); }
     } catch (cause) {
