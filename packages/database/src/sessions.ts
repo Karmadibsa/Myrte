@@ -23,11 +23,13 @@ export async function createPlannedSession(client: SupabaseClient, input: Create
 }
 
 export async function createSpontaneousSession(client: SupabaseClient, input: CreateSpontaneousSessionInput) {
-  return client.rpc('create_spontaneous_session', {
+  return client.rpc('create_spontaneous_session_idempotent', {
     p_activity_type_id: input.activityTypeId,
-    p_actual_started_at: input.actualStartedAt ?? new Date().toISOString(),
+    p_actual_started_at: input.actualStartedAt,
+    p_client_request_id: input.clientRequestId,
     p_actual_duration_minutes: input.actualDurationMinutes ?? null,
     p_actual_distance_meters: input.actualDistanceMeters ?? null,
+    p_feeling_score: input.feelingScore ?? null,
   });
 }
 
