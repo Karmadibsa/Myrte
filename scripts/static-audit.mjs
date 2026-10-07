@@ -325,6 +325,24 @@ for (const functionName of ['request_friendship_by_handle', 'accept_friend_invit
   }
 }
 
+const latestFriendshipRequest = latestPublicFunctionDefinition('request_friendship_by_handle');
+if (
+  !/blocker_user_id\s*=\s*v_target_id[\s\S]*blocked_user_id\s*=\s*v_user_id[\s\S]*profile_not_found/i.test(latestFriendshipRequest)
+) {
+  failures.push(
+    'supabase/migrations: request_friendship_by_handle must preserve incoming block privacy',
+  );
+}
+
+const latestInviteAcceptance = latestPublicFunctionDefinition('accept_friend_invite');
+if (
+  !/blocker_user_id\s*=\s*v_invite\.creator_user_id[\s\S]*blocked_user_id\s*=\s*v_user_id[\s\S]*invite_unavailable/i.test(latestInviteAcceptance)
+) {
+  failures.push(
+    'supabase/migrations: accept_friend_invite must preserve incoming block privacy',
+  );
+}
+
 for (const functionName of [
   'set_close_friend',
   'set_person_sharing_override',
