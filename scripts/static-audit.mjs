@@ -200,6 +200,29 @@ if (legacyWeeklyGrant >= 0 && legacyWeeklyRevoke < legacyWeeklyGrant) {
   failures.push('supabase/migrations: legacy three-argument weekly review RPC is still executable by authenticated');
 }
 
+for (const [signature, label] of [
+  ['send_encouragement\\s*\\(\\s*uuid\\s*,\\s*text\\s*,\\s*uuid\\s*\\)', 'legacy non-idempotent encouragement RPC'],
+  ['create_support_request\\s*\\(\\s*uuid\\[\\]\\s*\\)', 'legacy non-idempotent support-request RPC'],
+]) {
+  const grantIndex = lastRegexIndex(
+    combinedMigrations,
+    new RegExp(
+      `grant\\s+execute\\s+on\\s+function\\s+public\\.${signature}\\s+to\\s+authenticated`,
+      'gi',
+    ),
+  );
+  const revokeIndex = lastRegexIndex(
+    combinedMigrations,
+    new RegExp(
+      `revoke\\s+(?:all|execute)\\s+on\\s+function\\s+public\\.${signature}[^;]*\\bfrom\\b[^;]*\\bauthenticated\\b`,
+      'gi',
+    ),
+  );
+  if (grantIndex >= 0 && revokeIndex < grantIndex) {
+    failures.push(`supabase/migrations: ${label} is still executable by authenticated`);
+  }
+}
+
 const datedTrendGrant = lastRegexIndex(
   combinedMigrations,
   /grant\s+execute\s+on\s+function\s+public\.evaluate_trends\s*\(\s*date\s*\)\s+to\s+authenticated/gi,
