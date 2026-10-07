@@ -27,6 +27,7 @@ test.describe('authenticated product shell', () => {
     ['/parametres/confidentialite', 'Confidentialité'],
     ['/parametres/notifications', 'Notifications'],
     ['/parametres/donnees', 'Mes données'],
+    ['/etude', 'Étude'],
   ] as const) {
     test(`${route[0]} is reachable`, async ({ page }) => {
       await page.goto(route[0]);
@@ -35,10 +36,117 @@ test.describe('authenticated product shell', () => {
   }
 
   test('core authenticated pages have no automatic axe violations', async ({ page }) => {
-    for (const route of ['/accueil', '/semaine', '/cercle', '/profil']) {
+    for (const route of [
+      '/accueil',
+      '/semaine',
+      '/cercle',
+      '/profil',
+      '/parametres/notifications',
+      '/parametres/donnees',
+      '/etude',
+    ]) {
       await page.goto(route);
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations, route).toEqual([]);
     }
   });
+
+  test('sign-out clears local drafts and queued mutations', async ({ page }) => {
+    await page.goto('/semaine');
+
+    await page.evaluate(async () => {
+      let userId: string | null = null;
+
+      for (let index = 0; index < window.localStorage.length; index += 1) {
+        const key = window.localStorage.key(index);
+        if (!key) continue;
+        const raw = window.localStorage.getItem(key);
+        if (!raw) continue;
+
+        try {
+          const parsed = JSON.parse(raw);
+          const candidate = parsed?.user?.id;
+          if (typeof candidate === 'string') {
+            userId = candidate;
+            break;
+          }
+        } catch {
+          // Ignore unrelated localStorage values.
+        }
+      }
+
+      if (!userId) throw new Error('e2e_authenticated_user_not_found');
+
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('myrte-local');
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+      });
+
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction(['drafts', 'mutations'], 'readwrite');
+
+        transaction.objectStore('drafts').put({
+          id: 'e2e-draft',
+          userId,
+          kind: 'planned_session',
+          payload: { synthetic: true },
+          updatedAt: new Date().toISOString(),
+        });
+
+        transaction.objectStore('mutations').put({
+          id: 'create_planned_session:44444444-4444-4444-8444-444444444444',
+          userId,
+          kind: 'create_planned_session',
+          payload: {
+            activityTypeId: '55555555-5555-4555-8555-555555555555',
+            clientRequestId: '44444444-4444-4444-8444-444444444444',
+            planningPrecision: 'date',
+            plannedDate: '2099-10-07',
+            secondaryReasonIds: [],
+          },
+          status: 'pending',
+          attemptCount: 0,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          expiresAt: '2099-10-14T08:00:00.000Z',
+        });
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+
+      db.close();
+    });
+
+    await page.goto('/profil');
+    await page.getByRole('button', { name: 'Se déconnecter' }).click();
+    await expect(page).toHaveURL(/\/connexion$/);
+
+    await expect.poll(async () => page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('myrte-local');
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+      });
+
+      const counts = await new Promise<{ drafts: number; mutations: number }>((resolve, reject) => {
+        const transaction = db.transaction(['drafts', 'mutations'], 'readonly');
+        const draftRequest = transaction.objectStore('drafts').count();
+        const mutationRequest = transaction.objectStore('mutations').count();
+
+        transaction.oncomplete = () => resolve({
+          drafts: draftRequest.result,
+          mutations: mutationRequest.result,
+        });
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+
+      db.close();
+      return counts;
+    })).toEqual({ drafts: 0, mutations: 0 });
+  });
+
 });
