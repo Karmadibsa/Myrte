@@ -79,26 +79,30 @@ export function CirclePage() {
 
   async function refresh() {
     setError(null);
-    const [relationshipResult, activityResult, reactionResult, supportResult, encouragementResult, invitesResult] = await Promise.all([
-      getCircleRelationships(supabase),
-      getSocialRecentActivity(supabase),
-      getSocialReactionCatalog(supabase),
-      getSupportRequestInbox(supabase),
-      getEncouragementInbox(supabase),
-      getActiveFriendInvites(supabase),
-    ]);
-    if (relationshipResult.error) setError(relationshipResult.error.message);
-    else setRelationships((relationshipResult.data ?? []) as Relationship[]);
-    if (activityResult.error) setError(activityResult.error.message);
-    else setActivity((activityResult.data ?? []) as Activity[]);
-    if (reactionResult.error) setError(reactionResult.error.message);
-    else setReactions((reactionResult.data ?? []) as Reaction[]);
-    if (supportResult.error) setError(supportResult.error.message);
-    else setSupportInbox((supportResult.data ?? []) as SupportInbox[]);
-    if (encouragementResult.error) setError(encouragementResult.error.message);
-    else setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
-    if (invitesResult.error) setError(invitesResult.error.message);
-    else setActiveInvites((invitesResult.data ?? []) as typeof activeInvites);
+    try {
+      const [relationshipResult, activityResult, reactionResult, supportResult, encouragementResult, invitesResult] = await Promise.all([
+        getCircleRelationships(supabase),
+        getSocialRecentActivity(supabase),
+        getSocialReactionCatalog(supabase),
+        getSupportRequestInbox(supabase),
+        getEncouragementInbox(supabase),
+        getActiveFriendInvites(supabase),
+      ]);
+      if (relationshipResult.error) setError(relationshipResult.error.message);
+      else setRelationships((relationshipResult.data ?? []) as Relationship[]);
+      if (activityResult.error) setError(activityResult.error.message);
+      else setActivity((activityResult.data ?? []) as Activity[]);
+      if (reactionResult.error) setError(reactionResult.error.message);
+      else setReactions((reactionResult.data ?? []) as Reaction[]);
+      if (supportResult.error) setError(supportResult.error.message);
+      else setSupportInbox((supportResult.data ?? []) as SupportInbox[]);
+      if (encouragementResult.error) setError(encouragementResult.error.message);
+      else setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
+      if (invitesResult.error) setError(invitesResult.error.message);
+      else setActiveInvites((invitesResult.data ?? []) as typeof activeInvites);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'circle_load_failed');
+    }
   }
 
   useEffect(() => { void refresh(); }, []);
