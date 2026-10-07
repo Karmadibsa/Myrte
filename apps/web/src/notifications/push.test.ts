@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bytesToBase64Url, urlBase64ToUint8Array } from './push';
+import { bytesToBase64Url, urlBase64ToUint8Array } from './push-codec';
 
 describe('Push Base64URL helpers', () => {
   it('encodes bytes with URL-safe Base64 alphabet and no padding', () => {
