@@ -145,13 +145,21 @@ if (!latestUserExport) {
     'source_user_id',
     'sender_user_id',
     'recipient_user_id',
+    'blocker_user_id',
+    'blocked_user_id',
   ]) {
     if (new RegExp(`['"]${key}['"]\\s*,`, 'i').test(latestUserExport)) {
       failures.push(`supabase/migrations: personal export exposes raw peer identifier key ${key}`);
     }
   }
-  if (!latestUserExport.includes("'myrte-user-export-v3'")) {
-    failures.push('supabase/migrations: latest personal export must keep explicit v3 schema marker');
+  if (!latestUserExport.includes("'myrte-user-export-v4'")) {
+    failures.push('supabase/migrations: latest personal export must keep explicit v4 schema marker');
+  }
+  if (
+    !latestUserExport.includes("'blocked_users'")
+    || !latestUserExport.includes('where x.blocker_user_id=v_user_id')
+  ) {
+    failures.push('supabase/migrations: personal export must include only caller-created blocks');
   }
   for (const technicalKey of [
     'client_request_id',
