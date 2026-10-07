@@ -8,7 +8,7 @@ type HomeSummary={today:string;planned_next:Array<{id:string;planned_date:string
 export function HomePage(){
  const [data,setData]=useState<HomeSummary|null>(null);const [error,setError]=useState<string|null>(null);
  useEffect(()=>{void (async()=>{try{const r=await getHomeSummary(supabase);if(r.error)setError(r.error.message);else setData(r.data as HomeSummary);}catch(cause){setError(cause instanceof Error?cause.message:'home_load_failed');}})();},[]);
- if(error)return <p role="alert">{error}</p>;if(!data)return <p>Chargement…</p>;
+ if(error)return <p role="alert">{error}</p>;if(!data)return <p role="status">Chargement…</p>;
  return <section><h1>Accueil</h1>
   <h2>À faire</h2>
   {data.pending_results.length===0&&data.weekly_review_completed&&data.study_actions.length===0?<p>Rien de particulier à renseigner pour le moment.</p>:<ul>
