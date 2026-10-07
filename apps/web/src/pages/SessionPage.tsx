@@ -143,6 +143,10 @@ export function SessionPage() {
       resultStatus:status,
       actualStartedAt:undefined,
       actualDurationMinutes:status==='cancelled'||!form.get('actualDuration')?undefined:Number(form.get('actualDuration')),
+      actualDistanceMeters:status==='cancelled'||!form.get('actualDistance')?undefined:Number(form.get('actualDistance')),
+      actualActivityTypeId:status==='completed_adapted'&&form.get('changedActivity')==='on'&&form.get('actualActivityTypeId')
+        ?String(form.get('actualActivityTypeId'))
+        :undefined,
       feelingScore:status==='cancelled'||form.get('feeling')===''?undefined:Number(form.get('feeling')),
       primaryReasonId:form.get('primaryReason')?Number(form.get('primaryReason')):undefined,
       secondaryReasonIds:secondary,
