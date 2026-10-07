@@ -145,7 +145,7 @@ Les scénarios préparés couvrent notamment :
 
 - routes publiques/protégées ;
 - onboarding one-shot : pending → validation → completion → redirection des utilisateurs déjà onboardés ;
-- cycle d’amitié : PTEST02→PTEST01 demande, acceptation, relation puis retrait ;
+- cycle d’amitié : PTEST02↔PTEST01 ajout exact puis invitation privée, avec acceptation/retrait et nettoyage final ;
 - blocage privacy : non-divulgation au bloqué + déblocage par le bloqueur ;
 - blocage entrant via ajout exact : réponse neutre, sans fuite de `relationship_blocked` ;
 - course blocage/action sociale : encouragement et support request sérialisés par paire ;
