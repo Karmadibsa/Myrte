@@ -9,9 +9,13 @@ export function AdminSettingsPage(){
   const [aal,setAal]=useState<string>('—');
   const [error,setError]=useState<string|null>(null);
   useEffect(()=>{void(async()=>{
-    const [assurance,admin]=await Promise.all([getAdminAssuranceLevel(supabase),getMyAdminRoles(supabase)]);
-    if(assurance.error)setError(assurance.error.message);else setAal(assurance.data?.currentLevel??'—');
-    if(admin.error)setError(admin.error.message);else setRoles(admin.roles);
+    try{
+      const [assurance,admin]=await Promise.all([getAdminAssuranceLevel(supabase),getMyAdminRoles(supabase)]);
+      if(assurance.error)setError(assurance.error.message);else setAal(assurance.data?.currentLevel??'—');
+      if(admin.error)setError(admin.error.message);else setRoles(admin.roles);
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'admin_settings_load_failed');
+    }
   })();},[]);
   return <section aria-labelledby="admin-settings-title">
     <h1 id="admin-settings-title">Paramètres administrateur</h1>
