@@ -99,11 +99,17 @@ export function SessionPage() {
         }
         setDetail((((detailResult.data??[]) as SessionDetail[])[0])??null);
         setReasons([]);
+        setActivities([]);
       }else{
         setDetail(null);
-        const reasonResult=await getReasonCatalog(supabase);
+        const [reasonResult,activityResult]=await Promise.all([
+          getReasonCatalog(supabase),
+          getSystemAndOwnActivityTypes(supabase),
+        ]);
         if(reasonResult.error)setError(reasonResult.error.message);
         else setReasons((reasonResult.data??[]) as Reason[]);
+        if(activityResult.error)setError(activityResult.error.message);
+        else setActivities((activityResult.data??[]) as Activity[]);
       }
     }catch(cause){
       setError(cause instanceof Error?cause.message:'session_load_failed');
