@@ -11,6 +11,7 @@ import {
   getEncouragementInbox,
   getSocialReactionCatalog,
   getSocialRecentActivity,
+  getSocialPlannedSessions,
   getSupportRequestInbox,
   getMySentSupportRequests,
   requestFriendship,
@@ -39,6 +40,15 @@ type Activity = {
   owner_display_name: string;
   activity_label: string | null;
   result_status: string | null;
+};
+type PlannedSocialSession = {
+  session_id: string;
+  owner_user_id: string;
+  owner_display_name: string;
+  activity_label: string | null;
+  planned_date: string | null;
+  planned_time: string | null;
+  planned_week_start: string | null;
 };
 type Reaction = { key: 'bravo' | 'courage' | 'bien_joue'; label_fr: string };
 type SupportInbox = {
@@ -82,6 +92,7 @@ function clearInviteHash() {
 export function CirclePage() {
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
+  const [plannedSessions, setPlannedSessions] = useState<PlannedSocialSession[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [supportInbox, setSupportInbox] = useState<SupportInbox[]>([]);
   const [sentSupportRequests, setSentSupportRequests] = useState<SentSupportRequest[]>([]);
@@ -103,6 +114,7 @@ export function CirclePage() {
       const [
         relationshipResult,
         activityResult,
+        plannedResult,
         reactionResult,
         supportResult,
         sentSupportResult,
@@ -112,6 +124,7 @@ export function CirclePage() {
       ] = await Promise.all([
         getCircleRelationships(supabase),
         getSocialRecentActivity(supabase),
+        getSocialPlannedSessions(supabase),
         getSocialReactionCatalog(supabase),
         getSupportRequestInbox(supabase),
         getMySentSupportRequests(supabase),
@@ -123,6 +136,8 @@ export function CirclePage() {
       else setRelationships((relationshipResult.data ?? []) as Relationship[]);
       if (activityResult.error) setError(activityResult.error.message);
       else setActivity((activityResult.data ?? []) as Activity[]);
+      if (plannedResult.error) setError(plannedResult.error.message);
+      else setPlannedSessions((plannedResult.data ?? []) as PlannedSocialSession[]);
       if (reactionResult.error) setError(reactionResult.error.message);
       else setReactions((reactionResult.data ?? []) as Reaction[]);
       if (supportResult.error) setError(supportResult.error.message);
@@ -407,6 +422,20 @@ export function CirclePage() {
       <section aria-labelledby="encouragement-inbox-title">
         <h2 id="encouragement-inbox-title">Encouragements reçus</h2>
         {encouragements.length === 0 ? <p>Aucun encouragement reçu.</p> : <ul>{encouragements.map((item) => <li key={item.encouragement_id}>{item.sender_display_name} — {item.reaction_key}</li>)}</ul>}
+      </section>
+
+      <section aria-labelledby="planned-circle-title">
+        <h2 id="planned-circle-title">Activités prévues partagées</h2>
+        {plannedSessions.length === 0 ? (
+          <p>Aucune activité prévue n’est partagée avec vous.</p>
+        ) : (
+          <ul>{plannedSessions.map((session) => <li key={session.session_id}>
+            {session.owner_display_name} — {session.activity_label ?? 'activité prévue'}
+            {session.planned_date ? ' — ' + new Date(session.planned_date + 'T12:00:00').toLocaleDateString('fr-FR') : ''}
+            {session.planned_week_start ? ' — semaine du ' + new Date(session.planned_week_start + 'T12:00:00').toLocaleDateString('fr-FR') : ''}
+            {session.planned_time ? ' à ' + session.planned_time.slice(0, 5) : ''}
+          </li>)}</ul>
+        )}
       </section>
 
       <section aria-labelledby="activity-title">
