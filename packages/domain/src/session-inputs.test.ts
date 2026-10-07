@@ -27,6 +27,7 @@ it('accepts PostgreSQL timestamps with an explicit offset', () => {
   const result = recordSessionResultSchema.safeParse({
     sessionId,
     expectedUpdatedAt: '2026-10-05T14:00:00+02:00',
+    clientRequestId: '33333333-3333-4333-8333-333333333334',
     resultStatus: 'completed_as_planned',
   });
   expect(result.success).toBe(true);
@@ -36,6 +37,7 @@ describe('session result rules', () => {
   const base = {
     sessionId,
     expectedUpdatedAt: '2026-10-05T12:00:00.000Z',
+    clientRequestId: '33333333-3333-4333-8333-333333333333',
   };
 
   it('rejects feeling on cancelled sessions', () => {
