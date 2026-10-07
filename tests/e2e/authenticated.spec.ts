@@ -39,8 +39,13 @@ test.describe('authenticated product shell', () => {
     for (const route of [
       '/accueil',
       '/semaine',
+      '/suivi/historique',
+      '/suivi/bilans',
+      '/suivi/tendances',
       '/cercle',
       '/profil',
+      '/parametres/activites',
+      '/parametres/confidentialite',
       '/parametres/notifications',
       '/parametres/donnees',
       '/etude',
