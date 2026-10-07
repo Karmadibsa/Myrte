@@ -13,7 +13,6 @@ Ce dépôt contient le **WIP technique du MVP**, volontairement indépendant de 
 - packages `ui`, `domain`, `database`, `config`, `test-utils` ;
 - routes stables ;
 - React / TypeScript / Vite ;
-- TanStack Query ;
 - Supabase local ;
 - migrations métier + RLS/GRANT + RPC ;
 - RPC atomiques séance / onboarding / bilan / tendances / social ;
@@ -27,18 +26,18 @@ Ce dépôt contient le **WIP technique du MVP**, volontairement indépendant de 
 - brouillons + file de mutations offline Dexie avec replay contrôlé ;
 - PWA `injectManifest`, update différée explicite et socle Web Push ;
 - Vitest / Playwright / axe ;
-- CI GitHub Actions ;
+- workflow GitHub Actions présent, mais la validation locale reste obligatoire avant promotion ;
 - CSS tokens volontairement neutres jusqu’à validation Figma.
 
 Aucun composant visuel final ne doit être inventé avant l’audit DA/Figma.
 
 ## Versions techniques de référence — 5 octobre 2026
 
-Versions stables vérifiées au démarrage du dépôt : Node 24.21.0 LTS, React 19.3.0, Vite 8.3.2, React Router 8.4.0, TanStack Query 5.104.0, React Hook Form 7.89.0, Zod 4.6.5, Supabase JS 2.117.2, Vitest 5.0.3, Playwright 1.63.0, vite-plugin-pwa 1.3.0 et Dexie 4.4.6.
+Versions stables vérifiées au démarrage du dépôt : Node 24.21.0 LTS, React 19.3.0, Vite 8.3.2, React Router 8.4.0, React Hook Form 7.89.0, Zod 4.6.5, Supabase JS 2.117.2, Vitest 5.0.3, Playwright 1.63.0, vite-plugin-pwa 1.3.0 et Dexie 4.4.6.
 
 ## État actuel
 
-Le Sprint 0 est structurellement construit. Les fondations des Sprints 1 à 13 sont maintenant largement implémentées statiquement : base métier, Auth, RLS/RPC, séances éditables/déplaçables/supprimables, bilan hebdomadaire, tendances explicables, Cercle et support H2, paramètres profil/activités/confidentialité/notifications, invitations privées, offline queue, socle Web Push/worker, espace Étude, read models admin et exports privacy/recherche. Les migrations vont désormais de `0001` à `0053`. Les contrats serveur couvrent notamment onboarding/profil, planning, bilans, tendances explicables, Cercle, confidentialité, notifications, étude/recherche, historique propriétaire et observabilité technique privacy-safe.
+Le Sprint 0 est structurellement construit. Les fondations des Sprints 1 à 13 sont maintenant largement implémentées statiquement : base métier, Auth, RLS/RPC, séances éditables/déplaçables/supprimables, bilan hebdomadaire, tendances explicables, Cercle et support H2, paramètres profil/activités/confidentialité/notifications, invitations privées, offline queue, socle Web Push/worker, espace Étude, read models admin et exports privacy/recherche. Les migrations vont désormais de `0001` à `0088`, avec **89 fichiers pgTAP écrits** jusqu’à `0089`. Les contrats serveur couvrent notamment onboarding/profil, planning, bilans, tendances explicables, Cercle, confidentialité, notifications, étude/recherche, historique propriétaire et observabilité technique privacy-safe.
 
 **Le dépôt reste WIP non validé en exécution.** Le build complet et les migrations doivent encore être exécutés sur une machine avec Node 24, accès npm et Docker. Tant que `pnpm db:reset`, `pnpm test:db`, `pnpm check` et `pnpm test:e2e` n'ont pas réussi, ne pas déclarer le Sprint vert.
 
@@ -91,6 +90,7 @@ Le dépôt peut être versionné sur GitHub en **WIP** avant cette validation af
 pnpm check
 pnpm test:db
 pnpm test:e2e
+pnpm test:e2e:admin
 ```
 
 Tant que ces commandes n'ont pas réussi, la CI complète reste volontairement conditionnée à la présence de `pnpm-lock.yaml` ; seul l'audit statique est garanti. Le statut reste **WIP NON VALIDÉ EN EXÉCUTION**.
@@ -98,5 +98,6 @@ Tant que ces commandes n'ont pas réussi, la CI complète reste volontairement c
 
 ## Documentation de développement
 
+- Gate locale canonique : `docs/development/LOCAL-GATE.md`.
 - État de passation courant : `docs/development/STATUS-2026-10-06.md`.
 - Consignes pour Claude Code : `CLAUDE.md`.
