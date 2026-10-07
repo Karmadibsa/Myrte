@@ -1,4 +1,7 @@
-import { createBrowserRouter, Link, Outlet } from 'react-router';
+import { useState } from 'react';
+import { createBrowserRouter, Link, Outlet, useNavigate } from 'react-router';
+import { signOut } from '@myrte/database';
+import { supabase } from '../lib/supabase';
 import {
   AdminAal2Gate,
   AdminRoleGate,
@@ -24,8 +27,30 @@ function RoleAwareHome() {
 
 function Shell() {
   const roles = useAdminRoles();
+  const navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const researcher = roles.includes('researcher_admin');
   const technical = roles.includes('technical_admin');
+
+  async function onSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutError(null);
+
+    try {
+      const result = await signOut(supabase);
+      if (result.error) {
+        setSignOutError('La déconnexion a échoué. Réessayez avant de quitter ce poste.');
+        return;
+      }
+      navigate('/connexion', { replace: true });
+    } catch {
+      setSignOutError('La déconnexion a échoué. Réessayez avant de quitter ce poste.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return <main id="main-content">
     <nav aria-label="Administration Myrte">
@@ -41,7 +66,11 @@ function Shell() {
         {' · '}<Link to="/technique">Technique</Link>
       </> : null}
       {' · '}<Link to="/parametres">Paramètres</Link>
+      {' · '}<button type="button" onClick={() => void onSignOut()} disabled={signingOut}>
+        {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
+      </button>
     </nav>
+    {signOutError ? <p role="alert">{signOutError}</p> : null}
     <Outlet />
   </main>;
 }
