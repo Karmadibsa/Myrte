@@ -59,6 +59,15 @@ export async function clearPersonSharingOverride(
   });
 }
 
+export async function getSessionSharingOverrides(
+  client: SupabaseClient,
+  sessionId: string,
+) {
+  return client.rpc('get_my_session_sharing_overrides', {
+    p_session_id: sessionId,
+  });
+}
+
 export async function setSessionSharingOverride(
   client: SupabaseClient,
   sessionId: string,
