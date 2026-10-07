@@ -162,6 +162,7 @@ export function WeekPage() {
   return (
     <section aria-labelledby="week-title">
       <h1 id="week-title">Ma semaine</h1>
+      <p><Link to="/seances/spontanee">Ajouter une activité spontanée</Link></p>
 
       <nav aria-label="Changer de semaine">
         <button type="button" onClick={() => moveWeek(-7)}>Semaine précédente</button>{' '}
