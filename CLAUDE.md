@@ -171,6 +171,7 @@ Déjà implémenté statiquement :
 - Playwright web public/auth/offline + admin Auth/AAL2 préparé ; axe automatisé préparé sur toutes les routes web stables et sur les écrans admin principaux ;
 - Playwright métier : cycle séance planifiée création → déplacement → modification → suppression préparé avec nettoyage best-effort ;
 - Playwright métier : tendances explicables + preuves + feedback préparées ; bilan hebdomadaire création/mise à jour préparé ;
+- Playwright métier : support social PTEST04→PTEST05 préparé (sans texte libre, réponse prédéfinie, suivi et fermeture) ;
 - audit statique renforcé : 94 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
