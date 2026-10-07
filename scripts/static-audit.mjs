@@ -333,6 +333,20 @@ for (const file of files.filter((f) => /\/apps\/(web|admin)\//.test(f) && /\.(ts
   if (/\beval\s*\(/.test(text)) failures.push(`${relative(root, file)}: eval() is forbidden in browser apps`);
   if (/\bnew\s+Function\s*\(/.test(text)) failures.push(`${relative(root, file)}: new Function() is forbidden in browser apps`);
 
+  if (/\bwindow\.open\s*\(/.test(text)) {
+    failures.push(`${relative(root, file)}: window.open() requires explicit security review; prefer normal links`);
+  }
+
+  for (const match of text.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)) {
+    const tag = match[0];
+    const rel = tag.match(/\brel=["']([^"']+)["']/i)?.[1]?.toLowerCase() ?? '';
+    if (!rel.split(/\s+/).includes('noopener') || !rel.split(/\s+/).includes('noreferrer')) {
+      failures.push(
+        `${relative(root, file)}: target="_blank" link must include rel="noopener noreferrer"`,
+      );
+    }
+  }
+
   if (/\/cercle\?invite=/.test(text)) failures.push(`${relative(root, file)}: private invite token must use URL fragment, never query string`);
 }
 
