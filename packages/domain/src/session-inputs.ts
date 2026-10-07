@@ -122,9 +122,11 @@ export const deletePlannedSessionSchema = z.object({
 
 export const createSpontaneousSessionSchema = z.object({
   activityTypeId: uuid,
-  actualStartedAt: z.string().datetime({ offset: true }).optional(),
+  actualStartedAt: z.string().datetime({ offset: true }),
+  clientRequestId: uuid,
   actualDurationMinutes: durationMinutes.nullable().optional(),
   actualDistanceMeters: distanceMeters.nullable().optional(),
+  feelingScore: feelingScaleSchema.nullable().optional(),
 });
 
 export const adaptationSchema = z.object({
