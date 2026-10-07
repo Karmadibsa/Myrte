@@ -1,14 +1,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   createPlannedSession,
+  createSpontaneousSession,
   recordSessionResult,
   submitWeeklyReview,
 } from '@myrte/database';
 import {
   createPlannedSessionSchema,
+  createSpontaneousSessionSchema,
   recordSessionResultSchema,
   submitWeeklyReviewInputSchema,
   type CreatePlannedSessionInput,
+  type CreateSpontaneousSessionInput,
   type RecordSessionResultInput,
   type SubmitWeeklyReviewInput,
 } from '@myrte/domain';
@@ -29,6 +32,7 @@ const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type QueueableMutation =
   | { kind: 'create_planned_session'; payload: CreatePlannedSessionInput }
+  | { kind: 'create_spontaneous_session'; payload: CreateSpontaneousSessionInput }
   | { kind: 'record_session_result'; payload: RecordSessionResultInput }
   | { kind: 'submit_weekly_review'; payload: SubmitWeeklyReviewInput };
 
@@ -41,6 +45,13 @@ function normalizeMutation(mutation: QueueableMutation): QueueableMutation {
         ...parsed,
         clientRequestId: parsed.clientRequestId ?? crypto.randomUUID(),
       },
+    };
+  }
+
+  if (mutation.kind === 'create_spontaneous_session') {
+    return {
+      kind: mutation.kind,
+      payload: createSpontaneousSessionSchema.parse(mutation.payload),
     };
   }
 
@@ -64,6 +75,11 @@ function mutationId(kind: OfflineMutationKind, payload: unknown) {
       throw new Error('offline_create_missing_client_request_id');
     }
     return `create_planned_session:${parsed.clientRequestId}`;
+  }
+
+  if (kind === 'create_spontaneous_session') {
+    const parsed = createSpontaneousSessionSchema.parse(payload);
+    return `create_spontaneous_session:${parsed.clientRequestId}`;
   }
 
   if (kind === 'record_session_result') {
@@ -128,6 +144,13 @@ async function replay(client: SupabaseClient, item: OfflineMutation) {
     return createPlannedSession(
       client,
       createPlannedSessionSchema.parse(item.payload),
+    );
+  }
+
+  if (item.kind === 'create_spontaneous_session') {
+    return createSpontaneousSession(
+      client,
+      createSpontaneousSessionSchema.parse(item.payload),
     );
   }
 
