@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getMyStudyActions, getMyStudyContext } from '@myrte/database';
+import { getMyStudyActions, getMyStudyContext, withdrawFromStudy } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 
 type StudyContext = {
@@ -35,7 +35,9 @@ export function StudyPage() {
   const [context, setContext] = useState<StudyContext | null>(null);
   const [actions, setActions] = useState<StudyAction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -60,6 +62,47 @@ export function StudyPage() {
   if (error) return <p role="alert">{error}</p>;
   if (!context) return <section><h1>Étude</h1><p>Ce compte ne participe pas actuellement à l’expérimentation.</p></section>;
 
+  async function onWithdraw() {
+    if (busy || context?.withdrawn_at) return;
+    if (!window.confirm(
+      'Vous allez vous retirer de l’étude. Votre compte Myrte ne sera pas supprimé. Les actions de recherche futures ne seront plus proposées. Continuer ?',
+    )) return;
+
+    setBusy(true);
+    setError(null);
+    setStatus(null);
+
+    try {
+      const result = await withdrawFromStudy(supabase);
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
+
+      const [contextResult, actionResult] = await Promise.all([
+        getMyStudyContext(supabase),
+        getMyStudyActions(supabase),
+      ]);
+
+      if (contextResult.error) {
+        setError(contextResult.error.message);
+        return;
+      }
+      if (actionResult.error) {
+        setError(actionResult.error.message);
+        return;
+      }
+
+      setContext(((contextResult.data ?? [])[0] ?? null) as StudyContext | null);
+      setActions((actionResult.data ?? []) as StudyAction[]);
+      setStatus('Votre retrait de l’étude est enregistré. Votre compte Myrte reste actif.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'study_withdrawal_failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const available = actions.filter((action) => action.status === 'available');
   return <section aria-labelledby="study-title">
     <h1 id="study-title">Étude</h1>
@@ -81,5 +124,17 @@ export function StudyPage() {
     <h2>Étapes</h2>
     <ul>{actions.map((action) => <li key={action.action_id}>{action.action_type} — {action.status}{action.completed_at ? ` — terminé le ${new Date(action.completed_at).toLocaleDateString('fr-FR')}` : ''}</li>)}</ul>
     <p><small>Une action externe n’est pas marquée terminée simplement parce que vous avez ouvert son lien.</small></p>
+    <h2>Participation à l’étude</h2>
+    {status ? <p role="status">{status}</p> : null}
+    {context.withdrawn_at ? (
+      <p>Votre participation à l’étude est retirée. Votre compte Myrte reste utilisable normalement.</p>
+    ) : (
+      <>
+        <p>Vous pouvez quitter l’étude sans supprimer votre compte Myrte. Les étapes de recherche futures ne seront alors plus proposées.</p>
+        <button type="button" disabled={busy} onClick={() => void onWithdraw()}>
+          {busy ? 'Enregistrement…' : 'Me retirer de l’étude'}
+        </button>
+      </>
+    )}
   </section>;
 }
