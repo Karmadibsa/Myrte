@@ -21,9 +21,13 @@ export function ActivitiesSettingsPage(){
 
   async function refresh(){
     setError(null);
-    const [activityResult,preferenceResult]=await Promise.all([getSystemAndOwnActivityTypes(supabase),getMyActivityPreferences(supabase)]);
-    if(activityResult.error)setError(activityResult.error.message);else setActivities((activityResult.data??[]) as Activity[]);
-    if(preferenceResult.error)setError(preferenceResult.error.message);else setPreferences((preferenceResult.data??[]) as Preference[]);
+    try{
+      const [activityResult,preferenceResult]=await Promise.all([getSystemAndOwnActivityTypes(supabase),getMyActivityPreferences(supabase)]);
+      if(activityResult.error)setError(activityResult.error.message);else setActivities((activityResult.data??[]) as Activity[]);
+      if(preferenceResult.error)setError(preferenceResult.error.message);else setPreferences((preferenceResult.data??[]) as Preference[]);
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'activities_load_failed');
+    }
   }
   useEffect(()=>{void refresh();},[]);
   const preferredIds=useMemo(()=>new Set(preferences.map(item=>item.activity_type_id)),[preferences]);
