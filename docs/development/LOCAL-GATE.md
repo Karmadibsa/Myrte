@@ -154,6 +154,7 @@ Les scénarios préparés couvrent notamment :
 - demande d’encouragement Ami proche : envoi, réponse prédéfinie, suivi et fermeture avec PTEST04/PTEST05 ;
 - résultats séance : comme prévu, adaptée, annulée ;
 - séance spontanée : création idempotente + Feeling Scale + détail sans faux planning ;
+- activité spontanée queueable hors ligne : conservation IndexedDB vérifiée sans fuite de fixture au retour réseau ;
 - export personnel : téléchargement JSON + minimisation des identifiants/secrets ;
 - nettoyage IndexedDB au logout.
 
