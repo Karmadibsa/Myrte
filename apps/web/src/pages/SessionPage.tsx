@@ -42,7 +42,7 @@ export function SessionPage() {
       sessionId:session.id,
       expectedUpdatedAt:session.updated_at,
       resultStatus:status,
-      actualStartedAt:status==='cancelled'?undefined:new Date().toISOString(),
+      actualStartedAt:undefined,
       actualDurationMinutes:status==='cancelled'||!form.get('actualDuration')?undefined:Number(form.get('actualDuration')),
       feelingScore:status==='cancelled'||form.get('feeling')===''?undefined:Number(form.get('feeling')),
       primaryReasonId:form.get('primaryReason')?Number(form.get('primaryReason')):undefined,
