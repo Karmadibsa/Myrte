@@ -254,6 +254,7 @@ for (const [table, revokeStatement] of guardedMutationSurfaces) {
 const guardedReadSurfaces = [
   ['sharing_presets', 'revoke select on public.sharing_presets from authenticated'],
   ['sharing_person_overrides', 'revoke select on public.sharing_person_overrides from authenticated'],
+  ['notification_preferences', 'revoke select on public.notification_preferences from authenticated'],
   ['notification_person_preferences', 'revoke select on public.notification_person_preferences from authenticated'],
 ];
 
