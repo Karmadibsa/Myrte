@@ -178,7 +178,7 @@ Déjà implémenté statiquement :
 - Playwright métier : cycle séance planifiée création → déplacement → modification → suppression préparé avec nettoyage best-effort ;
 - Playwright métier : tendances explicables + preuves + feedback préparées ; bilan hebdomadaire création/mise à jour préparé ;
 - Playwright métier : support social PTEST04→PTEST05 préparé (sans texte libre, réponse prédéfinie, suivi et fermeture) ;
-- Playwright métier : cycle d’amitié PTEST02→PTEST01 demande → acceptation → relation → retrait préparé ;
+- Playwright métier : cycle d’amitié PTEST02↔PTEST01 couvrant ajout exact puis invitation privée, avec acceptation et retrait dans les deux cas ;
 - Playwright métier : résultats comme prévu/adapté/annulé préparés ; export personnel privacy téléchargé et inspecté ;
 - Playwright métier : onboarding one-shot PTEST08, blocage/non-divulgation PTEST06→PTEST07 et permission de partage réversible préparés ;
 - Playwright métier : espace Étude PTEST03 avec confirmation de retrait explicitement non destructive préparé ;
