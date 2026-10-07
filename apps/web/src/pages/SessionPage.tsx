@@ -4,6 +4,7 @@ import {
   getReasonCatalog,
   getSession,
   getSessionDetail,
+  getSystemAndOwnActivityTypes,
   recordSessionResult,
 } from '@myrte/database';
 import type { RecordSessionResultInput } from '@myrte/domain';
@@ -46,6 +47,7 @@ type SessionDetail = {
 };
 
 type Reason = { id:number; key:string; label_fr:string };
+type Activity = { id:string; label:string };
 
 const resultLabels:Record<Exclude<SessionDetail['result_status'],null>,string>={
   completed_as_planned:'Réalisée comme prévu',
@@ -66,6 +68,8 @@ export function SessionPage() {
   const [session,setSession]=useState<SessionRow|null>(null);
   const [detail,setDetail]=useState<SessionDetail|null>(null);
   const [reasons,setReasons]=useState<Reason[]>([]);
+  const [activities,setActivities]=useState<Activity[]>([]);
+  const [changedActivity,setChangedActivity]=useState(false);
   const [status,setStatus]=useState<'completed_as_planned'|'completed_adapted'|'moved'|'cancelled'>('completed_as_planned');
   const [error,setError]=useState<string|null>(null);
   const [saved,setSaved]=useState(false);
