@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import {
+  classifyOfflineTransportFailure,
+  classifyThrownOfflineFailure,
+  isRetriableTransportError,
+} from './retry-policy';
+
+describe('offline retry policy', () => {
+  it('recognizes common browser transport failures', () => {
+    expect(isRetriableTransportError('Failed to fetch')).toBe(true);
+    expect(isRetriableTransportError('NetworkError when attempting to fetch resource.')).toBe(true);
+    expect(isRetriableTransportError('Load failed')).toBe(true);
+  });
+
+  it('keeps a transport failure pending before the retry ceiling', () => {
+    expect(classifyOfflineTransportFailure('Failed to fetch', 4)).toEqual({
+      retriable: true,
+      terminal: false,
+    });
+  });
+
+  it('terminalizes a transport failure at the retry ceiling', () => {
+    expect(classifyOfflineTransportFailure('Failed to fetch', 5)).toEqual({
+      retriable: true,
+      terminal: true,
+    });
+  });
+
+  it('terminalizes a non-transport server error immediately', () => {
+    expect(classifyOfflineTransportFailure('permission denied', 1)).toEqual({
+      retriable: false,
+      terminal: true,
+    });
+  });
+
+  it('terminalizes a stale payload immediately with a stable error code', () => {
+    const parsed = z.object({ value: z.string() }).safeParse({ value: 42 });
+    if (parsed.success) throw new Error('expected schema failure');
+
+    expect(classifyThrownOfflineFailure(parsed.error, 1)).toEqual({
+      retriable: false,
+      terminal: true,
+      lastError: 'invalid_offline_payload',
+    });
+  });
+
+  it('keeps a thrown network error pending before the retry ceiling', () => {
+    expect(classifyThrownOfflineFailure(new Error('network unavailable'), 2)).toEqual({
+      retriable: true,
+      terminal: false,
+      lastError: 'network unavailable',
+    });
+  });
+});
