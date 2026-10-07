@@ -21,6 +21,7 @@ import {
 import {
   classifyOfflineTransportFailure,
   classifyThrownOfflineFailure,
+  canRetryOfflineFailure,
   isOfflineConflictError,
 } from './retry-policy';
 
@@ -238,7 +239,12 @@ export async function retryFailedMutation(
   mutationIdValue: string,
 ) {
   const item = await localDb.mutations.get(mutationIdValue);
-  if (!item || item.userId !== userId || item.status === 'conflict') {
+  if (
+    !item
+    || item.userId !== userId
+    || item.status !== 'failed'
+    || !canRetryOfflineFailure(item.lastError)
+  ) {
     return false;
   }
 
