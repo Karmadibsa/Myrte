@@ -170,3 +170,14 @@ Avant de modifier ce travail, lis les migrations dans l'ordre. Si tu proposes de
 ## Note de numérotation — 7 octobre 2026
 
 Une collision de numéros est apparue pendant deux travaux parallèles autour de 0070–0072. Elle a été résolue sans perte de contenu : les migrations concurrentes existantes conservent 0070–0072, le détail séance est 0073, puis les gardes user_blocks / close_friend_flags / minimisation historique profil sont 0074–0076. La séquence courante est continue et sans doublon.
+
+
+## Durcissements ajoutés après 0076
+
+- abonnements Push bornés côté serveur ;
+- lecture brute des clefs Push interdite au navigateur : projection owner-only sans p256dh/auth ;
+- activité prévue et activité réellement pratiquée distinguées dans le détail propriétaire ;
+- activité réelle différente => résultat adapté + flag changed_activity obligatoires ;
+- confidentialité sociale testée sur les séances avec changement d’activité ;
+- gates admin/MFA fail closed sur erreur réseau ;
+- static-audit rejette aussi les numéros pgTAP dupliqués et toute réouverture du SELECT brut sur push_subscriptions.
