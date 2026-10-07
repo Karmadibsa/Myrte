@@ -142,11 +142,11 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0053` ;
+- migrations `0001` à `0062` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
-- séances idempotentes, édition/report/suppression, résultat/adaptation ; historique propriétaire enrichi et intégrité des événements de planification verrouillée ;
-- bilan hebdomadaire + tendances explicables ; date d’évaluation imposée par le serveur, calcul sérialisé par utilisateur, ownership des preuves vérifié et projection détaillée consultable par le propriétaire ;
+- séances idempotentes, édition/report/suppression, résultat/adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
+- onboarding one-shot et sérialisé par utilisateur ; gates de routes pending/complete côté web ;\n- bilan hebdomadaire + tendances explicables ; date d’évaluation imposée par le serveur, calcul sérialisé par utilisateur, ownership des preuves vérifié et projection détaillée consultable par le propriétaire ;
 - offline queue Dexie pour création séance / résultat / bilan, rétention 7 jours, conflits explicites et nettoyage logout ;
 - PWA app-shell sans cache privé et mise à jour jamais forcée ;
 - Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ; mutations Ami proche/blocage gardées par RPC ;
