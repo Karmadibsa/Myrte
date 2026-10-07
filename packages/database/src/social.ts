@@ -1,5 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { RequestFriendshipInput, SendEncouragementInput } from '@myrte/domain';
+import type {
+  CreateSupportRequestInput,
+  RequestFriendshipInput,
+  SendEncouragementInput,
+} from '@myrte/domain';
 
 export async function requestFriendship(client: SupabaseClient, input: RequestFriendshipInput) {
   return client.rpc('request_friendship_by_handle', { p_social_handle: input.socialHandle });
@@ -26,10 +30,11 @@ export async function unblockUser(client: SupabaseClient, targetUserId: string) 
 }
 
 export async function sendEncouragement(client: SupabaseClient, input: SendEncouragementInput) {
-  return client.rpc('send_encouragement', {
+  return client.rpc('send_encouragement_idempotent', {
     p_recipient_user_id: input.recipientUserId,
     p_reaction_key: input.reactionKey,
     p_session_id: input.sessionId ?? null,
+    p_client_request_id: input.clientRequestId,
   });
 }
 
@@ -53,8 +58,11 @@ export async function getSocialReactionCatalog(client: SupabaseClient) {
   return client.from('social_reaction_catalog').select('*').eq('active', true).order('sort_order');
 }
 
-export async function createSupportRequest(client: SupabaseClient, recipientUserIds: string[]) {
-  return client.rpc('create_support_request', { p_recipient_user_ids: recipientUserIds });
+export async function createSupportRequest(client: SupabaseClient, input: CreateSupportRequestInput) {
+  return client.rpc('create_support_request_idempotent', {
+    p_recipient_user_ids: input.recipientUserIds,
+    p_client_request_id: input.clientRequestId,
+  });
 }
 
 export async function respondSupportRequest(client: SupabaseClient, supportRequestId: string, reactionKey: 'bravo' | 'courage' | 'bien_joue') {
