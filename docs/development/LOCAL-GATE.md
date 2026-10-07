@@ -173,6 +173,14 @@ Avant expérimentation réelle / production :
 - tester backup/restauration selon `docs/operations/BACKUP-RESTORE.md` et l'environnement Supabase retenu ;
 - documenter toute exception P1 explicitement.
 
+## CI GitHub
+
+Le workflow GitHub Actions est actuellement **manuel uniquement** (`workflow_dispatch`).
+
+La gate locale reste la source de vérité tant qu'un run manuel GitHub n'a pas prouvé que les jobs peuvent réellement démarrer leurs steps.
+
+Ne pas interpréter l'absence de run automatique comme une validation.
+
 ## Résultat attendu
 
 La gate n'est verte que si les commandes applicables ont réellement réussi et si les tests manuels nécessaires ont été observés.
