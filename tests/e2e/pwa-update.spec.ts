@@ -68,7 +68,7 @@ test.describe('PWA update prompt', () => {
 
     await prompt.getByRole('button', { name: 'Plus tard' }).click();
     await expect(prompt).toHaveCount(0);
-    await expect(postedMessages(page)).resolves.toEqual([]);
+    expect(await postedMessages(page)).toEqual([]);
     await expect(email).toHaveValue('saisie-en-cours@myrte.local');
   });
 
@@ -78,7 +78,7 @@ test.describe('PWA update prompt', () => {
 
     const prompt = page.getByRole('complementary', { name: 'Mise à jour de Myrte' });
     await expect(prompt).toBeVisible();
-    await expect(postedMessages(page)).resolves.toEqual([]);
+    expect(await postedMessages(page)).toEqual([]);
 
     await prompt.getByRole('button', { name: 'Installer la mise à jour maintenant' }).click();
 
