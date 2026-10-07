@@ -338,6 +338,42 @@ if (files.some((file) => relative(root, file) === '.env')) {
   failures.push('.env: real environment file must never be committed');
 }
 
+const deploymentConfigs = ['netlify.toml', 'netlify.admin.toml'];
+for (const configPath of deploymentConfigs) {
+  const config = await readFile(join(root, configPath), 'utf8');
+  const requiredSecurityHeaders = [
+    'Content-Security-Policy',
+    'X-Content-Type-Options = "nosniff"',
+    'Referrer-Policy',
+    'Permissions-Policy',
+    'X-Frame-Options = "DENY"',
+    'X-Robots-Tag = "noindex, nofollow, noarchive"',
+    'Cross-Origin-Opener-Policy = "same-origin"',
+    'Cross-Origin-Resource-Policy = "same-origin"',
+  ];
+
+  for (const header of requiredSecurityHeaders) {
+    if (!config.includes(header)) {
+      failures.push(`${configPath}: missing deployment security header ${header}`);
+    }
+  }
+
+  for (const directive of [
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+  ]) {
+    if (!config.includes(directive)) {
+      failures.push(`${configPath}: CSP missing ${directive}`);
+    }
+  }
+
+  if (!/for\s*=\s*"\/sw\.js"[\s\S]*?Cache-Control\s*=\s*"no-cache, no-store, must-revalidate"/i.test(config)) {
+    failures.push(`${configPath}: service worker must not be served from stale HTTP cache`);
+  }
+}
+
 const pushWorkerPath = join(root, 'supabase/functions/send-notifications/index.ts');
 const pushWorker = await readFile(pushWorkerPath, 'utf8');
 if (!/JSON\.stringify\(\{\s*category:\s*job\.category,\s*url:\s*routeFor\(job\.category\)\s*\}\)/s.test(pushWorker)) {
