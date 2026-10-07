@@ -255,6 +255,9 @@ const guardedReadSurfaces = [
   ['sharing_presets', 'revoke select on public.sharing_presets from authenticated'],
   ['sharing_person_overrides', 'revoke select on public.sharing_person_overrides from authenticated'],
   ['friendships', 'revoke select on public.friendships from authenticated'],
+  ['close_friend_flags', 'revoke select on public.close_friend_flags from authenticated'],
+  ['user_blocks', 'revoke select on public.user_blocks from authenticated'],
+  ['session_sharing_overrides', 'revoke select on public.session_sharing_overrides from authenticated'],
   ['notification_preferences', 'revoke select on public.notification_preferences from authenticated'],
   ['notification_person_preferences', 'revoke select on public.notification_person_preferences from authenticated'],
 ];
