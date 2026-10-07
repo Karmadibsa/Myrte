@@ -70,6 +70,8 @@ export function CirclePage() {
   const [supportInbox, setSupportInbox] = useState<SupportInbox[]>([]);
   const [encouragements, setEncouragements] = useState<Encouragement[]>([]);
   const [selectedSupportRecipients, setSelectedSupportRecipients] = useState<string[]>([]);
+  const [supportClientRequestId, setSupportClientRequestId] = useState(() => crypto.randomUUID());
+  const [encouragementRequestIds, setEncouragementRequestIds] = useState<Record<string,string>>({});
   const [activeInvites, setActiveInvites] = useState<Array<{ id:string; expires_at:string; used_count:number; max_uses:number; created_at:string }>>([]);
   const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState(inviteTokenFromHash);
@@ -177,13 +179,62 @@ export function CirclePage() {
     }
   }
 
+  function toggleSupportRecipient(userId:string,checked:boolean) {
+    setSelectedSupportRecipients((current) => checked
+      ? [...current,userId]
+      : current.filter((id) => id!==userId));
+    setSupportClientRequestId(crypto.randomUUID());
+  }
+
   async function onSupportRequest() {
     if (selectedSupportRecipients.length === 0) {
       setError('Choisissez au moins un Ami proche disponible.');
       return;
     }
-    const succeeded = await runAction(() => createSupportRequest(supabase, selectedSupportRecipients), 'Demande d’encouragement envoyée.');
-    if (succeeded) setSelectedSupportRecipients([]);
+
+    const succeeded = await runAction(
+      () => createSupportRequest(supabase, {
+        recipientUserIds:selectedSupportRecipients,
+        clientRequestId:supportClientRequestId,
+      }),
+      'Demande d’encouragement envoyée.',
+    );
+
+    if (succeeded) {
+      setSelectedSupportRecipients([]);
+      setSupportClientRequestId(crypto.randomUUID());
+    }
+  }
+
+  async function onEncouragement(
+    recipientUserId:string,
+    reactionKey:Reaction['key'],
+    sessionId?:string,
+  ) {
+    const key=`${recipientUserId}:${reactionKey}:${sessionId??'general'}`;
+    const clientRequestId=encouragementRequestIds[key]??crypto.randomUUID();
+
+    if (!encouragementRequestIds[key]) {
+      setEncouragementRequestIds((current)=>({...current,[key]:clientRequestId}));
+    }
+
+    const succeeded=await runAction(
+      () => sendEncouragement(supabase,{
+        recipientUserId,
+        reactionKey,
+        sessionId,
+        clientRequestId,
+      }),
+      'Encouragement envoyé.',
+    );
+
+    if (succeeded) {
+      setEncouragementRequestIds((current)=>{
+        const next={...current};
+        delete next[key];
+        return next;
+      });
+    }
   }
 
   return (
