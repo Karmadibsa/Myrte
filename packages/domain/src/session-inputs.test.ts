@@ -30,13 +30,13 @@ describe('session result rules', () => {
     expect(result.success).toBe(false);
   });
 
-  it('requires actual activity before accepting a feeling', () => {
+  it('accepts a feeling for a completed session without inventing an actual start timestamp', () => {
     const result = recordSessionResultSchema.safeParse({
       ...base,
       resultStatus: 'completed_as_planned',
       feelingScore: 1,
     });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
   });
 
   it('requires an explicit adaptation dimension for completed_adapted', () => {
