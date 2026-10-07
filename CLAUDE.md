@@ -144,7 +144,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0095` ;
+- migrations `0001` à `0096` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
@@ -160,6 +160,7 @@ Déjà implémenté statiquement :
 - anciennes RPC sociales non idempotentes révoquées pour `authenticated` ; seules les surfaces idempotentes restent prévues côté navigateur ;
 - fermeture et réponse à une demande d’encouragement sérialisées sur la demande afin qu’une fermeture concurrente ne puisse pas être contournée ;
 - liste owner-only des personnes bloquées via projection dédiée, sans exposer qui a bloqué l’utilisateur ; déblocage possible sans recréer automatiquement l’amitié ;
+- les blocages entrants sont masqués jusque dans les erreurs d’ajout exact/invitation, avec réponses génériques et garde static-audit ;
 - confidentialité groupe/personne + notifications par personne ; exceptions individuelles/session via RPC et nettoyées à la fin d'une relation ; jobs Push sociaux liés aux entités et au sender, revérifiés avant livraison ;
 - projection owner-only de lecture des exceptions de partage par séance prête côté backend ; UX volontairement non figée et suivie dans #14 ;
 - profil/rythme/moment bilan + historique léger, mutations profil/pratique gardées par RPC ;
@@ -170,16 +171,17 @@ Déjà implémenté statiquement :
 - admin researcher/technical AAL2, H1/H2/Étude/technique/exports ; métriques H1 alignées sur le fuseau participant, accès H1/H2 audités, santé notifications agrégée et observabilité technique privacy-safe sans utilisateur ni endpoint ;
 - export utilisateur et export recherche pseudonymisé ;
 - export utilisateur v4 : blocages créés par l’utilisateur inclus via allowlist sociale, blocages entrants explicitement exclus ;
-- seed PTEST01–08 ; PTEST08 est remis en onboarding pending par le provisioning E2E, et le blocage PTEST06→PTEST07 est restauré ;
-- pgTAP jusqu'à `0096_spontaneous_session_idempotency_and_feeling.test.sql` ;
+- seed PTEST01–08 ; provisioning login PTEST01/PTEST03–08, PTEST08 remis en onboarding pending et blocage PTEST06→PTEST07 restauré ;
+- pgTAP jusqu'à `0097_incoming_block_privacy.test.sql` ;
 - Playwright web public/auth/offline + admin Auth/AAL2 préparé ; axe automatisé préparé sur toutes les routes web stables et sur les écrans admin principaux ;
 - Playwright métier : cycle séance planifiée création → déplacement → modification → suppression préparé avec nettoyage best-effort ;
 - Playwright métier : tendances explicables + preuves + feedback préparées ; bilan hebdomadaire création/mise à jour préparé ;
 - Playwright métier : support social PTEST04→PTEST05 préparé (sans texte libre, réponse prédéfinie, suivi et fermeture) ;
 - Playwright métier : résultats comme prévu/adapté/annulé préparés ; export personnel privacy téléchargé et inspecté ;
 - Playwright métier : onboarding one-shot PTEST08, blocage/non-divulgation PTEST06→PTEST07 et permission de partage réversible préparés ;
+- Playwright métier : espace Étude PTEST03 avec confirmation de retrait explicitement non destructive préparé ;
 - Playwright web/admin volontairement sérialisé (1 worker) tant que les fixtures DB/comptes ne sont pas isolés par worker ;
-- audit statique renforcé : 95 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
+- audit statique renforcé : 96 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
