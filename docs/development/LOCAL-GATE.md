@@ -116,6 +116,21 @@ pnpm check
 
 En cas de correction, rejouer la chaîne complète pertinente et ne pas simplement relancer le dernier test.
 
+## Gate E2E Windows
+
+Une fois les comptes synthétiques créés et les 4 variables renseignées dans `.env` :
+
+```bat
+scripts\gate-e2e.bat
+```
+
+Le script vérifie d'abord que les credentials web **et** admin sont non vides. Il échoue avant Playwright si l'un manque, afin d'empêcher un faux vert produit uniquement par des tests skippés.
+
+Il exécute ensuite :
+
+- `pnpm test:e2e` ;
+- `pnpm test:e2e:admin`.
+
 ## 6. Valider le web utilisateur
 
 Avec `MYRTE_E2E_EMAIL` et `MYRTE_E2E_PASSWORD` renseignés :
