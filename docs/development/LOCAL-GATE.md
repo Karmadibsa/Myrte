@@ -147,6 +147,7 @@ Les scénarios préparés couvrent notamment :
 - onboarding one-shot : pending → validation → completion → redirection des utilisateurs déjà onboardés ;
 - blocage privacy : non-divulgation au bloqué + déblocage par le bloqueur ;
 - blocage entrant via ajout exact : réponse neutre, sans fuite de `relationship_blocked` ;
+- course blocage/action sociale : encouragement et support request sérialisés par paire ;
 - espace Étude participant : contexte + confirmation de retrait annulée sans mutation ;
 - permission de partage par défaut : mutation + restauration de l’état initial ;
 - pages authentifiées principales ;
