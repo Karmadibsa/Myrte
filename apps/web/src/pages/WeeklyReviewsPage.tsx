@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
 import type { SubmitWeeklyReviewInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
@@ -9,6 +9,7 @@ type WeeklyReviewRow = {
   id: string;
   week_start: string;
   updated_at: string;
+  helped_or_complicated_text: string | null;
   wants_change: 'yes' | 'no' | 'unsure';
 };
 
@@ -30,38 +31,63 @@ function currentMonday() {
 
 export function WeeklyReviewsPage() {
   const { user } = useAuth();
+  const maxWeek=currentMonday();
   const [reviews, setReviews] = useState<WeeklyReviewRow[]>([]);
+  const [selectedWeek, setSelectedWeek] = useState(maxWeek);
+  const [reflection, setReflection] = useState('');
+  const [wantsChange, setWantsChange] = useState<'yes' | 'no' | 'unsure'>('unsure');
   const [error, setError] = useState<string | null>(null);
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [saving,setSaving]=useState(false);
 
   async function refresh() {
     const result = await getWeeklyReviews(supabase);
-    if (result.error) setError(result.error.message);
-    else setReviews((result.data ?? []) as WeeklyReviewRow[]);
+    if (result.error) {
+      setError(result.error.message);
+      return;
+    }
+
+    const next=(result.data ?? []) as WeeklyReviewRow[];
+    setReviews(next);
+
+    const current=next.find((review)=>review.week_start===selectedWeek);
+    if(current){
+      setReflection(current.helped_or_complicated_text??'');
+      setWantsChange(current.wants_change);
+    }
   }
 
   useEffect(() => { void refresh(); }, []);
+
+  const selectedReview=useMemo(
+    ()=>reviews.find((review)=>review.week_start===selectedWeek)??null,
+    [reviews,selectedWeek],
+  );
+
+  function selectWeek(weekStart:string){
+    setSelectedWeek(weekStart);
+    setError(null);
+    setQueuedMessage(null);
+    const existing=reviews.find((review)=>review.week_start===weekStart);
+    setReflection(existing?.helped_or_complicated_text??'');
+    setWantsChange(existing?.wants_change??'unsure');
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if(saving)return;
 
-    const form = new FormData(event.currentTarget);
-    const weekStart = String(form.get('weekStart'));
-
-    if(weekStart>currentMonday()){
+    if(selectedWeek>maxWeek){
       setError('Le bilan ne peut pas être enregistré pour une semaine future.');
       return;
     }
 
-    const existing = reviews.find((review) => review.week_start === weekStart);
     const input: SubmitWeeklyReviewInput = {
-      weekStart,
-      helpedOrComplicatedText: String(form.get('reflection') ?? ''),
-      wantsChange: String(form.get('wantsChange')) as 'yes' | 'no' | 'unsure',
-      expectedUpdatedAt: existing?.updated_at ?? null,
-      clientRequestId: crypto.randomUUID(),
+      weekStart:selectedWeek,
+      helpedOrComplicatedText:reflection,
+      wantsChange,
+      expectedUpdatedAt:selectedReview?.updated_at ?? null,
+      clientRequestId:crypto.randomUUID(),
     };
 
     setSaving(true);
@@ -73,16 +99,16 @@ export function WeeklyReviewsPage() {
           setError('Connexion requise pour conserver ce bilan hors ligne.');
           return;
         }
-        await queueOfflineMutation(user.id, { kind: 'submit_weekly_review', payload: input });
+        await queueOfflineMutation(user.id,{kind:'submit_weekly_review',payload:input});
         setQueuedMessage('Bilan conservé sur cet appareil. Il sera envoyé au retour de la connexion.');
         return;
       }
 
-      const result = await submitWeeklyReview(supabase, input);
-      if (result.error) {
-        if (result.error.code === '40001') {
+      const result=await submitWeeklyReview(supabase,input);
+      if(result.error){
+        if(result.error.code==='40001'){
           setError('Ce bilan a été modifié depuis son chargement. Rechargez les bilans avant de choisir quoi conserver.');
-        } else {
+        }else{
           setError(result.error.message);
         }
         return;
@@ -97,23 +123,39 @@ export function WeeklyReviewsPage() {
     }
   }
 
-  const maxWeek=currentMonday();
-
   return <section>
     <h1>Bilans</h1>
     <form onSubmit={onSubmit} aria-busy={saving}>
-      <p><label>Semaine du <input type="date" name="weekStart" defaultValue={maxWeek} max={maxWeek} required /></label></p>
-      <p><label>Qu’est-ce qui vous a aidé ou compliqué la semaine ? <textarea name="reflection" rows={4} maxLength={2000} /></label></p>
+      <p><label>Semaine du <input
+        type="date"
+        name="weekStart"
+        value={selectedWeek}
+        max={maxWeek}
+        onChange={(event)=>selectWeek(event.target.value)}
+        required
+      /></label></p>
+      {selectedReview?<p role="status">Un bilan existe déjà pour cette semaine. Le formulaire affiche sa version actuelle ; l’enregistrement la mettra à jour avec contrôle de conflit.</p>:null}
+      <p><label>Qu’est-ce qui vous a aidé ou compliqué la semaine ? <textarea
+        name="reflection"
+        rows={4}
+        maxLength={2000}
+        value={reflection}
+        onChange={(event)=>setReflection(event.target.value)}
+      /></label></p>
       <fieldset><legend>Souhaitez-vous essayer de changer quelque chose ?</legend>
-        <label><input type="radio" name="wantsChange" value="yes" /> Oui</label>{' '}
-        <label><input type="radio" name="wantsChange" value="no" /> Non</label>{' '}
-        <label><input type="radio" name="wantsChange" value="unsure" defaultChecked /> Je ne sais pas encore</label>
+        <label><input type="radio" name="wantsChange" value="yes" checked={wantsChange==='yes'} onChange={()=>setWantsChange('yes')} /> Oui</label>{' '}
+        <label><input type="radio" name="wantsChange" value="no" checked={wantsChange==='no'} onChange={()=>setWantsChange('no')} /> Non</label>{' '}
+        <label><input type="radio" name="wantsChange" value="unsure" checked={wantsChange==='unsure'} onChange={()=>setWantsChange('unsure')} /> Je ne sais pas encore</label>
       </fieldset>
-      {queuedMessage ? <p role="status">{queuedMessage}</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
-      <button type="submit" disabled={saving}>{saving?'Enregistrement…':'Enregistrer le bilan'}</button>
+      {queuedMessage?<p role="status">{queuedMessage}</p>:null}
+      {error?<p role="alert">{error}</p>:null}
+      <button type="submit" disabled={saving}>{saving?'Enregistrement…':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
     </form>
     <h2>Bilans enregistrés</h2>
-    <ul>{reviews.map((review) => <li key={review.id}>{review.week_start} — {review.wants_change}</li>)}</ul>
+    {reviews.length===0?<p>Aucun bilan enregistré.</p>:<ul>{reviews.map((review)=><li key={review.id}>
+      <button type="button" disabled={saving} onClick={()=>selectWeek(review.week_start)}>
+        {review.week_start} — {review.wants_change}
+      </button>
+    </li>)}</ul>}
   </section>;
 }
