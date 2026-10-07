@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 
 set local role authenticated;
 set local request.jwt.claim.role='authenticated';
