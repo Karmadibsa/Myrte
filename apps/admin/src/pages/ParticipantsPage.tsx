@@ -18,11 +18,17 @@ export function ParticipantsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    void getAdminParticipantList(supabase).then((result) => {
-      if (result.error) setError(result.error.message);
-      else setParticipants((result.data ?? []) as Participant[]);
-      setLoading(false);
-    });
+    void (async () => {
+      try {
+        const result = await getAdminParticipantList(supabase);
+        if (result.error) setError(result.error.message);
+        else setParticipants((result.data ?? []) as Participant[]);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'participants_load_failed');
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
   if (loading) return <p role="status">Chargement des participants…</p>;
   return <section><h1>Participants</h1>{error ? <p role="alert">{error}</p> : null}
