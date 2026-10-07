@@ -154,6 +154,7 @@ Déjà implémenté statiquement :
 - bilan hebdomadaire + tendances explicables ; date d’évaluation imposée par le serveur, calcul sérialisé par utilisateur, ownership des preuves vérifié et projection détaillée consultable par le propriétaire ;
 - offline queue Dexie pour création de séance planifiée, activité spontanée, résultat et bilan ; rétention 7 jours, conflits explicites et nettoyage logout ;
 - PWA app-shell sans cache privé et mise à jour jamais forcée ;
+- Playwright PWA : worker waiting simulé, saisie conservée, activation uniquement après clic explicite ;
 - Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ; mutations Ami proche/blocage gardées par RPC ;
 - demandes d’encouragement envoyées consultables via projection owner-only avec compteur de réponses et fermeture manuelle ;
 - partage d’une séance planifiée à la semaine : la semaine elle-même suit désormais `planned_day`, donc `planned_activity` seul ne révèle plus le bucket calendaire ;
