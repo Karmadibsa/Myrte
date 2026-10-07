@@ -133,6 +133,31 @@ test.describe('offline safety', () => {
         actualDurationMinutes: 25,
         feelingScore: 2,
       }));
+
+      await page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open('myrte-local');
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => resolve(request.result);
+        });
+
+        await new Promise<void>((resolve, reject) => {
+          const transaction = db.transaction('mutations', 'readwrite');
+          const store = transaction.objectStore('mutations');
+          const request = store.getAll();
+
+          request.onsuccess = () => {
+            for (const row of request.result) {
+              if (row.kind === 'create_spontaneous_session') store.delete(row.id);
+            }
+          };
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error);
+        });
+
+        db.close();
+      });
     } finally {
       await context.setOffline(false);
     }
