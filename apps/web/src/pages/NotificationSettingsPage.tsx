@@ -24,14 +24,18 @@ export function NotificationSettingsPage() {
   const [browserSubscribed, setBrowserSubscribed] = useState(false);
 
   async function refresh() {
-    const result = await getNotificationPreferences(supabase);
-    if (result.error) { setError(result.error.message); return; }
-    const rows = (result.data ?? []) as Preference[];
-    setPreferences(rows);
-    const withQuiet = rows.find((row) => row.quiet_hours_start && row.quiet_hours_end);
-    if (withQuiet) {
-      setQuietStart(withQuiet.quiet_hours_start!.slice(0, 5));
-      setQuietEnd(withQuiet.quiet_hours_end!.slice(0, 5));
+    try {
+      const result = await getNotificationPreferences(supabase);
+      if (result.error) { setError(result.error.message); return; }
+      const rows = (result.data ?? []) as Preference[];
+      setPreferences(rows);
+      const withQuiet = rows.find((row) => row.quiet_hours_start && row.quiet_hours_end);
+      if (withQuiet) {
+        setQuietStart(withQuiet.quiet_hours_start!.slice(0, 5));
+        setQuietEnd(withQuiet.quiet_hours_end!.slice(0, 5));
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'notification_preferences_load_failed');
     }
   }
   useEffect(() => {
@@ -42,11 +46,17 @@ export function NotificationSettingsPage() {
   const enabled = useMemo(() => new Map(preferences.map((preference) => [preference.category, preference.enabled])), [preferences]);
 
   async function saveCategory(category: NotificationCategory, value: boolean) {
+    if (busy) return;
     setBusy(true); setError(null); setStatus(null);
-    const result = await setNotificationPreference(supabase, category, value, quietStart, quietEnd);
-    if (result.error) setError(result.error.message);
-    else { setStatus('Préférence enregistrée.'); await refresh(); }
-    setBusy(false);
+    try {
+      const result = await setNotificationPreference(supabase, category, value, quietStart, quietEnd);
+      if (result.error) setError(result.error.message);
+      else { setStatus('Préférence enregistrée.'); await refresh(); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'notification_preference_update_failed');
+    } finally {
+      setBusy(false);
+    }
   }
 
 
@@ -77,15 +87,21 @@ export function NotificationSettingsPage() {
 
   async function saveQuietHoursForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true); setError(null); setStatus(null);
-    const result = await setNotificationQuietHours(
-      supabase,
-      quietStart || null,
-      quietEnd || null,
-    );
-    if (result.error) setError(result.error.message);
-    else { setStatus('Plage de silence enregistrée.'); await refresh(); }
-    setBusy(false);
+    try {
+      const result = await setNotificationQuietHours(
+        supabase,
+        quietStart || null,
+        quietEnd || null,
+      );
+      if (result.error) setError(result.error.message);
+      else { setStatus('Plage de silence enregistrée.'); await refresh(); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'quiet_hours_update_failed');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <section aria-labelledby="notifications-title">
