@@ -291,7 +291,7 @@ export function CirclePage() {
             relationship.is_close_friend ? 'Retiré des Amis proches.' : 'Ajouté aux Amis proches.',
           )}>{relationship.is_close_friend ? 'Retirer des Amis proches' : 'Classer Ami proche'}</button>
           <div aria-label={`Encourager ${relationship.display_name}`}>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void runAction(
-            () => sendEncouragement(supabase, { recipientUserId: relationship.other_user_id, reactionKey: reaction.key }),
+            () => onEncouragement(relationship.other_user_id,reaction.key),
             'Encouragement envoyé.',
           )}>{reaction.label_fr}</button>)}</div>
         </li>)}</ul>}
@@ -305,9 +305,10 @@ export function CirclePage() {
             <input
               type="checkbox"
               checked={selectedSupportRecipients.includes(relationship.other_user_id)}
-              onChange={(event) => setSelectedSupportRecipients((current) => event.target.checked
-                ? [...current, relationship.other_user_id]
-                : current.filter((id) => id !== relationship.other_user_id))}
+              onChange={(event) => toggleSupportRecipient(
+                relationship.other_user_id,
+                event.target.checked,
+              )}
             /> {relationship.display_name}
           </label>)}</fieldset>
           <button type="button" disabled={busy || selectedSupportRecipients.length === 0} onClick={() => void onSupportRequest()}>Envoyer la demande</button>
@@ -335,7 +336,7 @@ export function CirclePage() {
         {activity.length === 0 ? <p>Aucune activité partagée.</p> : <ul>{activity.map((item) => <li key={item.session_id}>
           {item.owner_display_name} — {item.activity_label ?? 'activité'} — {item.result_status ?? 'résultat non partagé'}
           <div>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void runAction(
-            () => sendEncouragement(supabase, { recipientUserId: item.owner_user_id, reactionKey: reaction.key, sessionId: item.session_id }),
+            () => onEncouragement(item.owner_user_id,reaction.key,item.session_id),
             'Encouragement envoyé.',
           )}>{reaction.label_fr}</button>)}</div>
         </li>)}</ul>}
