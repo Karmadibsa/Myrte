@@ -89,6 +89,16 @@ const credentials = {
     email: 'ptest05@myrte.local',
     password: env.get('MYRTE_E2E_PASSWORD') ?? '',
   },
+  blocker: {
+    userId: '00000000-0000-4000-8000-000000000006',
+    email: 'ptest06@myrte.local',
+    password: env.get('MYRTE_E2E_PASSWORD') ?? '',
+  },
+  blockedPeer: {
+    userId: '00000000-0000-4000-8000-000000000007',
+    email: 'ptest07@myrte.local',
+    password: env.get('MYRTE_E2E_PASSWORD') ?? '',
+  },
   onboardingPending: {
     userId: '00000000-0000-4000-8000-000000000008',
     email: 'ptest08@myrte.local',
@@ -181,9 +191,32 @@ if (profileResetError) {
   fail(`onboardingPending: impossible de remettre l'onboarding en attente (${profileResetError.message})`);
 }
 
+const { error: reverseBlockResetError } = await supabase
+  .from('user_blocks')
+  .delete()
+  .eq('blocker_user_id', credentials.blockedPeer.userId)
+  .eq('blocked_user_id', credentials.blocker.userId);
+if (reverseBlockResetError) {
+  fail(`blockedPair: impossible de nettoyer le blocage inverse (${reverseBlockResetError.message})`);
+}
+
+const { error: blockedPairResetError } = await supabase
+  .from('user_blocks')
+  .upsert({
+    blocker_user_id: credentials.blocker.userId,
+    blocked_user_id: credentials.blockedPeer.userId,
+  }, {
+    onConflict: 'blocker_user_id,blocked_user_id',
+  });
+if (blockedPairResetError) {
+  fail(`blockedPair: impossible de restaurer PTEST06 → PTEST07 (${blockedPairResetError.message})`);
+}
+
 console.log('Comptes E2E locaux provisionnés sur les identités synthétiques seedées.');
 console.log('- web : PTEST01');
 console.log('- admin : research-admin');
 console.log('- social requester : PTEST04');
 console.log('- social recipient : PTEST05');
+console.log('- blocker : PTEST06');
+console.log('- blocked peer : PTEST07');
 console.log('- onboarding pending : PTEST08 (réinitialisé à chaque provisioning)');
