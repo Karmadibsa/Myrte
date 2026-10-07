@@ -35,9 +35,13 @@ export function TrendsPage() {
   const [error, setError] = useState<string | null>(null);
 
   async function refresh() {
-    const result = await getTrends(supabase);
-    if (result.error) setError(result.error.message);
-    else setTrends((result.data ?? []) as Trend[]);
+    try {
+      const result = await getTrends(supabase);
+      if (result.error) setError(result.error.message);
+      else setTrends((result.data ?? []) as Trend[]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'trends_load_failed');
+    }
   }
 
   useEffect(() => { void refresh(); }, []);
