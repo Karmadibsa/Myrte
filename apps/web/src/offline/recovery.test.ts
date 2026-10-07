@@ -33,6 +33,18 @@ describe('offline recovery targets', () => {
     expect(recovery.label).toContain('2026-10-05');
   });
 
+  it('routes spontaneous-session attention back to the spontaneous entry', () => {
+    const recovery = getOfflineRecovery('create_spontaneous_session', {
+      activityTypeId: '11111111-1111-4111-8111-111111111111',
+      actualStartedAt: '2026-10-07T12:00:00.000Z',
+      clientRequestId: '22222222-2222-4222-8222-222222222222',
+      feelingScore: 2,
+    });
+
+    expect(recovery.href).toBe('/seances/spontanee');
+    expect(recovery.label).toBe('Activité spontanée');
+  });
+
   it('routes planned-session attention back to the week', () => {
     expect(getOfflineRecovery('create_planned_session', {}).href).toBe('/semaine');
   });
