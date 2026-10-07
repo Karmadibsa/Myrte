@@ -352,6 +352,8 @@ for (const functionName of [
   'block_user',
   'respond_friendship',
   'unblock_user',
+  'send_encouragement_idempotent',
+  'create_support_request_idempotent',
 ]) {
   const definition = latestPublicFunctionDefinition(functionName);
   if (!definition || !/private\.lock_relationship_pair/i.test(definition)) {
