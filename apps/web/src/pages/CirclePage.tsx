@@ -95,6 +95,20 @@ function clearInviteHash() {
   window.history.replaceState(null, '', `${url.pathname}${url.search}`);
 }
 
+function socialErrorMessage(message: string) {
+  const normalized = message.toLowerCase();
+  if (normalized.includes('profile_not_found')) {
+    return 'Aucun profil disponible avec cet identifiant.';
+  }
+  if (normalized.includes('invite_unavailable') || normalized.includes('invalid_invite')) {
+    return 'Cette invitation n’est pas disponible.';
+  }
+  if (normalized.includes('relationship_blocked')) {
+    return 'Cette relation est bloquée dans vos réglages.';
+  }
+  return message;
+}
+
 export function CirclePage() {
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
@@ -176,14 +190,14 @@ export function CirclePage() {
     try {
       const result = await action();
       if (result.error) {
-        setError(result.error.message);
+        setError(socialErrorMessage(result.error.message));
         return false;
       }
       setStatusMessage(success);
       await refresh();
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'social_action_failed');
+      setError(cause instanceof Error ? socialErrorMessage(cause.message) : 'social_action_failed');
       return false;
     } finally {
       setBusy(false);
