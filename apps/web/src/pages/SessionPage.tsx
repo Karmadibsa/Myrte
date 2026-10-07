@@ -209,15 +209,17 @@ export function SessionPage() {
       <p>{new Date(`${detail.display_date}T12:00:00`).toLocaleDateString('fr-FR')} — {detail.result_status?resultLabels[detail.result_status]:'Résultat non renseigné'}</p>
       {detail.was_moved?<p>Cette séance a été déplacée ou replanifiée avant son résultat.</p>:null}
 
-      <h2>Repères prévus</h2>
-      <dl>
-        <dt>Activité</dt><dd>{detail.planned_activity_label}</dd>
-        <dt>Date</dt><dd>{detail.planned_date??detail.planned_week_start??'Non précisée'}</dd>
-        <dt>Heure</dt><dd>{detail.planned_time?.slice(0,5)??'Non précisée'}</dd>
-        <dt>Durée</dt><dd>{detail.planned_duration_minutes!==null?`${detail.planned_duration_minutes} min`:'Non précisée'}</dd>
-        <dt>Distance</dt><dd>{plannedDistance??'Non précisée'}</dd>
-      </dl>
-      {detail.intention_note?<p>Intention : {detail.intention_note}</p>:null}
+      {detail.origin==='planned'?<>
+        <h2>Repères prévus</h2>
+        <dl>
+          <dt>Activité</dt><dd>{detail.planned_activity_label}</dd>
+          <dt>Date</dt><dd>{detail.planned_date??detail.planned_week_start??'Non précisée'}</dd>
+          <dt>Heure</dt><dd>{detail.planned_time?.slice(0,5)??'Non précisée'}</dd>
+          <dt>Durée</dt><dd>{detail.planned_duration_minutes!==null?`${detail.planned_duration_minutes} min`:'Non précisée'}</dd>
+          <dt>Distance</dt><dd>{plannedDistance??'Non précisée'}</dd>
+        </dl>
+        {detail.intention_note?<p>Intention : {detail.intention_note}</p>:null}
+      </>:<p>Activité spontanée, non planifiée auparavant.</p>}
 
       {detail.result_status!=='cancelled'?<section aria-labelledby="actual-title">
         <h2 id="actual-title">Après la séance</h2>
