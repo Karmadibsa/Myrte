@@ -8,7 +8,7 @@ export type NotificationCategory =
   | 'friendship_action';
 
 export async function getNotificationPreferences(client: SupabaseClient) {
-  return client.from('notification_preferences').select('*').order('category');
+  return client.rpc('get_my_notification_preferences');
 }
 
 export async function setNotificationPreference(
