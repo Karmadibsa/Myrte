@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { feelingScaleSchema, sessionResultSchema } from './session';
 
 const positiveInt = z.number().int().positive();
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const localTime = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/);
+const isoDate = z.string().date();
+const localTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/);
 const uuid = z.string().uuid();
 
 const commonPlan = {
@@ -43,7 +43,7 @@ export const createPlannedSessionSchema = z.discriminatedUnion('planningPrecisio
 export const rescheduleSessionSchema = z.discriminatedUnion('planningPrecision', [
   z.object({
     sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime(),
+    expectedUpdatedAt: z.string().datetime({ offset: true }),
     planningPrecision: z.literal('datetime'),
     plannedDate: isoDate,
     plannedTime: localTime,
@@ -51,7 +51,7 @@ export const rescheduleSessionSchema = z.discriminatedUnion('planningPrecision',
   }),
   z.object({
     sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime(),
+    expectedUpdatedAt: z.string().datetime({ offset: true }),
     planningPrecision: z.literal('date'),
     plannedDate: isoDate,
     plannedTime: z.null().optional(),
@@ -59,7 +59,7 @@ export const rescheduleSessionSchema = z.discriminatedUnion('planningPrecision',
   }),
   z.object({
     sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime(),
+    expectedUpdatedAt: z.string().datetime({ offset: true }),
     planningPrecision: z.literal('week'),
     plannedDate: z.null().optional(),
     plannedTime: z.null().optional(),
@@ -72,7 +72,7 @@ export const updatePlannedSessionSchema = z.discriminatedUnion('planningPrecisio
   z.object({
     ...commonPlan,
     sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime(),
+    expectedUpdatedAt: z.string().datetime({ offset: true }),
     planningPrecision: z.literal('datetime'),
     plannedDate: isoDate,
     plannedTime: localTime,
@@ -84,7 +84,7 @@ export const updatePlannedSessionSchema = z.discriminatedUnion('planningPrecisio
   z.object({
     ...commonPlan,
     sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime(),
+    expectedUpdatedAt: z.string().datetime({ offset: true }),
     planningPrecision: z.literal('date'),
     plannedDate: isoDate,
     plannedTime: z.null().optional(),
@@ -96,7 +96,7 @@ export const updatePlannedSessionSchema = z.discriminatedUnion('planningPrecisio
   z.object({
     ...commonPlan,
     sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime(),
+    expectedUpdatedAt: z.string().datetime({ offset: true }),
     planningPrecision: z.literal('week'),
     plannedDate: z.null().optional(),
     plannedTime: z.null().optional(),
@@ -116,12 +116,12 @@ export const updatePlannedSessionSchema = z.discriminatedUnion('planningPrecisio
 
 export const deletePlannedSessionSchema = z.object({
   sessionId: uuid,
-  expectedUpdatedAt: z.string().datetime(),
+  expectedUpdatedAt: z.string().datetime({ offset: true }),
 });
 
 export const createSpontaneousSessionSchema = z.object({
   activityTypeId: uuid,
-  actualStartedAt: z.string().datetime().optional(),
+  actualStartedAt: z.string().datetime({ offset: true }).optional(),
   actualDurationMinutes: positiveInt.nullable().optional(),
   actualDistanceMeters: positiveInt.nullable().optional(),
 });
@@ -139,9 +139,9 @@ export const adaptationSchema = z.object({
 export const recordSessionResultSchema = z
   .object({
     sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime(),
+    expectedUpdatedAt: z.string().datetime({ offset: true }),
     resultStatus: sessionResultSchema.exclude(['completed_spontaneous']),
-    actualStartedAt: z.string().datetime().nullable().optional(),
+    actualStartedAt: z.string().datetime({ offset: true }).nullable().optional(),
     actualDurationMinutes: positiveInt.nullable().optional(),
     actualDistanceMeters: positiveInt.nullable().optional(),
     actualActivityTypeId: uuid.nullable().optional(),
