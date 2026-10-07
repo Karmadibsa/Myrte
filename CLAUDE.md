@@ -141,7 +141,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0092` ;
+- migrations `0001` à `0094` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
@@ -151,6 +151,9 @@ Déjà implémenté statiquement :
 - PWA app-shell sans cache privé et mise à jour jamais forcée ;
 - Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ; mutations Ami proche/blocage gardées par RPC ;
 - demandes d’encouragement envoyées consultables via projection owner-only avec compteur de réponses et fermeture manuelle ;
+- partage d’une séance planifiée à la semaine : la semaine elle-même suit désormais `planned_day`, donc `planned_activity` seul ne révèle plus le bucket calendaire ;
+- anciennes RPC sociales non idempotentes révoquées pour `authenticated` ; seules les surfaces idempotentes restent prévues côté navigateur ;
+- fermeture et réponse à une demande d’encouragement sérialisées sur la demande afin qu’une fermeture concurrente ne puisse pas être contournée ;
 - liste owner-only des personnes bloquées via projection dédiée, sans exposer qui a bloqué l’utilisateur ; déblocage possible sans recréer automatiquement l’amitié ;
 - confidentialité groupe/personne + notifications par personne ; exceptions individuelles/session via RPC et nettoyées à la fin d'une relation ; jobs Push sociaux liés aux entités et au sender, revérifiés avant livraison ;
 - projection owner-only de lecture des exceptions de partage par séance prête côté backend ; UX volontairement non figée et suivie dans #14 ;
@@ -163,9 +166,9 @@ Déjà implémenté statiquement :
 - export utilisateur et export recherche pseudonymisé ;
 - export utilisateur v4 : blocages créés par l’utilisateur inclus via allowlist sociale, blocages entrants explicitement exclus ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0093_sent_support_requests_projection.test.sql` ;
+- pgTAP jusqu'à `0095_social_legacy_rpc_and_support_finality.test.sql` ;
 - Playwright web public/auth/offline + admin Auth/AAL2 préparé ; axe automatisé préparé sur toutes les routes web stables et sur les écrans admin principaux ;
-- audit statique renforcé : 92 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
+- audit statique renforcé : 94 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
