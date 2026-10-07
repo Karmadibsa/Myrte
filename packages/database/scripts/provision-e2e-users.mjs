@@ -1,0 +1,141 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(here, '../../..');
+const envPath = resolve(repoRoot, '.env');
+
+function parseEnv(text) {
+  const values = new Map();
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+
+    const separator = line.indexOf('=');
+    if (separator < 1) continue;
+
+    const key = line.slice(0, separator).trim();
+    let value = line.slice(separator + 1).trim();
+
+    if (
+      (value.startsWith('"') && value.endsWith('"'))
+      || (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    values.set(key, value);
+  }
+
+  return values;
+}
+
+function parseStatusEnv(text) {
+  const values = new Map();
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    const separator = line.indexOf('=');
+    if (separator < 1) continue;
+
+    const key = line.slice(0, separator).trim();
+    let value = line.slice(separator + 1).trim();
+
+    if (
+      (value.startsWith('"') && value.endsWith('"'))
+      || (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    values.set(key, value);
+  }
+
+  return values;
+}
+
+function fail(message) {
+  console.error(`[ERREUR] ${message}`);
+  process.exit(1);
+}
+
+if (!existsSync(envPath)) {
+  fail('.env est absent à la racine du repo.');
+}
+
+const env = parseEnv(readFileSync(envPath, 'utf8'));
+const credentials = {
+  web: {
+    userId: '00000000-0000-4000-8000-000000000001',
+    email: env.get('MYRTE_E2E_EMAIL') ?? '',
+    password: env.get('MYRTE_E2E_PASSWORD') ?? '',
+  },
+  admin: {
+    userId: '90000000-0000-4000-8000-000000000001',
+    email: env.get('MYRTE_ADMIN_E2E_EMAIL') ?? '',
+    password: env.get('MYRTE_ADMIN_E2E_PASSWORD') ?? '',
+  },
+};
+
+for (const [name, account] of Object.entries(credentials)) {
+  if (!account.email.trim()) fail(`${name}: email E2E manquant dans .env`);
+  if (!account.password.trim()) fail(`${name}: mot de passe E2E manquant dans .env`);
+  if (account.password.length < 8) fail(`${name}: utilisez un mot de passe E2E d'au moins 8 caractères`);
+}
+
+let statusOutput = '';
+try {
+  const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+  statusOutput = execFileSync(
+    pnpm,
+    ['exec', 'supabase', 'status', '-o', 'env'],
+    { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+} catch {
+  fail('Supabase local ne répond pas. Lancez d’abord pnpm db:start.');
+}
+
+const localEnv = parseStatusEnv(statusOutput);
+const supabaseUrl = localEnv.get('API_URL') ?? env.get('VITE_SUPABASE_URL') ?? '';
+const serviceRoleKey = localEnv.get('SERVICE_ROLE_KEY') ?? '';
+
+if (!supabaseUrl.startsWith('http://127.0.0.1:') && !supabaseUrl.startsWith('http://localhost:')) {
+  fail(`Refus de provisionner des comptes E2E hors Supabase local : ${supabaseUrl || 'URL absente'}`);
+}
+if (!serviceRoleKey) {
+  fail('SERVICE_ROLE_KEY locale introuvable via supabase status.');
+}
+
+const supabase = createClient(supabaseUrl, serviceRoleKey, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  },
+});
+
+for (const [name, account] of Object.entries(credentials)) {
+  const { data: existing, error: readError } = await supabase.auth.admin.getUserById(account.userId);
+
+  if (readError || !existing.user) {
+    fail(`${name}: identité seedée ${account.userId} introuvable. Exécutez pnpm db:reset avant le provisioning E2E.`);
+  }
+
+  const { error: updateError } = await supabase.auth.admin.updateUserById(account.userId, {
+    email: account.email,
+    password: account.password,
+    email_confirm: true,
+  });
+
+  if (updateError) {
+    fail(`${name}: impossible de rendre l'identité synthétique login-capable (${updateError.message})`);
+  }
+}
+
+console.log('Comptes E2E locaux provisionnés sur les identités synthétiques seedées.');
+console.log('- web : PTEST01');
+console.log('- admin : research-admin');
