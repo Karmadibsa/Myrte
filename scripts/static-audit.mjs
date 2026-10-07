@@ -42,6 +42,23 @@ const pgTapAssertionNames = [
   'policies_are',
 ];
 
+const pgTapNumbers = pgTapFiles.map((file) => {
+  const match = basename(file).match(/^(\d{4})_/);
+  if (!match) {
+    failures.push(`${relative(root, file)}: pgTAP filename must start with a four-digit sequence`);
+    return null;
+  }
+  return Number(match[1]);
+}).filter((value) => value !== null);
+
+const seenPgTapNumbers = new Set();
+for (const number of pgTapNumbers) {
+  if (seenPgTapNumbers.has(number)) {
+    failures.push(`supabase/tests: duplicate pgTAP number ${String(number).padStart(4, '0')}`);
+  }
+  seenPgTapNumbers.add(number);
+}
+
 for (const file of pgTapFiles) {
   const text = await readFile(file, 'utf8');
   const planMatch = text.match(/select\s+plan\((\d+)\)/i);
