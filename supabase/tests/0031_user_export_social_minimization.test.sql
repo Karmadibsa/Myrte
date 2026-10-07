@@ -52,8 +52,8 @@ set local request.jwt.claim.sub='eeeeeeee-1111-4111-8111-111111111111';
 
 select is(
   public.export_my_data()->>'export_version',
-  'myrte-user-export-v2',
-  'personal export schema is version 2'
+  'myrte-user-export-v3',
+  'personal export schema is version 3'
 );
 
 select ok(
