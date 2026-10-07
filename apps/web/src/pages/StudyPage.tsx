@@ -38,13 +38,22 @@ export function StudyPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void Promise.all([getMyStudyContext(supabase), getMyStudyActions(supabase)]).then(([contextResult, actionResult]) => {
-      if (contextResult.error) setError(contextResult.error.message);
-      else setContext(((contextResult.data ?? [])[0] ?? null) as StudyContext | null);
-      if (actionResult.error) setError(actionResult.error.message);
-      else setActions((actionResult.data ?? []) as StudyAction[]);
-      setLoading(false);
-    });
+    void (async () => {
+      try {
+        const [contextResult, actionResult] = await Promise.all([
+          getMyStudyContext(supabase),
+          getMyStudyActions(supabase),
+        ]);
+        if (contextResult.error) setError(contextResult.error.message);
+        else setContext(((contextResult.data ?? [])[0] ?? null) as StudyContext | null);
+        if (actionResult.error) setError(actionResult.error.message);
+        else setActions((actionResult.data ?? []) as StudyAction[]);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'study_load_failed');
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
   if (loading) return <p role="status">Chargement de l’espace Étude…</p>;
