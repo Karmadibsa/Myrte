@@ -276,6 +276,10 @@ export function SessionPage() {
         <label><input type="checkbox" name="changedTiming" disabled={busy}/> Moment</label>{' '}
         <label><input type="checkbox" name="changedPerceivedIntensity" disabled={busy}/> Intensité ressentie</label>{' '}
         <label><input type="checkbox" name="changedOther" disabled={busy}/> Autre</label>
+        {changedActivity?<p><label>Activité réellement pratiquée <select name="actualActivityTypeId" defaultValue="" disabled={busy}>
+          <option value="">Non précisée</option>
+          {activities.map(activity=><option key={activity.id} value={activity.id}>{activity.label}</option>)}
+        </select></label></p>:null}
         <p><label>Précision facultative <input name="adaptationOtherText" maxLength={280} disabled={busy}/></label></p>
       </fieldset>:null}
 
