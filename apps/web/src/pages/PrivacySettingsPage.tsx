@@ -38,13 +38,20 @@ export function PrivacySettingsPage() {
     setBusyKey(key);
     setError(null);
     setStatus(null);
-    const result = await setSharingPreset(supabase, audience, permissionKey, allowed);
-    if (result.error) setError(result.error.message);
-    else {
+
+    try {
+      const result = await setSharingPreset(supabase, audience, permissionKey, allowed);
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
       setStatus('Réglage enregistré.');
       await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'sharing_preset_update_failed');
+    } finally {
+      setBusyKey(null);
     }
-    setBusyKey(null);
   }
 
   return <section aria-labelledby="privacy-title">
