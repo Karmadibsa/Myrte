@@ -4,6 +4,7 @@ import {
   acceptFriendInvite,
   createFriendInvite,
   createSupportRequest,
+  closeSupportRequest,
   getActiveFriendInvites,
   getCircleRelationships,
   getMyBlockedUsers,
@@ -11,6 +12,7 @@ import {
   getSocialReactionCatalog,
   getSocialRecentActivity,
   getSupportRequestInbox,
+  getMySentSupportRequests,
   requestFriendship,
   revokeFriendInvite,
   respondFriendship,
@@ -46,6 +48,13 @@ type SupportInbox = {
   closed_at: string | null;
   response_reaction_key: string | null;
 };
+type SentSupportRequest = {
+  support_request_id: string;
+  created_at: string;
+  closed_at: string | null;
+  recipient_count: number;
+  responded_count: number;
+};
 type Encouragement = {
   encouragement_id: string;
   sender_display_name: string;
@@ -75,6 +84,7 @@ export function CirclePage() {
   const [activity, setActivity] = useState<Activity[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [supportInbox, setSupportInbox] = useState<SupportInbox[]>([]);
+  const [sentSupportRequests, setSentSupportRequests] = useState<SentSupportRequest[]>([]);
   const [encouragements, setEncouragements] = useState<Encouragement[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
   const [selectedSupportRecipients, setSelectedSupportRecipients] = useState<string[]>([]);
@@ -95,6 +105,7 @@ export function CirclePage() {
         activityResult,
         reactionResult,
         supportResult,
+        sentSupportResult,
         encouragementResult,
         invitesResult,
         blockedResult,
@@ -103,6 +114,7 @@ export function CirclePage() {
         getSocialRecentActivity(supabase),
         getSocialReactionCatalog(supabase),
         getSupportRequestInbox(supabase),
+        getMySentSupportRequests(supabase),
         getEncouragementInbox(supabase),
         getActiveFriendInvites(supabase),
         getMyBlockedUsers(supabase),
@@ -115,6 +127,8 @@ export function CirclePage() {
       else setReactions((reactionResult.data ?? []) as Reaction[]);
       if (supportResult.error) setError(supportResult.error.message);
       else setSupportInbox((supportResult.data ?? []) as SupportInbox[]);
+      if (sentSupportResult.error) setError(sentSupportResult.error.message);
+      else setSentSupportRequests((sentSupportResult.data ?? []) as SentSupportRequest[]);
       if (encouragementResult.error) setError(encouragementResult.error.message);
       else setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
       if (invitesResult.error) setError(invitesResult.error.message);
@@ -350,6 +364,33 @@ export function CirclePage() {
           </label>)}</fieldset>
           <button type="button" disabled={busy || selectedSupportRecipients.length === 0} onClick={() => void onSupportRequest()}>Envoyer la demande</button>
         </>}
+      </section>
+
+      <section aria-labelledby="sent-support-title">
+        <h2 id="sent-support-title">Mes demandes d’encouragement</h2>
+        {sentSupportRequests.length === 0 ? (
+          <p>Vous n’avez encore envoyé aucune demande.</p>
+        ) : (
+          <ul>{sentSupportRequests.map((request) => <li key={request.support_request_id}>
+            {new Date(request.created_at).toLocaleString('fr-FR')} — {request.responded_count}/{request.recipient_count} réponse{request.recipient_count > 1 ? 's' : ''}
+            {request.closed_at ? (
+              <> — fermée</>
+            ) : (
+              <> {' '}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void runAction(
+                    () => closeSupportRequest(supabase, request.support_request_id),
+                    'Demande fermée.',
+                  )}
+                >
+                  Fermer la demande
+                </button>
+              </>
+            )}
+          </li>)}</ul>
+        )}
       </section>
 
       <section aria-labelledby="support-inbox-title">
