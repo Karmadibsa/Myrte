@@ -72,6 +72,8 @@ Les shells actuels sont volontairement neutres. Ne les transforme pas en DA prov
 
 Si tu penses qu'un principe verrouillé doit changer, **ne le changes pas silencieusement** : remonte un arbitrage argumenté.
 
+Le placement UX final de l’action spontanée n’est **pas** figé : Claude peut proposer une meilleure entrée/navigation et expliquer pourquoi. En revanche, supprimer silencieusement la possibilité d’enregistrer une activité spontanée, son caractère d’activité réelle, son ressenti post-séance ou son idempotence serait une régression métier à justifier explicitement.
+
 ## Décisions techniques actuelles
 
 - React + TypeScript + Vite ;
@@ -142,10 +144,11 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0094` ;
+- migrations `0001` à `0095` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
+- séance spontanée idempotente avec Feeling Scale et parcours web neutre ; l’ancienne RPC non idempotente est révoquée ;
 - onboarding one-shot et sérialisé par utilisateur ; gates de routes pending/complete côté web ;
 - bilan hebdomadaire + tendances explicables ; date d’évaluation imposée par le serveur, calcul sérialisé par utilisateur, ownership des preuves vérifié et projection détaillée consultable par le propriétaire ;
 - offline queue Dexie pour création séance / résultat / bilan, rétention 7 jours, conflits explicites et nettoyage logout ;
@@ -167,14 +170,14 @@ Déjà implémenté statiquement :
 - export utilisateur et export recherche pseudonymisé ;
 - export utilisateur v4 : blocages créés par l’utilisateur inclus via allowlist sociale, blocages entrants explicitement exclus ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0095_social_legacy_rpc_and_support_finality.test.sql` ;
+- pgTAP jusqu'à `0096_spontaneous_session_idempotency_and_feeling.test.sql` ;
 - Playwright web public/auth/offline + admin Auth/AAL2 préparé ; axe automatisé préparé sur toutes les routes web stables et sur les écrans admin principaux ;
 - Playwright métier : cycle séance planifiée création → déplacement → modification → suppression préparé avec nettoyage best-effort ;
 - Playwright métier : tendances explicables + preuves + feedback préparées ; bilan hebdomadaire création/mise à jour préparé ;
 - Playwright métier : support social PTEST04→PTEST05 préparé (sans texte libre, réponse prédéfinie, suivi et fermeture) ;
 - Playwright métier : résultats comme prévu/adapté/annulé préparés ; export personnel privacy téléchargé et inspecté ;
 - Playwright web/admin volontairement sérialisé (1 worker) tant que les fixtures DB/comptes ne sont pas isolés par worker ;
-- audit statique renforcé : 94 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
+- audit statique renforcé : 95 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
