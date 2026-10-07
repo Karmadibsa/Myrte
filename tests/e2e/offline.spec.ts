@@ -91,4 +91,51 @@ test.describe('offline safety', () => {
     await expect(page.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
   });
 
+
+  test('queues a spontaneous activity locally while offline', async ({ page, context }) => {
+    await page.goto('/seances/spontanee');
+    await expect(page.getByRole('heading', { name: 'Ajouter une activité spontanée' })).toBeVisible();
+
+    await page.getByLabel('Durée réelle (min)').fill('25');
+    await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('2');
+
+    await context.setOffline(true);
+    try {
+      await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
+
+      await expect(page.getByRole('status')).toContainText(
+        'Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.',
+      );
+
+      const queued = await page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open('myrte-local');
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => resolve(request.result);
+        });
+
+        const rows = await new Promise<Array<{ kind?: string; payload?: unknown; status?: string }>>(
+          (resolve, reject) => {
+            const transaction = db.transaction('mutations', 'readonly');
+            const request = transaction.objectStore('mutations').getAll();
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          },
+        );
+
+        db.close();
+        return rows.filter((row) => row.kind === 'create_spontaneous_session');
+      });
+
+      expect(queued).toHaveLength(1);
+      expect(queued[0]?.status).toBe('pending');
+      expect(queued[0]?.payload).toEqual(expect.objectContaining({
+        actualDurationMinutes: 25,
+        feelingScore: 2,
+      }));
+    } finally {
+      await context.setOffline(false);
+    }
+  });
+
 });
