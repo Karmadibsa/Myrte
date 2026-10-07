@@ -18,6 +18,7 @@ test.describe('authenticated product shell', () => {
   for (const route of [
     ['/accueil', 'Accueil'],
     ['/semaine', 'Ma semaine'],
+    ['/seances/spontanee', 'Ajouter une activité spontanée'],
     ['/suivi/historique', 'Historique'],
     ['/suivi/bilans', 'Bilans'],
     ['/suivi/tendances', 'Tendances'],
@@ -39,6 +40,7 @@ test.describe('authenticated product shell', () => {
     for (const route of [
       '/accueil',
       '/semaine',
+      '/seances/spontanee',
       '/suivi/historique',
       '/suivi/bilans',
       '/suivi/tendances',
