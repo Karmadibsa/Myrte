@@ -21,6 +21,7 @@ import {
 import {
   classifyOfflineTransportFailure,
   classifyThrownOfflineFailure,
+  isOfflineConflictError,
 } from './retry-policy';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -142,11 +143,6 @@ async function replay(client: SupabaseClient, item: OfflineMutation) {
   );
 }
 
-function isConflictError(error: { code?: string; message: string }) {
-  return error.code === '40001'
-    || error.message.toLowerCase().includes('conflict');
-}
-
 export async function flushOfflineMutations(
   client: SupabaseClient,
   userId: string,
@@ -184,7 +180,7 @@ export async function flushOfflineMutations(
 
       const attemptCount = item.attemptCount + 1;
 
-      if (isConflictError(result.error)) {
+      if (isOfflineConflictError(result.error)) {
         await localDb.mutations.update(item.id, {
           status: 'conflict',
           attemptCount,
