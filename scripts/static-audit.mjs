@@ -251,6 +251,23 @@ for (const [table, revokeStatement] of guardedMutationSurfaces) {
   }
 }
 
+const guardedReadSurfaces = [
+  ['sharing_presets', 'revoke select on public.sharing_presets from authenticated'],
+  ['sharing_person_overrides', 'revoke select on public.sharing_person_overrides from authenticated'],
+  ['notification_person_preferences', 'revoke select on public.notification_person_preferences from authenticated'],
+];
+
+for (const [table, revokeStatement] of guardedReadSurfaces) {
+  const lastSelectGrant = lastRegexIndex(
+    combinedMigrations,
+    new RegExp(`grant\\s+select\\s+on\\s+public\\.${table}\\s+to\\s+authenticated`, 'gi'),
+  );
+  const lastSelectRevoke = combinedMigrations.lastIndexOf(revokeStatement);
+  if (lastSelectGrant >= 0 && lastSelectRevoke < lastSelectGrant) {
+    failures.push(`supabase/migrations: authenticated may retain direct read access on public.${table}`);
+  }
+}
+
 for (const file of sqlFiles) {
   const text = await readFile(file, 'utf8');
   const functionBlocks = [...text.matchAll(/create\s+or\s+replace\s+function[\s\S]*?\$\$\s*;/gi)].map((m) => m[0]);
