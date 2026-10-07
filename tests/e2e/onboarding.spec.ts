@@ -1,0 +1,64 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const password = process.env.MYRTE_E2E_PASSWORD;
+const email = 'ptest08@myrte.local';
+
+test.describe('first onboarding', () => {
+  test.skip(!password, 'MYRTE_E2E_PASSWORD is required');
+
+  test('gates a pending user, validates the rhythm, then completes onboarding once', async ({ page }) => {
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill(email);
+    await page.getByLabel('Mot de passe').fill(password!);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+
+    await expect(page).toHaveURL(/\/onboarding$/);
+    await expect(page.getByRole('heading', { name: 'Configurer Myrte' })).toBeVisible();
+
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+
+    await page.getByLabel('Nom ou pseudo').fill('Sam E2E');
+    await page.getByLabel('Identifiant social').fill('PTEST08_E2E');
+    await page.getByLabel('Situation actuelle').selectOption('irregular');
+    await page.getByLabel('Pourquoi souhaitez-vous bouger davantage ?').fill(
+      'Trouver une pratique qui reste réaliste même quand la semaine change.',
+    );
+    await page.getByLabel('Votre objectif personnel').fill(
+      'Bouger régulièrement sans transformer Myrte en programme imposé.',
+    );
+
+    await page.getByLabel('Minimum réaliste de séances/semaine').fill('3');
+    await page.getByLabel('Rythme normal souhaité').fill('2');
+    await page.getByRole('button', { name: 'Continuer' }).click();
+
+    await expect(page.getByRole('alert')).toContainText(
+      'Le minimum réaliste ne peut pas dépasser le rythme normal.',
+    );
+    await expect(page).toHaveURL(/\/onboarding$/);
+
+    await page.getByLabel('Minimum réaliste de séances/semaine').fill('1');
+    await page.getByLabel('Rythme normal souhaité').fill('2');
+
+    const activities = page.getByRole('group', { name: 'Activités pratiquées ou envisagées' });
+    const firstActivity = activities.getByRole('checkbox').first();
+    await expect(firstActivity).toBeVisible();
+    await firstActivity.check();
+
+    await page.getByRole('button', { name: 'Continuer' }).click();
+
+    await expect(page).toHaveURL(/\/accueil$/);
+    await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
+
+    await page.goto('/onboarding');
+    await expect(page).toHaveURL(/\/accueil$/);
+
+    await page.goto('/profil');
+    await expect(page.getByRole('heading', { name: 'Profil et repères' })).toBeVisible();
+    await expect(page.getByLabel('Nom ou pseudo')).toHaveValue('Sam E2E');
+    await expect(page.getByLabel('Identifiant social')).toHaveValue('ptest08_e2e');
+    await expect(page.getByLabel('Minimum réaliste')).toHaveValue('1');
+    await expect(page.getByLabel('Rythme normal')).toHaveValue('2');
+  });
+});
