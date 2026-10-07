@@ -273,6 +273,26 @@ for (const [table, revokeStatement] of guardedReadSurfaces) {
   }
 }
 
+function latestPublicFunctionDefinition(functionName) {
+  const lower = combinedMigrations.toLowerCase();
+  const marker = `create or replace function public.${functionName.toLowerCase()}`;
+  const start = lower.lastIndexOf(marker);
+  if (start < 0) return '';
+  const end = combinedMigrations.indexOf('$;', start);
+  return end < 0
+    ? combinedMigrations.slice(start)
+    : combinedMigrations.slice(start, end + 3);
+}
+
+for (const functionName of ['request_friendship_by_handle', 'accept_friend_invite']) {
+  const definition = latestPublicFunctionDefinition(functionName);
+  if (!definition || !/pg_advisory_xact_lock/i.test(definition)) {
+    failures.push(
+      `supabase/migrations: latest public.${functionName} must serialize friendship pair creation`,
+    );
+  }
+}
+
 for (const file of sqlFiles) {
   const text = await readFile(file, 'utf8');
   const functionBlocks = [...text.matchAll(/create\s+or\s+replace\s+function[\s\S]*?\$\$\s*;/gi)].map((m) => m[0]);
