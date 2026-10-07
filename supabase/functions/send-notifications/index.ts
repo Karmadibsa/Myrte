@@ -70,6 +70,13 @@ async function recordWorkerEvent(
 }
 
 Deno.serve(async (request) => {
+  if (request.method !== 'POST') {
+    return new Response('Method Not Allowed', {
+      status: 405,
+      headers: { Allow: 'POST' },
+    });
+  }
+
   if (!workerSecret || request.headers.get('x-myrte-worker-secret') !== workerSecret) {
     return new Response('Unauthorized', { status: 401 });
   }
