@@ -28,6 +28,13 @@ test.describe('Circle block privacy', () => {
     await expect(blockedForPeer).toContainText('Vous n’avez bloqué personne.');
     await expect(blockedForPeer).not.toContainText('Malo Test');
 
+    await page.getByLabel('Identifiant exact').fill('ptest06');
+    await page.getByRole('button', { name: 'Envoyer une demande' }).click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Aucun profil disponible avec cet identifiant.',
+    );
+    await expect(page.getByRole('alert')).not.toContainText('relationship_blocked');
+
     await logout(page);
 
     await login(page, 'ptest06@myrte.local');
