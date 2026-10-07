@@ -1,5 +1,4 @@
 import {
-  createPlannedSessionSchema,
   recordSessionResultSchema,
   submitWeeklyReviewInputSchema,
 } from '@myrte/domain';
@@ -35,7 +34,6 @@ export function getOfflineRecovery(
     };
   }
 
-  createPlannedSessionSchema.safeParse(payload);
   return {
     label: 'Création de séance',
     href: '/semaine',
