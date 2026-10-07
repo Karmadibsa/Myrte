@@ -76,6 +76,10 @@ export async function getCircleRelationships(client: SupabaseClient) {
   return client.rpc('get_circle_relationships');
 }
 
+export async function getMyBlockedUsers(client: SupabaseClient) {
+  return client.rpc('get_my_blocked_users');
+}
+
 export async function getSupportRequestInbox(client: SupabaseClient, limit = 20) {
   return client.rpc('get_support_request_inbox', { p_limit: limit });
 }
