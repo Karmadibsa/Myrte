@@ -290,10 +290,7 @@ export function CirclePage() {
             () => setCloseFriend(supabase, relationship.other_user_id, !relationship.is_close_friend),
             relationship.is_close_friend ? 'Retiré des Amis proches.' : 'Ajouté aux Amis proches.',
           )}>{relationship.is_close_friend ? 'Retirer des Amis proches' : 'Classer Ami proche'}</button>
-          <div aria-label={`Encourager ${relationship.display_name}`}>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void runAction(
-            () => onEncouragement(relationship.other_user_id,reaction.key),
-            'Encouragement envoyé.',
-          )}>{reaction.label_fr}</button>)}</div>
+          <div aria-label={`Encourager ${relationship.display_name}`}>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void onEncouragement(relationship.other_user_id,reaction.key)}>{reaction.label_fr}</button>)}</div>
         </li>)}</ul>}
       </section>
 
@@ -335,10 +332,7 @@ export function CirclePage() {
         <h2 id="activity-title">Activité partagée récente</h2>
         {activity.length === 0 ? <p>Aucune activité partagée.</p> : <ul>{activity.map((item) => <li key={item.session_id}>
           {item.owner_display_name} — {item.activity_label ?? 'activité'} — {item.result_status ?? 'résultat non partagé'}
-          <div>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void runAction(
-            () => onEncouragement(item.owner_user_id,reaction.key,item.session_id),
-            'Encouragement envoyé.',
-          )}>{reaction.label_fr}</button>)}</div>
+          <div>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void onEncouragement(item.owner_user_id,reaction.key,item.session_id)}>{reaction.label_fr}</button>)}</div>
         </li>)}</ul>}
       </section>
     </section>
