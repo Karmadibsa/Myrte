@@ -22,7 +22,8 @@
     "db:types": "supabase gen types typescript --local > packages/database/src/database.types.ts",
     "audit:static": "node scripts/static-audit.mjs",
     "test:e2e:admin": "playwright test --config playwright.admin.config.ts",
-    "notifications:serve": "supabase functions serve send-notifications --env-file supabase/functions/.env"
+    "notifications:serve": "supabase functions serve send-notifications --env-file supabase/functions/.env",
+    "e2e:provision": "pnpm --filter @myrte/database e2e:provision"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
