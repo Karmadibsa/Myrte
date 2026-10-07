@@ -41,19 +41,23 @@ export function WeeklyReviewsPage() {
   const [saving,setSaving]=useState(false);
 
   async function refresh() {
-    const result = await getWeeklyReviews(supabase);
-    if (result.error) {
-      setError(result.error.message);
-      return;
-    }
+    try {
+      const result = await getWeeklyReviews(supabase);
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
 
-    const next=(result.data ?? []) as WeeklyReviewRow[];
-    setReviews(next);
+      const next=(result.data ?? []) as WeeklyReviewRow[];
+      setReviews(next);
 
-    const current=next.find((review)=>review.week_start===selectedWeek);
-    if(current){
-      setReflection(current.helped_or_complicated_text??'');
-      setWantsChange(current.wants_change);
+      const current=next.find((review)=>review.week_start===selectedWeek);
+      if(current){
+        setReflection(current.helped_or_complicated_text??'');
+        setWantsChange(current.wants_change);
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'weekly_reviews_load_failed');
     }
   }
 
