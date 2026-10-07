@@ -141,3 +141,32 @@ describe('session result rules', () => {
     expect(result.success).toBe(true);
   });
 });
+
+
+describe('session measurement bounds', () => {
+  it('rejects implausible planned duration and distance', () => {
+    expect(createPlannedSessionSchema.safeParse({
+      activityTypeId: activityId,
+      planningPrecision: 'date',
+      plannedDate: '2026-10-06',
+      plannedDurationMinutes: 10081,
+    }).success).toBe(false);
+
+    expect(createPlannedSessionSchema.safeParse({
+      activityTypeId: activityId,
+      planningPrecision: 'date',
+      plannedDate: '2026-10-06',
+      plannedDistanceMeters: 10000001,
+    }).success).toBe(false);
+  });
+
+  it('keeps very large but technically valid values available', () => {
+    expect(createPlannedSessionSchema.safeParse({
+      activityTypeId: activityId,
+      planningPrecision: 'date',
+      plannedDate: '2026-10-06',
+      plannedDurationMinutes: 10080,
+      plannedDistanceMeters: 10000000,
+    }).success).toBe(true);
+  });
+});
