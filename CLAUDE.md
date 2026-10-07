@@ -142,7 +142,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0079` ;
+- migrations `0001` à `0081` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
@@ -160,9 +160,9 @@ Déjà implémenté statiquement :
 - admin researcher/technical AAL2, H1/H2/Étude/technique/exports ; métriques H1 alignées sur le fuseau participant, accès H1/H2 audités, santé notifications agrégée et observabilité technique privacy-safe sans utilisateur ni endpoint ;
 - export utilisateur et export recherche pseudonymisé ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0080_notification_quiet_hours_clear.test.sql` ;
+- pgTAP jusqu'à `0082_session_adaptation_consistency.test.sql` ;
 - Playwright public/auth/offline préparé ;
-- audit statique renforcé : 79 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles et primitives navigateur dangereuses surveillées.
+- audit statique renforcé : 81 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
@@ -183,3 +183,6 @@ Une collision de numéros est apparue pendant deux travaux parallèles autour de
 - confidentialité sociale testée sur les séances avec changement d’activité ;
 - gates admin/MFA fail closed sur erreur réseau ;
 - static-audit rejette aussi les numéros pgTAP dupliqués et toute réouverture du SELECT brut sur push_subscriptions.
+- lectures brutes des presets/overrides de partage et préférences de notification par personne retirées du navigateur au profit de projections minimales owner-only ;
+- cohérence DB bidirectionnelle entre `changed_activity` et l’activité réellement pratiquée via trigger sur `session_adaptations` ;
+- replay offline : un payload local devenu invalide est maintenant terminal immédiatement et ne bloque plus les mutations suivantes.
