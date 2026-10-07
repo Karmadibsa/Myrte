@@ -55,29 +55,33 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
     setGate('loading');
 
     void (async () => {
-      const assurance = await getAdminAssuranceLevel(supabase);
-      if (cancelled) return;
+      try {
+        const assurance = await getAdminAssuranceLevel(supabase);
+        if (cancelled) return;
 
-      if (assurance.error || !assurance.data) {
-        setGate('error');
-        return;
+        if (assurance.error || !assurance.data) {
+          setGate('error');
+          return;
+        }
+
+        if (assurance.data.currentLevel !== 'aal2') {
+          setGate('aal1');
+          return;
+        }
+
+        const admin = await getMyAdminRoles(supabase);
+        if (cancelled) return;
+
+        if (admin.error) {
+          setGate('error');
+          return;
+        }
+
+        setRoles(admin.roles);
+        setGate(admin.roles.length > 0 ? 'allowed' : 'forbidden');
+      } catch {
+        if (!cancelled) setGate('error');
       }
-
-      if (assurance.data.currentLevel !== 'aal2') {
-        setGate('aal1');
-        return;
-      }
-
-      const admin = await getMyAdminRoles(supabase);
-      if (cancelled) return;
-
-      if (admin.error) {
-        setGate('error');
-        return;
-      }
-
-      setRoles(admin.roles);
-      setGate(admin.roles.length > 0 ? 'allowed' : 'forbidden');
     })();
 
     return () => {
