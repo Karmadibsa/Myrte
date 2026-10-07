@@ -201,14 +201,6 @@ export const recordSessionResultSchema = z
       });
     }
 
-    if (value.feelingScore != null && value.actualStartedAt == null) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'A feeling score requires an actual activity timestamp',
-        path: ['actualStartedAt'],
-      });
-    }
-
     if (value.resultStatus === 'completed_adapted') {
       const a = value.adaptation;
       if (
