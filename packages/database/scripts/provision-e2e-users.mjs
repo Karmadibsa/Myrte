@@ -74,6 +74,11 @@ const credentials = {
     email: env.get('MYRTE_E2E_EMAIL') ?? '',
     password: env.get('MYRTE_E2E_PASSWORD') ?? '',
   },
+  friendPeer: {
+    userId: '00000000-0000-4000-8000-000000000002',
+    email: 'ptest02@myrte.local',
+    password: env.get('MYRTE_E2E_PASSWORD') ?? '',
+  },
   admin: {
     userId: '90000000-0000-4000-8000-000000000001',
     email: env.get('MYRTE_ADMIN_E2E_EMAIL') ?? '',
@@ -217,8 +222,37 @@ if (blockedPairResetError) {
   fail(`blockedPair: impossible de restaurer PTEST06 → PTEST07 (${blockedPairResetError.message})`);
 }
 
+for (const [requester, addressee] of [
+  [credentials.web.userId, credentials.friendPeer.userId],
+  [credentials.friendPeer.userId, credentials.web.userId],
+]) {
+  const { error: friendPairCleanupError } = await supabase
+    .from('friendships')
+    .delete()
+    .eq('requester_user_id', requester)
+    .eq('addressee_user_id', addressee);
+  if (friendPairCleanupError) {
+    fail(`friendPair: impossible de nettoyer PTEST01/PTEST02 (${friendPairCleanupError.message})`);
+  }
+}
+
+for (const [blocker, blocked] of [
+  [credentials.web.userId, credentials.friendPeer.userId],
+  [credentials.friendPeer.userId, credentials.web.userId],
+]) {
+  const { error: friendPairBlockCleanupError } = await supabase
+    .from('user_blocks')
+    .delete()
+    .eq('blocker_user_id', blocker)
+    .eq('blocked_user_id', blocked);
+  if (friendPairBlockCleanupError) {
+    fail(`friendPair: impossible de nettoyer les blocages PTEST01/PTEST02 (${friendPairBlockCleanupError.message})`);
+  }
+}
+
 console.log('Comptes E2E locaux provisionnés sur les identités synthétiques seedées.');
 console.log('- web : PTEST01');
+console.log('- friend peer : PTEST02');
 console.log('- study participant : PTEST03');
 console.log('- admin : research-admin');
 console.log('- social requester : PTEST04');
