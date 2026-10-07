@@ -25,7 +25,8 @@ test.describe('sharing permissions', () => {
 
     await friends.click();
     await expect(page.getByRole('status')).toContainText('Réglage enregistré.');
-    await expect(friends).toBeChecked({ checked: !initialFriends });
+    if (initialFriends) await expect(friends).not.toBeChecked();
+    else await expect(friends).toBeChecked();
 
     if (!initialFriends) {
       await expect(closeFriends).toBeDisabled();
@@ -35,7 +36,8 @@ test.describe('sharing permissions', () => {
 
     await friends.click();
     await expect(page.getByRole('status')).toContainText('Réglage enregistré.');
-    await expect(friends).toBeChecked({ checked: initialFriends });
+    if (initialFriends) await expect(friends).toBeChecked();
+    else await expect(friends).not.toBeChecked();
 
     if (initialFriends) {
       await expect(closeFriends).toBeDisabled();
