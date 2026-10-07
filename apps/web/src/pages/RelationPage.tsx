@@ -57,23 +57,29 @@ export function RelationPage() {
 
   async function refresh() {
     setError(null);
-    const relationshipsResult = await getCircleRelationships(supabase);
-    if (relationshipsResult.error) { setError(relationshipsResult.error.message); setLoading(false); return; }
-    const relation = ((relationshipsResult.data ?? []) as Relationship[]).find((item) => item.friendship_id === relationId) ?? null;
-    setRelationship(relation);
-    if (!relation || relation.relationship_status !== 'accepted') { setLoading(false); return; }
-    const [overrideResult, effectiveResult, personNotificationResult] = await Promise.all([
-      getPersonSharingOverrides(supabase, relation.other_user_id),
-      getEffectiveSharingForPerson(supabase, relation.other_user_id),
-      getPersonNotificationPreferences(supabase, relation.other_user_id),
-    ]);
-    if (overrideResult.error) setError(overrideResult.error.message);
-    else setOverrides((overrideResult.data ?? []) as Override[]);
-    if (effectiveResult.error) setError(effectiveResult.error.message);
-    else setEffective((effectiveResult.data ?? []) as Effective[]);
-    if (personNotificationResult.error) setError(personNotificationResult.error.message);
-    else setPersonNotifications((personNotificationResult.data ?? []) as PersonNotificationPreference[]);
-    setLoading(false);
+    setLoading(true);
+    try {
+      const relationshipsResult = await getCircleRelationships(supabase);
+      if (relationshipsResult.error) { setError(relationshipsResult.error.message); return; }
+      const relation = ((relationshipsResult.data ?? []) as Relationship[]).find((item) => item.friendship_id === relationId) ?? null;
+      setRelationship(relation);
+      if (!relation || relation.relationship_status !== 'accepted') return;
+      const [overrideResult, effectiveResult, personNotificationResult] = await Promise.all([
+        getPersonSharingOverrides(supabase, relation.other_user_id),
+        getEffectiveSharingForPerson(supabase, relation.other_user_id),
+        getPersonNotificationPreferences(supabase, relation.other_user_id),
+      ]);
+      if (overrideResult.error) setError(overrideResult.error.message);
+      else setOverrides((overrideResult.data ?? []) as Override[]);
+      if (effectiveResult.error) setError(effectiveResult.error.message);
+      else setEffective((effectiveResult.data ?? []) as Effective[]);
+      if (personNotificationResult.error) setError(personNotificationResult.error.message);
+      else setPersonNotifications((personNotificationResult.data ?? []) as PersonNotificationPreference[]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'relation_load_failed');
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => { void refresh(); }, [relationId]);
 
