@@ -9,6 +9,7 @@ import {
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
+import { safeMfaQrCodeSrc } from '../auth/mfa-qr';
 
 type Enrollment = {
   factorId: string;
@@ -183,16 +184,25 @@ export function MfaPage() {
     }
   }
 
+  const qrCodeSrc =
+    state.kind === 'enroll'
+      ? safeMfaQrCodeSrc(state.enrollment.qrCode)
+      : null;
+
   return (
     <section aria-labelledby="mfa-title">
       <h1 id="mfa-title">Authentification renforcée</h1>
       {state.kind === 'enroll' ? (
         <>
           <p>Ajoutez Myrte Admin dans votre application d’authentification, puis saisissez le code généré.</p>
-          <img
-            src={`data:image/svg+xml;utf8,${encodeURIComponent(state.enrollment.qrCode)}`}
-            alt="QR code pour configurer le deuxième facteur Myrte Admin"
-          />
+          {qrCodeSrc ? (
+            <img
+              src={qrCodeSrc}
+              alt="QR code pour configurer le deuxième facteur Myrte Admin"
+            />
+          ) : (
+            <p>Le QR code n’a pas pu être affiché. Utilisez la clé manuelle ci-dessous.</p>
+          )}
           <p>Clé manuelle : <code>{state.enrollment.secret}</code></p>
         </>
       ) : (
