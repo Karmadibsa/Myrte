@@ -151,6 +151,7 @@ Les scénarios préparés couvrent notamment :
 - cycle création → déplacement/replanification → suppression d'une séance planifiée ;
 - tendance explicable : recalcul, preuves et feedback ;
 - bilan hebdomadaire : création puis mise à jour avec contrôle de conflit ;
+- demande d’encouragement Ami proche : envoi, réponse prédéfinie, suivi et fermeture avec PTEST04/PTEST05 ;
 - nettoyage IndexedDB au logout.
 
 Un test ignoré faute de credentials n'est **pas** une validation verte du parcours authentifié.
