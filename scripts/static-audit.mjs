@@ -211,6 +211,7 @@ const guardedMutationSurfaces = [
   ['session_sharing_overrides', 'revoke insert, update, delete on public.session_sharing_overrides from authenticated'],
   ['notification_preferences', 'revoke insert, update, delete on public.notification_preferences from authenticated'],
   ['notification_person_preferences', 'revoke insert, update, delete on public.notification_person_preferences from authenticated'],
+  ['push_subscriptions', 'revoke insert, update, delete on public.push_subscriptions from authenticated'],
 ];
 
 for (const [table, revokeStatement] of guardedMutationSurfaces) {
