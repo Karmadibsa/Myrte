@@ -169,8 +169,8 @@ export function WeekPage() {
         </select></label></p>
         {precision !== 'week' ? <p><label>Date <input name="plannedDate" type="date" defaultValue={weekStart} required /></label></p> : <p>Cette séance restera à placer dans la semaine affichée.</p>}
         {precision === 'datetime' ? <p><label>Heure <input name="plannedTime" type="time" required /></label></p> : null}
-        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} /></label></p>
-        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} /></label></p>
+        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} max={10080} /></label></p>
+        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} /></label></p>
         <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} /></label></p>
         {queuedMessage ? <p role="status">{queuedMessage}</p> : null}
         {error ? <p role="alert">{error}</p> : null}
