@@ -1,25 +1,57 @@
-import { useEffect, useState, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type PropsWithChildren,
+} from 'react';
 import { Navigate } from 'react-router';
-import { getAdminAssuranceLevel, getMyAdminRoles } from '@myrte/database';
+import {
+  getAdminAssuranceLevel,
+  getMyAdminRoles,
+  type AdminRole,
+} from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
 
 type GateState = 'loading' | 'allowed' | 'aal1' | 'forbidden' | 'error';
 
+const AdminRolesContext = createContext<AdminRole[] | null>(null);
+
+export function useAdminRoles() {
+  const roles = useContext(AdminRolesContext);
+  if (roles === null) {
+    throw new Error('useAdminRoles must be used inside AdminAal2Gate');
+  }
+  return roles;
+}
+
+export function AdminRoleGate({
+  role,
+  children,
+}: PropsWithChildren<{ role: AdminRole }>) {
+  const roles = useAdminRoles();
+  if (!roles.includes(role)) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 export function AdminAal2Gate({ children }: PropsWithChildren) {
   const { loading, user } = useAuth();
   const [gate, setGate] = useState<GateState>('loading');
+  const [roles, setRoles] = useState<AdminRole[]>([]);
 
   useEffect(() => {
     let cancelled = false;
 
     if (loading || !user) {
+      setRoles([]);
       setGate('loading');
       return () => {
         cancelled = true;
       };
     }
 
+    setRoles([]);
     setGate('loading');
 
     void (async () => {
@@ -44,6 +76,7 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
         return;
       }
 
+      setRoles(admin.roles);
       setGate(admin.roles.length > 0 ? 'allowed' : 'forbidden');
     })();
 
@@ -58,5 +91,8 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
   if (gate === 'aal1') return <Navigate to="/mfa" replace />;
   if (gate === 'forbidden') return <p role="alert">Ce compte n’a pas de rôle administrateur actif.</p>;
   if (gate === 'error') return <p role="alert">Impossible de vérifier les droits administrateur.</p>;
-  return <>{children}</>;
+
+  return <AdminRolesContext.Provider value={roles}>
+    {children}
+  </AdminRolesContext.Provider>;
 }
