@@ -11,7 +11,7 @@ create or replace function public.create_spontaneous_session_idempotent(
 returns public.sessions
 language plpgsql
 security definer
-set search_path = public, pg_catalog
+set search_path = pg_catalog, public
 as $$
 declare
   v_user_id uuid:=auth.uid();
