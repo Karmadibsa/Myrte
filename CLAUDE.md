@@ -141,7 +141,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0090` ;
+- migrations `0001` à `0091` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
@@ -152,6 +152,7 @@ Déjà implémenté statiquement :
 - Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ; mutations Ami proche/blocage gardées par RPC ;
 - liste owner-only des personnes bloquées via projection dédiée, sans exposer qui a bloqué l’utilisateur ; déblocage possible sans recréer automatiquement l’amitié ;
 - confidentialité groupe/personne + notifications par personne ; exceptions individuelles/session via RPC et nettoyées à la fin d'une relation ; jobs Push sociaux liés aux entités et au sender, revérifiés avant livraison ;
+- projection owner-only de lecture des exceptions de partage par séance prête côté backend ; UX volontairement non figée et suivie dans #14 ;
 - profil/rythme/moment bilan + historique léger, mutations profil/pratique gardées par RPC ;
 - activités fréquentes et personnalisées ; préférences et masquage atomiques via RPC avec validation propriétaire ;
 - abonnements Push bornés côté serveur (HTTPS, longueurs endpoint/clés) ;
@@ -161,9 +162,9 @@ Déjà implémenté statiquement :
 - export utilisateur et export recherche pseudonymisé ;
 - export utilisateur v4 : blocages créés par l’utilisateur inclus via allowlist sociale, blocages entrants explicitement exclus ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0091_user_export_blocked_users.test.sql` ;
+- pgTAP jusqu'à `0092_session_sharing_override_projection.test.sql` ;
 - Playwright web public/auth/offline + admin Auth/AAL2 préparé ; axe automatisé préparé sur toutes les routes web stables et sur les écrans admin principaux ;
-- audit statique renforcé : 90 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
+- audit statique renforcé : 91 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
