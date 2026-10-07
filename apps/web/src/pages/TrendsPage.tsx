@@ -26,6 +26,16 @@ type Evidence = {
   reason_label: string | null;
 };
 
+function trendStatusLabel(status: string) {
+  if (status === 'relevant') return 'Pertinent';
+  if (status === 'not_relevant') return 'Pas pertinent';
+  if (status === 'unsure') return 'Je ne sais pas encore';
+  if (status === 'archived') return 'Archivé';
+  if (status === 'adjusted') return 'Pris en compte dans un ajustement';
+  if (status === 'viewed') return 'Vu, sans avis enregistré';
+  return 'À regarder';
+}
+
 export function TrendsPage() {
   const [trends, setTrends] = useState<Trend[]>([]);
   const [evidenceByTrend, setEvidenceByTrend] = useState<Record<string, Evidence[]>>({});
@@ -121,6 +131,7 @@ export function TrendsPage() {
         <strong>{trend.title}</strong>
         <p>{trend.statement}</p>
         <p>Base du constat : {trend.numerator ?? '—'}{trend.denominator ? ` / ${trend.denominator}` : ''}</p>
+        <p>Votre avis : <strong>{trendStatusLabel(trend.status)}</strong></p>
         <button type="button" disabled={evidenceBusyId===trend.id} onClick={() => void toggleEvidence(trend.id)}>
           {evidenceBusyId===trend.id ? 'Chargement des preuves…' : open ? 'Masquer les preuves' : 'Voir les preuves'}
         </button>{' '}
