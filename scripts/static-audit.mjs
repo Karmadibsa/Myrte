@@ -300,6 +300,8 @@ for (const functionName of [
   'set_person_notification_preference',
   'remove_friendship',
   'block_user',
+  'respond_friendship',
+  'unblock_user',
 ]) {
   const definition = latestPublicFunctionDefinition(functionName);
   if (!definition || !/private\.lock_relationship_pair/i.test(definition)) {
