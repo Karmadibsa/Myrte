@@ -52,7 +52,7 @@ copy .env.example .env
 
 Puis renseigner les valeurs locales Supabase produites par la CLI. Ne jamais mettre de service role dans une variable `VITE_*`.
 
-Pour les tests E2E complets, créer des comptes synthétiques via Supabase Auth Admin API et renseigner localement :
+Pour les tests E2E complets, renseigner localement les credentials synthétiques suivants :
 
 ```dotenv
 MYRTE_E2E_EMAIL=
@@ -61,7 +61,9 @@ MYRTE_ADMIN_E2E_EMAIL=
 MYRTE_ADMIN_E2E_PASSWORD=
 ```
 
-Le compte admin E2E doit être un compte synthétique prévu pour vérifier la redirection AAL2/MFA. Aucun mot de passe de participant réel ne doit être utilisé.
+Le provisioning est automatisé : `pnpm e2e:provision` met à jour uniquement les identités synthétiques seedées `PTEST01` et `research-admin` via l'Auth Admin API **locale**. La clé service role est lue depuis `supabase status -o env` et n'est jamais envoyée au navigateur ni écrite dans le repo.
+
+Le script refuse de s'exécuter si l'URL Supabase n'est pas locale. Aucun mot de passe de participant réel ne doit être utilisé.
 
 ## 2. Installer et figer les dépendances
 
@@ -124,7 +126,7 @@ Une fois les comptes synthétiques créés et les 4 variables renseignées dans 
 scripts\gate-e2e.bat
 ```
 
-Le script vérifie d'abord que les credentials web **et** admin sont non vides. Il échoue avant Playwright si l'un manque, afin d'empêcher un faux vert produit uniquement par des tests skippés.
+Le script vérifie d'abord que les credentials web **et** admin sont non vides. Il provisionne ensuite les identités seedées locales avec `pnpm e2e:provision`, puis lance Playwright. Il échoue avant les tests si un credential manque ou si Supabase n'est pas local, afin d'empêcher un faux vert ou un provisioning accidentel hors environnement local.
 
 Il exécute ensuite :
 
