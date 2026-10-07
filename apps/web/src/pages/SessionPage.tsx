@@ -259,13 +259,20 @@ export function SessionPage() {
 
       {status!=='cancelled'&&status!=='moved'?<>
         <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="actualDuration" disabled={busy}/></label></p>
+        <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="actualDistance" disabled={busy}/></label></p>
         <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" disabled={busy}/></label></p>
       </>:null}
 
       {status==='completed_adapted'?<fieldset><legend>Qu’avez-vous adapté ?</legend>
         <label><input type="checkbox" name="changedDuration" disabled={busy}/> Durée</label>{' '}
         <label><input type="checkbox" name="changedDistance" disabled={busy}/> Distance</label>{' '}
-        <label><input type="checkbox" name="changedActivity" disabled={busy}/> Activité</label>{' '}
+        <label><input
+          type="checkbox"
+          name="changedActivity"
+          checked={changedActivity}
+          disabled={busy}
+          onChange={(event)=>setChangedActivity(event.target.checked)}
+        /> Activité</label>{' '}
         <label><input type="checkbox" name="changedTiming" disabled={busy}/> Moment</label>{' '}
         <label><input type="checkbox" name="changedPerceivedIntensity" disabled={busy}/> Intensité ressentie</label>{' '}
         <label><input type="checkbox" name="changedOther" disabled={busy}/> Autre</label>
