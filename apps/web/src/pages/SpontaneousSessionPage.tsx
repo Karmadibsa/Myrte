@@ -1,0 +1,124 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { createSpontaneousSession, getSystemAndOwnActivityTypes } from '@myrte/database';
+import type { CreateSpontaneousSessionInput } from '@myrte/domain';
+import { supabase } from '../lib/supabase';
+
+type Activity = { id: string; label: string };
+
+function toLocalDateTimeInput(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hour = String(date.getHours()).padStart(2, '0');
+  const minute = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hour}:${minute}`;
+}
+
+export function SpontaneousSessionPage() {
+  const navigate = useNavigate();
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [startedAt, setStartedAt] = useState(() => toLocalDateTimeInput(new Date()));
+  const [clientRequestId] = useState(() => crypto.randomUUID());
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const result = await getSystemAndOwnActivityTypes(supabase);
+        if (result.error) setError(result.error.message);
+        else setActivities((result.data ?? []) as Activity[]);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'spontaneous_activities_load_failed');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+
+    const form = new FormData(event.currentTarget);
+    const input: CreateSpontaneousSessionInput = {
+      activityTypeId: String(form.get('activityTypeId')),
+      actualStartedAt: new Date(startedAt).toISOString(),
+      clientRequestId,
+      actualDurationMinutes: form.get('duration') ? Number(form.get('duration')) : undefined,
+      actualDistanceMeters: form.get('distance') ? Number(form.get('distance')) : undefined,
+      feelingScore: form.get('feeling') === '' ? undefined : Number(form.get('feeling')),
+    };
+
+    setBusy(true);
+    setError(null);
+
+    try {
+      const result = await createSpontaneousSession(supabase, input);
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
+
+      const row = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (!row?.id) {
+        setError('spontaneous_session_create_failed');
+        return;
+      }
+
+      navigate(`/seances/${row.id}`, { replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'spontaneous_session_create_failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="spontaneous-title">
+      <h1 id="spontaneous-title">Ajouter une activité spontanée</h1>
+      <p>Cette activité n’avait pas besoin d’être prévue à l’avance pour compter dans votre suivi.</p>
+      <p><Link to="/semaine">Retour à ma semaine</Link></p>
+
+      {loading ? <p role="status">Chargement des activités…</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+
+      {!loading ? (
+        <form onSubmit={onSubmit} aria-busy={busy}>
+          <p>
+            <label>
+              Activité{' '}
+              <select name="activityTypeId" required disabled={busy || activities.length === 0}>
+                {activities.map((activity) => (
+                  <option key={activity.id} value={activity.id}>{activity.label}</option>
+                ))}
+              </select>
+            </label>
+          </p>
+          <p>
+            <label>
+              Début de l’activité{' '}
+              <input
+                type="datetime-local"
+                name="actualStartedAt"
+                value={startedAt}
+                max={toLocalDateTimeInput(new Date())}
+                onChange={(event) => setStartedAt(event.target.value)}
+                required
+                disabled={busy}
+              />
+            </label>
+          </p>
+          <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="duration" disabled={busy} /></label></p>
+          <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" disabled={busy} /></label></p>
+          <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" disabled={busy} /></label></p>
+          <button type="submit" disabled={busy || activities.length === 0}>
+            {busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
+          </button>
+        </form>
+      ) : null}
+    </section>
+  );
+}
