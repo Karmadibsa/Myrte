@@ -84,6 +84,10 @@ export async function getSupportRequestInbox(client: SupabaseClient, limit = 20)
   return client.rpc('get_support_request_inbox', { p_limit: limit });
 }
 
+export async function getMySentSupportRequests(client: SupabaseClient, limit = 20) {
+  return client.rpc('get_my_sent_support_requests', { p_limit: limit });
+}
+
 export async function getEncouragementInbox(client: SupabaseClient, limit = 20) {
   return client.rpc('get_encouragement_inbox', { p_limit: limit });
 }
