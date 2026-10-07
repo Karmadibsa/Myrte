@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import {
@@ -9,11 +10,13 @@ import {
   retryFailedMutation,
 } from './mutations';
 import type { OfflineMutationKind, OfflineMutationStatus } from './drafts';
+import { getOfflineRecovery, type OfflineRecovery } from './recovery';
 
 type AttentionMutation = {
   id: string;
   kind: OfflineMutationKind;
   status: Extract<OfflineMutationStatus, 'conflict' | 'failed'>;
+  recovery: OfflineRecovery;
 };
 
 export function OfflineSyncStatus() {
@@ -35,6 +38,7 @@ export function OfflineSyncStatus() {
       id: item.id,
       kind: item.kind,
       status: item.status as AttentionMutation['status'],
+      recovery: getOfflineRecovery(item.kind, item.payload),
     })));
   }, [user]);
 
@@ -76,9 +80,11 @@ export function OfflineSyncStatus() {
     {attention.length > 0 ? <div>
       <p role="alert">{attention.length} saisie{attention.length > 1 ? 's demandent' : ' demande'} votre attention.</p>
       {attention.map((item) => <div key={item.id}>
+        <p><strong>{item.recovery.label}</strong></p>
         {item.status === 'conflict'
-          ? <p>Une version plus récente existe déjà sur le serveur. Myrte n’a rien écrasé. Rouvrez l’élément concerné avant de décider quoi conserver.</p>
+          ? <p>Le serveur contient déjà un état incompatible avec cette saisie locale. Myrte n’a rien écrasé. Rouvrez l’élément pour vérifier l’état actuel avant de retirer la copie locale.</p>
           : <p>Cette saisie n’a pas pu être synchronisée automatiquement.</p>}
+        <p><Link to={item.recovery.href}>{item.recovery.actionLabel}</Link></p>
         {item.status === 'failed' ? <button type="button" onClick={async () => {
           await retryFailedMutation(user.id, item.id);
           await sync();
