@@ -152,6 +152,8 @@ Les scénarios préparés couvrent notamment :
 - tendance explicable : recalcul, preuves et feedback ;
 - bilan hebdomadaire : création puis mise à jour avec contrôle de conflit ;
 - demande d’encouragement Ami proche : envoi, réponse prédéfinie, suivi et fermeture avec PTEST04/PTEST05 ;
+- résultats séance : comme prévu, adaptée, annulée ;
+- export personnel : téléchargement JSON + minimisation des identifiants/secrets ;
 - nettoyage IndexedDB au logout.
 
 Un test ignoré faute de credentials n'est **pas** une validation verte du parcours authentifié.
@@ -237,3 +239,8 @@ en :
 > « test validé »
 
 sans preuve d'exécution.
+
+
+### Exécution Playwright sérialisée
+
+Playwright web et admin utilisent volontairement un seul worker. Les fixtures Supabase et comptes synthétiques sont partagés ; exécuter les scénarios en parallèle rendrait les tests métier non déterministes. Ne paralléliser qu'après isolation réelle des données par worker.
