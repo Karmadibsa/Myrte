@@ -38,14 +38,18 @@ export function ProfilePage() {
 
   async function refresh(){
     setError(null);
-    const [profileResult,practiceResult,changesResult]=await Promise.all([
-      getMyProfile(supabase),getMyPracticeProfile(supabase),getPracticeProfileChanges(supabase),
-    ]);
-    if(profileResult.error)setError(profileResult.error.message); else {
-      const row=profileResult.data as Profile|null; setProfile(row); setReviewEnabled(Boolean(row?.review_day_of_week && row?.review_time_local));
+    try{
+      const [profileResult,practiceResult,changesResult]=await Promise.all([
+        getMyProfile(supabase),getMyPracticeProfile(supabase),getPracticeProfileChanges(supabase),
+      ]);
+      if(profileResult.error)setError(profileResult.error.message); else {
+        const row=profileResult.data as Profile|null; setProfile(row); setReviewEnabled(Boolean(row?.review_day_of_week && row?.review_time_local));
+      }
+      if(practiceResult.error)setError(practiceResult.error.message); else setPractice(practiceResult.data as PracticeProfile|null);
+      if(changesResult.error)setError(changesResult.error.message); else setChanges((changesResult.data??[]) as Change[]);
+    }catch(cause){
+      setError(cause instanceof Error?cause.message:'profile_load_failed');
     }
-    if(practiceResult.error)setError(practiceResult.error.message); else setPractice(practiceResult.data as PracticeProfile|null);
-    if(changesResult.error)setError(changesResult.error.message); else setChanges((changesResult.data??[]) as Change[]);
   }
   useEffect(()=>{void refresh();},[]);
 
