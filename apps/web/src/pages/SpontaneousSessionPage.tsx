@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router';
 import { createSpontaneousSession, getSystemAndOwnActivityTypes } from '@myrte/database';
 import type { CreateSpontaneousSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../auth/AuthProvider';
+import { queueOfflineMutation } from '../offline/mutations';
 
 type Activity = { id: string; label: string };
 
@@ -16,6 +18,7 @@ function toLocalDateTimeInput(date: Date) {
 }
 
 export function SpontaneousSessionPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [startedAt, setStartedAt] = useState(() => toLocalDateTimeInput(new Date()));
@@ -23,6 +26,7 @@ export function SpontaneousSessionPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [queued, setQueued] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -56,6 +60,20 @@ export function SpontaneousSessionPage() {
     setError(null);
 
     try {
+      if (!navigator.onLine) {
+        if (!user) {
+          setError('Connexion requise pour conserver cette activité hors ligne.');
+          return;
+        }
+
+        await queueOfflineMutation(user.id, {
+          kind: 'create_spontaneous_session',
+          payload: input,
+        });
+        setQueued(true);
+        return;
+      }
+
       const result = await createSpontaneousSession(supabase, input);
       if (result.error) {
         setError(result.error.message);
@@ -84,6 +102,8 @@ export function SpontaneousSessionPage() {
 
       {loading ? <p role="status">Chargement des activités…</p> : null}
       {error ? <p role="alert">{error}</p> : null}
+
+      {queued ? <p role="status">Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.</p> : null}
 
       {!loading ? (
         <form onSubmit={onSubmit} aria-busy={busy}>
