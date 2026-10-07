@@ -11,7 +11,7 @@ export type LocalDraft = {
   updatedAt: string;
 };
 
-export type OfflineMutationKind = 'create_planned_session' | 'record_session_result' | 'submit_weekly_review';
+export type OfflineMutationKind = 'create_planned_session' | 'create_spontaneous_session' | 'record_session_result' | 'submit_weekly_review';
 export type OfflineMutationStatus = 'pending' | 'syncing' | 'conflict' | 'failed';
 
 export type OfflineMutation = {
