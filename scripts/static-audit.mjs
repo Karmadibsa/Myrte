@@ -374,6 +374,21 @@ for (const configPath of deploymentConfigs) {
   }
 }
 
+const browserPushPath = join(root, 'apps/web/src/notifications/push.ts');
+const browserPush = await readFile(browserPushPath, 'utf8');
+if (!browserPush.includes("replace(/\\+/g, '-').replace(/\\//g, '_')")) {
+  failures.push('apps/web/src/notifications/push.ts: Base64URL encoding must replace + and / safely');
+}
+
+const webServiceWorkerPath = join(root, 'apps/web/src/sw.ts');
+const webServiceWorker = await readFile(webServiceWorkerPath, 'utf8');
+if (!/value\.startsWith\('\/'\)[\s\S]*value\.startsWith\('\/\/'\)/.test(webServiceWorker)) {
+  failures.push('apps/web/src/sw.ts: Push navigation must reject protocol-relative URLs');
+}
+if (!/candidate\.origin\s*===\s*self\.location\.origin/.test(webServiceWorker)) {
+  failures.push('apps/web/src/sw.ts: Push navigation must enforce same-origin targets');
+}
+
 const pushWorkerPath = join(root, 'supabase/functions/send-notifications/index.ts');
 const pushWorker = await readFile(pushWorkerPath, 'utf8');
 if (!/JSON\.stringify\(\{\s*category:\s*job\.category,\s*url:\s*routeFor\(job\.category\)\s*\}\)/s.test(pushWorker)) {
