@@ -25,6 +25,8 @@ type SessionRow = {
 type SessionDetail = {
   session_id:string;
   activity_label:string;
+  planned_activity_label:string;
+  actual_activity_label:string|null;
   origin:'planned'|'spontaneous';
   result_status:'completed_as_planned'|'completed_adapted'|'completed_spontaneous'|'cancelled'|null;
   display_date:string;
@@ -209,6 +211,7 @@ export function SessionPage() {
 
       <h2>Repères prévus</h2>
       <dl>
+        <dt>Activité</dt><dd>{detail.planned_activity_label}</dd>
         <dt>Date</dt><dd>{detail.planned_date??detail.planned_week_start??'Non précisée'}</dd>
         <dt>Heure</dt><dd>{detail.planned_time?.slice(0,5)??'Non précisée'}</dd>
         <dt>Durée</dt><dd>{detail.planned_duration_minutes!==null?`${detail.planned_duration_minutes} min`:'Non précisée'}</dd>
@@ -219,6 +222,7 @@ export function SessionPage() {
       {detail.result_status!=='cancelled'?<section aria-labelledby="actual-title">
         <h2 id="actual-title">Après la séance</h2>
         <dl>
+          <dt>Activité pratiquée</dt><dd>{detail.actual_activity_label??detail.planned_activity_label}</dd>
           <dt>Durée renseignée</dt><dd>{detail.actual_duration_minutes!==null?`${detail.actual_duration_minutes} min`:'Non renseignée'}</dd>
           <dt>Distance renseignée</dt><dd>{actualDistance??'Non renseignée'}</dd>
           <dt>Ressenti</dt><dd>{detail.feeling_score!==null?detail.feeling_score:'Non renseigné'}</dd>
