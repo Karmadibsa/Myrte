@@ -142,25 +142,27 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0062` ;
+- migrations `0001` à `0079` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
-- onboarding one-shot et sérialisé par utilisateur ; gates de routes pending/complete côté web ;\n- bilan hebdomadaire + tendances explicables ; date d’évaluation imposée par le serveur, calcul sérialisé par utilisateur, ownership des preuves vérifié et projection détaillée consultable par le propriétaire ;
+- onboarding one-shot et sérialisé par utilisateur ; gates de routes pending/complete côté web ;
+- bilan hebdomadaire + tendances explicables ; date d’évaluation imposée par le serveur, calcul sérialisé par utilisateur, ownership des preuves vérifié et projection détaillée consultable par le propriétaire ;
 - offline queue Dexie pour création séance / résultat / bilan, rétention 7 jours, conflits explicites et nettoyage logout ;
 - PWA app-shell sans cache privé et mise à jour jamais forcée ;
 - Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ; mutations Ami proche/blocage gardées par RPC ;
 - confidentialité groupe/personne + notifications par personne ; exceptions individuelles/session via RPC et nettoyées à la fin d'une relation ; jobs Push sociaux liés aux entités et au sender, revérifiés avant livraison ;
 - profil/rythme/moment bilan + historique léger, mutations profil/pratique gardées par RPC ;
 - activités fréquentes et personnalisées ; préférences et masquage atomiques via RPC avec validation propriétaire ;
-- abonnements Push bornés côté serveur (HTTPS, longueurs endpoint/clés) ;\n- Web Push : permission progressive, abonnement RPC, réglages catégories/quiet hours atomiques, worker serveur/invalid endpoint préparés ; rappels de séance liés à l'instant planifié exact et revérifiés avant livraison ; erreurs transitoires bornées par retry/backoff, stale claims bornés, déconnexion appareil avec détachement Push best-effort ;
+- abonnements Push bornés côté serveur (HTTPS, longueurs endpoint/clés) ;
+- Web Push : permission progressive, abonnement RPC, réglages catégories/quiet hours atomiques, worker serveur/invalid endpoint préparés ; rappels de séance liés à l'instant planifié exact et revérifiés avant livraison ; erreurs transitoires bornées par retry/backoff, stale claims bornés, déconnexion appareil avec détachement Push best-effort ;
 - Étude participant ;
 - admin researcher/technical AAL2, H1/H2/Étude/technique/exports ; métriques H1 alignées sur le fuseau participant, accès H1/H2 audités, santé notifications agrégée et observabilité technique privacy-safe sans utilisateur ni endpoint ;
 - export utilisateur et export recherche pseudonymisé ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0051_technical_event_operations.test.sql` ;
+- pgTAP jusqu'à `0080_notification_quiet_hours_clear.test.sql` ;
 - Playwright public/auth/offline préparé ;
-- audit statique renforcé : 53 migrations présentes, plans pgTAP contrôlés, surfaces RPC faibles et primitives navigateur dangereuses surveillées.
+- audit statique renforcé : 79 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
