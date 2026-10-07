@@ -61,7 +61,7 @@ MYRTE_ADMIN_E2E_EMAIL=
 MYRTE_ADMIN_E2E_PASSWORD=
 ```
 
-Le provisioning est automatisé : `pnpm e2e:provision` met à jour uniquement les identités synthétiques seedées `PTEST01`, `PTEST03`, `PTEST04`, `PTEST05`, `PTEST06`, `PTEST07`, `PTEST08` et `research-admin` via l'Auth Admin API **locale**. PTEST03–PTEST08 utilisent le même mot de passe synthétique `MYRTE_E2E_PASSWORD`. PTEST08 est remis en onboarding pending et le blocage PTEST06 → PTEST07 est restauré avant Playwright. La clé service role est lue depuis `supabase status -o env` et n'est jamais envoyée au navigateur ni écrite dans le repo.
+Le provisioning est automatisé : `pnpm e2e:provision` met à jour uniquement les identités synthétiques seedées `PTEST01`, `PTEST02`, `PTEST03`, `PTEST04`, `PTEST05`, `PTEST06`, `PTEST07`, `PTEST08` et `research-admin` via l'Auth Admin API **locale**. PTEST02–PTEST08 utilisent le même mot de passe synthétique `MYRTE_E2E_PASSWORD`. PTEST08 est remis en onboarding pending et le blocage PTEST06 → PTEST07 est restauré avant Playwright. La clé service role est lue depuis `supabase status -o env` et n'est jamais envoyée au navigateur ni écrite dans le repo.
 
 Le script refuse de s'exécuter si l'URL Supabase n'est pas locale. Aucun mot de passe de participant réel ne doit être utilisé.
 
@@ -145,6 +145,7 @@ Les scénarios préparés couvrent notamment :
 
 - routes publiques/protégées ;
 - onboarding one-shot : pending → validation → completion → redirection des utilisateurs déjà onboardés ;
+- cycle d’amitié : PTEST02→PTEST01 demande, acceptation, relation puis retrait ;
 - blocage privacy : non-divulgation au bloqué + déblocage par le bloqueur ;
 - blocage entrant via ajout exact : réponse neutre, sans fuite de `relationship_blocked` ;
 - course blocage/action sociale : encouragement et support request sérialisés par paire ;
