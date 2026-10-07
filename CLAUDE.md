@@ -165,3 +165,8 @@ Déjà implémenté statiquement :
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
 Avant de modifier ce travail, lis les migrations dans l'ordre. Si tu proposes de remplacer une règle déjà codée, explique d'abord le gain attendu et le coût de migration.
+
+
+## Note de numérotation — 7 octobre 2026
+
+Une collision de numéros est apparue pendant deux travaux parallèles autour de 0070–0072. Elle a été résolue sans perte de contenu : les migrations concurrentes existantes conservent 0070–0072, le détail séance est 0073, puis les gardes user_blocks / close_friend_flags / minimisation historique profil sont 0074–0076. La séquence courante est continue et sans doublon.
