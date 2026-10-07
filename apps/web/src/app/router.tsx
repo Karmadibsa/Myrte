@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { RequireAuth } from '../auth/RequireAuth';
+import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
 import { SignInPage } from '../pages/SignInPage';
 import { SignUpPage } from '../pages/SignUpPage';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
@@ -46,22 +47,32 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
-          { path: '/onboarding', element: <OnboardingPage /> },
-          { path: '/accueil', element: <HomePage /> },
-          { path: '/semaine', element: <WeekPage /> },
-          { path: '/seances/:sessionId', element: <SessionPage /> },
-          { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
-          { path: '/suivi/historique', element: <HistoryPage /> },
-          { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
-          { path: '/suivi/tendances', element: <TrendsPage /> },
-          { path: '/cercle', element: <CirclePage /> },
-          { path: '/cercle/:relationId', element: <RelationPage /> },
-          { path: '/profil', element: <ProfilePage /> },
-          { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
-          { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
-          { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
-          { path: '/parametres/donnees', element: <DataSettingsPage /> },
-          { path: '/etude', element: <StudyPage /> },
+          {
+            element: <RequireOnboardingPending />,
+            children: [
+              { path: '/onboarding', element: <OnboardingPage /> },
+            ],
+          },
+          {
+            element: <RequireOnboardingComplete />,
+            children: [
+              { path: '/accueil', element: <HomePage /> },
+              { path: '/semaine', element: <WeekPage /> },
+              { path: '/seances/:sessionId', element: <SessionPage /> },
+              { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
+              { path: '/suivi/historique', element: <HistoryPage /> },
+              { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
+              { path: '/suivi/tendances', element: <TrendsPage /> },
+              { path: '/cercle', element: <CirclePage /> },
+              { path: '/cercle/:relationId', element: <RelationPage /> },
+              { path: '/profil', element: <ProfilePage /> },
+              { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
+              { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
+              { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
+              { path: '/parametres/donnees', element: <DataSettingsPage /> },
+              { path: '/etude', element: <StudyPage /> },
+            ],
+          },
         ],
       },
       { path: '/aide', element: <HelpPage /> },
