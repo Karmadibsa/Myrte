@@ -1,0 +1,188 @@
+# Gate locale Myrte — source de vérité
+
+Cette procédure transforme le snapshot `dev` statiquement audité en base réellement vérifiée. Tant qu'elle n'a pas été exécutée avec succès, Myrte reste **WIP NON VALIDÉ EN EXÉCUTION**.
+
+## Pré-requis
+
+- Node.js **24.21.0** ;
+- Corepack / pnpm ;
+- Docker Desktop démarré ;
+- accès npm ;
+- ports locaux Supabase disponibles ;
+- aucun secret réel committé.
+
+Vérifier :
+
+```bash
+node --version
+corepack enable
+pnpm --version
+docker version
+```
+
+## 1. Préparer l'environnement
+
+Sous Windows :
+
+```bat
+copy .env.example .env
+```
+
+Puis renseigner les valeurs locales Supabase produites par la CLI. Ne jamais mettre de service role dans une variable `VITE_*`.
+
+Pour les tests E2E complets, créer des comptes synthétiques via Supabase Auth Admin API et renseigner localement :
+
+```dotenv
+MYRTE_E2E_EMAIL=
+MYRTE_E2E_PASSWORD=
+MYRTE_ADMIN_E2E_EMAIL=
+MYRTE_ADMIN_E2E_PASSWORD=
+```
+
+Le compte admin E2E doit être un compte synthétique prévu pour vérifier la redirection AAL2/MFA. Aucun mot de passe de participant réel ne doit être utilisé.
+
+## 2. Installer et figer les dépendances
+
+```bash
+pnpm install
+```
+
+Premier passage attendu : création de `pnpm-lock.yaml`.
+
+Avant promotion, le lockfile doit être committé puis les installations suivantes doivent fonctionner avec :
+
+```bash
+pnpm install --frozen-lockfile
+```
+
+## 3. Démarrer et reconstruire Supabase
+
+```bash
+pnpm db:start
+pnpm db:reset
+pnpm db:types
+```
+
+Le reset doit repartir d'une base locale propre et appliquer **toute** la séquence des migrations.
+
+Après `db:types`, vérifier le diff de `packages/database/src/database.types.ts` et committer uniquement les changements générés cohérents avec le schéma.
+
+## 4. Valider la base
+
+```bash
+pnpm test:db
+```
+
+Ne pas considérer le nombre de fichiers pgTAP comme une preuve de réussite : seuls les résultats réellement exécutés comptent.
+
+## 5. Valider le code
+
+```bash
+pnpm audit:static
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm unit
+pnpm build
+```
+
+Ou, une fois les types DB générés :
+
+```bash
+pnpm check
+```
+
+En cas de correction, rejouer la chaîne complète pertinente et ne pas simplement relancer le dernier test.
+
+## 6. Valider le web utilisateur
+
+Avec `MYRTE_E2E_EMAIL` et `MYRTE_E2E_PASSWORD` renseignés :
+
+```bash
+pnpm test:e2e
+```
+
+Les scénarios préparés couvrent notamment :
+
+- routes publiques/protégées ;
+- pages authentifiées principales ;
+- axe automatique sur plusieurs écrans ;
+- offline ;
+- conflits offline récupérables ;
+- nettoyage IndexedDB au logout.
+
+Un test ignoré faute de credentials n'est **pas** une validation verte du parcours authentifié.
+
+## 7. Valider l'admin
+
+Avec `MYRTE_ADMIN_E2E_EMAIL` et `MYRTE_ADMIN_E2E_PASSWORD` renseignés :
+
+```bash
+pnpm test:e2e:admin
+```
+
+Vérifier au minimum :
+
+- redirection non authentifiée ;
+- connexion par mot de passe ;
+- impossibilité de contourner la gate AAL2 ;
+- écran MFA ;
+- accessibilité automatique des écrans de connexion/MFA.
+
+La validation complète après AAL2/TOTP reste à faire avec un environnement de test contrôlé.
+
+## 8. Valider la PWA / offline manuellement
+
+Dans un vrai navigateur :
+
+- vérifier l'installation du Service Worker ;
+- confirmer qu'aucune réponse Auth/Data/RPC Supabase n'est mise en cache ;
+- vérifier l'update en attente et l'absence de reload forcé pendant une saisie ;
+- couper le réseau, créer une saisie queueable, revenir en ligne et vérifier le replay ;
+- provoquer un conflit serveur et confirmer qu'aucune donnée plus récente n'est écrasée ;
+- se déconnecter et vérifier que drafts + mutations locales sont supprimés.
+
+## 9. Valider Web Push
+
+Préparer des clés VAPID **de test** et les secrets serveur de `supabase/functions/.env.example`.
+
+Tester réellement :
+
+- permission `default/granted/denied` ;
+- absence de blocage si aucun Service Worker n'est disponible ;
+- abonnement / désabonnement ;
+- claim atomique ;
+- quiet hours ;
+- catégorie désactivée ;
+- changement d'heure de séance ;
+- bilan déjà terminé ;
+- stale claims + retry/backoff ;
+- endpoint 404/410 ;
+- payload générique ;
+- navigation Push limitée au même origin ;
+- aucun secret VAPID privé dans le frontend.
+
+## 10. Gate déploiement
+
+Avant expérimentation réelle / production :
+
+- exécuter l'audit #10 ;
+- vérifier les headers Netlify/CSP en réponse HTTP réelle ;
+- vérifier HTTPS/HSTS ;
+- vérifier noindex tant que l'application ne doit pas être indexée ;
+- tester backup/restauration selon l'environnement Supabase retenu ;
+- documenter toute exception P1 explicitement.
+
+## Résultat attendu
+
+La gate n'est verte que si les commandes applicables ont réellement réussi et si les tests manuels nécessaires ont été observés.
+
+Ne jamais convertir :
+
+> « test écrit »
+
+en :
+
+> « test validé »
+
+sans preuve d'exécution.
