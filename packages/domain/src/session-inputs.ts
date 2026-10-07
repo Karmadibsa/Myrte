@@ -203,6 +203,18 @@ export const recordSessionResultSchema = z
       });
     }
 
+    if (
+      value.actualActivityTypeId != null
+      && value.resultStatus === 'completed_adapted'
+      && !value.adaptation?.changedActivity
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'An explicit actual activity requires the activity adaptation flag',
+        path: ['actualActivityTypeId'],
+      });
+    }
+
     if (value.resultStatus === 'completed_adapted') {
       const a = value.adaptation;
       if (
