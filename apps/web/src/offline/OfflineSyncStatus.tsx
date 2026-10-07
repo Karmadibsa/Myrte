@@ -11,12 +11,14 @@ import {
 } from './mutations';
 import type { OfflineMutationKind, OfflineMutationStatus } from './drafts';
 import { getOfflineRecovery, type OfflineRecovery } from './recovery';
+import { canRetryOfflineFailure } from './retry-policy';
 
 type AttentionMutation = {
   id: string;
   kind: OfflineMutationKind;
   status: Extract<OfflineMutationStatus, 'conflict' | 'failed'>;
   recovery: OfflineRecovery;
+  canRetry: boolean;
 };
 
 export function OfflineSyncStatus() {
@@ -39,6 +41,7 @@ export function OfflineSyncStatus() {
       kind: item.kind,
       status: item.status as AttentionMutation['status'],
       recovery: getOfflineRecovery(item.kind, item.payload),
+      canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError),
     })));
   }, [user]);
 
@@ -85,7 +88,7 @@ export function OfflineSyncStatus() {
           ? <p>Le serveur contient déjà un état incompatible avec cette saisie locale. Myrte n’a rien écrasé. Rouvrez l’élément pour vérifier l’état actuel avant de retirer la copie locale.</p>
           : <p>Cette saisie n’a pas pu être synchronisée automatiquement.</p>}
         <p><Link to={item.recovery.href}>{item.recovery.actionLabel}</Link></p>
-        {item.status === 'failed' ? <button type="button" onClick={async () => {
+        {item.canRetry ? <button type="button" onClick={async () => {
           await retryFailedMutation(user.id, item.id);
           await sync();
         }}>Réessayer</button> : null}{' '}
