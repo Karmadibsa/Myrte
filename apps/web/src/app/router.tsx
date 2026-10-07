@@ -14,6 +14,7 @@ import { SessionPage } from '../pages/SessionPage';
 import { HistoryPage } from '../pages/HistoryPage';
 import { HomePage } from '../pages/HomePage';
 import { SessionEditPage } from '../pages/SessionEditPage';
+import { SpontaneousSessionPage } from '../pages/SpontaneousSessionPage';
 import { RelationPage } from '../pages/RelationPage';
 import { PrivacySettingsPage } from '../pages/PrivacySettingsPage';
 import { NotificationSettingsPage } from '../pages/NotificationSettingsPage';
@@ -58,6 +59,7 @@ export const router = createBrowserRouter([
             children: [
               { path: '/accueil', element: <HomePage /> },
               { path: '/semaine', element: <WeekPage /> },
+              { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
               { path: '/seances/:sessionId', element: <SessionPage /> },
               { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
               { path: '/suivi/historique', element: <HistoryPage /> },
