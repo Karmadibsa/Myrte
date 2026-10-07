@@ -28,7 +28,7 @@ where user_id=auth.uid()
   and client_request_id='77777777-7777-4777-8777-777777777771'::uuid;
 
 select lives_ok(
-  $$select public.record_session_result(
+  $$select public.record_session_result_idempotent(
     p_session_id := (
       select id from public.sessions
       where user_id=auth.uid()
@@ -44,7 +44,7 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$select public.record_session_result(
+  $$select public.record_session_result_idempotent(
     p_session_id := (
       select id from public.sessions
       where user_id=auth.uid()
@@ -79,7 +79,7 @@ select is(
 );
 
 select throws_ok(
-  $$select public.record_session_result(
+  $$select public.record_session_result_idempotent(
     p_session_id := (
       select id from public.sessions
       where user_id=auth.uid()
