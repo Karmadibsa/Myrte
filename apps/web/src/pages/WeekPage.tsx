@@ -79,15 +79,20 @@ export function WeekPage() {
   async function refresh(targetWeek = weekStart) {
     setLoading(true);
     setError(null);
-    const [activityResult, sessionResult] = await Promise.all([
-      getSystemAndOwnActivityTypes(supabase),
-      getWeekSessions(supabase, targetWeek),
-    ]);
-    if (activityResult.error) setError(activityResult.error.message);
-    else setActivities((activityResult.data ?? []) as Activity[]);
-    if (sessionResult.error) setError(sessionResult.error.message);
-    else setSessions((sessionResult.data ?? []) as SessionRow[]);
-    setLoading(false);
+    try {
+      const [activityResult, sessionResult] = await Promise.all([
+        getSystemAndOwnActivityTypes(supabase),
+        getWeekSessions(supabase, targetWeek),
+      ]);
+      if (activityResult.error) setError(activityResult.error.message);
+      else setActivities((activityResult.data ?? []) as Activity[]);
+      if (sessionResult.error) setError(sessionResult.error.message);
+      else setSessions((sessionResult.data ?? []) as SessionRow[]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'week_load_failed');
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => { void refresh(weekStart); }, [weekStart]);
