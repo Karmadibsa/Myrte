@@ -203,6 +203,7 @@ if (legacyWeeklyGrant >= 0 && legacyWeeklyRevoke < legacyWeeklyGrant) {
 for (const [signature, label] of [
   ['send_encouragement\\s*\\(\\s*uuid\\s*,\\s*text\\s*,\\s*uuid\\s*\\)', 'legacy non-idempotent encouragement RPC'],
   ['create_support_request\\s*\\(\\s*uuid\\[\\]\\s*\\)', 'legacy non-idempotent support-request RPC'],
+  ['create_spontaneous_session\\s*\\(\\s*uuid\\s*,\\s*timestamptz\\s*,\\s*integer\\s*,\\s*integer\\s*\\)', 'legacy non-idempotent spontaneous-session RPC'],
 ]) {
   const grantIndex = lastRegexIndex(
     combinedMigrations,
