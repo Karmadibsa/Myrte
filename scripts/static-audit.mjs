@@ -293,6 +293,22 @@ for (const functionName of ['request_friendship_by_handle', 'accept_friend_invit
   }
 }
 
+for (const functionName of [
+  'set_close_friend',
+  'set_person_sharing_override',
+  'set_session_sharing_override',
+  'set_person_notification_preference',
+  'remove_friendship',
+  'block_user',
+]) {
+  const definition = latestPublicFunctionDefinition(functionName);
+  if (!definition || !/private\.lock_relationship_pair/i.test(definition)) {
+    failures.push(
+      `supabase/migrations: latest public.${functionName} must use the relationship pair lock`,
+    );
+  }
+}
+
 for (const file of sqlFiles) {
   const text = await readFile(file, 'utf8');
   const functionBlocks = [...text.matchAll(/create\s+or\s+replace\s+function[\s\S]*?\$\$\s*;/gi)].map((m) => m[0]);
