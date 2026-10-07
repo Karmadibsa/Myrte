@@ -15,7 +15,7 @@ export type SharingPermissionKey =
   | 'reasons';
 
 export async function getSharingPresets(client: SupabaseClient) {
-  return client.from('sharing_presets').select('*').order('permission_key').order('audience');
+  return client.rpc('get_my_sharing_presets');
 }
 
 export async function setSharingPreset(
@@ -32,7 +32,7 @@ export async function setSharingPreset(
 }
 
 export async function getPersonSharingOverrides(client: SupabaseClient, viewerUserId: string) {
-  return client.from('sharing_person_overrides').select('*').eq('viewer_user_id', viewerUserId).order('permission_key');
+  return client.rpc('get_my_person_sharing_overrides', { p_viewer_user_id: viewerUserId });
 }
 
 export async function setPersonSharingOverride(
