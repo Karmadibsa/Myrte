@@ -48,3 +48,10 @@ export function classifyThrownOfflineFailure(
     lastError: invalidPayload ? 'invalid_offline_payload' : message,
   };
 }
+
+export function isOfflineConflictError(error: { code?: string; message: string }) {
+  const normalized = error.message.toLowerCase();
+  return error.code === '40001'
+    || normalized.includes('conflict')
+    || normalized.includes('client_request_id_reused_with_different_payload');
+}
