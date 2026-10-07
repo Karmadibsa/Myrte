@@ -6,6 +6,7 @@ import {
   createSupportRequest,
   getActiveFriendInvites,
   getCircleRelationships,
+  getMyBlockedUsers,
   getEncouragementInbox,
   getSocialReactionCatalog,
   getSocialRecentActivity,
@@ -16,6 +17,7 @@ import {
   respondSupportRequest,
   sendEncouragement,
   setCloseFriend,
+  unblockUser,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 
@@ -50,6 +52,11 @@ type Encouragement = {
   reaction_key: string;
   created_at: string;
 };
+type BlockedUser = {
+  blocked_user_id: string;
+  display_name: string;
+  blocked_at: string;
+};
 
 function inviteTokenFromHash() {
   if (typeof window === 'undefined' || !window.location.hash.startsWith('#')) return '';
@@ -69,6 +76,7 @@ export function CirclePage() {
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [supportInbox, setSupportInbox] = useState<SupportInbox[]>([]);
   const [encouragements, setEncouragements] = useState<Encouragement[]>([]);
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
   const [selectedSupportRecipients, setSelectedSupportRecipients] = useState<string[]>([]);
   const [supportClientRequestId, setSupportClientRequestId] = useState(() => crypto.randomUUID());
   const [encouragementRequestIds, setEncouragementRequestIds] = useState<Record<string,string>>({});
@@ -82,13 +90,22 @@ export function CirclePage() {
   async function refresh() {
     setError(null);
     try {
-      const [relationshipResult, activityResult, reactionResult, supportResult, encouragementResult, invitesResult] = await Promise.all([
+      const [
+        relationshipResult,
+        activityResult,
+        reactionResult,
+        supportResult,
+        encouragementResult,
+        invitesResult,
+        blockedResult,
+      ] = await Promise.all([
         getCircleRelationships(supabase),
         getSocialRecentActivity(supabase),
         getSocialReactionCatalog(supabase),
         getSupportRequestInbox(supabase),
         getEncouragementInbox(supabase),
         getActiveFriendInvites(supabase),
+        getMyBlockedUsers(supabase),
       ]);
       if (relationshipResult.error) setError(relationshipResult.error.message);
       else setRelationships((relationshipResult.data ?? []) as Relationship[]);
@@ -102,6 +119,8 @@ export function CirclePage() {
       else setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
       if (invitesResult.error) setError(invitesResult.error.message);
       else setActiveInvites((invitesResult.data ?? []) as typeof activeInvites);
+      if (blockedResult.error) setError(blockedResult.error.message);
+      else setBlockedUsers((blockedResult.data ?? []) as BlockedUser[]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'circle_load_failed');
     }
@@ -292,6 +311,27 @@ export function CirclePage() {
           )}>{relationship.is_close_friend ? 'Retirer des Amis proches' : 'Classer Ami proche'}</button>
           <div aria-label={`Encourager ${relationship.display_name}`}>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void onEncouragement(relationship.other_user_id,reaction.key)}>{reaction.label_fr}</button>)}</div>
         </li>)}</ul>}
+      </section>
+
+      <section aria-labelledby="blocked-title">
+        <h2 id="blocked-title">Personnes bloquées</h2>
+        {blockedUsers.length === 0 ? (
+          <p>Vous n’avez bloqué personne.</p>
+        ) : (
+          <ul>{blockedUsers.map((blocked) => <li key={blocked.blocked_user_id}>
+            {blocked.display_name} — bloqué le {new Date(blocked.blocked_at).toLocaleDateString('fr-FR')}{' '}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void runAction(
+                () => unblockUser(supabase, blocked.blocked_user_id),
+                'Personne débloquée.',
+              )}
+            >
+              Débloquer
+            </button>
+          </li>)}</ul>
+        )}
       </section>
 
       <section aria-labelledby="support-title">
