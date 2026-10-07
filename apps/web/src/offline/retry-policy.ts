@@ -55,3 +55,7 @@ export function isOfflineConflictError(error: { code?: string; message: string }
     || normalized.includes('conflict')
     || normalized.includes('client_request_id_reused_with_different_payload');
 }
+
+export function canRetryOfflineFailure(lastError?: string) {
+  return Boolean(lastError && isRetriableTransportError(lastError));
+}
