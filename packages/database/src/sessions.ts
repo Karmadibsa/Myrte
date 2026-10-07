@@ -103,6 +103,10 @@ export async function getSessionHistory(client: SupabaseClient, limit = 50) {
   return client.rpc('get_my_session_history', { p_limit: limit });
 }
 
+export async function getSessionDetail(client: SupabaseClient, sessionId: string) {
+  return client.rpc('get_my_session_detail', { p_session_id: sessionId });
+}
+
 export async function getWeekSessions(client: SupabaseClient, weekStart: string) {
   return client.rpc('get_week_sessions', { p_week_start: weekStart });
 }
