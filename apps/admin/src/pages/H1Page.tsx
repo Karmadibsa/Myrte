@@ -26,9 +26,15 @@ export function H1Page() {
   const [error, setError] = useState<string | null>(null);
   async function load(value: string) {
     setLoading(true); setError(null);
-    const result = await getAdminH1WeeklyMetrics(supabase, value);
-    if (result.error) setError(result.error.message); else setRows((result.data ?? []) as Row[]);
-    setLoading(false);
+    try {
+      const result = await getAdminH1WeeklyMetrics(supabase, value);
+      if (result.error) setError(result.error.message);
+      else setRows((result.data ?? []) as Row[]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'h1_load_failed');
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => { void load(weekStart); }, [weekStart]);
   return <section><h1>H1 — prévu / réel / ajustements</h1>
