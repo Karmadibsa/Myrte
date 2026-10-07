@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import {
   acceptFriendInvite,
   createFriendInvite,
@@ -51,8 +51,19 @@ type Encouragement = {
   created_at: string;
 };
 
+function inviteTokenFromHash() {
+  if (typeof window === 'undefined' || !window.location.hash.startsWith('#')) return '';
+  return new URLSearchParams(window.location.hash.slice(1)).get('invite')?.trim() ?? '';
+}
+
+function clearInviteHash() {
+  if (typeof window === 'undefined' || !window.location.hash) return;
+  const url = new URL(window.location.href);
+  url.hash = '';
+  window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+}
+
 export function CirclePage() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
@@ -61,6 +72,7 @@ export function CirclePage() {
   const [selectedSupportRecipients, setSelectedSupportRecipients] = useState<string[]>([]);
   const [activeInvites, setActiveInvites] = useState<Array<{ id:string; expires_at:string; used_count:number; max_uses:number; created_at:string }>>([]);
   const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
+  const [inviteToken, setInviteToken] = useState(inviteTokenFromHash);
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -129,26 +141,35 @@ export function CirclePage() {
 
   async function onCreateInvite() {
     if (busy) return;
-    setBusy(true); setError(null); setStatusMessage(null);
-    const result = await createFriendInvite(supabase, 168);
-    if (result.error) setError(result.error.message);
-    else {
+    setBusy(true);
+    setError(null);
+    setStatusMessage(null);
+
+    try {
+      const result = await createFriendInvite(supabase, 168);
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
+
       const row = Array.isArray(result.data) ? result.data[0] : result.data;
       setNewInviteToken(row?.token ?? null);
       setStatusMessage('Invitation privée créée. Le code n’est affiché qu’ici : partagez-le uniquement avec la personne concernée.');
       await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'friend_invite_create_failed');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   async function onAcceptInvite(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const token = String(form.get('inviteToken') ?? '').trim();
+    const token = inviteToken.trim();
     const succeeded = await runAction(() => acceptFriendInvite(supabase, token), 'Invitation acceptée. Vous êtes maintenant amis.');
     if (succeeded) {
-      event.currentTarget.reset();
-      setSearchParams((current) => { const next = new URLSearchParams(current); next.delete('invite'); return next; });
+      setInviteToken('');
+      clearInviteHash();
     }
   }
 
@@ -174,14 +195,14 @@ export function CirclePage() {
         <button type="button" disabled={busy} onClick={() => void onCreateInvite()}>Créer une invitation privée</button>
         {newInviteToken ? <div>
           <p><strong>Code temporaire :</strong> <code>{newInviteToken}</code></p>
-          <p><strong>Lien :</strong> <code>{`${window.location.origin}/cercle?invite=${encodeURIComponent(newInviteToken)}`}</code></p>
+          <p><strong>Lien :</strong> <code>{`${window.location.origin}/cercle#invite=${encodeURIComponent(newInviteToken)}`}</code></p>
         </div> : null}
         {activeInvites.length > 0 ? <ul>{activeInvites.map((invite) => <li key={invite.id}>
           Invitation créée le {new Date(invite.created_at).toLocaleString('fr-FR')} — expire le {new Date(invite.expires_at).toLocaleString('fr-FR')}{' '}
           <button type="button" disabled={busy} onClick={() => void runAction(() => revokeFriendInvite(supabase, invite.id), 'Invitation révoquée.')}>Révoquer</button>
         </li>)}</ul> : null}
         <form onSubmit={onAcceptInvite}>
-          <label>Code d’invitation <input name="inviteToken" defaultValue={searchParams.get('invite') ?? ''} required minLength={32} /></label>{' '}
+          <label>Code d’invitation <input name="inviteToken" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} required minLength={32} /></label>{' '}
           <button type="submit" disabled={busy}>Accepter l’invitation</button>
         </form>
       </section>
