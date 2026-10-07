@@ -6,6 +6,7 @@ import {
   getCircleRelationships,
   getEffectiveSharingForPerson,
   getPersonNotificationPreferences,
+  getSocialProfileSummary,
   getPersonSharingOverrides,
   removeFriendship,
   setCloseFriend,
@@ -42,6 +43,7 @@ type Relationship = {
 type Override = { permission_key: SharingPermissionKey; allowed: boolean };
 type Effective = { permission_key: SharingPermissionKey; allowed: boolean };
 type PersonNotificationPreference = { category: NotificationCategory; enabled: boolean };
+type SocialProfileSummary = { goal_text: string | null };
 
 export function RelationPage() {
   const { relationId } = useParams();
@@ -50,6 +52,7 @@ export function RelationPage() {
   const [overrides, setOverrides] = useState<Override[]>([]);
   const [effective, setEffective] = useState<Effective[]>([]);
   const [personNotifications, setPersonNotifications] = useState<PersonNotificationPreference[]>([]);
+  const [socialProfile, setSocialProfile] = useState<SocialProfileSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,10 +67,16 @@ export function RelationPage() {
       const relation = ((relationshipsResult.data ?? []) as Relationship[]).find((item) => item.friendship_id === relationId) ?? null;
       setRelationship(relation);
       if (!relation || relation.relationship_status !== 'accepted') return;
-      const [overrideResult, effectiveResult, personNotificationResult] = await Promise.all([
+      const [
+        overrideResult,
+        effectiveResult,
+        personNotificationResult,
+        socialProfileResult,
+      ] = await Promise.all([
         getPersonSharingOverrides(supabase, relation.other_user_id),
         getEffectiveSharingForPerson(supabase, relation.other_user_id),
         getPersonNotificationPreferences(supabase, relation.other_user_id),
+        getSocialProfileSummary(supabase, relation.other_user_id),
       ]);
       if (overrideResult.error) setError(overrideResult.error.message);
       else setOverrides((overrideResult.data ?? []) as Override[]);
@@ -75,6 +84,8 @@ export function RelationPage() {
       else setEffective((effectiveResult.data ?? []) as Effective[]);
       if (personNotificationResult.error) setError(personNotificationResult.error.message);
       else setPersonNotifications((personNotificationResult.data ?? []) as PersonNotificationPreference[]);
+      if (socialProfileResult.error) setError(socialProfileResult.error.message);
+      else setSocialProfile((((socialProfileResult.data ?? []) as SocialProfileSummary[])[0]) ?? null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'relation_load_failed');
     } finally {
@@ -169,6 +180,10 @@ export function RelationPage() {
   return <section aria-labelledby="relation-title">
     <h1 id="relation-title">{relationship.display_name}</h1>
     <p>{relationship.social_handle ? `@${relationship.social_handle}` : 'Aucun identifiant public affiché.'}</p>
+    {socialProfile?.goal_text ? <section aria-labelledby="shared-goal-title">
+      <h2 id="shared-goal-title">Objectif partagé</h2>
+      <p>{socialProfile.goal_text}</p>
+    </section> : null}
     <p><Link to="/cercle">Retour au Cercle</Link></p>
     {status ? <p role="status">{status}</p> : null}
     {error ? <p role="alert">{error}</p> : null}
