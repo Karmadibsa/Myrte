@@ -30,11 +30,17 @@ export function ParticipantPage() {
       return;
     }
 
-    void getAdminParticipantSummary(supabase, participantCode).then((result) => {
-      if (result.error) setError(result.error.message);
-      else setSummary((((result.data ?? [])[0] ?? null) as Summary | null));
-      setLoading(false);
-    });
+    void (async () => {
+      try {
+        const result = await getAdminParticipantSummary(supabase, participantCode);
+        if (result.error) setError(result.error.message);
+        else setSummary((((result.data ?? [])[0] ?? null) as Summary | null));
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'participant_load_failed');
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, [participantCode]);
 
   if (loading) return <p role="status">Chargement du participant…</p>;
