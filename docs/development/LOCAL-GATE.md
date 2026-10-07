@@ -146,6 +146,7 @@ Les scénarios préparés couvrent notamment :
 - axe automatique sur plusieurs écrans ;
 - offline ;
 - conflits offline récupérables ;
+- cycle création → déplacement/replanification → suppression d'une séance planifiée ;
 - nettoyage IndexedDB au logout.
 
 Un test ignoré faute de credentials n'est **pas** une validation verte du parcours authentifié.
