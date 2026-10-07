@@ -77,7 +77,6 @@ Si tu penses qu'un principe verrouillé doit changer, **ne le changes pas silenc
 - React + TypeScript + Vite ;
 - pnpm monorepo ;
 - React Router ;
-- TanStack Query ;
 - React Hook Form + Zod ;
 - Supabase PostgREST + RPC + RLS ;
 - Edge Functions uniquement secrets / externes / Push / jobs spécifiques ;
@@ -138,7 +137,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 - squash merge ;
 - promotion `dev -> main` uniquement par PR après validation réelle.
 
-## État technique actuel — 6 octobre 2026
+## État technique actuel — 7 octobre 2026
 
 Déjà implémenté statiquement :
 
@@ -161,7 +160,7 @@ Déjà implémenté statiquement :
 - export utilisateur et export recherche pseudonymisé ;
 - seed PTEST01–08 ;
 - pgTAP jusqu'à `0089_relationship_transition_pair_locks.test.sql` ;
-- Playwright public/auth/offline préparé ;
+- Playwright web public/auth/offline + admin Auth/AAL2 préparé ; axe automatisé préparé sur toutes les routes web stables et sur les écrans admin principaux ;
 - audit statique renforcé : 88 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
