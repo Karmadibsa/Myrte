@@ -89,6 +89,11 @@ const credentials = {
     email: 'ptest05@myrte.local',
     password: env.get('MYRTE_E2E_PASSWORD') ?? '',
   },
+  onboardingPending: {
+    userId: '00000000-0000-4000-8000-000000000008',
+    email: 'ptest08@myrte.local',
+    password: env.get('MYRTE_E2E_PASSWORD') ?? '',
+  },
 };
 
 for (const [name, account] of Object.entries(credentials)) {
@@ -146,8 +151,39 @@ for (const [name, account] of Object.entries(credentials)) {
   }
 }
 
+const resetOnboardingUserId = credentials.onboardingPending.userId;
+
+const { error: preferencesResetError } = await supabase
+  .from('user_activity_preferences')
+  .delete()
+  .eq('user_id', resetOnboardingUserId);
+if (preferencesResetError) {
+  fail(`onboardingPending: impossible de réinitialiser les activités (${preferencesResetError.message})`);
+}
+
+const { error: practiceResetError } = await supabase
+  .from('practice_profiles')
+  .delete()
+  .eq('user_id', resetOnboardingUserId);
+if (practiceResetError) {
+  fail(`onboardingPending: impossible de réinitialiser le profil de pratique (${practiceResetError.message})`);
+}
+
+const { error: profileResetError } = await supabase
+  .from('profiles')
+  .update({
+    display_name: 'Sam Test',
+    social_handle: null,
+    onboarding_completed_at: null,
+  })
+  .eq('user_id', resetOnboardingUserId);
+if (profileResetError) {
+  fail(`onboardingPending: impossible de remettre l'onboarding en attente (${profileResetError.message})`);
+}
+
 console.log('Comptes E2E locaux provisionnés sur les identités synthétiques seedées.');
 console.log('- web : PTEST01');
 console.log('- admin : research-admin');
 console.log('- social requester : PTEST04');
 console.log('- social recipient : PTEST05');
+console.log('- onboarding pending : PTEST08 (réinitialisé à chaque provisioning)');
