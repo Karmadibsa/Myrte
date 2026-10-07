@@ -105,7 +105,7 @@ export function ProfilePage() {
     }
   }
 
-  if(error&&!profile)return <p role="alert">{error}</p>;
+  if(error&&(!profile||!practice))return <p role="alert">{error}</p>;
   if(!profile||!practice)return <p role="status">Chargement du profil…</p>;
 
   return <section aria-labelledby="profile-title">
