@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { ZodError } from 'zod';
 import {
   createPlannedSession,
   recordSessionResult,
@@ -219,16 +220,22 @@ export async function flushOfflineMutations(
           : 'offline_mutation_replay_failed';
 
       const attemptCount = item.attemptCount + 1;
-      const terminal = attemptCount >= MAX_ATTEMPTS;
+      const invalidPayload = error instanceof ZodError;
+      const retriable = !invalidPayload && isRetriableTransportError(message);
+      const terminal = invalidPayload || !retriable || attemptCount >= MAX_ATTEMPTS;
 
       await localDb.mutations.update(item.id, {
         status: terminal ? 'failed' : 'pending',
         attemptCount,
-        lastError: message,
+        lastError: invalidPayload ? 'invalid_offline_payload' : message,
         updatedAt: new Date().toISOString(),
       });
 
-      if (terminal) failed += 1;
+      if (terminal) {
+        failed += 1;
+        continue;
+      }
+
       break;
     }
   }
