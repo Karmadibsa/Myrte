@@ -1,15 +1,16 @@
 import { z } from 'zod';
 import { feelingScaleSchema, sessionResultSchema } from './session';
 
-const positiveInt = z.number().int().positive();
+const durationMinutes = z.number().int().min(1).max(10080);
+const distanceMeters = z.number().int().min(1).max(10000000);
 const isoDate = z.string().date();
 const localTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/);
 const uuid = z.string().uuid();
 
 const commonPlan = {
   activityTypeId: uuid,
-  plannedDurationMinutes: positiveInt.nullable().optional(),
-  plannedDistanceMeters: positiveInt.nullable().optional(),
+  plannedDurationMinutes: durationMinutes.nullable().optional(),
+  plannedDistanceMeters: distanceMeters.nullable().optional(),
   intentionNote: z.string().max(500).nullable().optional(),
 };
 
@@ -122,8 +123,8 @@ export const deletePlannedSessionSchema = z.object({
 export const createSpontaneousSessionSchema = z.object({
   activityTypeId: uuid,
   actualStartedAt: z.string().datetime({ offset: true }).optional(),
-  actualDurationMinutes: positiveInt.nullable().optional(),
-  actualDistanceMeters: positiveInt.nullable().optional(),
+  actualDurationMinutes: durationMinutes.nullable().optional(),
+  actualDistanceMeters: distanceMeters.nullable().optional(),
 });
 
 export const adaptationSchema = z.object({
@@ -143,8 +144,8 @@ export const recordSessionResultSchema = z
     clientRequestId: uuid,
     resultStatus: sessionResultSchema.exclude(['completed_spontaneous']),
     actualStartedAt: z.string().datetime({ offset: true }).nullable().optional(),
-    actualDurationMinutes: positiveInt.nullable().optional(),
-    actualDistanceMeters: positiveInt.nullable().optional(),
+    actualDurationMinutes: durationMinutes.nullable().optional(),
+    actualDistanceMeters: distanceMeters.nullable().optional(),
     actualActivityTypeId: uuid.nullable().optional(),
     feelingScore: feelingScaleSchema.nullable().optional(),
     primaryReasonId: z.number().int().positive().nullable().optional(),
