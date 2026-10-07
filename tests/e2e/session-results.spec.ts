@@ -1,0 +1,115 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const password = process.env.MYRTE_E2E_PASSWORD;
+const resultEmail = 'ptest05@myrte.local';
+
+function mondayIsoDate() {
+  const value = new Date();
+  value.setHours(12, 0, 0, 0);
+  const day = value.getDay() || 7;
+  value.setDate(value.getDate() - day + 1);
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const date = String(value.getDate()).padStart(2, '0');
+  return `${year}-${month}-${date}`;
+}
+
+async function login(page: Page) {
+  await page.goto('/connexion');
+  await page.getByLabel('Adresse e-mail').fill(resultEmail);
+  await page.getByLabel('Mot de passe').fill(password!);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page).not.toHaveURL(/\/connexion$/);
+}
+
+async function createPlannedSession(page: Page, duration: number, marker: string) {
+  await page.goto('/semaine');
+  await expect(page.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
+
+  const sessionLinks = page.locator('a[href^="/seances/"]');
+  const beforeHrefs = await sessionLinks.evaluateAll((nodes) =>
+    nodes
+      .map((node) => node.getAttribute('href'))
+      .filter((href): href is string => Boolean(href)),
+  );
+
+  const form = page.locator('form').filter({
+    has: page.getByRole('heading', { name: 'Prévoir une séance' }),
+  });
+
+  await form.getByLabel('Précision').selectOption({ label: 'Jour' });
+  await form.getByLabel('Date').fill(mondayIsoDate());
+  await form.getByLabel('Durée prévue (min)').fill(String(duration));
+  await form.getByLabel('Note d’intention').fill(marker);
+  await form.getByRole('button', { name: 'Ajouter' }).click();
+
+  let createdHref: string | null = null;
+  await expect.poll(async () => {
+    const currentHrefs = await sessionLinks.evaluateAll((nodes) =>
+      nodes
+        .map((node) => node.getAttribute('href'))
+        .filter((href): href is string => Boolean(href)),
+    );
+    createdHref = currentHrefs.find((href) => !beforeHrefs.includes(href)) ?? null;
+    return createdHref;
+  }).not.toBeNull();
+
+  if (!createdHref) throw new Error('e2e_result_session_link_not_found');
+  await page.goto(createdHref);
+  await expect(page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' })).toBeVisible();
+}
+
+test.describe('planned session results', () => {
+  test.skip(!password, 'MYRTE_E2E_PASSWORD is required');
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test('records an as-planned result without reasons', async ({ page }) => {
+    await createPlannedSession(page, 30, 'E2E — résultat comme prévu');
+
+    await expect(page.getByLabel('Raison principale')).toHaveCount(0);
+    await page.getByLabel('Durée réelle (min)').fill('30');
+    await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('3');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+
+    await expect(page.getByText('Réalisée comme prévu', { exact: false })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Raisons renseignées' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Adaptations renseignées' })).toHaveCount(0);
+  });
+
+  test('records an adapted result only after an explicit adaptation is selected', async ({ page }) => {
+    await createPlannedSession(page, 45, 'E2E — résultat adapté');
+
+    await page.getByLabel('Réalisée avec adaptation').check();
+    await page.getByLabel('Durée').check();
+    await page.getByLabel('Durée réelle (min)').fill('25');
+    await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('-1');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+
+    await expect(page.getByText('Réalisée avec adaptation', { exact: false })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Adaptations renseignées' })).toBeVisible();
+    await expect(page.getByText('25 min', { exact: true })).toBeVisible();
+  });
+
+  test('records a cancellation without feeling or actual measurements', async ({ page }) => {
+    await createPlannedSession(page, 50, 'E2E — résultat annulé');
+
+    await page.getByLabel('Annulée').check();
+
+    await expect(page.getByLabel('Durée réelle (min)')).toHaveCount(0);
+    await expect(page.getByLabel('Distance réelle (m)')).toHaveCount(0);
+    await expect(page.getByLabel('Ressenti après la séance (-5 à +5)')).toHaveCount(0);
+
+    const primaryReason = page.getByLabel('Raison principale');
+    await primaryReason.selectOption({ index: 1 });
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+
+    await expect(page.getByText('Annulée', { exact: false })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Après la séance' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Raisons renseignées' })).toBeVisible();
+  });
+});
