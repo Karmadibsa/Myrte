@@ -25,9 +25,13 @@ export function PrivacySettingsPage() {
   const [status, setStatus] = useState<string | null>(null);
 
   async function refresh() {
-    const result = await getSharingPresets(supabase);
-    if (result.error) setError(result.error.message);
-    else setPresets((result.data ?? []) as Preset[]);
+    try {
+      const result = await getSharingPresets(supabase);
+      if (result.error) setError(result.error.message);
+      else setPresets((result.data ?? []) as Preset[]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'sharing_presets_load_failed');
+    }
   }
   useEffect(() => { void refresh(); }, []);
 
