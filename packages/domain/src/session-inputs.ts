@@ -140,6 +140,7 @@ export const recordSessionResultSchema = z
   .object({
     sessionId: uuid,
     expectedUpdatedAt: z.string().datetime({ offset: true }),
+    clientRequestId: uuid,
     resultStatus: sessionResultSchema.exclude(['completed_spontaneous']),
     actualStartedAt: z.string().datetime({ offset: true }).nullable().optional(),
     actualDurationMinutes: positiveInt.nullable().optional(),
