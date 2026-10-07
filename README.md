@@ -99,5 +99,6 @@ Tant que ces commandes n'ont pas réussi, la CI complète reste volontairement c
 ## Documentation de développement
 
 - Gate locale canonique : `docs/development/LOCAL-GATE.md`.
+- Notification worker : `docs/operations/NOTIFICATION-WORKER.md`.
 - État de passation courant : `docs/development/STATUS-2026-10-06.md`.
 - Consignes pour Claude Code : `CLAUDE.md`.
