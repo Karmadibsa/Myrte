@@ -196,6 +196,9 @@ Une collision de numéros est apparue pendant deux travaux parallèles autour de
 - headers de déploiement web/admin durcis : CSP, anti-clickjacking, nosniff, referrer policy, permissions policy, HSTS et noindex ;
 - déconnexion admin explicite ajoutée ; couverture Playwright admin séparée préparée pour Auth/AAL2/axe ;
 - bug Base64URL Push corrigé et codec isolé/testable ; absence de Service Worker ne bloque plus indéfiniment l’état Push ou la déconnexion ;
+- worker notifications : auth scheduler alignée via `verify_jwt=false` uniquement pour cette fonction + secret dédié + POST-only ; runbook `docs/operations/NOTIFICATION-WORKER.md` ;
+- MFA admin : rendu QR corrigé selon le format Supabase, avec validation stricte data-SVG/raw-SVG et fallback clé manuelle ;
+- Playwright web/admin charge désormais réellement `.env` via Vite au lieu de skipper silencieusement les suites authentifiées.
 - navigation issue d’une notification Push limitée strictement au même origin ;
 - React Query retiré du web/admin car aucun écran ne l’utilisait ;
 - gate locale canonique documentée dans `docs/development/LOCAL-GATE.md`.
