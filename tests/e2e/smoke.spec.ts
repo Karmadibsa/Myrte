@@ -7,11 +7,18 @@ test('protected home redirects unauthenticated users to sign in', async ({ page 
   await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
 });
 
-test('sign-in page has no automatically detectable accessibility violations', async ({ page }) => {
-  await page.goto('/connexion');
-  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations).toEqual([]);
+test('public stable pages have no automatically detectable accessibility violations', async ({ page }) => {
+  for (const route of [
+    '/connexion',
+    '/inscription',
+    '/mot-de-passe-oublie',
+    '/nouveau-mot-de-passe',
+    '/aide',
+  ]) {
+    await page.goto(route);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations, route).toEqual([]);
+  }
 });
 
 test('sign-up and password recovery routes are reachable', async ({ page }) => {
