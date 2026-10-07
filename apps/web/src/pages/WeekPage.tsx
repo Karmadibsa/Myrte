@@ -95,9 +95,9 @@ export function WeekPage() {
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
-    setSubmitting(true);
-    setError(null);
-    const form = new FormData(event.currentTarget);
+
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const date = String(form.get('plannedDate') ?? '') || undefined;
     const time = String(form.get('plannedTime') ?? '') || undefined;
     const input: CreatePlannedSessionInput = {
@@ -112,34 +112,40 @@ export function WeekPage() {
       intentionNote: String(form.get('intentionNote') ?? '') || undefined,
     };
 
-    if (!navigator.onLine) {
-      if (!user) {
-        setError('Connexion requise pour conserver cette saisie hors ligne.');
-        setSubmitting(false);
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      if (!navigator.onLine) {
+        if (!user) {
+          setError('Connexion requise pour conserver cette saisie hors ligne.');
+          return;
+        }
+
+        await queueOfflineMutation(user.id, { kind: 'create_planned_session', payload: input });
+        setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
+        formElement.reset();
+        setPrecision('datetime');
+        setClientRequestId(crypto.randomUUID());
         return;
       }
-      await queueOfflineMutation(user.id, { kind: 'create_planned_session', payload: input });
-      setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
-      event.currentTarget.reset();
+
+      const result = await createPlannedSession(supabase, input);
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
+
+      setQueuedMessage(null);
+      formElement.reset();
       setPrecision('datetime');
       setClientRequestId(crypto.randomUUID());
+      await refresh(weekStart);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'planned_session_create_failed');
+    } finally {
       setSubmitting(false);
-      return;
     }
-
-    const result = await createPlannedSession(supabase, input);
-    if (result.error) {
-      setError(result.error.message);
-      setSubmitting(false);
-      return;
-    }
-
-    setQueuedMessage(null);
-    event.currentTarget.reset();
-    setPrecision('datetime');
-    setClientRequestId(crypto.randomUUID());
-    await refresh(weekStart);
-    setSubmitting(false);
   }
 
   function moveWeek(offsetDays: number) {
