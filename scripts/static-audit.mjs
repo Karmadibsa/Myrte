@@ -133,8 +133,18 @@ if (!latestUserExport) {
       failures.push(`supabase/migrations: personal export exposes raw peer identifier key ${key}`);
     }
   }
-  if (!latestUserExport.includes("'myrte-user-export-v2'")) {
-    failures.push('supabase/migrations: latest personal export must keep explicit v2 schema marker');
+  if (!latestUserExport.includes("'myrte-user-export-v3'")) {
+    failures.push('supabase/migrations: latest personal export must keep explicit v3 schema marker');
+  }
+  for (const technicalKey of [
+    'client_request_id',
+    'result_client_request_id',
+    'result_request_fingerprint',
+    'last_client_request_id',
+  ]) {
+    if (new RegExp(`['"]${technicalKey}['"]\\s*,`, 'i').test(latestUserExport)) {
+      failures.push(`supabase/migrations: personal export exposes internal idempotency key ${technicalKey}`);
+    }
   }
 }
 const anonFunctionGrant = /grant\s+execute\s+on\s+function[^;]+\bto\s+anon\b/gi;
