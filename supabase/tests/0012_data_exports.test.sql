@@ -3,7 +3,7 @@ select plan(8);
 
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000001';
-select is((public.export_my_data()->>'export_version'),'myrte-user-export-v2','user export has current explicit schema version');
+select is((public.export_my_data()->>'export_version'),'myrte-user-export-v3','user export has current explicit schema version');
 select ok(public.export_my_data() ? 'sessions','user export includes own sessions');
 select ok(not (public.export_my_data() ? 'push_subscriptions'),'user export excludes Push subscription secrets');
 
