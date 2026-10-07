@@ -241,6 +241,8 @@ for (const file of files.filter((f) => /\/apps\/(web|admin)\//.test(f) && /\.(ts
   if (/dangerouslySetInnerHTML/.test(text)) failures.push(`${relative(root, file)}: dangerouslySetInnerHTML is forbidden in browser apps`);
   if (/\beval\s*\(/.test(text)) failures.push(`${relative(root, file)}: eval() is forbidden in browser apps`);
   if (/\bnew\s+Function\s*\(/.test(text)) failures.push(`${relative(root, file)}: new Function() is forbidden in browser apps`);
+
+  if (/\/cercle\?invite=/.test(text)) failures.push(`${relative(root, file)}: private invite token must use URL fragment, never query string`);
 }
 
 if (files.some((file) => relative(root, file) === '.env')) {
