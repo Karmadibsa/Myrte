@@ -29,22 +29,27 @@ export function OverviewPage() {
 
   useEffect(() => {
     void (async () => {
-      const roleResult = await getMyAdminRoles(supabase);
-      if (roleResult.error) { setError(roleResult.error.message); setLoading(false); return; }
-      setRoles(roleResult.roles);
-      const requests: Promise<void>[] = [];
-      if (roleResult.roles.includes('researcher_admin')) requests.push((async () => {
-        const result = await getAdminCohortOverview(supabase);
-        if (result.error) setError(result.error.message);
-        else setCohort((((result.data ?? [])[0] ?? null) as CohortOverview | null));
-      })());
-      if (roleResult.roles.includes('technical_admin')) requests.push((async () => {
-        const result = await getAdminTechnicalSummary(supabase);
-        if (result.error) setError(result.error.message);
-        else setTechnical((((result.data ?? [])[0] ?? null) as TechnicalSummary | null));
-      })());
-      await Promise.all(requests);
-      setLoading(false);
+      try {
+        const roleResult = await getMyAdminRoles(supabase);
+        if (roleResult.error) { setError(roleResult.error.message); return; }
+        setRoles(roleResult.roles);
+        const requests: Promise<void>[] = [];
+        if (roleResult.roles.includes('researcher_admin')) requests.push((async () => {
+          const result = await getAdminCohortOverview(supabase);
+          if (result.error) setError(result.error.message);
+          else setCohort((((result.data ?? [])[0] ?? null) as CohortOverview | null));
+        })());
+        if (roleResult.roles.includes('technical_admin')) requests.push((async () => {
+          const result = await getAdminTechnicalSummary(supabase);
+          if (result.error) setError(result.error.message);
+          else setTechnical((((result.data ?? [])[0] ?? null) as TechnicalSummary | null));
+        })());
+        await Promise.all(requests);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'admin_overview_load_failed');
+      } finally {
+        setLoading(false);
+      }
     })();
   }, []);
 
