@@ -61,7 +61,7 @@ MYRTE_ADMIN_E2E_EMAIL=
 MYRTE_ADMIN_E2E_PASSWORD=
 ```
 
-Le provisioning est automatisé : `pnpm e2e:provision` met à jour uniquement les identités synthétiques seedées `PTEST01`, `PTEST04`, `PTEST05` et `research-admin` via l'Auth Admin API **locale**. PTEST04/PTEST05 utilisent le même mot de passe synthétique `MYRTE_E2E_PASSWORD` pour les scénarios sociaux/résultats. La clé service role est lue depuis `supabase status -o env` et n'est jamais envoyée au navigateur ni écrite dans le repo.
+Le provisioning est automatisé : `pnpm e2e:provision` met à jour uniquement les identités synthétiques seedées `PTEST01`, `PTEST04`, `PTEST05`, `PTEST06`, `PTEST07`, `PTEST08` et `research-admin` via l'Auth Admin API **locale**. PTEST04–PTEST08 utilisent le même mot de passe synthétique `MYRTE_E2E_PASSWORD`. PTEST08 est remis en onboarding pending et le blocage PTEST06 → PTEST07 est restauré avant Playwright. La clé service role est lue depuis `supabase status -o env` et n'est jamais envoyée au navigateur ni écrite dans le repo.
 
 Le script refuse de s'exécuter si l'URL Supabase n'est pas locale. Aucun mot de passe de participant réel ne doit être utilisé.
 
@@ -144,6 +144,9 @@ pnpm test:e2e
 Les scénarios préparés couvrent notamment :
 
 - routes publiques/protégées ;
+- onboarding one-shot : pending → validation → completion → redirection des utilisateurs déjà onboardés ;
+- blocage privacy : non-divulgation au bloqué + déblocage par le bloqueur ;
+- permission de partage par défaut : mutation + restauration de l’état initial ;
 - pages authentifiées principales ;
 - axe automatique sur plusieurs écrans ;
 - offline ;
