@@ -20,6 +20,28 @@ pnpm --version
 docker version
 ```
 
+## Raccourci Windows
+
+Pour exécuter toute la partie locale automatisable en mode fail-fast :
+
+```bat
+scripts\gate-core.bat
+```
+
+Ce script :
+
+- se replace automatiquement à la racine du repo ;
+- vérifie Node 24.21.0 ;
+- vérifie que Docker répond ;
+- installe les dépendances ;
+- démarre et reset Supabase ;
+- régénère les types DB ;
+- exécute pgTAP ;
+- exécute `pnpm check` ;
+- vérifie la présence du lockfile.
+
+Il **ne valide pas** Playwright, PWA réelle, Web Push, accessibilité manuelle ni l'audit #10.
+
 ## 1. Préparer l'environnement
 
 Sous Windows :
