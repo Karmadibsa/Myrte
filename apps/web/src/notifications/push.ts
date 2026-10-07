@@ -22,7 +22,8 @@ export function pushSupportState() {
 
 export async function getBrowserPushSubscription() {
   if (!('serviceWorker' in navigator)) return null;
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) return null;
   return registration.pushManager.getSubscription();
 }
 
@@ -30,10 +31,12 @@ export async function enableBrowserPush(vapidPublicKey: string) {
   if (pushSupportState() === 'unsupported') throw new Error('push_unsupported');
   if (!vapidPublicKey) throw new Error('vapid_public_key_missing');
 
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) throw new Error('push_service_worker_unavailable');
+
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return { permission, subscription: null };
 
-  const registration = await navigator.serviceWorker.ready;
   const existing = await registration.pushManager.getSubscription();
   const subscription = existing ?? await registration.pushManager.subscribe({
     userVisibleOnly: true,
