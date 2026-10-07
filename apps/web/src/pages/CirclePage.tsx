@@ -40,6 +40,9 @@ type Activity = {
   owner_display_name: string;
   activity_label: string | null;
   result_status: string | null;
+  duration_minutes: number | null;
+  distance_meters: number | null;
+  occurred_at: string;
 };
 type PlannedSocialSession = {
   session_id: string;
@@ -442,6 +445,8 @@ export function CirclePage() {
         <h2 id="activity-title">Activité partagée récente</h2>
         {activity.length === 0 ? <p>Aucune activité partagée.</p> : <ul>{activity.map((item) => <li key={item.session_id}>
           {item.owner_display_name} — {item.activity_label ?? 'activité'} — {item.result_status ?? 'résultat non partagé'}
+          {item.duration_minutes !== null ? ` — ${item.duration_minutes} min` : ''}
+          {item.distance_meters !== null ? ` — ${(item.distance_meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : ''}
           <div>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void onEncouragement(item.owner_user_id,reaction.key,item.session_id)}>{reaction.label_fr}</button>)}</div>
         </li>)}</ul>}
       </section>
