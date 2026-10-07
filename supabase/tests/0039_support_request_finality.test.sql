@@ -38,8 +38,9 @@ set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='dddddddd-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select lives_ok(
-  $$select public.create_support_request(
-    array['eeeeeeee-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid]
+  $$select public.create_support_request_idempotent(
+    array['eeeeeeee-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid],
+    '39393939-0000-4000-8000-000000000001'::uuid
   )$$,
   'support request can be created'
 );
@@ -118,8 +119,9 @@ set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='dddddddd-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select lives_ok(
-  $$select public.create_support_request(
-    array['eeeeeeee-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid]
+  $$select public.create_support_request_idempotent(
+    array['eeeeeeee-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid],
+    '39393939-0000-4000-8000-000000000002'::uuid
   )$$,
   'second support request can be created'
 );
