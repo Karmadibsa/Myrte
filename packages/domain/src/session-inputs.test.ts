@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPlannedSessionSchema, recordSessionResultSchema } from './session-inputs';
+import { createPlannedSessionSchema, createSpontaneousSessionSchema, recordSessionResultSchema } from './session-inputs';
 
 const sessionId = '11111111-1111-4111-8111-111111111111';
 const activityId = '22222222-2222-4222-8222-222222222222';
@@ -178,5 +178,34 @@ describe('session measurement bounds', () => {
       plannedDurationMinutes: 10080,
       plannedDistanceMeters: 10000000,
     }).success).toBe(true);
+  });
+});
+
+
+describe('spontaneous session rules', () => {
+  const base = {
+    activityTypeId: activityId,
+    actualStartedAt: '2026-10-05T12:00:00.000Z',
+    clientRequestId: '77777777-7777-4777-8777-777777777777',
+  };
+
+  it('requires an explicit start timestamp and idempotency key', () => {
+    expect(createSpontaneousSessionSchema.safeParse({
+      activityTypeId: activityId,
+    }).success).toBe(false);
+
+    expect(createSpontaneousSessionSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('accepts Feeling Scale values and rejects values outside -5 to +5', () => {
+    expect(createSpontaneousSessionSchema.safeParse({
+      ...base,
+      feelingScore: 5,
+    }).success).toBe(true);
+
+    expect(createSpontaneousSessionSchema.safeParse({
+      ...base,
+      feelingScore: 6,
+    }).success).toBe(false);
   });
 });
