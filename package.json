@@ -20,7 +20,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > packages/database/src/database.types.ts",
-    "audit:static": "node scripts/static-audit.mjs"
+    "audit:static": "node scripts/static-audit.mjs",
+    "test:e2e:admin": "playwright test --config playwright.admin.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
