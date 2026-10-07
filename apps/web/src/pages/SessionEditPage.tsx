@@ -161,8 +161,8 @@ export function SessionEditPage() {
         {precision !== 'week' ? <p><label>Date <input type="date" value={plannedDate} onChange={(event) => setPlannedDate(event.target.value)} required /></label></p> : null}
         {precision === 'datetime' ? <p><label>Heure <input type="time" value={plannedTime} onChange={(event) => setPlannedTime(event.target.value)} required /></label></p> : null}
         {precision === 'week' ? <p><label>Lundi de la semaine <input type="date" value={plannedWeekStart} onChange={(event) => setPlannedWeekStart(event.target.value)} required /></label></p> : null}
-        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} defaultValue={session.planned_duration_minutes ?? ''} /></label></p>
-        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} defaultValue={session.planned_distance_meters ?? ''} /></label></p>
+        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} max={10080} defaultValue={session.planned_duration_minutes ?? ''} /></label></p>
+        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} defaultValue={session.planned_distance_meters ?? ''} /></label></p>
         <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} defaultValue={session.intention_note ?? ''} /></label></p>
 
         {planningChanged ? <fieldset>
