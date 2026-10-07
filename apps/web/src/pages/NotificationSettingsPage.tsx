@@ -40,7 +40,11 @@ export function NotificationSettingsPage() {
   }
   useEffect(() => {
     void refresh();
-    void getBrowserPushSubscription().then((subscription) => setBrowserSubscribed(Boolean(subscription)));
+    void getBrowserPushSubscription()
+      .then((subscription) => setBrowserSubscribed(Boolean(subscription)))
+      .catch((cause) => {
+        setError(cause instanceof Error ? cause.message : 'push_subscription_state_failed');
+      });
   }, []);
 
   const enabled = useMemo(() => new Map(preferences.map((preference) => [preference.category, preference.enabled])), [preferences]);
