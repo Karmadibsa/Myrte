@@ -136,6 +136,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 - PR vers `dev` ;
 - squash merge ;
 - promotion `dev -> main` uniquement par PR après validation réelle.
+- la CI GitHub est volontairement en déclenchement manuel uniquement tant que les runners échouent avant toute step ; ne pas réactiver les triggers automatiques sans run manuel réellement exécutable.
 
 ## État technique actuel — 7 octobre 2026
 
