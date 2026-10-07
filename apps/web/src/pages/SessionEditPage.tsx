@@ -90,55 +90,79 @@ export function SessionEditPage() {
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!session || submitting) return;
-    setSubmitting(true);
-    setError(null);
+
     const form = new FormData(event.currentTarget);
     const secondary = planningChanged ? form.getAll('secondaryReason').map(Number) : [];
     if (secondary.length > 2) {
       setError('Choisissez au maximum deux raisons secondaires.');
-      setSubmitting(false);
       return;
     }
 
-    const result = await updatePlannedSession(supabase, {
-      sessionId: session.id,
-      expectedUpdatedAt: session.updated_at,
-      activityTypeId: String(form.get('activityTypeId')),
-      planningPrecision: precision,
-      plannedDate: precision === 'week' ? undefined : plannedDate,
-      plannedTime: precision === 'datetime' ? plannedTime : undefined,
-      plannedWeekStart: precision === 'week' ? plannedWeekStart : undefined,
-      plannedDurationMinutes: form.get('duration') ? Number(form.get('duration')) : undefined,
-      plannedDistanceMeters: form.get('distance') ? Number(form.get('distance')) : undefined,
-      intentionNote: String(form.get('intentionNote') ?? '') || undefined,
-      primaryReasonId: planningChanged && form.get('primaryReason') ? Number(form.get('primaryReason')) : undefined,
-      secondaryReasonIds: secondary,
-      reasonFreeText: planningChanged ? String(form.get('reasonFreeText') ?? '') || undefined : undefined,
-    });
+    setSubmitting(true);
+    setError(null);
 
-    if (result.error) {
-      setError(result.error.message);
+    try {
+      const result = await updatePlannedSession(supabase, {
+        sessionId: session.id,
+        expectedUpdatedAt: session.updated_at,
+        activityTypeId: String(form.get('activityTypeId')),
+        planningPrecision: precision,
+        plannedDate: precision === 'week' ? undefined : plannedDate,
+        plannedTime: precision === 'datetime' ? plannedTime : undefined,
+        plannedWeekStart: precision === 'week' ? plannedWeekStart : undefined,
+        plannedDurationMinutes: form.get('duration') ? Number(form.get('duration')) : undefined,
+        plannedDistanceMeters: form.get('distance') ? Number(form.get('distance')) : undefined,
+        intentionNote: String(form.get('intentionNote') ?? '') || undefined,
+        primaryReasonId: planningChanged && form.get('primaryReason') ? Number(form.get('primaryReason')) : undefined,
+        secondaryReasonIds: secondary,
+        reasonFreeText: planningChanged ? String(form.get('reasonFreeText') ?? '') || undefined : undefined,
+      });
+
+      if (result.error) {
+        if (result.error.code === '40001') {
+          setError('Cette séance a changé depuis son chargement. Rechargez-la avant de modifier ce que vous souhaitez conserver.');
+        } else {
+          setError(result.error.message);
+        }
+        return;
+      }
+
+      navigate(`/seances/${session.id}`, { replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'planned_session_update_failed');
+    } finally {
       setSubmitting(false);
-      return;
     }
-    navigate(`/seances/${session.id}`, { replace: true });
   }
 
   async function onDelete() {
     if (!session || deleting) return;
     if (!window.confirm('Supprimer cette séance prévue ? Cette action ne peut pas être annulée.')) return;
+
     setDeleting(true);
     setError(null);
-    const result = await deletePlannedSession(supabase, {
-      sessionId: session.id,
-      expectedUpdatedAt: session.updated_at,
-    });
-    if (result.error) {
-      setError(result.error.message);
+
+    try {
+      const result = await deletePlannedSession(supabase, {
+        sessionId: session.id,
+        expectedUpdatedAt: session.updated_at,
+      });
+
+      if (result.error) {
+        if (result.error.code === '40001') {
+          setError('Cette séance a changé depuis son chargement. Rechargez-la avant de décider de la supprimer.');
+        } else {
+          setError(result.error.message);
+        }
+        return;
+      }
+
+      navigate('/semaine', { replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'planned_session_delete_failed');
+    } finally {
       setDeleting(false);
-      return;
     }
-    navigate('/semaine', { replace: true });
   }
 
   if (error && !session) return <p role="alert">{error}</p>;
