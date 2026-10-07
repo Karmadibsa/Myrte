@@ -4,7 +4,7 @@ import { createPlannedSessionSchema, recordSessionResultSchema } from './session
 const sessionId = '11111111-1111-4111-8111-111111111111';
 const activityId = '22222222-2222-4222-8222-222222222222';
 
-it('requires date and time for datetime planning', () => {
+it('requires valid date and time for datetime planning', () => {
   expect(
     createPlannedSessionSchema.safeParse({
       activityTypeId: activityId,
@@ -12,6 +12,24 @@ it('requires date and time for datetime planning', () => {
       plannedDate: '2026-10-06',
     }).success,
   ).toBe(false);
+
+  expect(
+    createPlannedSessionSchema.safeParse({
+      activityTypeId: activityId,
+      planningPrecision: 'datetime',
+      plannedDate: '2026-99-99',
+      plannedTime: '25:70',
+    }).success,
+  ).toBe(false);
+});
+
+it('accepts PostgreSQL timestamps with an explicit offset', () => {
+  const result = recordSessionResultSchema.safeParse({
+    sessionId,
+    expectedUpdatedAt: '2026-10-05T14:00:00+02:00',
+    resultStatus: 'completed_as_planned',
+  });
+  expect(result.success).toBe(true);
 });
 
 describe('session result rules', () => {
