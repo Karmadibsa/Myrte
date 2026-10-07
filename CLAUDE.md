@@ -142,7 +142,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0085` ;
+- migrations `0001` à `0087` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
@@ -160,9 +160,9 @@ Déjà implémenté statiquement :
 - admin researcher/technical AAL2, H1/H2/Étude/technique/exports ; métriques H1 alignées sur le fuseau participant, accès H1/H2 audités, santé notifications agrégée et observabilité technique privacy-safe sans utilisateur ni endpoint ;
 - export utilisateur et export recherche pseudonymisé ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0086_friendship_pair_creation_lock.test.sql` ;
+- pgTAP jusqu'à `0088_study_self_withdrawal.test.sql` ;
 - Playwright public/auth/offline préparé ;
-- audit statique renforcé : 85 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de création de relation et primitives navigateur dangereuses surveillées.
+- audit statique renforcé : 87 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
@@ -189,4 +189,6 @@ Une collision de numéros est apparue pendant deux travaux parallèles autour de
 - préférences globales de notification lues via projection owner-only au lieu de `select('*')` ;
 - lecture brute de `friendships`, `close_friend_flags`, `user_blocks` et `session_sharing_overrides` retirée au navigateur ; le Cercle et les permissions utilisent les projections/RPC métier.
 - création de relation sérialisée par paire pour l'ajout direct et l'acceptation d'invitation afin d'éviter les courses avant création de ligne ;
+- mutations relationnelles sensibles (Ami proche, partage, notifications, retrait, blocage) sérialisées avec le même verrou de paire ;
+- retrait volontaire de l'étude disponible via RPC idempotent, distinct de la suppression du compte ; la politique de conservation/suppression reste explicitement ouverte.
 - politique de retry offline isolée/testable ; une mutation réseau arrivée au plafond d'essais devient terminale sans bloquer les mutations suivantes.
