@@ -84,7 +84,7 @@ test.describe('planned session results', () => {
     await createPlannedSession(page, 45, 'E2E — résultat adapté');
 
     await page.getByLabel('Réalisée avec adaptation').check();
-    await page.getByLabel('Durée').check();
+    await page.getByLabel('Durée', { exact: true }).check();
     await page.getByLabel('Durée réelle (min)').fill('25');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('-1');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
