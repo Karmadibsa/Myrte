@@ -17,7 +17,7 @@ for = "/*"
   X-Frame-Options = "DENY"
   X-Robots-Tag = "noindex, nofollow, noarchive"
   Cross-Origin-Opener-Policy = "same-origin"
-  Cross-Origin-Resource-Policy = "same-origin"
+  Cross-Origin-Resource-Policy = "same-origin"\n  Strict-Transport-Security = "max-age=31536000"
 
 [[headers]]
 for = "/index.html"
