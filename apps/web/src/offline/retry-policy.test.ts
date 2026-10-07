@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  canRetryOfflineFailure,
   classifyOfflineTransportFailure,
   classifyThrownOfflineFailure,
   isOfflineConflictError,
@@ -62,4 +63,12 @@ describe('offline retry policy', () => {
       lastError: 'network unavailable',
     });
   });
+  it('only offers manual retry for transport failures', () => {
+    expect(canRetryOfflineFailure('Failed to fetch')).toBe(true);
+    expect(canRetryOfflineFailure('network unavailable')).toBe(true);
+    expect(canRetryOfflineFailure('invalid_offline_payload')).toBe(false);
+    expect(canRetryOfflineFailure('permission denied')).toBe(false);
+    expect(canRetryOfflineFailure()).toBe(false);
+  });
+
 });
