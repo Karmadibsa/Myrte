@@ -79,6 +79,11 @@ const credentials = {
     email: env.get('MYRTE_ADMIN_E2E_EMAIL') ?? '',
     password: env.get('MYRTE_ADMIN_E2E_PASSWORD') ?? '',
   },
+  studyParticipant: {
+    userId: '00000000-0000-4000-8000-000000000003',
+    email: 'ptest03@myrte.local',
+    password: env.get('MYRTE_E2E_PASSWORD') ?? '',
+  },
   socialRequester: {
     userId: '00000000-0000-4000-8000-000000000004',
     email: 'ptest04@myrte.local',
@@ -214,6 +219,7 @@ if (blockedPairResetError) {
 
 console.log('Comptes E2E locaux provisionnés sur les identités synthétiques seedées.');
 console.log('- web : PTEST01');
+console.log('- study participant : PTEST03');
 console.log('- admin : research-admin');
 console.log('- social requester : PTEST04');
 console.log('- social recipient : PTEST05');
