@@ -142,7 +142,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0087` ;
+- migrations `0001` à `0088` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
@@ -160,9 +160,9 @@ Déjà implémenté statiquement :
 - admin researcher/technical AAL2, H1/H2/Étude/technique/exports ; métriques H1 alignées sur le fuseau participant, accès H1/H2 audités, santé notifications agrégée et observabilité technique privacy-safe sans utilisateur ni endpoint ;
 - export utilisateur et export recherche pseudonymisé ;
 - seed PTEST01–08 ;
-- pgTAP jusqu'à `0088_study_self_withdrawal.test.sql` ;
+- pgTAP jusqu'à `0089_relationship_transition_pair_locks.test.sql` ;
 - Playwright public/auth/offline préparé ;
-- audit statique renforcé : 87 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation et primitives navigateur dangereuses surveillées.
+- audit statique renforcé : 88 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
@@ -193,3 +193,9 @@ Une collision de numéros est apparue pendant deux travaux parallèles autour de
 - retrait volontaire de l'étude disponible via RPC idempotent, distinct de la suppression du compte ; la politique de conservation/suppression reste explicitement ouverte.
 - politique de retry offline isolée/testable ; une mutation réseau arrivée au plafond d'essais devient terminale sans bloquer les mutations suivantes.
 - conflits offline renvoient maintenant vers l’élément à vérifier ; mismatch d’idempotence classé comme conflit ; retry manuel limité aux erreurs de transport.
+- headers de déploiement web/admin durcis : CSP, anti-clickjacking, nosniff, referrer policy, permissions policy, HSTS et noindex ;
+- déconnexion admin explicite ajoutée ; couverture Playwright admin séparée préparée pour Auth/AAL2/axe ;
+- bug Base64URL Push corrigé et codec isolé/testable ; absence de Service Worker ne bloque plus indéfiniment l’état Push ou la déconnexion ;
+- navigation issue d’une notification Push limitée strictement au même origin ;
+- React Query retiré du web/admin car aucun écran ne l’utilisait ;
+- gate locale canonique documentée dans `docs/development/LOCAL-GATE.md`.
