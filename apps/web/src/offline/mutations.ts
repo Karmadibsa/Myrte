@@ -63,7 +63,7 @@ function mutationId(kind: OfflineMutationKind, payload: unknown) {
 
   if (kind === 'record_session_result') {
     const parsed = recordSessionResultSchema.parse(payload);
-    return `record_session_result:${parsed.sessionId}:${parsed.expectedUpdatedAt}`;
+    return `record_session_result:${parsed.clientRequestId}`;
   }
 
   const parsed = submitWeeklyReviewInputSchema.parse(payload);
