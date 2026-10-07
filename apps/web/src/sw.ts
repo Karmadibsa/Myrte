@@ -53,6 +53,21 @@ self.addEventListener('fetch', (event) => {
 
 type PushPayload = { category?: string; url?: string };
 
+function safeInternalUrl(value: unknown, fallback: string) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) {
+    return fallback;
+  }
+
+  try {
+    const candidate = new URL(value, self.location.origin);
+    return candidate.origin === self.location.origin
+      ? candidate.pathname + candidate.search + candidate.hash
+      : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 const PUSH_COPY: Record<string, { title: string; body: string; url: string }> = {
   session_reminder: { title: 'Myrte', body: 'Vous avez une séance prévue prochainement.', url: '/semaine' },
   weekly_review_reminder: { title: 'Myrte', body: 'Votre bilan hebdomadaire est disponible.', url: '/suivi/bilans' },
@@ -65,7 +80,7 @@ self.addEventListener('push', (event) => {
   let payload: PushPayload = {};
   try { payload = event.data?.json() as PushPayload ?? {}; } catch { payload = {}; }
   const copy = PUSH_COPY[payload.category ?? ''] ?? { title: 'Myrte', body: 'Vous avez une notification.', url: '/' };
-  const targetUrl = typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : copy.url;
+  const targetUrl = safeInternalUrl(payload.url, copy.url);
   event.waitUntil(self.registration.showNotification(copy.title, {
     body: copy.body,
     data: { url: targetUrl },
@@ -75,7 +90,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL(String(event.notification.data?.url ?? '/'), self.location.origin).toString();
+  const target = new URL(safeInternalUrl(event.notification.data?.url, '/'), self.location.origin).toString();
   event.waitUntil((async () => {
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const existing = clients.find((client) => client.url.startsWith(self.location.origin));
