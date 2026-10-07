@@ -51,10 +51,7 @@ export async function setPersonNotificationPreference(
 }
 
 export async function getPersonNotificationPreferences(client: SupabaseClient, sourceUserId: string) {
-  return client.from('notification_person_preferences')
-    .select('*')
-    .eq('source_user_id', sourceUserId)
-    .order('category');
+  return client.rpc('get_my_person_notification_preferences', { p_source_user_id: sourceUserId });
 }
 
 export async function clearPersonNotificationPreference(
