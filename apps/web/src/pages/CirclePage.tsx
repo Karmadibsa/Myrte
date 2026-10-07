@@ -42,7 +42,10 @@ type Activity = {
   result_status: string | null;
   duration_minutes: number | null;
   distance_meters: number | null;
-  occurred_at: string;
+  feeling_score: number | null;
+  was_moved: boolean;
+  was_cancelled: boolean;
+  reason_labels: string[];
 };
 type PlannedSocialSession = {
   session_id: string;
@@ -447,6 +450,10 @@ export function CirclePage() {
           {item.owner_display_name} — {item.activity_label ?? 'activité'} — {item.result_status ?? 'résultat non partagé'}
           {item.duration_minutes !== null ? ` — ${item.duration_minutes} min` : ''}
           {item.distance_meters !== null ? ` — ${(item.distance_meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : ''}
+          {item.feeling_score !== null ? ` — ressenti ${item.feeling_score > 0 ? '+' : ''}${item.feeling_score}` : ''}
+          {item.was_moved ? ' — déplacée auparavant' : ''}
+          {item.was_cancelled ? ' — annulée' : ''}
+          {item.reason_labels.length > 0 ? ` — raisons : ${item.reason_labels.join(', ')}` : ''}
           <div>{reactions.map((reaction) => <button key={reaction.key} type="button" disabled={busy} onClick={() => void onEncouragement(item.owner_user_id,reaction.key,item.session_id)}>{reaction.label_fr}</button>)}</div>
         </li>)}</ul>}
       </section>
