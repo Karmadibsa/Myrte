@@ -79,6 +79,16 @@ describe('session result rules', () => {
     expect(result.success).toBe(false);
   });
 
+  it('requires the activity adaptation flag when an actual activity is supplied', () => {
+    const result = recordSessionResultSchema.safeParse({
+      ...base,
+      resultStatus: 'completed_adapted',
+      actualActivityTypeId: activityId,
+      adaptation: { changedDuration: true },
+    });
+    expect(result.success).toBe(false);
+  });
+
   it('requires changedOther when adaptation free text is present', () => {
     const result = recordSessionResultSchema.safeParse({
       ...base,
