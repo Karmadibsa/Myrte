@@ -13,10 +13,14 @@ export function OnboardingPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    void getSystemAndOwnActivityTypes(supabase).then(({ data, error }) => {
-      if (error) setError(error.message);
-      else setActivities((data ?? []) as Activity[]);
-    });
+    void getSystemAndOwnActivityTypes(supabase)
+      .then(({ data, error }) => {
+        if (error) setError(error.message);
+        else setActivities((data ?? []) as Activity[]);
+      })
+      .catch((cause) => {
+        setError(cause instanceof Error ? cause.message : 'onboarding_activities_load_failed');
+      });
   }, []);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
