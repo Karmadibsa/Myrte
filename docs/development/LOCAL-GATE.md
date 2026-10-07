@@ -153,6 +153,7 @@ Les scénarios préparés couvrent notamment :
 - bilan hebdomadaire : création puis mise à jour avec contrôle de conflit ;
 - demande d’encouragement Ami proche : envoi, réponse prédéfinie, suivi et fermeture avec PTEST04/PTEST05 ;
 - résultats séance : comme prévu, adaptée, annulée ;
+- séance spontanée : création idempotente + Feeling Scale + détail sans faux planning ;
 - export personnel : téléchargement JSON + minimisation des identifiants/secrets ;
 - nettoyage IndexedDB au logout.
 
