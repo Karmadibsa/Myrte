@@ -62,5 +62,41 @@ test.describe('friendship lifecycle', () => {
 
     const refreshedFriends = page.locator('section[aria-labelledby="friends-title"]');
     await expect(refreshedFriends).not.toContainText('Hugo Test');
+
+    const inviteSection = page.locator('section[aria-labelledby="private-invite-title"]');
+    await inviteSection.getByRole('button', { name: 'Créer une invitation privée' }).click();
+    await expect(page.getByRole('status')).toContainText('Invitation privée créée.');
+
+    const inviteToken = (await inviteSection.locator('code').first().textContent())?.trim() ?? '';
+    expect(inviteToken.length).toBeGreaterThanOrEqual(32);
+
+    await logout(page);
+
+    await login(page, ptest02Email);
+    await page.goto('/cercle');
+    await page.getByLabel('Code d’invitation').fill(inviteToken);
+    await page.getByRole('button', { name: 'Accepter l’invitation' }).click();
+
+    await expect(page.getByRole('status')).toContainText(
+      'Invitation acceptée. Vous êtes maintenant amis.',
+    );
+
+    const friendsAfterInvite = page.locator('section[aria-labelledby="friends-title"]');
+    const invitedRelationLink = friendsAfterInvite.getByRole('link', { name: 'Camille Test' });
+    await expect(invitedRelationLink).toBeVisible();
+    await invitedRelationLink.click();
+
+    await expect(page.getByRole('heading', { name: 'Camille Test' })).toBeVisible();
+
+    page.once('dialog', async (dialog) => {
+      expect(dialog.message()).toContain('Retirer Camille Test de vos amis ?');
+      await dialog.accept();
+    });
+
+    await page.getByRole('button', { name: 'Retirer de mes amis' }).click();
+    await expect(page).toHaveURL(/\/cercle$/);
+    await expect(page.locator('section[aria-labelledby="friends-title"]')).not.toContainText(
+      'Camille Test',
+    );
   });
 });
