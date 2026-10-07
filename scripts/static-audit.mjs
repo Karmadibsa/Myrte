@@ -352,6 +352,7 @@ for (const configPath of deploymentConfigs) {
     'X-Robots-Tag = "noindex, nofollow, noarchive"',
     'Cross-Origin-Opener-Policy = "same-origin"',
     'Cross-Origin-Resource-Policy = "same-origin"',
+    'Strict-Transport-Security',
   ];
 
   for (const header of requiredSecurityHeaders) {
@@ -376,10 +377,10 @@ for (const configPath of deploymentConfigs) {
   }
 }
 
-const browserPushPath = join(root, 'apps/web/src/notifications/push.ts');
+const browserPushPath = join(root, 'apps/web/src/notifications/push-codec.ts');
 const browserPush = await readFile(browserPushPath, 'utf8');
 if (!browserPush.includes("replace(/\\+/g, '-').replace(/\\//g, '_')")) {
-  failures.push('apps/web/src/notifications/push.ts: Base64URL encoding must replace + and / safely');
+  failures.push('apps/web/src/notifications/push-codec.ts: Base64URL encoding must replace + and / safely');
 }
 
 const webServiceWorkerPath = join(root, 'apps/web/src/sw.ts');
