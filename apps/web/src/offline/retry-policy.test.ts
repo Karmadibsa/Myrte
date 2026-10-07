@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   classifyOfflineTransportFailure,
   classifyThrownOfflineFailure,
+  isOfflineConflictError,
   isRetriableTransportError,
 } from './retry-policy';
 
@@ -11,7 +12,15 @@ describe('offline retry policy', () => {
     expect(isRetriableTransportError('Failed to fetch')).toBe(true);
     expect(isRetriableTransportError('NetworkError when attempting to fetch resource.')).toBe(true);
     expect(isRetriableTransportError('Load failed')).toBe(true);
+    it('classifies optimistic and idempotency mismatches as conflicts', () => {
+    expect(isOfflineConflictError({ code: '40001', message: 'serialization conflict' })).toBe(true);
+    expect(isOfflineConflictError({
+      code: '23514',
+      message: 'client_request_id_reused_with_different_payload',
+    })).toBe(true);
+    expect(isOfflineConflictError({ code: '42501', message: 'permission denied' })).toBe(false);
   });
+});
 
   it('keeps a transport failure pending before the retry ceiling', () => {
     expect(classifyOfflineTransportFailure('Failed to fetch', 4)).toEqual({
