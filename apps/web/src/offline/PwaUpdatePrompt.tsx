@@ -7,10 +7,7 @@ export function PwaUpdatePrompt() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
     let active = true;
-    let registration: ServiceWorkerRegistration | null = null;
-
     const inspect = (candidate: ServiceWorkerRegistration) => {
-      registration = candidate;
       if (active && candidate.waiting && navigator.serviceWorker.controller) setWaiting(candidate.waiting);
     };
 
