@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(9);
 
 select has_function(
   'public',
@@ -77,6 +77,19 @@ select ok(
     where blocked_user_id='cccccccc-1010-4010-8010-cccccccccccc'::uuid
   ),
   'projection never reveals who blocked the caller'
+);
+
+select lives_ok(
+  $select public.unblock_user(
+    'bbbbbbbb-1010-4010-8010-bbbbbbbbbbbb'::uuid
+  )$,
+  'caller can unblock a person returned by the projection'
+);
+
+select is(
+  (select count(*)::int from public.get_my_blocked_users()),
+  0,
+  'unblocked person disappears from the owner projection'
 );
 
 select * from finish();
