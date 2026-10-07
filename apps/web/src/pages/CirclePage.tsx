@@ -372,7 +372,7 @@ export function CirclePage() {
           <p>Vous n’avez encore envoyé aucune demande.</p>
         ) : (
           <ul>{sentSupportRequests.map((request) => <li key={request.support_request_id}>
-            {new Date(request.created_at).toLocaleString('fr-FR')} — {request.responded_count}/{request.recipient_count} réponse{request.recipient_count > 1 ? 's' : ''}
+            {new Date(request.created_at).toLocaleString('fr-FR')} — {request.responded_count}/{request.recipient_count} réponse{request.responded_count > 1 ? 's' : ''}
             {request.closed_at ? (
               <> — fermée</>
             ) : (
