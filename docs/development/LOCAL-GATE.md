@@ -163,7 +163,8 @@ Les scénarios préparés couvrent notamment :
 - séance spontanée : création idempotente + Feeling Scale + détail sans faux planning ;
 - activité spontanée queueable hors ligne : conservation IndexedDB vérifiée sans fuite de fixture au retour réseau ;
 - export personnel : téléchargement JSON + minimisation des identifiants/secrets ;
-- nettoyage IndexedDB au logout.
+- nettoyage IndexedDB au logout ;
+- prompt update PWA : aucune activation automatique pendant une saisie, consentement explicite requis.
 
 Un test ignoré faute de credentials n'est **pas** une validation verte du parcours authentifié.
 
