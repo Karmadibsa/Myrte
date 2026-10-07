@@ -129,6 +129,7 @@ export function SessionPage() {
     const input:RecordSessionResultInput={
       sessionId:session.id,
       expectedUpdatedAt:session.updated_at,
+      clientRequestId:crypto.randomUUID(),
       resultStatus:status,
       actualStartedAt:undefined,
       actualDurationMinutes:status==='cancelled'||!form.get('actualDuration')?undefined:Number(form.get('actualDuration')),
