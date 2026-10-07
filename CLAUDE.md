@@ -192,3 +192,4 @@ Une collision de numéros est apparue pendant deux travaux parallèles autour de
 - mutations relationnelles sensibles (Ami proche, partage, notifications, retrait, blocage) sérialisées avec le même verrou de paire ;
 - retrait volontaire de l'étude disponible via RPC idempotent, distinct de la suppression du compte ; la politique de conservation/suppression reste explicitement ouverte.
 - politique de retry offline isolée/testable ; une mutation réseau arrivée au plafond d'essais devient terminale sans bloquer les mutations suivantes.
+- conflits offline renvoient maintenant vers l’élément à vérifier ; mismatch d’idempotence classé comme conflit ; retry manuel limité aux erreurs de transport.
