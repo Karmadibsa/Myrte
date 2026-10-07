@@ -10,6 +10,7 @@ export const sendEncouragementInputSchema = z.object({
   recipientUserId: z.string().uuid(),
   reactionKey: socialReactionKeySchema,
   sessionId: z.string().uuid().nullable().optional(),
+  clientRequestId: z.string().uuid(),
 });
 
 export type RequestFriendshipInput = z.infer<typeof requestFriendshipInputSchema>;
@@ -17,6 +18,7 @@ export type SendEncouragementInput = z.infer<typeof sendEncouragementInputSchema
 
 export const createSupportRequestInputSchema = z.object({
   recipientUserIds: z.array(z.string().uuid()).min(1).refine((ids) => new Set(ids).size === ids.length, 'Recipients must be unique'),
+  clientRequestId: z.string().uuid(),
 });
 
 export const respondSupportRequestInputSchema = z.object({
