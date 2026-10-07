@@ -57,7 +57,13 @@ export function MfaPage() {
         const aal = await getAdminAssuranceLevel(supabase);
         if (cancelled) return;
 
-        if (!aal.error && aal.data?.currentLevel === 'aal2') {
+        if (aal.error || !aal.data) {
+          setError('Impossible de vérifier le niveau d’authentification actuel.');
+          setState({ kind: 'error' });
+          return;
+        }
+
+        if (aal.data.currentLevel === 'aal2') {
           navigate('/', { replace: true });
           return;
         }
