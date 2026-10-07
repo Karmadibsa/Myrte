@@ -204,6 +204,18 @@ if (datedTrendGrant >= 0 && datedTrendRevoke < datedTrendGrant) {
   failures.push('supabase/migrations: authenticated can still choose a dated trend evaluation');
 }
 
+const directPushSelectGrant = lastRegexIndex(
+  combinedMigrations,
+  /grant\s+select\s+on\s+public\.push_subscriptions\s+to\s+authenticated/gi,
+);
+const guardedPushSelectRevoke = lastRegexIndex(
+  combinedMigrations,
+  /revoke\s+select\s+on\s+public\.push_subscriptions\s+from\s+authenticated/gi,
+);
+if (directPushSelectGrant >= 0 && guardedPushSelectRevoke < directPushSelectGrant) {
+  failures.push('supabase/migrations: authenticated can read raw push subscription key material');
+}
+
 const directSessionGrant = combinedMigrations.lastIndexOf('grant select, insert, update, delete on public.sessions to authenticated');
 const guardedSessionRevoke = combinedMigrations.lastIndexOf('revoke insert, update, delete on public.sessions from authenticated');
 if (directSessionGrant >= 0 && guardedSessionRevoke < directSessionGrant) {
