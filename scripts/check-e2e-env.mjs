@@ -59,6 +59,16 @@ for (const filename of ['.env.local', '.env.test', '.env.test.local']) {
   }
 }
 
+// Shell variables have precedence over dotenv in Vite. Reject a conflicting
+// inherited value before any local test account is provisioned.
+for (const key of sensitiveKeys) {
+  const inherited = process.env[key];
+  if (inherited !== undefined && inherited !== values.get(key)) {
+    console.error(`[ERREUR] La variable d'environnement du terminal ${key} differe de .env.`);
+    process.exit(1);
+  }
+}
+
 const missing = required.filter((key) => !(values.get(key) ?? '').trim());
 
 if (missing.length > 0) {
