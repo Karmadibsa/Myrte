@@ -22,8 +22,9 @@ $overrides = @{
   MYRTE_E2E_EMAIL = 'ptest01@myrte.local'
   MYRTE_ADMIN_E2E_EMAIL = 'research-admin@myrte.local'
 }
-$rand = [byte[]]::new(24)
-[Security.Cryptography.RandomNumberGenerator]::Fill($rand)
+$rand = New-Object byte[] 24
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($rand) } finally { $rng.Dispose() }
 $password = [Convert]::ToBase64String($rand)
 foreach ($name in @('MYRTE_E2E_PASSWORD','MYRTE_ADMIN_E2E_PASSWORD')) {
   $current = @($lines | Where-Object { $_ -match ('^\s*(?:export\s+)?' + $name + '\s*=') })
