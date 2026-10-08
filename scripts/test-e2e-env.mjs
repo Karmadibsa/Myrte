@@ -163,3 +163,18 @@ test('allows unrelated app-local overrides', () => {
   const result = run({}, true, { filename: 'apps/web/.env.local', content: 'VITE_APP_VERSION=0.1.0' });
   assert.equal(result.status, 0);
 });
+
+test('rejects export-prefixed credentials shadowed by app env files', () => {
+  const result = run({}, true, {
+    filename: 'apps/web/.env.development.local',
+    content: 'export VITE_SUPABASE_URL=https://example.supabase.co',
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /redefinit des variables E2E protegees/);
+});
+
+test('rejects duplicates using mixed export syntax', () => {
+  const result = run({ MYRTE_E2E_EMAIL: 'ptest01@myrte.local\nexport MYRTE_E2E_EMAIL=someone@example.org' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Variables E2E dupliquees/);
+});
