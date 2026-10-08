@@ -20,6 +20,7 @@ import {
   localDb,
   type OfflineMutation,
   type OfflineMutationKind,
+  type OfflineMutationStatus,
 } from './drafts';
 import {
   classifyOfflineTransportFailure,
@@ -92,6 +93,13 @@ export function mutationId(kind: OfflineMutationKind, payload: unknown, userId: 
   return `submit_weekly_review:${userId}:${parsed.weekStart}`;
 }
 
+export function canMigrateLegacyWeeklyReview(
+  status: OfflineMutationStatus,
+  alreadyScoped: boolean,
+) {
+  return status !== 'syncing' && !alreadyScoped;
+}
+
 export async function queueOfflineMutation(
   userId: string,
   mutation: QueueableMutation,
@@ -114,7 +122,7 @@ export async function queueOfflineMutation(
         // Never move an in-flight request: its network response still refers
         // to the legacy key and could otherwise race with this new entry.
         // Also never allow two queued requests for the same user/week.
-        if (legacy.status === 'syncing' || alreadyScoped) {
+        if (!canMigrateLegacyWeeklyReview(legacy.status, Boolean(alreadyScoped))) {
           throw new Error('offline_mutation_id_reused_with_different_payload');
         }
         await localDb.mutations.delete(legacyId);
