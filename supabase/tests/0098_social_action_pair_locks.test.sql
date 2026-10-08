@@ -91,7 +91,7 @@ set local request.jwt.claim.sub='aaaaaaaa-3030-4030-8030-aaaaaaaaaaaa';
 select throws_ok(
   $$select public.send_encouragement_idempotent(
     'bbbbbbbb-3030-4030-8030-bbbbbbbbbbbb'::uuid,
-    'bravo',
+    (select key from public.social_reaction_catalog where active order by key limit 1),
     null::uuid,
     'aaaaaaaa-3030-4030-8030-aaaaaaaa0001'::uuid
   )$$,
