@@ -21,7 +21,16 @@ if errorlevel 1 (
   git fetch origin dev || goto :error
   rem --mixed decrit le snapshot dans Git mais ne remplace aucun fichier extrait.
   git reset --mixed origin/dev || goto :error
-  echo [OK] ZIP transforme en depot dev. Fichiers existants conserves.
+  rem Le ZIP peut etre plus ancien que origin/dev : ne jamais appeler cela une mise a jour.
+  git diff --quiet
+  if errorlevel 1 (
+    echo [ATTENTION] Le ZIP extrait differe du dernier dev GitHub.
+    echo Aucun fichier n'a ete ecrase. Telechargez un nouveau ZIP de dev
+    echo ou examinez les changements locaux avant de poursuivre les tests.
+    git status --short
+    goto :error
+  )
+  echo [OK] ZIP rattache au commit courant de dev, sans ecrasement.
 ) else (
   for /f "delims=" %%U in ('git remote get-url origin 2^>nul') do set "ORIGIN=%%U"
   if not defined ORIGIN (echo [ERREUR] Remote origin absent. & goto :error)
