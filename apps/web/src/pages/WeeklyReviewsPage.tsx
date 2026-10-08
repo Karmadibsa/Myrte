@@ -81,6 +81,19 @@ export function WeeklyReviewsPage() {
     event.preventDefault();
     if(saving)return;
 
+    // A review identifies a whole ISO week, not an arbitrary calendar date.
+    // Parse at local noon to avoid DST and UTC date-shift surprises.
+    const selectedDate = new Date(`${selectedWeek}T12:00:00`);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(selectedWeek)
+      || !Number.isFinite(selectedDate.getTime())
+      || localIsoDate(selectedDate) !== selectedWeek
+      || selectedDate.getDay() !== 1
+    ) {
+      setError('Choisissez le lundi de la semaine concernée.');
+      return;
+    }
+
     if(selectedWeek>maxWeek){
       setError('Le bilan ne peut pas être enregistré pour une semaine future.');
       return;
