@@ -72,8 +72,10 @@ try {
   console.error('[ERREUR] VITE_SUPABASE_URL doit être une URL Supabase locale valide.');
   process.exit(1);
 }
-if (url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname)) {
-  console.error('[ERREUR] La gate E2E exige VITE_SUPABASE_URL en HTTP sur localhost ou 127.0.0.1.');
+if (url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname)
+  || url.port !== '54321' || url.username || url.password
+  || url.pathname !== '/' || url.search || url.hash) {
+  console.error('[ERREUR] La gate E2E exige exactement http://localhost:54321 ou http://127.0.0.1:54321 (sans chemin ni credentials).');
   process.exit(1);
 }
 
