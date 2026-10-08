@@ -29,27 +29,40 @@ export function SpontaneousSessionPage() {
   const [queued, setQueued] = useState(false);
 
   useEffect(() => {
+    let active = true;
     void (async () => {
       try {
         const result = await getSystemAndOwnActivityTypes(supabase);
+        if (!active) return;
         if (result.error) setError(result.error.message);
         else setActivities((result.data ?? []) as Activity[]);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'spontaneous_activities_load_failed');
+        if (active) setError(cause instanceof Error ? cause.message : 'spontaneous_activities_load_failed');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     })();
+    return () => { active = false; };
   }, []);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
 
+    const startDate = new Date(startedAt);
+    if (!startedAt || !Number.isFinite(startDate.getTime())) {
+      setError('Indiquez une date et une heure de début valides.');
+      return;
+    }
+    if (startDate.getTime() > Date.now() + 5 * 60 * 1000) {
+      setError('Le début de l’activité ne peut pas être dans le futur.');
+      return;
+    }
+
     const form = new FormData(event.currentTarget);
     const input: CreateSpontaneousSessionInput = {
       activityTypeId: String(form.get('activityTypeId')),
-      actualStartedAt: new Date(startedAt).toISOString(),
+      actualStartedAt: startDate.toISOString(),
       clientRequestId,
       actualDurationMinutes: form.get('duration') ? Number(form.get('duration')) : undefined,
       actualDistanceMeters: form.get('distance') ? Number(form.get('distance')) : undefined,
