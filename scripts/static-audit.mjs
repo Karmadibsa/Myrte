@@ -511,6 +511,11 @@ if (/@(gmail|outlook|yahoo|icloud|hotmail)\./i.test(seed)) failures.push('supaba
 const envExample = await readFile(join(root, '.env.example'), 'utf8');
 if (/service[_-]?role/i.test(envExample)) failures.push('.env.example: service role must not be exposed to Vite/browser env');
 
+const dbTypes = await readFile(join(root, 'packages/database/src/database.types.ts'), 'utf8');
+if (/export\\s+type\\s+Database\\s*=\\s*Record\\s*<\\s*string\\s*,\\s*never\\s*>/.test(dbTypes)) {
+  failures.push('packages/database/src/database.types.ts: placeholder detected; run pnpm db:types against local Supabase before validating');
+}
+
 if (failures.length) {
   console.error('Static audit failed:');
   for (const failure of failures) console.error(`- ${failure}`);
