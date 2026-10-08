@@ -2,6 +2,15 @@
 
 Cette procédure transforme le snapshot `dev` statiquement audité en base réellement vérifiée. Tant qu'elle n'a pas été exécutée avec succès, Myrte reste **WIP NON VALIDÉ EN EXÉCUTION**.
 
+## Lanceurs Windows depuis un ZIP
+
+Depuis la branche `dev`, telecharger le ZIP et extraire les fichiers. Demarrer Docker Desktop, puis lancer a la racine du dossier :
+
+1. `01-MYRTE-MISE-A-JOUR.bat` : initialise Git dans le ZIP, rattache `origin/dev` et applique les futures mises a jour sans reset destructif.
+2. `02-MYRTE-INSTALLER-ET-TESTER.bat` : installe/verifie Node 24.21.0, Corepack/pnpm, demande confirmation avant la remise a zero de Supabase **local**, lance les tests core, prepare automatiquement `.env` avec les comptes synthetiques et execute les tests E2E Web/Admin.
+
+Le journal local se trouve dans `logs/myrte-tests.log`. Ne pas transmettre de secrets presents dans les logs Supabase. Git ignore les fichiers `*.log` et `.env`. L'automatisation complete n'est pas encore validee sur Windows ; Docker doit etre installe et demarre, winget disponible.
+
 ## Pré-requis
 
 - Node.js **24.21.0** ;
