@@ -63,7 +63,7 @@ MYRTE_ADMIN_E2E_PASSWORD=
 
 Même lorsqu'il est lancé directement, `pnpm e2e:provision` exécute d'abord le précontrôle des identités, URL, doublons et fichiers `.env` superposés ; si celui-ci échoue, aucun compte n'est modifié.
 
-Avant toute mise à jour Auth, le provisioning vérifie désormais la présence et l'identité de **tous** les comptes synthétiques seedés. Si l'un manque ou présente une adresse incohérente, il interrompt l'opération avant de modifier les mots de passe. Une erreur de mise à jour Auth survenant ensuite n'est toutefois pas transactionnelle : il faut réinitialiser la base locale et relancer la gate.
+Avant toute mise à jour Auth, le provisioning vérifie désormais la présence et l'identité de **tous** les comptes synthétiques seedés. Cette vérification dispose de tests de non-régression (`verify-seed-identities.test.mjs`) intégrés à `pnpm test:preflight`. Si l'un manque ou présente une adresse incohérente, il interrompt l'opération avant de modifier les mots de passe. Une erreur de mise à jour Auth survenant ensuite n'est toutefois pas transactionnelle : il faut réinitialiser la base locale et relancer la gate.
 
 Le provisioning est automatisé : `pnpm e2e:provision` met à jour uniquement les identités synthétiques seedées `PTEST01`, `PTEST02`, `PTEST03`, `PTEST04`, `PTEST05`, `PTEST06`, `PTEST07`, `PTEST08` et `research-admin` via l'Auth Admin API **locale**. PTEST02–PTEST08 utilisent le même mot de passe synthétique `MYRTE_E2E_PASSWORD`. PTEST08 est remis en onboarding pending et le blocage PTEST06 → PTEST07 est restauré avant Playwright. La clé service role est lue depuis `supabase status -o env` et n'est jamais envoyée au navigateur ni écrite dans le repo.
 
