@@ -29,11 +29,15 @@ select throws_ok(
   'spontaneous activity cannot start materially in the future'
 );
 
+-- Inspect storage as the test runner: authenticated access to base sessions
+-- may be intentionally revoked, while RPC calls above remain authenticated.
+reset role;
+
 select ok(
   not exists(
     select 1
     from public.sessions
-    where user_id=auth.uid()
+    where user_id='00000000-0000-4000-8000-000000000001'::uuid
       and origin='spontaneous'
       and actual_started_at>now()+interval '5 minutes'
   ),
