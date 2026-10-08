@@ -67,6 +67,12 @@ for (const number of pgTapNumbers) {
   }
   seenPgTapNumbers.add(number);
 }
+const highestPgTapNumber = Math.max(0, ...pgTapNumbers);
+for (let expected = 1; expected <= highestPgTapNumber; expected += 1) {
+  if (!seenPgTapNumbers.has(expected)) {
+    failures.push(`supabase/tests: missing pgTAP number ${String(expected).padStart(4, '0')}`);
+  }
+}
 
 for (const file of pgTapFiles) {
   const text = await readFile(file, 'utf8');
@@ -104,7 +110,7 @@ for (const number of migrationNumbers) {
   if (seenMigrationNumbers.has(number)) failures.push(`supabase/migrations: duplicate migration number ${String(number).padStart(4, '0')}`);
   seenMigrationNumbers.add(number);
 }
-for (let expected = 1; expected <= migrationNumbers.length; expected += 1) {
+for (let expected = 1; expected <= Math.max(0, ...migrationNumbers); expected += 1) {
   if (!seenMigrationNumbers.has(expected)) {
     failures.push(`supabase/migrations: missing migration number ${String(expected).padStart(4, '0')}`);
   }
