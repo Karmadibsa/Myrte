@@ -69,6 +69,18 @@ if (!existsSync(envPath)) {
   fail('.env est absent à la racine du repo.');
 }
 
+// Provisioning may be called directly, outside the Windows E2E gate.
+// Enforce the same fail-closed environment checks before any admin mutation.
+try {
+  execFileSync(process.execPath, [resolve(repoRoot, 'scripts/check-e2e-env.mjs')], {
+    cwd: repoRoot,
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+} catch (error) {
+  if (error.stderr) process.stderr.write(error.stderr);
+  fail('Précontrôle E2E refusé : aucun compte synthétique n’a été modifié.');
+}
+
 const env = parseEnv(readFileSync(envPath, 'utf8'));
 const credentials = {
   web: {
