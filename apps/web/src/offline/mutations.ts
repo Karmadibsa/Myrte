@@ -192,6 +192,20 @@ async function replay(client: SupabaseClient, item: OfflineMutation) {
   );
 }
 
+// Claim the latest queued payload inside the same write transaction. This
+// prevents overlapping flushes from replaying a stale snapshot simultaneously.
+async function claimPendingMutation(id: string, userId: string) {
+  return localDb.transaction('rw', localDb.mutations, async () => {
+    const item = await localDb.mutations.get(id);
+    if (!item || item.userId !== userId || item.status !== 'pending') return null;
+    await localDb.mutations.update(id, {
+      status: 'syncing',
+      updatedAt: new Date().toISOString(),
+    });
+    return item;
+  });
+}
+
 export async function flushOfflineMutations(
   client: SupabaseClient,
   userId: string,
@@ -210,13 +224,9 @@ export async function flushOfflineMutations(
   let synced = 0;
   let failed = 0;
 
-  for (const item of items) {
-    if (item.status === 'failed' || item.status === 'conflict') continue;
-
-    await localDb.mutations.update(item.id, {
-      status: 'syncing',
-      updatedAt: new Date().toISOString(),
-    });
+  for (const snapshot of items) {
+    const item = await claimPendingMutation(snapshot.id, userId);
+    if (!item) continue;
 
     try {
       const result = await replay(client, item);
