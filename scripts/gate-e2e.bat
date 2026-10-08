@@ -37,7 +37,7 @@ if errorlevel 1 goto :error
 echo [3/7] Verification du service Supabase local...
 call pnpm exec supabase status >nul
 if errorlevel 1 (
-  echo [ERREUR] Supabase local ne repond pas. Lancez scripts\\gate-core.bat avant la gate E2E.
+  echo [ERREUR] Supabase local ne repond pas. Lancez scripts\gate-core.bat avant la gate E2E.
   goto :error
 )
 
