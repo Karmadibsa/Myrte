@@ -69,7 +69,7 @@ function normalizeMutation(mutation: QueueableMutation): QueueableMutation {
   };
 }
 
-function mutationId(kind: OfflineMutationKind, payload: unknown) {
+function mutationId(kind: OfflineMutationKind, payload: unknown, userId: string) {
   if (kind === 'create_planned_session') {
     const parsed = createPlannedSessionSchema.parse(payload);
     if (!parsed.clientRequestId) {
@@ -89,7 +89,7 @@ function mutationId(kind: OfflineMutationKind, payload: unknown) {
   }
 
   const parsed = submitWeeklyReviewInputSchema.parse(payload);
-  return `submit_weekly_review:${parsed.weekStart}`;
+  return `submit_weekly_review:${userId}:${parsed.weekStart}`;
 }
 
 export async function queueOfflineMutation(
@@ -100,9 +100,23 @@ export async function queueOfflineMutation(
 
   const normalized = normalizeMutation(mutation);
   const now = new Date();
-  const id = mutationId(normalized.kind, normalized.payload);
+  const id = mutationId(normalized.kind, normalized.payload, userId);
   // Atomic read/write: two tabs must not silently replace the same request.
   return localDb.transaction('rw', localDb.mutations, async () => {
+    // Migrate older week-only keys without losing an unsynced review.
+    // If the old key belongs to another account, leave it untouched.
+    if (normalized.kind === 'submit_weekly_review') {
+      const week = submitWeeklyReviewInputSchema.parse(normalized.payload).weekStart;
+      const legacyId = `submit_weekly_review:${week}`;
+      const legacy = await localDb.mutations.get(legacyId);
+      if (legacy && legacy.userId === userId) {
+        const alreadyScoped = await localDb.mutations.get(id);
+        if (!alreadyScoped) {
+          await localDb.mutations.delete(legacyId);
+          await localDb.mutations.add({ ...legacy, id });
+        }
+      }
+    }
     const existing = await localDb.mutations.get(id);
     if (existing) {
       if (existing.userId !== userId || existing.kind !== normalized.kind) {
