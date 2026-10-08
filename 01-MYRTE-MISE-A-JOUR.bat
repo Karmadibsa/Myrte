@@ -59,6 +59,7 @@ if errorlevel 1 (
   echo Mise a jour rapide de dev sans ecraser les modifications...
   git pull --ff-only origin dev || goto :error
 )
+:success
 echo.
 git status --short --branch
 echo [OK] Synchronisation terminee. Aucun reset --hard ni clean -fd.
