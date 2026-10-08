@@ -111,10 +111,14 @@ export async function queueOfflineMutation(
       const legacy = await localDb.mutations.get(legacyId);
       if (legacy && legacy.userId === userId) {
         const alreadyScoped = await localDb.mutations.get(id);
-        if (!alreadyScoped) {
-          await localDb.mutations.delete(legacyId);
-          await localDb.mutations.add({ ...legacy, id });
+        // Never move an in-flight request: its network response still refers
+        // to the legacy key and could otherwise race with this new entry.
+        // Also never allow two queued requests for the same user/week.
+        if (legacy.status === 'syncing' || alreadyScoped) {
+          throw new Error('offline_mutation_id_reused_with_different_payload');
         }
+        await localDb.mutations.delete(legacyId);
+        await localDb.mutations.add({ ...legacy, id });
       }
     }
     const existing = await localDb.mutations.get(id);
