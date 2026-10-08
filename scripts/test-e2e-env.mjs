@@ -94,3 +94,18 @@ test('rejects URL credentials and unexpected paths', () => {
     assert.match(result.stderr, /exige exactement/);
   }
 });
+
+
+test('rejects duplicate synthetic credentials', () => {
+  const result = run({ MYRTE_E2E_EMAIL: 'ptest01@myrte.local\\nMYRTE_E2E_EMAIL=someone@example.org' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Variables E2E dupliquees/);
+  assert.match(result.stderr, /MYRTE_E2E_EMAIL/);
+});
+
+test('rejects duplicate Supabase URLs even if the last one is local', () => {
+  const result = run({ VITE_SUPABASE_URL: 'https://example.supabase.co\\nVITE_SUPABASE_URL=http://127.0.0.1:54321' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Variables E2E dupliquees/);
+  assert.match(result.stderr, /VITE_SUPABASE_URL/);
+});
