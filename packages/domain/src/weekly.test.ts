@@ -23,6 +23,14 @@ describe('weekly review input', () => {
     }).success).toBe(true);
   });
 
+  it('rejects a Tuesday as a weekly review start', () => {
+    expect(submitWeeklyReviewInputSchema.safeParse({
+      weekStart: '2026-10-06',
+      wantsChange: 'unsure',
+      clientRequestId: requestId,
+    }).success).toBe(false);
+  });
+
   it('rejects arbitrary answer values', () => {
     expect(submitWeeklyReviewInputSchema.safeParse({
       weekStart: '2026-10-05',
