@@ -37,7 +37,7 @@ Versions stables vérifiées au démarrage du dépôt : Node 24.21.0 LTS, React 
 
 ## État actuel
 
-Le Sprint 0 est structurellement construit. Les fondations des Sprints 1 à 13 sont maintenant largement implémentées statiquement : base métier, Auth, RLS/RPC, séances éditables/déplaçables/supprimables, bilan hebdomadaire, tendances explicables, Cercle et support H2, paramètres profil/activités/confidentialité/notifications, invitations privées, offline queue, socle Web Push/worker, espace Étude, read models admin et exports privacy/recherche. Les migrations vont désormais de `0001` à `0088`, avec **89 fichiers pgTAP écrits** jusqu’à `0089`. Les contrats serveur couvrent notamment onboarding/profil, planning, bilans, tendances explicables, Cercle, confidentialité, notifications, étude/recherche, historique propriétaire et observabilité technique privacy-safe.
+Le Sprint 0 est structurellement construit. Les fondations des Sprints 1 à 13 sont maintenant largement implémentées statiquement : base métier, Auth, RLS/RPC, séances éditables/déplaçables/supprimables, bilan hebdomadaire, tendances explicables, Cercle et support H2, paramètres profil/activités/confidentialité/notifications, invitations privées, offline queue, socle Web Push/worker, espace Étude, read models admin et exports privacy/recherche. À la dernière passation technique vérifiée (7 octobre 2026), les migrations vont de `0001` à `0097`, avec **98 fichiers pgTAP écrits** jusqu’à `0098`. Ces compteurs décrivent des fichiers présents, pas des tests exécutés. Les contrats serveur couvrent notamment onboarding/profil, planning, bilans, tendances explicables, Cercle, confidentialité, notifications, étude/recherche, historique propriétaire et observabilité technique privacy-safe.
 
 **Le dépôt reste WIP non validé en exécution.** Le build complet et les migrations doivent encore être exécutés sur une machine avec Node 24, accès npm et Docker. Tant que `pnpm db:reset`, `pnpm test:db`, `pnpm check` et `pnpm test:e2e` n'ont pas réussi, ne pas déclarer le Sprint vert.
 
@@ -100,5 +100,5 @@ Tant que ces commandes n'ont pas réussi, la CI complète reste volontairement c
 
 - Gate locale canonique : `docs/development/LOCAL-GATE.md`.
 - Notification worker : `docs/operations/NOTIFICATION-WORKER.md`.
-- État de passation courant : `docs/development/STATUS-2026-10-06.md`.
+- État de passation historique (compteurs datés) : `docs/development/STATUS-2026-10-06.md` ; suivi technique plus récent : `CLAUDE.md` et issue #13.
 - Consignes pour Claude Code : `CLAUDE.md`.
