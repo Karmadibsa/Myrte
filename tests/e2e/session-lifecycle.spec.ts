@@ -5,8 +5,12 @@ const password = process.env.MYRTE_E2E_PASSWORD;
 
 function tomorrowIsoDate() {
   const value = new Date();
+  value.setHours(12, 0, 0, 0);
   value.setDate(value.getDate() + 1);
-  return value.toISOString().slice(0, 10);
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 test.describe('planned session lifecycle', () => {
@@ -18,6 +22,12 @@ test.describe('planned session lifecycle', () => {
     await page.getByLabel('Mot de passe').fill(password!);
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).not.toHaveURL(/\/connexion$/);
+  });
+
+  test('shows an error for an unavailable edit target instead of loading forever', async ({ page }) => {
+    await page.goto('/seances/11111111-1111-4111-8111-111111111111/modifier');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByText('Chargement…')).toHaveCount(0);
   });
 
   test('create, move, update and delete a planned session through the real UI', async ({ page }) => {
