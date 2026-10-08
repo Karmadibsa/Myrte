@@ -11,7 +11,8 @@ function parseEnv(text) {
     if (!line || line.startsWith('#')) continue;
     const separator = line.indexOf('=');
     if (separator < 1) continue;
-    const key = line.slice(0, separator).trim();
+    const rawKey = line.slice(0, separator).trim();
+    const key = rawKey.startsWith('export ') ? rawKey.slice(7).trim() : rawKey;
     let value = line.slice(separator + 1).trim();
     if (
       (value.startsWith('"') && value.endsWith('"'))
