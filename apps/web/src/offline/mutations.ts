@@ -69,7 +69,7 @@ function normalizeMutation(mutation: QueueableMutation): QueueableMutation {
   };
 }
 
-function mutationId(kind: OfflineMutationKind, payload: unknown, userId: string) {
+export function mutationId(kind: OfflineMutationKind, payload: unknown, userId: string) {
   if (kind === 'create_planned_session') {
     const parsed = createPlannedSessionSchema.parse(payload);
     if (!parsed.clientRequestId) {
