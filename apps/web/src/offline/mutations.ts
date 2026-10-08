@@ -100,25 +100,32 @@ export async function queueOfflineMutation(
   const normalized = normalizeMutation(mutation);
   const now = new Date();
   const id = mutationId(normalized.kind, normalized.payload);
-  const existing = await localDb.mutations.get(id);
-  const payloadUnchanged =
-    existing
-    && JSON.stringify(existing.payload) === JSON.stringify(normalized.payload);
+  // Atomic read/write: two tabs must not silently replace the same request.
+  return localDb.transaction('rw', localDb.mutations, async () => {
+    const existing = await localDb.mutations.get(id);
+    if (existing) {
+      if (existing.userId !== userId || existing.kind !== normalized.kind
+        || JSON.stringify(existing.payload) !== JSON.stringify(normalized.payload)) {
+        throw new Error('offline_mutation_id_reused_with_different_payload');
+      }
+      // Never reset a syncing, failed or conflicting mutation to pending by requeueing it.
+      return existing;
+    }
 
-  const row: OfflineMutation = {
-    id,
-    userId,
-    kind: normalized.kind,
-    payload: normalized.payload,
-    status: 'pending',
-    attemptCount: payloadUnchanged ? existing.attemptCount : 0,
-    createdAt: existing?.createdAt ?? now.toISOString(),
-    updatedAt: now.toISOString(),
-    expiresAt: new Date(now.getTime() + RETENTION_MS).toISOString(),
-  };
-
-  await localDb.mutations.put(row);
-  return row;
+    const row: OfflineMutation = {
+      id,
+      userId,
+      kind: normalized.kind,
+      payload: normalized.payload,
+      status: 'pending',
+      attemptCount: 0,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + RETENTION_MS).toISOString(),
+    };
+    await localDb.mutations.add(row);
+    return row;
+  });
 }
 
 export async function getPendingMutationCount(userId: string) {
