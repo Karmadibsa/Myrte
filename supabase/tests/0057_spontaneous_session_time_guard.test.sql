@@ -6,9 +6,10 @@ set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';
 
 select lives_ok(
-  $$select public.create_spontaneous_session(
+  $$select public.create_spontaneous_session_idempotent(
     (select id from public.activity_types where canonical_key='walking_hiking'),
     now(),
+    '00000000-0000-4000-8000-000000005701'::uuid,
     20,
     null
   )$$,
@@ -16,9 +17,10 @@ select lives_ok(
 );
 
 select throws_ok(
-  $$select public.create_spontaneous_session(
+  $$select public.create_spontaneous_session_idempotent(
     (select id from public.activity_types where canonical_key='walking_hiking'),
     now()+interval '1 hour',
+    '00000000-0000-4000-8000-000000005702'::uuid,
     20,
     null
   )$$,
