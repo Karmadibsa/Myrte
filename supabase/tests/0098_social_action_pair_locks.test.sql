@@ -64,6 +64,8 @@ select lives_ok(
   'blocking the peer succeeds'
 );
 
+reset role;
+
 select is(
   (
     select status::text
@@ -83,6 +85,7 @@ select is(
   'block transition removes the accepted friendship atomically'
 );
 
+set local role authenticated;
 set local request.jwt.claim.sub='aaaaaaaa-3030-4030-8030-aaaaaaaaaaaa';
 
 select throws_ok(
@@ -106,6 +109,8 @@ select throws_ok(
   'accepted_friendship_required',
   'blocked requester sees only the generic missing accepted friendship'
 );
+
+reset role;
 
 select is(
   (
