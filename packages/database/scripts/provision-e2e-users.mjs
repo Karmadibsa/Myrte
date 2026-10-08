@@ -169,19 +169,22 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
   },
 });
 
+// Verify every seed identity before changing any account. Otherwise a missing
+// later fixture could leave earlier credentials partially rewritten.
 for (const [name, account] of Object.entries(credentials)) {
   const { data: existing, error: readError } = await supabase.auth.admin.getUserById(account.userId);
-
-  if (readError || !existing.user) {
-    fail(`${name}: identité seedée ${account.userId} introuvable. Exécutez pnpm db:reset avant le provisioning E2E.`);
+  if (readError || !existing?.user || existing.user.id !== account.userId
+    || existing.user.email?.toLowerCase() !== account.email.toLowerCase()) {
+    fail(`${name}: identité synthétique seedée ${account.userId} absente ou incohérente. Exécutez pnpm db:reset avant le provisioning E2E.`);
   }
+}
 
+for (const [name, account] of Object.entries(credentials)) {
   const { error: updateError } = await supabase.auth.admin.updateUserById(account.userId, {
     email: account.email,
     password: account.password,
     email_confirm: true,
   });
-
   if (updateError) {
     fail(`${name}: impossible de rendre l'identité synthétique login-capable (${updateError.message})`);
   }
