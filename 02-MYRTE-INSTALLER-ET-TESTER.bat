@@ -37,13 +37,13 @@ for /f "delims=" %%V in ('node -p "process.versions.node"') do set "NODE_VERSION
 if not "%NODE_VERSION%"=="24.21.0" (echo [ERREUR] Version Node actuelle : %NODE_VERSION%. Version 24.21.0 requise. & goto :failed)
 
 echo [2/6] Installation / activation de pnpm...
-where pnpm >nul 2>&1
+where corepack >nul 2>&1
 if errorlevel 1 (
   call npm install --global corepack >> "%LOGFILE%" 2>&1
   if errorlevel 1 goto :failed
-  call corepack enable >> "%LOGFILE%" 2>&1
-  if errorlevel 1 goto :failed
 )
+call corepack enable >> "%LOGFILE%" 2>&1
+if errorlevel 1 goto :failed
 call pnpm --version >> "%LOGFILE%" 2>&1
 if errorlevel 1 goto :failed
 
