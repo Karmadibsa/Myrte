@@ -38,3 +38,19 @@ test('rejects Auth lookup errors', async () => {
     /identité synthétique seedée/,
   );
 });
+
+test('accepts case-insensitive seed emails', async () => {
+  await verifySeedIdentities({
+    async getUserById(id) {
+      const email = id === 'id-1' ? 'PTEST01@MYRTE.LOCAL' : 'PTEST02@MYRTE.LOCAL';
+      return { data: { user: { id, email } }, error: null };
+    },
+  }, accounts);
+});
+
+test('rejects thrown Auth API errors', async () => {
+  await assert.rejects(
+    verifySeedIdentities({ async getUserById() { throw new Error('connection unavailable'); } }, accounts),
+    /connection unavailable/,
+  );
+});
