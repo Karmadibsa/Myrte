@@ -14,6 +14,25 @@ async function login(page: Page) {
 test.describe('spontaneous activity', () => {
   test.skip(!password, 'MYRTE_E2E_PASSWORD is required');
 
+  test('locks a spontaneous activity after offline queueing to prevent conflicting resubmits', async ({ page, context }) => {
+    await login(page);
+    await page.goto('/seances/spontanee');
+    await expect(page.getByRole('heading', { name: 'Ajouter une activité spontanée' })).toBeVisible();
+    await expect(page.getByLabel('Durée réelle (min)')).toBeEnabled();
+
+    try {
+      await context.setOffline(true);
+      await page.getByLabel('Durée réelle (min)').fill('27');
+      await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
+      await expect(page.getByRole('status')).toContainText('Activité conservée sur cet appareil.');
+      await expect(page.getByLabel('Durée réelle (min)')).toBeDisabled();
+      await expect(page.getByLabel('Début de l’activité')).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Activité en attente de synchronisation' })).toBeDisabled();
+    } finally {
+      await context.setOffline(false);
+    }
+  });
+
   test('records a real unplanned activity with Feeling Scale and no fake planned section', async ({ page }) => {
     await login(page);
     await page.goto('/semaine');
