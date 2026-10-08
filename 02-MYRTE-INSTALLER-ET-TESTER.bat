@@ -17,7 +17,7 @@ if not exist "logs" mkdir "logs"
 set "LOGFILE=%CD%\logs\myrte-tests.log"
 echo Myrte validation - %DATE% %TIME% > "%LOGFILE%"
 echo.
-echo [1/6] Verification de Node.js 24.21.0...
+echo [1/5] Verification de Node.js 24.21.0...
 where node >nul 2>&1
 if not errorlevel 1 (
  for /f "delims=" %%V in ('node -p "process.versions.node"') do set "NODE_VERSION=%%V"
@@ -36,7 +36,7 @@ where node >nul 2>&1 || (echo [ERREUR] Node introuvable apres installation. Rela
 for /f "delims=" %%V in ('node -p "process.versions.node"') do set "NODE_VERSION=%%V"
 if not "%NODE_VERSION%"=="24.21.0" (echo [ERREUR] Version Node actuelle : !NODE_VERSION!. Version 24.21.0 requise. & goto :failed)
 
-echo [2/6] Installation / activation de pnpm...
+echo [2/5] Installation / activation de pnpm...
 where corepack >nul 2>&1
 if errorlevel 1 (
   call npm install --global corepack >> "%LOGFILE%" 2>&1
@@ -47,29 +47,23 @@ if errorlevel 1 goto :failed
 call pnpm --version >> "%LOGFILE%" 2>&1
 if errorlevel 1 goto :failed
 
-echo [3/6] Verification Docker Desktop...
+echo [3/5] Verification Docker Desktop...
 where docker >nul 2>&1 || (echo [ERREUR] Docker Desktop est absent. & goto :failed)
 docker info >> "%LOGFILE%" 2>&1
 if errorlevel 1 (echo [ERREUR] Ouvrez Docker Desktop puis relancez. & goto :failed)
 
-echo [4/6] Installation du projet et validation core...
+echo [4/5] Installation du projet, configuration locale et validation core...
 echo Les migrations et le reset Supabase local vont s'executer.
+set "MYRTE_AUTO_PREPARE_ENV=1"
 call scripts\gate-core.bat >> "%LOGFILE%" 2>&1
+set "MYRTE_AUTO_PREPARE_ENV="
 if errorlevel 1 (
  echo [ERREUR] Gate core en echec. Fin du journal :
  powershell -NoProfile -Command "Get-Content -LiteralPath '%LOGFILE%' -Tail 45"
  goto :failed
 )
 
-echo [5/6] Creation / mise a jour prudente du .env local...
-powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\prepare-local-env.ps1" >> "%LOGFILE%" 2>&1
-if errorlevel 1 (
- echo [ERREUR] Preparation .env impossible. Fin du journal :
- powershell -NoProfile -Command "Get-Content -LiteralPath '%LOGFILE%' -Tail 35"
- goto :failed
-)
-
-echo [6/6] Installation Chromium, tests Playwright Web et Admin...
+echo [5/5] Installation Chromium, tests Playwright Web et Admin...
 call scripts\gate-e2e.bat >> "%LOGFILE%" 2>&1
 if errorlevel 1 (
  echo [ERREUR] Gate E2E en echec. Fin du journal :
