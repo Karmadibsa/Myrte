@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "unit": "pnpm -r --if-present unit",
-    "check": "pnpm audit:static && pnpm format:check && pnpm lint && pnpm typecheck && pnpm unit && pnpm build",
+    "check": "pnpm test:preflight && pnpm audit:static && pnpm format:check && pnpm lint && pnpm typecheck && pnpm unit && pnpm build",
     "test:e2e": "playwright test",
     "test:db": "supabase test db",
     "db:start": "supabase start",
