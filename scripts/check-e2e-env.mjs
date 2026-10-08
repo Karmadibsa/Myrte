@@ -48,7 +48,7 @@ if (duplicatedSensitiveKeys.length > 0) {
 
 // Vite/Playwright can load mode-specific .env files after .env. Refuse
 // shadowed E2E settings so preflight and the running app use one source.
-for (const filename of ['.env.local', '.env.test', '.env.test.local']) {
+for (const filename of ['.env.local', '.env.development', '.env.development.local', '.env.test', '.env.test.local']) {
   const overlayPath = resolve(process.cwd(), filename);
   if (!existsSync(overlayPath)) continue;
   const overlay = parseEnv(readFileSync(overlayPath, 'utf8'));
