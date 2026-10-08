@@ -31,7 +31,7 @@ docker info >nul 2>&1 || (
 )
 
 echo [PRE-VOL] Tests du controle E2E (aucun acces base)...
-node --test scripts\test-e2e-env.mjs
+node --test scripts\test-e2e-env.mjs packages\database\scripts\local-supabase-url.test.mjs
 if errorlevel 1 goto :error
 
 echo [1/8] Corepack...
