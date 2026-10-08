@@ -13,6 +13,17 @@ echo.
 echo ATTENTION : la gate core REINITIALISE la base Supabase locale.
 echo Ne pas lancer avec des donnees reelles.
 echo.
+where node >nul 2>&1 || (
+  echo [ERREUR] Node.js est introuvable. Installez-le avant la gate.
+  goto :error
+)
+echo [PRE-VOL] Verification des identifiants E2E avant tout reset...
+node scripts\check-e2e-env.mjs
+if errorlevel 1 (
+  echo [ERREUR] Preparez le fichier .env avant de reinitialiser Supabase local.
+  goto :error
+)
+echo.
 choice /c ON /n /m "Confirmez-vous le reset de la base de test locale ? [O/N] "
 if errorlevel 2 goto :cancelled
 if errorlevel 1 goto :confirmed
