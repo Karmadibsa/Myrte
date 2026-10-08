@@ -27,7 +27,10 @@ function run(overrides = {}, writeEnv = true) {
 }
 
 test('accepts local Supabase and exact synthetic identities', () => {
-  assert.equal(run().status, 0);
+  const result = run();
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Credentials E2E synthétiques présents/);
 });
 
 test('rejects production Supabase URL', () => {
