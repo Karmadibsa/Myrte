@@ -46,6 +46,19 @@ if (duplicatedSensitiveKeys.length > 0) {
   process.exit(1);
 }
 
+// Vite/Playwright can load mode-specific .env files after .env. Refuse
+// shadowed E2E settings so preflight and the running app use one source.
+for (const filename of ['.env.local', '.env.test', '.env.test.local']) {
+  const overlayPath = resolve(process.cwd(), filename);
+  if (!existsSync(overlayPath)) continue;
+  const overlay = parseEnv(readFileSync(overlayPath, 'utf8'));
+  const shadowed = sensitiveKeys.filter((key) => overlay.values.has(key));
+  if (shadowed.length > 0) {
+    console.error(`[ERREUR] ${filename} redefinit des variables E2E protegees : ${shadowed.join(', ')}`);
+    process.exit(1);
+  }
+}
+
 const missing = required.filter((key) => !(values.get(key) ?? '').trim());
 
 if (missing.length > 0) {
