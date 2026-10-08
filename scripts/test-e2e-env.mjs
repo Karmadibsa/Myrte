@@ -68,3 +68,15 @@ test('rejects an absent .env file', () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /\.env est absent/);
 });
+
+test('rejects an invalid Supabase URL', () => {
+  const result = run({ VITE_SUPABASE_URL: 'not-a-url' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /URL Supabase locale valide/);
+});
+
+test('rejects a remote host on plain HTTP', () => {
+  const result = run({ VITE_SUPABASE_URL: 'http://example.org:54321' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /HTTP sur localhost/);
+});
