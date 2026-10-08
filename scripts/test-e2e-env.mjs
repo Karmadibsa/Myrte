@@ -15,11 +15,12 @@ const fixture = {
   MYRTE_ADMIN_E2E_PASSWORD: 'synthetic-admin-password',
 };
 
-function run(overrides = {}, writeEnv = true) {
+function run(overrides = {}, writeEnv = true, overlay = null) {
   const directory = mkdtempSync(join(tmpdir(), 'myrte-e2e-env-'));
   try {
     const lines = Object.entries({ ...fixture, ...overrides }).map(([key, value]) => `${key}=${value}`);
     if (writeEnv) writeFileSync(resolve(directory, '.env'), lines.join('\n'), 'utf8');
+    if (overlay) writeFileSync(resolve(directory, overlay.filename), overlay.content, 'utf8');
     return spawnSync(process.execPath, [checker], { cwd: directory, encoding: 'utf8' });
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -108,4 +109,17 @@ test('rejects duplicate Supabase URLs even if the last one is local', () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Variables E2E dupliquees/);
   assert.match(result.stderr, /VITE_SUPABASE_URL/);
+});
+
+test('rejects E2E credentials shadowed by mode-specific env files', () => {
+  for (const filename of ['.env.local', '.env.test', '.env.test.local']) {
+    const result = run({}, true, { filename, content: 'MYRTE_E2E_EMAIL=other@example.org' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /redefinit des variables E2E protegees/);
+  }
+});
+
+test('allows unrelated overrides in local env files', () => {
+  const result = run({}, true, { filename: '.env.test.local', content: 'VITE_APP_VERSION=0.1.0' });
+  assert.equal(result.status, 0);
 });
