@@ -5,6 +5,7 @@ const envPath = resolve(process.cwd(), '.env');
 
 function parseEnv(text) {
   const values = new Map();
+  const duplicates = new Set();
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
@@ -18,9 +19,10 @@ function parseEnv(text) {
     ) {
       value = value.slice(1, -1);
     }
+    if (values.has(key)) duplicates.add(key);
     values.set(key, value);
   }
-  return values;
+  return { values, duplicates };
 }
 
 if (!existsSync(envPath)) {
@@ -28,13 +30,21 @@ if (!existsSync(envPath)) {
   process.exit(1);
 }
 
-const values = parseEnv(readFileSync(envPath, 'utf8'));
+const { values, duplicates } = parseEnv(readFileSync(envPath, 'utf8'));
 const required = [
   'MYRTE_E2E_EMAIL',
   'MYRTE_E2E_PASSWORD',
   'MYRTE_ADMIN_E2E_EMAIL',
   'MYRTE_ADMIN_E2E_PASSWORD',
 ];
+
+const sensitiveKeys = [...required, 'VITE_SUPABASE_URL'];
+const duplicatedSensitiveKeys = sensitiveKeys.filter((key) => duplicates.has(key));
+if (duplicatedSensitiveKeys.length > 0) {
+  console.error('[ERREUR] Variables E2E dupliquees dans .env :');
+  for (const key of duplicatedSensitiveKeys) console.error(`- ${key}`);
+  process.exit(1);
+}
 
 const missing = required.filter((key) => !(values.get(key) ?? '').trim());
 
