@@ -21,27 +21,46 @@ test.describe('sharing permissions', () => {
 
     const friends = page.getByLabel('Ressenti — Amis');
     const closeFriends = page.getByLabel('Ressenti — Amis proches');
+
+    await expect(friends).toBeVisible();
     const initialFriends = await friends.isChecked();
 
-    await friends.click();
-    await expect(page.getByRole('status')).toContainText('Réglage enregistré.');
-    if (initialFriends) await expect(friends).not.toBeChecked();
-    else await expect(friends).toBeChecked();
+    try {
+      await friends.click();
+      await expect(page.getByRole('status')).toContainText('Réglage enregistré.');
 
-    if (!initialFriends) {
-      await expect(closeFriends).toBeDisabled();
-    } else {
-      await expect(closeFriends).toBeEnabled();
+      if (initialFriends) {
+        await expect(friends).not.toBeChecked();
+        await expect(closeFriends).toBeEnabled();
+      } else {
+        await expect(friends).toBeChecked();
+        await expect(closeFriends).toBeDisabled();
+      }
+    } finally {
+      // Restore the original setting even if an assertion failed after mutation.
+      // UI persistence is checked again after refresh below.
+      if (!page.isClosed()) {
+        try {
+          await page.goto('/parametres/confidentialite');
+          await expect(friends).toBeVisible();
+          if (await friends.isChecked() !== initialFriends) {
+            await friends.click();
+            await expect.poll(() => friends.isChecked()).toBe(initialFriends);
+          }
+        } catch {
+          // Preserve the original failure; the next local E2E provisioning
+          // should reset mutable sharing fixtures if the browser is unusable.
+        }
+      }
     }
 
-    await friends.click();
-    await expect(page.getByRole('status')).toContainText('Réglage enregistré.');
-    if (initialFriends) await expect(friends).toBeChecked();
-    else await expect(friends).not.toBeChecked();
-
+    await page.reload();
+    await expect(friends).toBeVisible();
     if (initialFriends) {
+      await expect(friends).toBeChecked();
       await expect(closeFriends).toBeDisabled();
     } else {
+      await expect(friends).not.toBeChecked();
       await expect(closeFriends).toBeEnabled();
     }
   });
