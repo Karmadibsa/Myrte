@@ -30,6 +30,10 @@ docker info >nul 2>&1 || (
   goto :error
 )
 
+echo [PRE-VOL] Tests du controle E2E (aucun acces base)...
+node --test scripts\test-e2e-env.mjs
+if errorlevel 1 goto :error
+
 echo [1/8] Corepack...
 call corepack enable
 if errorlevel 1 goto :error
