@@ -56,27 +56,51 @@ export function SessionEditPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!sessionId) return;
+    if (!sessionId) {
+      setError('Identifiant de séance manquant.');
+      return;
+    }
+
+    let active = true;
+    setSession(null);
+    setError(null);
+
     void Promise.all([
       getSession(supabase, sessionId),
       getSystemAndOwnActivityTypes(supabase),
       getReasonCatalog(supabase),
-    ]).then(([sessionResult, activityResult, reasonResult]) => {
-      if (sessionResult.error) {
-        setError(sessionResult.error.message);
-      } else {
-        const row = sessionResult.data as SessionRow;
+    ])
+      .then(([sessionResult, activityResult, reasonResult]) => {
+        if (!active) return;
+        if (sessionResult.error) {
+          setError(sessionResult.error.message);
+          return;
+        }
+
+        const row = sessionResult.data as SessionRow | null;
+        if (!row) {
+          setError('Séance introuvable.');
+          return;
+        }
+
         if (row.planning_precision) setPrecision(row.planning_precision);
         setPlannedDate(row.planned_date ?? '');
         setPlannedTime(row.planned_time?.slice(0, 5) ?? '');
         setPlannedWeekStart(row.planned_week_start ?? mondayOf(new Date()));
         setSession(row);
-      }
-      if (activityResult.error) setError(activityResult.error.message);
-      else setActivities((activityResult.data ?? []) as Activity[]);
-      if (reasonResult.error) setError(reasonResult.error.message);
-      else setReasons((reasonResult.data ?? []) as Reason[]);
-    });
+
+        if (activityResult.error) setError(activityResult.error.message);
+        else setActivities((activityResult.data ?? []) as Activity[]);
+
+        if (reasonResult.error) setError(reasonResult.error.message);
+        else setReasons((reasonResult.data ?? []) as Reason[]);
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setError(cause instanceof Error ? cause.message : 'session_edit_load_failed');
+      });
+
+    return () => { active = false; };
   }, [sessionId]);
 
   const planningChanged = useMemo(() => {
