@@ -23,7 +23,8 @@
     "audit:static": "node scripts/static-audit.mjs",
     "test:e2e:admin": "playwright test --config playwright.admin.config.ts",
     "notifications:serve": "supabase functions serve send-notifications --env-file supabase/functions/.env",
-    "e2e:provision": "pnpm --filter @myrte/database e2e:provision"
+    "e2e:provision": "pnpm --filter @myrte/database e2e:provision",
+    "test:preflight": "node --test scripts/test-e2e-env.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
