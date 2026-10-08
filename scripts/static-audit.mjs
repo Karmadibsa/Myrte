@@ -1,8 +1,10 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../', import.meta.url));
+const portablePath = (file) => file.replaceAll('\\', '/');
 const failures = [];
 
 async function walk(dir) {
@@ -17,10 +19,10 @@ async function walk(dir) {
 }
 
 const files = await walk(root);
-const sqlFiles = files.filter((f) => f.includes('/supabase/migrations/') && f.endsWith('.sql')).sort();
+const sqlFiles = files.filter((f) => portablePath(f).includes('/supabase/migrations/') && f.endsWith('.sql')).sort();
 
 
-const pgTapFiles = files.filter((f) => f.includes('/supabase/tests/') && f.endsWith('.sql')).sort();
+const pgTapFiles = files.filter((f) => portablePath(f).includes('/supabase/tests/') && f.endsWith('.sql')).sort();
 const pgTapAssertionNames = [
   'ok',
   'is',
@@ -378,7 +380,7 @@ for (const file of sqlFiles) {
   }
 }
 
-for (const file of files.filter((f) => /\/apps\/(web|admin)\//.test(f) && /\.(ts|tsx|js|jsx)$/.test(f))) {
+for (const file of files.filter((f) => /\/apps\/(web|admin)\//.test(portablePath(f)) && /\.(ts|tsx|js|jsx)$/.test(f))) {
   const text = await readFile(file, 'utf8');
   if (/service[_-]?role/i.test(text)) failures.push(`${relative(root, file)}: service role reference in browser app`);
   if (/dangerouslySetInnerHTML/.test(text)) failures.push(`${relative(root, file)}: dangerouslySetInnerHTML is forbidden in browser apps`);
