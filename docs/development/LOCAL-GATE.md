@@ -63,7 +63,7 @@ MYRTE_ADMIN_E2E_PASSWORD=
 
 Le provisioning est automatisé : `pnpm e2e:provision` met à jour uniquement les identités synthétiques seedées `PTEST01`, `PTEST02`, `PTEST03`, `PTEST04`, `PTEST05`, `PTEST06`, `PTEST07`, `PTEST08` et `research-admin` via l'Auth Admin API **locale**. PTEST02–PTEST08 utilisent le même mot de passe synthétique `MYRTE_E2E_PASSWORD`. PTEST08 est remis en onboarding pending et le blocage PTEST06 → PTEST07 est restauré avant Playwright. La clé service role est lue depuis `supabase status -o env` et n'est jamais envoyée au navigateur ni écrite dans le repo.
 
-Le script refuse de s'exécuter si l'URL Supabase n'est pas locale. Aucun mot de passe de participant réel ne doit être utilisé.
+Le script refuse de s'exécuter si l'URL Supabase n'est pas strictement locale (`localhost` ou `127.0.0.1`, HTTP, port `54321`, sans identifiants ou chemin) et vérifie également l'URL configurée dans `.env` avant toute mise à jour des comptes synthétiques. Aucun mot de passe de participant réel ne doit être utilisé.
 
 ## 2. Installer et figer les dépendances
 
