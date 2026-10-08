@@ -29,6 +29,7 @@ import {
 } from './retry-policy';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const STALE_SYNC_MS = 30 * 60 * 1000;
 
 export type QueueableMutation =
   | { kind: 'create_planned_session'; payload: CreatePlannedSessionInput }
@@ -215,6 +216,23 @@ export async function flushOfflineMutations(
   }
 
   await clearExpiredLocalData();
+
+  // Recover operations left in 'syncing' after a tab or browser crash.
+  // Do not immediately reclaim a request another tab may still be sending.
+  const staleBefore = new Date(Date.now() - STALE_SYNC_MS).toISOString();
+  await localDb.transaction('rw', localDb.mutations, async () => {
+    const stale = await localDb.mutations
+      .where('userId')
+      .equals(userId)
+      .filter((item) => item.status === 'syncing' && item.updatedAt < staleBefore)
+      .toArray();
+    for (const item of stale) {
+      await localDb.mutations.update(item.id, {
+        status: 'pending',
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  });
 
   const items = await localDb.mutations
     .where('userId')
