@@ -19,7 +19,7 @@ export function parseLocalSupabaseUrl(raw) {
 
 export function validateLocalSupabasePair(active, configured) {
   const activeUrl = parseLocalSupabaseUrl(active);
-  const configuredUrl = parseLocalSupabaseUrl(configured);
+  parseLocalSupabaseUrl(configured);
   // Both validated URLs use loopback HTTP on the same fixed port.
   // localhost and 127.0.0.1 are intentional interchangeable aliases here.
   return activeUrl.href;
