@@ -5,7 +5,7 @@ $template = Join-Path $root '.env.example'
 if (!(Test-Path $template)) { throw 'Le fichier .env.example est absent.' }
 $lines = @(Get-Content -LiteralPath $template -Encoding UTF8)
 if (Test-Path $envFile) { $lines = @(Get-Content -LiteralPath $envFile -Encoding UTF8) }
-$status = & pnpm exec supabase status -o env 2>$null
+$status = & pnpm exec supabase status -o env
 if ($LASTEXITCODE -ne 0) { throw 'Supabase local ne repond pas.' }
 $values = @{}
 foreach ($line in $status) {
