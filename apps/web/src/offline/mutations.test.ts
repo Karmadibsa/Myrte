@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mutationId } from './mutations';
+import { canMigrateLegacyWeeklyReview, mutationId } from './mutations';
 
 const review = {
   weekStart: '2026-10-05',
@@ -21,5 +21,17 @@ describe('offline weekly review identities', () => {
     const changed = { ...review, wantsChange: 'yes' as const };
     expect(mutationId('submit_weekly_review', changed, 'user-one'))
       .toBe(mutationId('submit_weekly_review', review, 'user-one'));
+  });
+});
+
+describe('legacy offline weekly review migration', () => {
+  it('migrates pending entries when no scoped entry exists', () => {
+    expect(canMigrateLegacyWeeklyReview('pending', false)).toBe(true);
+  });
+
+  it('does not move an in-flight entry or collide with another queued copy', () => {
+    expect(canMigrateLegacyWeeklyReview('syncing', false)).toBe(false);
+    expect(canMigrateLegacyWeeklyReview('pending', true)).toBe(false);
+    expect(canMigrateLegacyWeeklyReview('conflict', true)).toBe(false);
   });
 });
