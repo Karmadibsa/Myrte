@@ -42,12 +42,14 @@ export function WeeklyReviewsPage() {
   const selectedWeekRef=useRef(selectedWeek);
   const editRevisionRef=useRef(0);
   const mountedRef=useRef(true);
+  const requestVersionRef=useRef(0);
 
   async function refresh() {
+    const requestVersion=++requestVersionRef.current;
     const revisionAtStart=editRevisionRef.current;
     try {
       const result = await getWeeklyReviews(supabase);
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || requestVersion!==requestVersionRef.current) return;
       if (result.error) {
         setError(result.error.message);
         return;
@@ -62,7 +64,7 @@ export function WeeklyReviewsPage() {
       setReflection(current?.helped_or_complicated_text??'');
       setWantsChange(current?.wants_change??'unsure');
     } catch (cause) {
-      if (mountedRef.current) {
+      if (mountedRef.current && requestVersion===requestVersionRef.current) {
         setError(cause instanceof Error ? cause.message : 'weekly_reviews_load_failed');
       }
     }
@@ -71,7 +73,10 @@ export function WeeklyReviewsPage() {
   useEffect(() => {
     mountedRef.current=true;
     void refresh();
-    return () => { mountedRef.current=false; };
+    return () => {
+      mountedRef.current=false;
+      requestVersionRef.current+=1;
+    };
   }, []);
 
   const selectedReview=useMemo(
