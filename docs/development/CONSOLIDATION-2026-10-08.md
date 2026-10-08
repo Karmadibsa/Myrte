@@ -22,7 +22,7 @@
 
 ## Gate obligatoire avant merge vers main
 
-**Raccourci Windows recommandé** : `scripts\gate-all.bat` enchaîne la gate core puis les E2E, demande une confirmation avant le reset Supabase local et s'arrête au premier échec. Ce script ne remplace pas les contrôles manuels.
+**Raccourci Windows recommandé** : `scripts\gate-all.bat` enchaîne la gate core puis les E2E, vérifie les identifiants E2E avant toute action destructive, demande une confirmation avant le reset Supabase local et s'arrête au premier échec. Ce script ne remplace pas les contrôles manuels.
 
 
 Exécuter sur un **clone local Windows propre**, après avoir sécurisé les modifications locales éventuelles. Ne pas exécuter le reset DB sur une base réelle.
