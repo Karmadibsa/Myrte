@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { validateLocalSupabasePair } from './local-supabase-url.mjs';
+import { verifySeedIdentities } from './verify-seed-identities.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../../..');
@@ -171,12 +172,10 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 
 // Verify every seed identity before changing any account. Otherwise a missing
 // later fixture could leave earlier credentials partially rewritten.
-for (const [name, account] of Object.entries(credentials)) {
-  const { data: existing, error: readError } = await supabase.auth.admin.getUserById(account.userId);
-  if (readError || !existing?.user || existing.user.id !== account.userId
-    || existing.user.email?.toLowerCase() !== account.email.toLowerCase()) {
-    fail(`${name}: identité synthétique seedée ${account.userId} absente ou incohérente. Exécutez pnpm db:reset avant le provisioning E2E.`);
-  }
+try {
+  await verifySeedIdentities(supabase.auth.admin, credentials);
+} catch (error) {
+  fail(error.message);
 }
 
 for (const [name, account] of Object.entries(credentials)) {
