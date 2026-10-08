@@ -15,11 +15,11 @@ const fixture = {
   MYRTE_ADMIN_E2E_PASSWORD: 'synthetic-admin-password',
 };
 
-function run(overrides = {}) {
+function run(overrides = {}, writeEnv = true) {
   const directory = mkdtempSync(join(tmpdir(), 'myrte-e2e-env-'));
   try {
     const lines = Object.entries({ ...fixture, ...overrides }).map(([key, value]) => `${key}=${value}`);
-    writeFileSync(resolve(directory, '.env'), lines.join('\n'), 'utf8');
+    if (writeEnv) writeFileSync(resolve(directory, '.env'), lines.join('\n'), 'utf8');
     return spawnSync(process.execPath, [checker], { cwd: directory, encoding: 'utf8' });
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -48,4 +48,10 @@ test('rejects missing credentials', () => {
 
 test('rejects too-short passwords', () => {
   assert.notEqual(run({ MYRTE_ADMIN_E2E_PASSWORD: 'short' }).status, 0);
+});
+
+test('rejects an absent .env file', () => {
+  const result = run({}, false);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /\.env est absent/);
 });
