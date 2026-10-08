@@ -55,6 +55,14 @@ echo [4/8] Reset complet DB...
 call pnpm db:reset
 if errorlevel 1 goto :error
 
+rem Le lanceur complet demande la preparation automatique du .env apres le reset local.
+rem Le lanceur core utilise seul conserve son comportement existant.
+if /i "%MYRTE_AUTO_PREPARE_ENV%"=="1" (
+  echo [AUTO] Configuration du .env local avant le build...
+  powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\prepare-local-env.ps1"
+  if errorlevel 1 goto :error
+)
+
 echo [5/8] Types DB...
 call pnpm db:types
 if errorlevel 1 goto :error
