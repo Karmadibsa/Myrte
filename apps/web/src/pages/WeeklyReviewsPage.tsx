@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
 import type { SubmitWeeklyReviewInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
@@ -39,10 +39,15 @@ export function WeeklyReviewsPage() {
   const [error, setError] = useState<string | null>(null);
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [saving,setSaving]=useState(false);
+  const selectedWeekRef=useRef(selectedWeek);
+  const editRevisionRef=useRef(0);
+  const mountedRef=useRef(true);
 
   async function refresh() {
+    const revisionAtStart=editRevisionRef.current;
     try {
       const result = await getWeeklyReviews(supabase);
+      if (!mountedRef.current) return;
       if (result.error) {
         setError(result.error.message);
         return;
@@ -51,17 +56,23 @@ export function WeeklyReviewsPage() {
       const next=(result.data ?? []) as WeeklyReviewRow[];
       setReviews(next);
 
-      const current=next.find((review)=>review.week_start===selectedWeek);
-      if(current){
-        setReflection(current.helped_or_complicated_text??'');
-        setWantsChange(current.wants_change);
-      }
+      // Never overwrite a week selection or user edits made during this fetch.
+      if (revisionAtStart !== editRevisionRef.current) return;
+      const current=next.find((review)=>review.week_start===selectedWeekRef.current);
+      setReflection(current?.helped_or_complicated_text??'');
+      setWantsChange(current?.wants_change??'unsure');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'weekly_reviews_load_failed');
+      if (mountedRef.current) {
+        setError(cause instanceof Error ? cause.message : 'weekly_reviews_load_failed');
+      }
     }
   }
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {
+    mountedRef.current=true;
+    void refresh();
+    return () => { mountedRef.current=false; };
+  }, []);
 
   const selectedReview=useMemo(
     ()=>reviews.find((review)=>review.week_start===selectedWeek)??null,
@@ -69,6 +80,8 @@ export function WeeklyReviewsPage() {
   );
 
   function selectWeek(weekStart:string){
+    selectedWeekRef.current=weekStart;
+    editRevisionRef.current+=1;
     setSelectedWeek(weekStart);
     setError(null);
     setQueuedMessage(null);
@@ -157,12 +170,12 @@ export function WeeklyReviewsPage() {
         rows={4}
         maxLength={2000}
         value={reflection}
-        onChange={(event)=>setReflection(event.target.value)}
+        onChange={(event)=>{editRevisionRef.current+=1;setReflection(event.target.value);}}
       /></label></p>
       <fieldset><legend>Souhaitez-vous essayer de changer quelque chose ?</legend>
-        <label><input type="radio" name="wantsChange" value="yes" checked={wantsChange==='yes'} onChange={()=>setWantsChange('yes')} /> Oui</label>{' '}
-        <label><input type="radio" name="wantsChange" value="no" checked={wantsChange==='no'} onChange={()=>setWantsChange('no')} /> Non</label>{' '}
-        <label><input type="radio" name="wantsChange" value="unsure" checked={wantsChange==='unsure'} onChange={()=>setWantsChange('unsure')} /> Je ne sais pas encore</label>
+        <label><input type="radio" name="wantsChange" value="yes" checked={wantsChange==='yes'} onChange={()=>{editRevisionRef.current+=1;setWantsChange('yes');}} /> Oui</label>{' '}
+        <label><input type="radio" name="wantsChange" value="no" checked={wantsChange==='no'} onChange={()=>{editRevisionRef.current+=1;setWantsChange('no');}} /> Non</label>{' '}
+        <label><input type="radio" name="wantsChange" value="unsure" checked={wantsChange==='unsure'} onChange={()=>{editRevisionRef.current+=1;setWantsChange('unsure');}} /> Je ne sais pas encore</label>
       </fieldset>
       {queuedMessage?<p role="status">{queuedMessage}</p>:null}
       {error?<p role="alert">{error}</p>:null}
