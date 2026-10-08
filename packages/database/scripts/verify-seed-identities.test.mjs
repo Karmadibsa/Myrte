@@ -54,3 +54,16 @@ test('rejects thrown Auth API errors', async () => {
     /connection unavailable/,
   );
 });
+
+test('rejects malformed or missing Auth emails with a controlled error', async () => {
+  for (const email of [null, undefined, 42]) {
+    await assert.rejects(
+      verifySeedIdentities({
+        async getUserById(id) {
+          return { data: { user: { id, email } }, error: null };
+        },
+      }, accounts),
+      /identité synthétique seedée/,
+    );
+  }
+});
