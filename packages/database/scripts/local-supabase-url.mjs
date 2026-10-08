@@ -20,10 +20,7 @@ export function parseLocalSupabaseUrl(raw) {
 export function validateLocalSupabasePair(active, configured) {
   const activeUrl = parseLocalSupabaseUrl(active);
   const configuredUrl = parseLocalSupabaseUrl(configured);
-  // Both allowed names resolve to loopback. The port and scheme are mandatory.
-  if (activeUrl.origin !== configuredUrl.origin
-    && !(LOCAL_HOSTS.has(activeUrl.hostname) && LOCAL_HOSTS.has(configuredUrl.hostname))) {
-    throw new Error('Le serveur Supabase actif et VITE_SUPABASE_URL ne correspondent pas.');
-  }
+  // Both validated URLs use loopback HTTP on the same fixed port.
+  // localhost and 127.0.0.1 are intentional interchangeable aliases here.
   return activeUrl.href;
 }
