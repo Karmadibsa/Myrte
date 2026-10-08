@@ -25,7 +25,7 @@ if errorlevel 1 (
 ) else (
   for /f "delims=" %%U in ('git remote get-url origin 2^>nul') do set "ORIGIN=%%U"
   if not defined ORIGIN (echo [ERREUR] Remote origin absent. & goto :error)
-  if /i not "!ORIGIN!"=="https://github.com/Karmadibsa/Myrte.git" if /i not "%ORIGIN%"=="git@github.com:Karmadibsa/Myrte.git" (
+  if /i not "!ORIGIN!"=="https://github.com/Karmadibsa/Myrte.git" if /i not "!ORIGIN!"=="git@github.com:Karmadibsa/Myrte.git" (
     echo [ERREUR] Remote non attendu : !ORIGIN!
     goto :error
   )
