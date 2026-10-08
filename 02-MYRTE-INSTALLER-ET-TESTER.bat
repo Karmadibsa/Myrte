@@ -56,8 +56,9 @@ echo [4/5] Installation du projet, configuration locale et validation core...
 echo Les migrations et le reset Supabase local vont s'executer.
 set "MYRTE_AUTO_PREPARE_ENV=1"
 call scripts\gate-core.bat >> "%LOGFILE%" 2>&1
+set "CORE_RC=!ERRORLEVEL!"
 set "MYRTE_AUTO_PREPARE_ENV="
-if errorlevel 1 (
+if not "!CORE_RC!"=="0" (
  echo [ERREUR] Gate core en echec. Fin du journal :
  powershell -NoProfile -Command "Get-Content -LiteralPath '%LOGFILE%' -Tail 45"
  goto :failed
