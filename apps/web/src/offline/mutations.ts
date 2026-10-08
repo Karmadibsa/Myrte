@@ -314,33 +314,39 @@ export async function retryFailedMutation(
   userId: string,
   mutationIdValue: string,
 ) {
-  const item = await localDb.mutations.get(mutationIdValue);
-  if (
-    !item
-    || item.userId !== userId
-    || item.status !== 'failed'
-    || !canRetryOfflineFailure(item.lastError)
-  ) {
-    return false;
-  }
+  return localDb.transaction('rw', localDb.mutations, async () => {
+    const item = await localDb.mutations.get(mutationIdValue);
+    if (
+      !item
+      || item.userId !== userId
+      || item.status !== 'failed'
+      || !canRetryOfflineFailure(item.lastError)
+    ) {
+      return false;
+    }
 
-  await localDb.mutations.update(item.id, {
-    status: 'pending',
-    attemptCount: 0,
-    lastError: undefined,
-    updatedAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + RETENTION_MS).toISOString(),
+    await localDb.mutations.update(item.id, {
+      status: 'pending',
+      attemptCount: 0,
+      lastError: undefined,
+      updatedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + RETENTION_MS).toISOString(),
+    });
+
+    return true;
   });
-
-  return true;
 }
 
 export async function discardOfflineMutation(
   userId: string,
   mutationIdValue: string,
 ) {
-  const item = await localDb.mutations.get(mutationIdValue);
-  if (!item || item.userId !== userId) return false;
-  await localDb.mutations.delete(item.id);
-  return true;
+  return localDb.transaction('rw', localDb.mutations, async () => {
+    const item = await localDb.mutations.get(mutationIdValue);
+    // The request may already be in flight; discarding it here would falsely
+    // imply that a remote side effect can still be cancelled.
+    if (!item || item.userId !== userId || item.status === 'syncing') return false;
+    await localDb.mutations.delete(item.id);
+    return true;
+  });
 }
