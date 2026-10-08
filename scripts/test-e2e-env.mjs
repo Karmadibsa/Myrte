@@ -118,7 +118,7 @@ test('rejects duplicate Supabase URLs even if the last one is local', () => {
 });
 
 test('rejects E2E credentials shadowed by mode-specific env files', () => {
-  for (const filename of ['.env.local', '.env.test', '.env.test.local']) {
+  for (const filename of ['.env.local', '.env.development', '.env.development.local', '.env.test', '.env.test.local']) {
     const result = run({}, true, { filename, content: 'MYRTE_E2E_EMAIL=other@example.org' });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /redefinit des variables E2E protegees/);
