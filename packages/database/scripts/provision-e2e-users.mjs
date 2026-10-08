@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+import { validateLocalSupabasePair } from './local-supabase-url.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../../..');
@@ -138,31 +139,10 @@ const localEnv = parseStatusEnv(statusOutput);
 const supabaseUrl = localEnv.get('API_URL') ?? env.get('VITE_SUPABASE_URL') ?? '';
 const serviceRoleKey = localEnv.get('SERVICE_ROLE_KEY') ?? '';
 
-function parseLocalSupabaseUrl(raw) {
-  let url;
-  try {
-    url = new URL(raw);
-  } catch {
-    fail('URL Supabase locale invalide.');
-  }
-  if (url.protocol !== 'http:'
-    || !['127.0.0.1', 'localhost'].includes(url.hostname)
-    || url.port !== '54321'
-    || url.username || url.password
-    || url.pathname !== '/' || url.search || url.hash) {
-    fail('Le provisioning E2E exige une URL Supabase locale sur le port 54321, sans identifiants, chemin ou paramètres.');
-  }
-  return url;
-}
-
-const activeUrl = parseLocalSupabaseUrl(supabaseUrl);
-const configuredUrl = parseLocalSupabaseUrl(env.get('VITE_SUPABASE_URL') ?? '');
-if (activeUrl.origin !== configuredUrl.origin) {
-  // localhost and 127.0.0.1 both refer to the same permitted local port.
-  if (!(new Set([activeUrl.hostname, configuredUrl.hostname]).size === 2
-    && [activeUrl.hostname, configuredUrl.hostname].every((host) => ['localhost', '127.0.0.1'].includes(host)))) {
-    fail('Le serveur Supabase actif et VITE_SUPABASE_URL ne correspondent pas.');
-  }
+try {
+  validateLocalSupabasePair(supabaseUrl, env.get('VITE_SUPABASE_URL') ?? '');
+} catch (error) {
+  fail(error.message);
 }
 if (!serviceRoleKey) {
   fail('SERVICE_ROLE_KEY locale introuvable via supabase status.');
