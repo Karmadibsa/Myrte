@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { test } from 'node:test';
@@ -20,7 +20,11 @@ function run(overrides = {}, writeEnv = true, overlay = null, inherited = {}) {
   try {
     const lines = Object.entries({ ...fixture, ...overrides }).map(([key, value]) => `${key}=${value}`);
     if (writeEnv) writeFileSync(resolve(directory, '.env'), lines.join('\n'), 'utf8');
-    if (overlay) writeFileSync(resolve(directory, overlay.filename), overlay.content, 'utf8');
+    if (overlay) {
+      const overlayFile = resolve(directory, overlay.filename);
+      mkdirSync(resolve(overlayFile, '..'), { recursive: true });
+      writeFileSync(overlayFile, overlay.content, 'utf8');
+    }
     const env = { ...process.env };
     for (const key of Object.keys(fixture)) delete env[key];
     return spawnSync(process.execPath, [checker], {
@@ -144,5 +148,18 @@ test('rejects conflicting inherited E2E identity', () => {
 
 test('allows inherited E2E variables matching .env', () => {
   const result = run({}, true, null, { VITE_SUPABASE_URL: fixture.VITE_SUPABASE_URL });
+  assert.equal(result.status, 0);
+});
+
+test('rejects app-local web/admin env files that shadow the E2E database', () => {
+  for (const filename of ['apps/web/.env', 'apps/web/.env.development.local', 'apps/admin/.env', 'apps/admin/.env.local']) {
+    const result = run({}, true, { filename, content: 'VITE_SUPABASE_URL=https://example.supabase.co' });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /redefinit des variables E2E protegees/);
+  }
+});
+
+test('allows unrelated app-local overrides', () => {
+  const result = run({}, true, { filename: 'apps/web/.env.local', content: 'VITE_APP_VERSION=0.1.0' });
   assert.equal(result.status, 0);
 });
