@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
-import { validateLocalSupabasePair } from './local-supabase-url.mjs';
+import { validateActiveSupabaseStatus } from './validate-active-supabase.mjs';
 import { verifySeedIdentities } from './verify-seed-identities.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -150,20 +150,12 @@ try {
 }
 
 const localEnv = parseStatusEnv(statusOutput);
-const supabaseUrl = localEnv.get('API_URL') ?? '';
-const serviceRoleKey = localEnv.get('SERVICE_ROLE_KEY') ?? '';
-
-if (!supabaseUrl) {
-  fail('API_URL absente de supabase status : impossible de confirmer le serveur local actif.');
-}
-
+let supabaseUrl;
+let serviceRoleKey;
 try {
-  validateLocalSupabasePair(supabaseUrl, env.get('VITE_SUPABASE_URL') ?? '');
+  ({ url: supabaseUrl, serviceRoleKey } = validateActiveSupabaseStatus(localEnv, env.get('VITE_SUPABASE_URL') ?? ''));
 } catch (error) {
   fail(error.message);
-}
-if (!serviceRoleKey) {
-  fail('SERVICE_ROLE_KEY locale introuvable via supabase status.');
 }
 
 const supabase = createClient(supabaseUrl, serviceRoleKey, {
