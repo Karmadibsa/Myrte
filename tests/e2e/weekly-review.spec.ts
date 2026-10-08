@@ -31,6 +31,20 @@ test.describe('weekly review lifecycle', () => {
     await page.goto('/suivi/bilans');
     await expect(page.getByRole('heading', { name: 'Bilans' })).toBeVisible();
 
+    const tuesday = new Date(`${weekStart}T12:00:00`);
+    tuesday.setDate(tuesday.getDate() + 1);
+    const wrongWeekDate = [
+      tuesday.getFullYear(),
+      String(tuesday.getMonth() + 1).padStart(2, '0'),
+      String(tuesday.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    await page.getByLabel('Semaine du').fill(wrongWeekDate);
+    await page.getByRole('button', { name: /Enregistrer le bilan|Mettre à jour le bilan/ }).click();
+    await expect(page.getByRole('alert')).toContainText(
+      'Choisissez le lundi de la semaine concernée.',
+    );
+
     await page.getByLabel('Semaine du').fill(weekStart);
     await page.getByLabel('Qu’est-ce qui vous a aidé ou compliqué la semaine ?').fill(
       'E2E — première version du bilan synthétique.',
