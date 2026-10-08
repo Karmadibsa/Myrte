@@ -147,7 +147,7 @@ export function SpontaneousSessionPage() {
           <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="duration" disabled={busy || queued} /></label></p>
           <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" disabled={busy || queued} /></label></p>
           <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" disabled={busy || queued} /></label></p>
-          <button type="submit" disabled={busy || activities.length === 0}>
+          <button type="submit" disabled={busy || queued || activities.length === 0}>
             {queued ? 'Activité en attente de synchronisation' : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
           </button>
         </form>
