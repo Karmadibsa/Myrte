@@ -118,6 +118,12 @@ pnpm check
 
 En cas de correction, rejouer la chaîne complète pertinente et ne pas simplement relancer le dernier test.
 
+### Isolation des serveurs Playwright
+
+Playwright web (port 5173) et admin (port 5174) doivent démarrer leurs propres serveurs de test. Les deux configurations imposent `reuseExistingServer: false`, même hors CI : un serveur préexistant pourrait utiliser une autre base ou d'autres identifiants et invalider la vérification préalable.
+
+Avant `scripts\\gate-e2e.bat`, arrêter les serveurs de développement déjà lancés sur ces ports. Si un port reste occupé, la gate doit échouer, et non réutiliser silencieusement cette instance. Cette garantie n'exonère pas de vérifier Supabase local ni d'exécuter la gate complète.
+
 ## Gate E2E Windows
 
 Une fois les comptes synthétiques créés et les 4 variables renseignées dans `.env` :
