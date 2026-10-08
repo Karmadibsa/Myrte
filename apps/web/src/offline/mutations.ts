@@ -104,12 +104,30 @@ export async function queueOfflineMutation(
   return localDb.transaction('rw', localDb.mutations, async () => {
     const existing = await localDb.mutations.get(id);
     if (existing) {
-      if (existing.userId !== userId || existing.kind !== normalized.kind
-        || JSON.stringify(existing.payload) !== JSON.stringify(normalized.payload)) {
+      if (existing.userId !== userId || existing.kind !== normalized.kind) {
         throw new Error('offline_mutation_id_reused_with_different_payload');
       }
-      // Never reset a syncing, failed or conflicting mutation to pending by requeueing it.
-      return existing;
+      const payloadUnchanged = JSON.stringify(existing.payload) === JSON.stringify(normalized.payload);
+      if (payloadUnchanged) return existing;
+
+      // Weekly reviews are deliberately keyed by week: before syncing, the
+      // user may revise that week's pending offline draft.
+      if (normalized.kind === 'submit_weekly_review' && existing.status === 'pending') {
+        const updated: OfflineMutation = {
+          ...existing,
+          payload: normalized.payload,
+          attemptCount: 0,
+          lastError: undefined,
+          updatedAt: now.toISOString(),
+          expiresAt: new Date(now.getTime() + RETENTION_MS).toISOString(),
+        };
+        await localDb.mutations.put(updated);
+        return updated;
+      }
+
+      // Creation and result requests are immutable once queued; never reset
+      // a syncing, failed or conflicting operation by reusing its ID.
+      throw new Error('offline_mutation_id_reused_with_different_payload');
     }
 
     const row: OfflineMutation = {
