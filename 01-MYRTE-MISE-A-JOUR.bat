@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0" || goto :error
 title Myrte - Initialisation et mise a jour Git
 echo === MYRTE : GIT DEV ===
@@ -25,8 +25,8 @@ if errorlevel 1 (
 ) else (
   for /f "delims=" %%U in ('git remote get-url origin 2^>nul') do set "ORIGIN=%%U"
   if not defined ORIGIN (echo [ERREUR] Remote origin absent. & goto :error)
-  if /i not "%ORIGIN%"=="https://github.com/Karmadibsa/Myrte.git" if /i not "%ORIGIN%"=="git@github.com:Karmadibsa/Myrte.git" (
-    echo [ERREUR] Remote non attendu : %ORIGIN%
+  if /i not "!ORIGIN!"=="https://github.com/Karmadibsa/Myrte.git" if /i not "%ORIGIN%"=="git@github.com:Karmadibsa/Myrte.git" (
+    echo [ERREUR] Remote non attendu : !ORIGIN!
     goto :error
   )
   git branch --show-current | findstr /x /c:"dev" >nul || (echo [ERREUR] Ouvrez d'abord la branche dev. & goto :error)
