@@ -47,7 +47,7 @@ export function SpontaneousSessionPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || queued) return;
 
     const startDate = new Date(startedAt);
     if (!startedAt || !Number.isFinite(startDate.getTime())) {
@@ -123,7 +123,7 @@ export function SpontaneousSessionPage() {
           <p>
             <label>
               Activité{' '}
-              <select name="activityTypeId" required disabled={busy || activities.length === 0}>
+              <select name="activityTypeId" required disabled={busy || queued || activities.length === 0}>
                 {activities.map((activity) => (
                   <option key={activity.id} value={activity.id}>{activity.label}</option>
                 ))}
@@ -140,15 +140,15 @@ export function SpontaneousSessionPage() {
                 max={toLocalDateTimeInput(new Date())}
                 onChange={(event) => setStartedAt(event.target.value)}
                 required
-                disabled={busy}
+                disabled={busy || queued}
               />
             </label>
           </p>
-          <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="duration" disabled={busy} /></label></p>
-          <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" disabled={busy} /></label></p>
-          <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" disabled={busy} /></label></p>
+          <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="duration" disabled={busy || queued} /></label></p>
+          <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" disabled={busy || queued} /></label></p>
+          <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" disabled={busy || queued} /></label></p>
           <button type="submit" disabled={busy || activities.length === 0}>
-            {busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
+            {queued ? 'Activité en attente de synchronisation' : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
           </button>
         </form>
       ) : null}
