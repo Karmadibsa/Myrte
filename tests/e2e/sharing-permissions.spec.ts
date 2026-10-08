@@ -48,8 +48,8 @@ test.describe('sharing permissions', () => {
             await expect.poll(() => friends.isChecked()).toBe(initialFriends);
           }
         } catch {
-          // Preserve the original failure; the next local E2E provisioning
-          // should reset mutable sharing fixtures if the browser is unusable.
+          // Best-effort UI recovery. An interrupted run may still require a
+          // local database reset before replaying the full suite.
         }
       }
     }
