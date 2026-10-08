@@ -36,7 +36,7 @@ test('accepts local Supabase and exact synthetic identities', () => {
 test('rejects production Supabase URL', () => {
   const result = run({ VITE_SUPABASE_URL: 'https://example.supabase.co' });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /HTTP sur localhost/);
+  assert.match(result.stderr, /exige exactement/);
 });
 
 test('rejects a non-synthetic web identity', () => {
@@ -78,5 +78,19 @@ test('rejects an invalid Supabase URL', () => {
 test('rejects a remote host on plain HTTP', () => {
   const result = run({ VITE_SUPABASE_URL: 'http://example.org:54321' });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /HTTP sur localhost/);
+  assert.match(result.stderr, /exige exactement/);
+});
+
+test('rejects a non-Supabase local port', () => {
+  const result = run({ VITE_SUPABASE_URL: 'http://localhost:3000' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /exige exactement/);
+});
+
+test('rejects URL credentials and unexpected paths', () => {
+  for (const url of ['http://user:pass@localhost:54321', 'http://127.0.0.1:54321/other']) {
+    const result = run({ VITE_SUPABASE_URL: url });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /exige exactement/);
+  }
 });
