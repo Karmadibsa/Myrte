@@ -42,6 +42,8 @@ select throws_ok(
   'incoming block is indistinguishable from an unavailable exact handle'
 );
 
+reset role;
+
 select ok(
   not exists(
     select 1
@@ -60,6 +62,8 @@ select ok(
   'hidden incoming block creates no friendship row'
 );
 
+set local role authenticated;
+
 select throws_ok(
   $$select public.request_friendship_by_handle('block_privacy_c')$$,
   '42501',
@@ -76,6 +80,8 @@ select throws_ok(
   'invite creator blocking the caller is indistinguishable from an unavailable invite'
 );
 
+reset role;
+
 select is(
   (
     select used_count
@@ -87,6 +93,8 @@ select is(
   0,
   'hidden incoming block does not consume the private invite'
 );
+
+set local role authenticated;
 
 select throws_ok(
   $$select public.accept_friend_invite(
