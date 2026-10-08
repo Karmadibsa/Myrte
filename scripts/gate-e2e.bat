@@ -27,7 +27,7 @@ docker info >nul 2>&1 || (
 )
 
 echo [1/7] Auto-tests du preflight E2E (sans acces a la base)...
-node --test scripts\test-e2e-env.mjs
+node --test scripts\test-e2e-env.mjs packages\database\scripts\local-supabase-url.test.mjs
 if errorlevel 1 goto :error
 
 echo [2/7] Verification des credentials E2E synthetiques...
