@@ -110,6 +110,8 @@ pnpm unit
 pnpm build
 ```
 
+`pnpm check` inclut aussi `pnpm test:preflight` (tests unitaires du contrôle de configuration E2E) : ces tests ne nécessitent ni Docker ni connexion à Supabase. Ils ne remplacent pas Playwright.
+
 Ou, une fois les types DB générés :
 
 ```bash
