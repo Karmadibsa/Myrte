@@ -1,0 +1,58 @@
+@echo off
+setlocal
+pushd "%~dp0\.." || exit /b 1
+
+echo ============================================================
+echo  Myrte - gate locale COMPLETE (core + E2E)
+echo ============================================================
+echo.
+echo Cette procedure utilise UNIQUEMENT Supabase local et des
+echo comptes de test synthetiques. Les verifications manuelles
+echo PWA, Push, accessibilite et audit securite restent a faire.
+echo.
+echo ATTENTION : la gate core REINITIALISE la base Supabase locale.
+echo Ne pas lancer avec des donnees reelles.
+echo.
+choice /c ON /n /m "Confirmez-vous le reset de la base de test locale ? [O/N] "
+if errorlevel 2 goto :cancelled
+if errorlevel 1 goto :confirmed
+goto :error
+
+:confirmed
+echo.
+echo [1/2] Gate core (installation, reset, pgTAP, lint, types, tests, build)
+call scripts\gate-core.bat
+if errorlevel 1 goto :error
+
+echo.
+echo [2/2] Gate E2E (provisioning synthetique, Playwright web et admin)
+call scripts\gate-e2e.bat
+if errorlevel 1 goto :error
+
+echo.
+echo ============================================================
+echo  GATES AUTOMATISEES TERMINEES AVEC SUCCES
+echo ============================================================
+echo.
+echo Ne PAS merger sur main sans :
+echo - committer pnpm-lock.yaml et types DB regeneres/revus
+echo - tests manuels offline / PWA / Push / accessibilite
+echo - audit securite et restauration backup
+echo - revue finale Claude / PR #11
+popd
+exit /b 0
+
+:cancelled
+echo.
+echo Gate annulee : aucune action lancee.
+popd
+exit /b 2
+
+:error
+echo.
+echo ============================================================
+echo  GATE INTERROMPUE : NE PAS MERGER SUR MAIN
+echo ============================================================
+echo Consultez la premiere erreur dans les sorties ci-dessus.
+popd
+exit /b 1
