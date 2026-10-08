@@ -22,7 +22,7 @@
 
 ## Gate obligatoire avant merge vers main
 
-**Raccourci Windows recommandé** : `scripts\gate-all.bat` enchaîne la gate core puis les E2E, vérifie Node 24.21.0, Docker, Corepack et les identifiants E2E avant toute action destructive, demande une confirmation avant le reset Supabase local et s'arrête au premier échec. Ce script ne remplace pas les contrôles manuels.
+**Raccourci Windows recommandé** : `scripts\gate-all.bat` enchaîne la gate core puis les E2E, vérifie Node 24.21.0, Docker, Corepack, les identités E2E synthétiques et l'URL HTTP locale Supabase avant toute action destructive, demande une confirmation avant le reset Supabase local et s'arrête au premier échec. Ce script ne remplace pas les contrôles manuels.
 
 
 Exécuter sur un **clone local Windows propre**, après avoir sécurisé les modifications locales éventuelles. Ne pas exécuter le reset DB sur une base réelle.
