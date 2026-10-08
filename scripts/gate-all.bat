@@ -34,6 +34,12 @@ where corepack >nul 2>&1 || (
   echo [ERREUR] Corepack est introuvable.
   goto :error
 )
+echo [PRE-VOL] Tests de regression du controle E2E...
+node --test scripts\test-e2e-env.mjs
+if errorlevel 1 (
+  echo [ERREUR] Controle E2E : tests de regression en echec.
+  goto :error
+)
 echo [PRE-VOL] Verification des identifiants E2E avant tout reset...
 node scripts\check-e2e-env.mjs
 if errorlevel 1 (
