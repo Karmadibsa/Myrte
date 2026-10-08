@@ -71,7 +71,13 @@ for (const number of pgTapNumbers) {
 for (const file of pgTapFiles) {
   const text = await readFile(file, 'utf8');
   const planMatch = text.match(/select\s+plan\((\d+)\)/i);
-  if (!planMatch) continue;
+  if (!planMatch) {
+    failures.push(`${relative(root, file)}: pgTAP test is missing a select plan(N) declaration`);
+    continue;
+  }
+  if (!/select\s+\*\s+from\s+finish\s*\(\s*\)/i.test(text)) {
+    failures.push(`${relative(root, file)}: pgTAP test is missing select * from finish()`);
+  }
 
   const expected = Number(planMatch[1]);
   let detected = 0;
