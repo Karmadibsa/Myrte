@@ -31,27 +31,37 @@ test('accepts local Supabase and exact synthetic identities', () => {
 });
 
 test('rejects production Supabase URL', () => {
-  assert.notEqual(run({ VITE_SUPABASE_URL: 'https://example.supabase.co' }).status, 0);
+  const result = run({ VITE_SUPABASE_URL: 'https://example.supabase.co' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /HTTP sur localhost/);
 });
 
 test('rejects a non-synthetic web identity', () => {
-  assert.notEqual(run({ MYRTE_E2E_EMAIL: 'someone@example.org' }).status, 0);
+  const result = run({ MYRTE_E2E_EMAIL: 'someone@example.org' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /MYRTE_E2E_EMAIL doit être le compte synthétique/);
 });
 
 test('rejects a non-synthetic admin identity', () => {
-  assert.notEqual(run({ MYRTE_ADMIN_E2E_EMAIL: 'admin@example.org' }).status, 0);
+  const result = run({ MYRTE_ADMIN_E2E_EMAIL: 'admin@example.org' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /MYRTE_ADMIN_E2E_EMAIL doit être le compte synthétique/);
 });
 
 test('rejects missing credentials', () => {
-  assert.notEqual(run({ MYRTE_E2E_PASSWORD: '' }).status, 0);
+  const result = run({ MYRTE_E2E_PASSWORD: '' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Credentials E2E manquants/);
 });
 
 test('rejects too-short passwords', () => {
-  assert.notEqual(run({ MYRTE_ADMIN_E2E_PASSWORD: 'short' }).status, 0);
+  const result = run({ MYRTE_ADMIN_E2E_PASSWORD: 'short' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /MYRTE_ADMIN_E2E_PASSWORD doit contenir au moins 8 caractères/);
 });
 
 test('rejects an absent .env file', () => {
   const result = run({}, false);
-  assert.notEqual(result.status, 0);
+  assert.equal(result.status, 1);
   assert.match(result.stderr, /\.env est absent/);
 });
