@@ -23,6 +23,13 @@ const sqlFiles = files.filter((f) => portablePath(f).includes('/supabase/migrati
 
 
 const pgTapFiles = files.filter((f) => portablePath(f).includes('/supabase/tests/') && f.endsWith('.sql')).sort();
+if (sqlFiles.length === 0) {
+  failures.push('supabase/migrations: no SQL migrations discovered; check path handling');
+}
+if (pgTapFiles.length === 0) {
+  failures.push('supabase/tests: no pgTAP SQL tests discovered; check path handling');
+}
+
 const pgTapAssertionNames = [
   'ok',
   'is',
@@ -494,4 +501,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`- ${failure}`);
   process.exit(1);
 }
-console.log(`Static audit passed (${sqlFiles.length} migrations checked).`);
+console.log(`Static audit passed (${sqlFiles.length} migrations, ${pgTapFiles.length} pgTAP files checked).`);
