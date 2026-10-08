@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0" || goto :failed
 title Myrte - Installation et tests locaux
 if not exist "package.json" (echo [ERREUR] Placez ce script a la racine du ZIP Myrte. & goto :failed)
@@ -22,7 +22,7 @@ where node >nul 2>&1
 if not errorlevel 1 (
  for /f "delims=" %%V in ('node -p "process.versions.node"') do set "NODE_VERSION=%%V"
 )
-if not "%NODE_VERSION%"=="24.21.0" (
+if not "!NODE_VERSION!"=="24.21.0" (
   where winget >nul 2>&1 || (echo [ERREUR] winget absent. Installez App Installer depuis Microsoft Store. & goto :failed)
   echo Installation de Node.js 24.21.0 via winget...
   winget install --id OpenJS.NodeJS --exact --version 24.21.0 --source winget --accept-package-agreements --accept-source-agreements >> "%LOGFILE%" 2>&1
@@ -30,11 +30,11 @@ if not "%NODE_VERSION%"=="24.21.0" (
     echo [ERREUR] Installation Node impossible. Consultez logs\myrte-tests.log
     goto :failed
   )
-  set "PATH=%ProgramFiles%\nodejs;%PATH%"
+  set "PATH=%ProgramFiles%\nodejs;!PATH!"
 )
 where node >nul 2>&1 || (echo [ERREUR] Node introuvable apres installation. Relancez ce script. & goto :failed)
 for /f "delims=" %%V in ('node -p "process.versions.node"') do set "NODE_VERSION=%%V"
-if not "%NODE_VERSION%"=="24.21.0" (echo [ERREUR] Version Node actuelle : %NODE_VERSION%. Version 24.21.0 requise. & goto :failed)
+if not "%NODE_VERSION%"=="24.21.0" (echo [ERREUR] Version Node actuelle : !NODE_VERSION!. Version 24.21.0 requise. & goto :failed)
 
 echo [2/6] Installation / activation de pnpm...
 where corepack >nul 2>&1
