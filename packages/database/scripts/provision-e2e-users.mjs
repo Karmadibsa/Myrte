@@ -150,8 +150,12 @@ try {
 }
 
 const localEnv = parseStatusEnv(statusOutput);
-const supabaseUrl = localEnv.get('API_URL') ?? env.get('VITE_SUPABASE_URL') ?? '';
+const supabaseUrl = localEnv.get('API_URL') ?? '';
 const serviceRoleKey = localEnv.get('SERVICE_ROLE_KEY') ?? '';
+
+if (!supabaseUrl) {
+  fail('API_URL absente de supabase status : impossible de confirmer le serveur local actif.');
+}
 
 try {
   validateLocalSupabasePair(supabaseUrl, env.get('VITE_SUPABASE_URL') ?? '');
