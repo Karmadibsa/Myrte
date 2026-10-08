@@ -15,13 +15,19 @@ const fixture = {
   MYRTE_ADMIN_E2E_PASSWORD: 'synthetic-admin-password',
 };
 
-function run(overrides = {}, writeEnv = true, overlay = null) {
+function run(overrides = {}, writeEnv = true, overlay = null, inherited = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'myrte-e2e-env-'));
   try {
     const lines = Object.entries({ ...fixture, ...overrides }).map(([key, value]) => `${key}=${value}`);
     if (writeEnv) writeFileSync(resolve(directory, '.env'), lines.join('\n'), 'utf8');
     if (overlay) writeFileSync(resolve(directory, overlay.filename), overlay.content, 'utf8');
-    return spawnSync(process.execPath, [checker], { cwd: directory, encoding: 'utf8' });
+    const env = { ...process.env };
+    for (const key of Object.keys(fixture)) delete env[key];
+    return spawnSync(process.execPath, [checker], {
+      cwd: directory,
+      encoding: 'utf8',
+      env: { ...env, ...inherited },
+    });
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -121,5 +127,22 @@ test('rejects E2E credentials shadowed by mode-specific env files', () => {
 
 test('allows unrelated overrides in local env files', () => {
   const result = run({}, true, { filename: '.env.test.local', content: 'VITE_APP_VERSION=0.1.0' });
+  assert.equal(result.status, 0);
+});
+
+test('rejects conflicting inherited Supabase URL', () => {
+  const result = run({}, true, null, { VITE_SUPABASE_URL: 'https://example.supabase.co' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /variable d'environnement du terminal VITE_SUPABASE_URL/);
+});
+
+test('rejects conflicting inherited E2E identity', () => {
+  const result = run({}, true, null, { MYRTE_E2E_EMAIL: 'someone@example.org' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /variable d'environnement du terminal MYRTE_E2E_EMAIL/);
+});
+
+test('allows inherited E2E variables matching .env', () => {
+  const result = run({}, true, null, { VITE_SUPABASE_URL: fixture.VITE_SUPABASE_URL });
   assert.equal(result.status, 0);
 });
