@@ -17,6 +17,23 @@ where node >nul 2>&1 || (
   echo [ERREUR] Node.js est introuvable. Installez-le avant la gate.
   goto :error
 )
+for /f "delims=" %%V in ('node -p "process.versions.node"') do set "NODE_VERSION=%%V"
+if not "%NODE_VERSION%"=="24.21.0" (
+  echo [ERREUR] Node.js 24.21.0 est requis. Version detectee : %NODE_VERSION%
+  goto :error
+)
+where docker >nul 2>&1 || (
+  echo [ERREUR] Docker Desktop est requis avant la gate.
+  goto :error
+)
+docker info >nul 2>&1 || (
+  echo [ERREUR] Docker Desktop ne repond pas. Demarrez-le avant la gate.
+  goto :error
+)
+where corepack >nul 2>&1 || (
+  echo [ERREUR] Corepack est introuvable.
+  goto :error
+)
 echo [PRE-VOL] Verification des identifiants E2E avant tout reset...
 node scripts\check-e2e-env.mjs
 if errorlevel 1 (
