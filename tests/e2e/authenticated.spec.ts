@@ -36,6 +36,28 @@ test.describe('authenticated product shell', () => {
     });
   }
 
+  test('home summary failure remains recoverable without losing navigation', async ({ page }) => {
+    let simulateFailure = true;
+    await page.route((url) => url.pathname.endsWith('/rpc/get_home_summary'), async (route) => {
+      if (simulateFailure) {
+        await route.abort('failed');
+      } else {
+        await route.continue();
+      }
+    });
+
+    await page.goto('/accueil');
+    await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Réessayer le chargement' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Navigation principale' })
+      .getByRole('link', { name: 'Ma semaine' })).toBeVisible();
+
+    simulateFailure = false;
+    await page.getByRole('button', { name: 'Réessayer le chargement' }).click();
+    await expect(page.getByRole('heading', { name: 'Prévu prochainement' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Réessayer le chargement' })).toHaveCount(0);
+  });
+
   test('main navigation reaches core pages and privacy settings', async ({ page }) => {
     const nav = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(nav).toBeVisible();
