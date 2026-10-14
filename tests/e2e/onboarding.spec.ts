@@ -82,6 +82,18 @@ test.describe('first onboarding', () => {
     await expect(page).toHaveURL(/\/accueil$/);
     await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
 
+    // First-time use must offer an actual, optional next step rather than
+    // redirecting a beginner into a mandatory coaching program.
+    const flexiblePlan = page.getByRole('link', { name: 'Prévoir une activité sans fixer de date' });
+    await expect(flexiblePlan).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Noter une activité déjà réalisée' })).toBeVisible();
+    await flexiblePlan.click();
+    await expect(page).toHaveURL(/\/semaine\?mode=souple$/);
+    await expect(page.getByLabel('Précision')).toHaveValue('week');
+    await expect(page.getByLabel('Heure')).toHaveCount(0);
+    await expect(page.getByLabel('Date', { exact: true })).toHaveCount(0);
+    await page.goto('/accueil');
+
     // Completion must clear any personal onboarding draft on this device.
     const storedOnboardingDrafts = await page.evaluate(() => new Promise<number>((resolve, reject) => {
       const open = indexedDB.open('myrte-local');
