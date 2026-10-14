@@ -36,6 +36,18 @@ test.describe('authenticated product shell', () => {
     });
   }
 
+  test('main navigation reaches core pages and privacy settings', async ({ page }) => {
+    const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+    await expect(nav).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Ma semaine' })).toBeVisible();
+    await nav.getByRole('link', { name: 'Mes données' }).click();
+    await expect(page).toHaveURL(/\/parametres\/donnees$/);
+    await expect(page.getByRole('heading', { name: 'Mes données' })).toBeVisible();
+    await nav.getByRole('link', { name: 'Ma semaine' }).click();
+    await expect(page).toHaveURL(/\/semaine$/);
+    await expect(nav.getByRole('link', { name: 'Ma semaine' })).toHaveAttribute('aria-current', 'page');
+  });
+
   test('core authenticated pages have no automatic axe violations', async ({ page }) => {
     for (const route of [
       '/accueil',
