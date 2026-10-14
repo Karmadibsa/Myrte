@@ -1,5 +1,19 @@
 /** Public-facing errors: never pass database, Auth or network error text to the UI. */
-export type PublicAction = 'onboarding' | 'activity_catalog' | 'data_export';
+export type PublicAction =
+  | 'onboarding'
+  | 'activity_catalog'
+  | 'data_export'
+  | 'profile'
+  | 'activities'
+  | 'privacy'
+  | 'notifications'
+  | 'session'
+  | 'weekly_review'
+  | 'study'
+  | 'social'
+  | 'history'
+  | 'trends'
+  | 'home';
 export type PublicErrorCode = 'network' | 'unauthorized' | 'forbidden' | 'conflict' | 'validation' | 'unknown';
 
 export type PublicActionError = {
@@ -17,7 +31,7 @@ function readErrorFields(error: unknown) {
     code: typeof candidate.code === 'string' ? candidate.code : '',
     status: typeof candidate.status === 'number'
       ? candidate.status
-      : typeof candidate.status === 'string' && /^\\d{3}$/.test(candidate.status)
+      : typeof candidate.status === 'string' && /^\d{3}$/.test(candidate.status)
         ? Number(candidate.status)
         : 0,
     // Used only for matching known transport signatures, never displayed or logged.
@@ -49,12 +63,34 @@ const networkMessages: Record<PublicAction, string> = {
   onboarding: 'La connexion a été interrompue. Vos réponses restent dans le formulaire. Vérifiez votre réseau puis réessayez.',
   activity_catalog: 'Impossible de charger les activités. Vérifiez votre connexion puis réessayez.',
   data_export: 'Votre export n’a pas été créé. Vérifiez votre connexion puis réessayez.',
+  profile: 'La connexion est interrompue. Vérifiez votre réseau puis réessayez.',
+  activities: 'La connexion est interrompue. Vérifiez votre réseau puis réessayez.',
+  privacy: 'Vos réglages n’ont pas pu être synchronisés. Vérifiez votre connexion puis réessayez.',
+  notifications: 'Les réglages n’ont pas pu être synchronisés. Vérifiez votre connexion puis réessayez.',
+  session: 'La séance n’a pas pu être synchronisée. Vérifiez votre connexion puis réessayez.',
+  weekly_review: 'Le bilan n’a pas pu être synchronisé. Vérifiez votre connexion puis réessayez.',
+  study: 'La connexion est interrompue. Vérifiez votre réseau puis réessayez.',
+  social: 'L’action dans votre Cercle n’a pas abouti. Vérifiez votre connexion puis réessayez.',
+  history: 'L’historique n’a pas pu être chargé. Vérifiez votre connexion puis réessayez.',
+  trends: 'Les tendances n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.',
+  home: 'Les informations n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.',
 };
 
 const unknownMessages: Record<PublicAction, string> = {
   onboarding: 'Impossible de terminer la configuration pour le moment. Vos réponses restent dans le formulaire. Vous pouvez réessayer.',
   activity_catalog: 'Impossible de charger les activités pour le moment. Vous pouvez réessayer.',
   data_export: 'Votre export n’a pas été créé. Réessayez dans un instant.',
+  profile: 'Impossible de charger ou enregistrer le profil pour le moment. Réessayez.',
+  activities: 'Impossible de charger ou enregistrer les activités pour le moment. Réessayez.',
+  privacy: 'Impossible de charger ou enregistrer les paramètres de confidentialité. Réessayez.',
+  notifications: 'Impossible de modifier les notifications pour le moment. Réessayez.',
+  session: 'Impossible de charger ou enregistrer cette séance pour le moment. Réessayez.',
+  weekly_review: 'Impossible de charger ou enregistrer ce bilan pour le moment. Réessayez.',
+  study: 'Impossible de terminer cette opération dans l’espace Étude. Réessayez.',
+  social: 'Impossible de terminer cette action dans votre Cercle. Réessayez.',
+  history: 'Impossible de charger l’historique pour le moment. Réessayez.',
+  trends: 'Impossible de charger les tendances pour le moment. Réessayez.',
+  home: 'Impossible de charger les informations pour le moment. Réessayez.',
 };
 
 export function toPublicActionError(error: unknown, action: PublicAction): PublicActionError {
@@ -62,4 +98,9 @@ export function toPublicActionError(error: unknown, action: PublicAction): Publi
   if (code === 'network') return { code, message: networkMessages[action] };
   if (code === 'unknown') return { code, message: unknownMessages[action] };
   return { code, message: commonMessages[code] };
+}
+
+/** Shortcut for screens that already hold a localized, user-written validation error. */
+export function publicErrorMessage(error: unknown, action: PublicAction): string {
+  return toPublicActionError(error, action).message;
 }
