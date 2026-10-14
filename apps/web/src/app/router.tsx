@@ -25,10 +25,12 @@ import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
 import { HelpPage } from '../pages/HelpPage';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
+import { AppNavigation } from './AppNavigation';
 
 function Shell() {
   return (
     <main id="main-content">
+      <AppNavigation />
       <PwaUpdatePrompt />
       <OfflineSyncStatus />
       <Outlet />
