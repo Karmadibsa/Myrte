@@ -8,6 +8,7 @@ import {
   updatePlannedSession,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 type Activity = { id: string; label: string };
 type Reason = { id: number; label_fr: string };
@@ -73,7 +74,7 @@ export function SessionEditPage() {
       .then(([sessionResult, activityResult, reasonResult]) => {
         if (!active) return;
         if (sessionResult.error) {
-          setError(sessionResult.error.message);
+          setError(publicErrorMessage(sessionResult.error, 'session'));
           return;
         }
 
@@ -89,15 +90,15 @@ export function SessionEditPage() {
         setPlannedWeekStart(row.planned_week_start ?? mondayOf(new Date()));
         setSession(row);
 
-        if (activityResult.error) setError(activityResult.error.message);
+        if (activityResult.error) setError(publicErrorMessage(activityResult.error, 'session'));
         else setActivities((activityResult.data ?? []) as Activity[]);
 
-        if (reasonResult.error) setError(reasonResult.error.message);
+        if (reasonResult.error) setError(publicErrorMessage(reasonResult.error, 'session'));
         else setReasons((reasonResult.data ?? []) as Reason[]);
       })
       .catch((cause: unknown) => {
         if (!active) return;
-        setError(cause instanceof Error ? cause.message : 'session_edit_load_failed');
+        setError(publicErrorMessage(cause, 'session'));
       });
 
     return () => { active = false; };
@@ -146,14 +147,14 @@ export function SessionEditPage() {
         if (result.error.code === '40001') {
           setError('Cette séance a changé depuis son chargement. Rechargez-la avant de modifier ce que vous souhaitez conserver.');
         } else {
-          setError(result.error.message);
+          setError(publicErrorMessage(result.error, 'session'));
         }
         return;
       }
 
       navigate(`/seances/${session.id}`, { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'planned_session_update_failed');
+      setError(publicErrorMessage(cause, 'session'));
     } finally {
       setSubmitting(false);
     }
@@ -176,14 +177,14 @@ export function SessionEditPage() {
         if (result.error.code === '40001') {
           setError('Cette séance a changé depuis son chargement. Rechargez-la avant de décider de la supprimer.');
         } else {
-          setError(result.error.message);
+          setError(publicErrorMessage(result.error, 'session'));
         }
         return;
       }
 
       navigate('/semaine', { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'planned_session_delete_failed');
+      setError(publicErrorMessage(cause, 'session'));
     } finally {
       setDeleting(false);
     }
