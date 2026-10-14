@@ -45,7 +45,11 @@ export function classifyThrownOfflineFailure(
   return {
     retriable,
     terminal: invalidPayload || !retriable || attemptCount >= maxAttempts,
-    lastError: invalidPayload ? 'invalid_offline_payload' : message,
+    // Persist a stable diagnostic code, never arbitrary server/transport text:
+    // URLs, tokens and SQL details can otherwise remain in IndexedDB.
+    lastError: invalidPayload
+      ? 'invalid_offline_payload'
+      : retriable ? 'network_error' : 'offline_mutation_replay_failed',
   };
 }
 
