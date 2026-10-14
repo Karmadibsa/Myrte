@@ -29,6 +29,17 @@ test.describe('first onboarding', () => {
       'Bouger régulièrement sans transformer Myrte en programme imposé.',
     );
 
+    // Resume the first-use form without sending any data to the server.
+    await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel('Nom ou pseudo')).toHaveValue('Sam E2E');
+    await expect(page.getByLabel('Identifiant social')).toHaveValue('PTEST08_E2E');
+    await expect(page.getByLabel('Situation actuelle')).toHaveValue('irregular');
+    await expect(page.getByLabel('Pourquoi souhaitez-vous bouger davantage ?'))
+      .toHaveValue('Trouver une pratique qui reste réaliste même quand la semaine change.');
+    await expect(page.getByLabel('Votre objectif personnel'))
+      .toHaveValue('Bouger régulièrement sans transformer Myrte en programme imposé.');
+
     await page.getByLabel('Minimum réaliste de séances/semaine').fill('3');
     await page.getByLabel('Rythme normal souhaité').fill('2');
     await page.getByRole('button', { name: 'Continuer' }).click();
