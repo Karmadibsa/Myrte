@@ -62,6 +62,24 @@ test.describe('first onboarding', () => {
     await expect(page).toHaveURL(/\/accueil$/);
     await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
 
+    // Completion must clear any personal onboarding draft on this device.
+    const storedOnboardingDrafts = await page.evaluate(() => new Promise<number>((resolve, reject) => {
+      const open = indexedDB.open('myrte-local');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const transaction = db.transaction('drafts', 'readonly');
+        const all = transaction.objectStore('drafts').getAll();
+        all.onerror = () => reject(all.error);
+        all.onsuccess = () => {
+          const count = all.result.filter((row: { kind: string }) => row.kind === 'onboarding').length;
+          db.close();
+          resolve(count);
+        };
+      };
+    }));
+    expect(storedOnboardingDrafts).toBe(0);
+
     await page.goto('/onboarding');
     await expect(page).toHaveURL(/\/accueil$/);
 
