@@ -219,7 +219,8 @@ export function OnboardingPage() {
           <p><label>Rythme normal souhaité <input name="normalRhythm" type="number" min={0} max={21} required
             value={draft.normalRhythm} onChange={(event) => updateDraft({ normalRhythm: event.target.value })} /></label></p>
           <fieldset>
-            <legend>Activités pratiquées ou envisagées (facultatif)</legend>
+            <legend>Activités pratiquées ou envisagées</legend>
+            <p>Cette sélection est facultative. Vous pourrez la modifier ensuite.</p>
             {activityStatus === 'loading' ? <p role="status">Chargement des activités…</p> : null}
             {activityError ? <p role="alert">{activityError}</p> : null}
             {activityStatus === 'error' ? <button type="button" onClick={() => setActivityRefresh((value) => value + 1)}>
