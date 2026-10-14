@@ -23,6 +23,7 @@ import {
   unblockUser,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 type Relationship = {
   friendship_id: string;
@@ -95,18 +96,19 @@ function clearInviteHash() {
   window.history.replaceState(null, '', `${url.pathname}${url.search}`);
 }
 
-function socialErrorMessage(message: string) {
-  const normalized = message.toLowerCase();
-  if (normalized.includes('profile_not_found')) {
-    return 'Aucun profil disponible avec cet identifiant.';
+function socialErrorMessage(error: unknown) {
+  // Never disclose whether somebody blocked the current user.
+  const message = error && typeof error === 'object' && 'message' in error
+    && typeof error.message === 'string'
+    ? error.message.toLowerCase()
+    : '';
+  if (message.includes('profile_not_found') || message.includes('relationship_blocked')) {
+    return 'Cette demande n’est pas disponible pour cet identifiant.';
   }
-  if (normalized.includes('invite_unavailable') || normalized.includes('invalid_invite')) {
+  if (message.includes('invite_unavailable') || message.includes('invalid_invite')) {
     return 'Cette invitation n’est pas disponible.';
   }
-  if (normalized.includes('relationship_blocked')) {
-    return 'Cette relation est bloquée dans vos réglages.';
-  }
-  return message;
+  return publicErrorMessage(error, 'social');
 }
 
 export function CirclePage() {
@@ -152,26 +154,26 @@ export function CirclePage() {
         getActiveFriendInvites(supabase),
         getMyBlockedUsers(supabase),
       ]);
-      if (relationshipResult.error) setError(relationshipResult.error.message);
+      if (relationshipResult.error) setError(publicErrorMessage(relationshipResult.error, 'social'));
       else setRelationships((relationshipResult.data ?? []) as Relationship[]);
-      if (activityResult.error) setError(activityResult.error.message);
+      if (activityResult.error) setError(publicErrorMessage(activityResult.error, 'social'));
       else setActivity((activityResult.data ?? []) as Activity[]);
-      if (plannedResult.error) setError(plannedResult.error.message);
+      if (plannedResult.error) setError(publicErrorMessage(plannedResult.error, 'social'));
       else setPlannedSessions((plannedResult.data ?? []) as PlannedSocialSession[]);
-      if (reactionResult.error) setError(reactionResult.error.message);
+      if (reactionResult.error) setError(publicErrorMessage(reactionResult.error, 'social'));
       else setReactions((reactionResult.data ?? []) as Reaction[]);
-      if (supportResult.error) setError(supportResult.error.message);
+      if (supportResult.error) setError(publicErrorMessage(supportResult.error, 'social'));
       else setSupportInbox((supportResult.data ?? []) as SupportInbox[]);
-      if (sentSupportResult.error) setError(sentSupportResult.error.message);
+      if (sentSupportResult.error) setError(publicErrorMessage(sentSupportResult.error, 'social'));
       else setSentSupportRequests((sentSupportResult.data ?? []) as SentSupportRequest[]);
-      if (encouragementResult.error) setError(encouragementResult.error.message);
+      if (encouragementResult.error) setError(publicErrorMessage(encouragementResult.error, 'social'));
       else setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
-      if (invitesResult.error) setError(invitesResult.error.message);
+      if (invitesResult.error) setError(publicErrorMessage(invitesResult.error, 'social'));
       else setActiveInvites((invitesResult.data ?? []) as typeof activeInvites);
-      if (blockedResult.error) setError(blockedResult.error.message);
+      if (blockedResult.error) setError(publicErrorMessage(blockedResult.error, 'social'));
       else setBlockedUsers((blockedResult.data ?? []) as BlockedUser[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'circle_load_failed');
+      setError(publicErrorMessage(cause, 'social'));
     }
   }
 
@@ -190,14 +192,14 @@ export function CirclePage() {
     try {
       const result = await action();
       if (result.error) {
-        setError(socialErrorMessage(result.error.message));
+        setError(socialErrorMessage(result.error));
         return false;
       }
       setStatusMessage(success);
       await refresh();
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? socialErrorMessage(cause.message) : 'social_action_failed');
+      setError(socialErrorMessage(cause));
       return false;
     } finally {
       setBusy(false);
@@ -222,7 +224,7 @@ export function CirclePage() {
     try {
       const result = await createFriendInvite(supabase, 168);
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'social'));
         return;
       }
 
@@ -231,7 +233,7 @@ export function CirclePage() {
       setStatusMessage('Invitation privée créée. Le code n’est affiché qu’ici : partagez-le uniquement avec la personne concernée.');
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'friend_invite_create_failed');
+      setError(publicErrorMessage(cause, 'social'));
     } finally {
       setBusy(false);
     }
