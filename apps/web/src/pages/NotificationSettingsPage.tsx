@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getNotificationPreferences, setNotificationPreference, setNotificationQuietHours, type NotificationCategory } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 import { disableBrowserPush, enableBrowserPush, getBrowserPushSubscription, pushSupportState } from '../notifications/push';
 
 const categories: Array<{ key: NotificationCategory; label: string; description: string }> = [
@@ -27,7 +28,7 @@ export function NotificationSettingsPage() {
   async function refresh() {
     try {
       const result = await getNotificationPreferences(supabase);
-      if (result.error) { setError(result.error.message); return; }
+      if (result.error) { setError(publicErrorMessage(result.error, 'notifications')); return; }
       const rows = (result.data ?? []) as Preference[];
       setPreferences(rows);
       const withQuiet = rows.find((row) => row.quiet_hours_start && row.quiet_hours_end);
@@ -37,7 +38,7 @@ export function NotificationSettingsPage() {
         setQuietEnd(withQuiet.quiet_hours_end!.slice(0, 5));
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'notification_preferences_load_failed');
+      setError(publicErrorMessage(cause, 'notifications'));
     }
   }
   useEffect(() => {
@@ -45,7 +46,7 @@ export function NotificationSettingsPage() {
     void getBrowserPushSubscription()
       .then((subscription) => setBrowserSubscribed(Boolean(subscription)))
       .catch((cause) => {
-        setError(cause instanceof Error ? cause.message : 'push_subscription_state_failed');
+        setError(publicErrorMessage(cause, 'notifications'));
       });
   }, []);
 
@@ -63,10 +64,10 @@ export function NotificationSettingsPage() {
         current?.quiet_hours_start ?? null,
         current?.quiet_hours_end ?? null,
       );
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'notifications'));
       else { setStatus('Préférence enregistrée.'); await refresh(); }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'notification_preference_update_failed');
+      setError(publicErrorMessage(cause, 'notifications'));
     } finally {
       setBusy(false);
     }
@@ -82,7 +83,7 @@ export function NotificationSettingsPage() {
       if (result.permission === 'granted') setStatus('Notifications système activées sur cet appareil.');
       else setStatus('La permission système n’a pas été accordée. Myrte reste utilisable normalement.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'push_enable_failed');
+      setError(publicErrorMessage(cause, 'notifications'));
     } finally { setBusy(false); }
   }
 
@@ -94,7 +95,7 @@ export function NotificationSettingsPage() {
       setPushState(pushSupportState());
       setStatus('Notifications système désactivées sur cet appareil.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'push_disable_failed');
+      setError(publicErrorMessage(cause, 'notifications'));
     } finally { setBusy(false); }
   }
 
@@ -108,10 +109,10 @@ export function NotificationSettingsPage() {
         quietEnabled ? quietStart || null : null,
         quietEnabled ? quietEnd || null : null,
       );
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'notifications'));
       else { setStatus('Plage de silence enregistrée.'); await refresh(); }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'quiet_hours_update_failed');
+      setError(publicErrorMessage(cause, 'notifications'));
     } finally {
       setBusy(false);
     }
