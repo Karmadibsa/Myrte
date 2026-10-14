@@ -8,6 +8,7 @@ import {
   updateProfileSettings,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 import { detachBrowserPushForSignOut } from '../notifications/push';
 
 type Profile = {
@@ -42,13 +43,13 @@ export function ProfilePage() {
       const [profileResult,practiceResult,changesResult]=await Promise.all([
         getMyProfile(supabase),getMyPracticeProfile(supabase),getPracticeProfileChanges(supabase),
       ]);
-      if(profileResult.error)setError(profileResult.error.message); else {
+      if(profileResult.error)setError(publicErrorMessage(profileResult.error, 'profile')); else {
         const row=profileResult.data as Profile|null; setProfile(row); setReviewEnabled(Boolean(row?.review_day_of_week && row?.review_time_local));
       }
-      if(practiceResult.error)setError(practiceResult.error.message); else setPractice(practiceResult.data as PracticeProfile|null);
-      if(changesResult.error)setError(changesResult.error.message); else setChanges((changesResult.data??[]) as Change[]);
+      if(practiceResult.error)setError(publicErrorMessage(practiceResult.error, 'profile')); else setPractice(practiceResult.data as PracticeProfile|null);
+      if(changesResult.error)setError(publicErrorMessage(changesResult.error, 'profile')); else setChanges((changesResult.data??[]) as Change[]);
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'profile_load_failed');
+      setError(publicErrorMessage(cause, 'profile'));
     }
   }
   useEffect(()=>{void refresh();},[]);
@@ -73,9 +74,9 @@ export function ProfilePage() {
         reviewTimeLocal:reviewEnabled?String(form.get('reviewTime')??''):undefined,
         timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||profile.timezone||'Europe/Paris',
       });
-      if(result.error)setError(result.error.message); else {setStatus('Profil et repères enregistrés.');await refresh();}
+      if(result.error)setError(publicErrorMessage(result.error, 'profile')); else {setStatus('Profil et repères enregistrés.');await refresh();}
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'profile_update_failed');
+      setError(publicErrorMessage(cause, 'profile'));
     }finally{
       setBusy(false);
     }
@@ -90,7 +91,7 @@ export function ProfilePage() {
       const result=await signOut(supabase);
 
       if(result.error){
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'profile'));
         if(!pushCleanup.remoteRevoked||!pushCleanup.browserUnsubscribed){
           setStatus('La déconnexion a échoué, mais Myrte a tenté de détacher les notifications de cet appareil.');
         }
@@ -99,7 +100,7 @@ export function ProfilePage() {
 
       navigate('/connexion',{replace:true});
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'sign_out_failed');
+      setError(publicErrorMessage(cause, 'profile'));
     }finally{
       setBusy(false);
     }
