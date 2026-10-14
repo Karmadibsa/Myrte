@@ -37,10 +37,10 @@ export function OnboardingPage() {
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveVersionRef = useRef(0);
-  currentUserRef.current = userId;
 
   useEffect(() => {
     let active = true;
+    currentUserRef.current = userId;
     editedRef.current = false;
     completedRef.current = false;
     setDraftReady(false);
@@ -66,6 +66,9 @@ export function OnboardingPage() {
 
     return () => {
       active = false;
+      // Prevent a queued local write from reviving the previous account's
+      // draft when Auth changes or the form unmounts.
+      if (currentUserRef.current === userId) currentUserRef.current = null;
       if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
     };
   }, [userId]);
