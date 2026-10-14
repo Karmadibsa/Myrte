@@ -23,45 +23,81 @@ type AttentionMutation = {
 
 export function OfflineSyncStatus() {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const visibleUserRef = useRef(userId);
+  visibleUserRef.current = userId;
+
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine);
-  const [pending, setPending] = useState(0);
-  const [attention, setAttention] = useState<AttentionMutation[]>([]);
-  const [syncing, setSyncing] = useState(false);
-  const syncingRef = useRef(false);
+  // Keep async results scoped to the account they were requested for.
+  // An account switch must never momentarily display another user's entries.
+  const [queueState, setQueueState] = useState<{
+    userId: string | null;
+    pending: number;
+    attention: AttentionMutation[];
+  }>({ userId: null, pending: 0, attention: [] });
+  const [syncingFor, setSyncingFor] = useState<string | null>(null);
+  const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
+  const runningUsersRef = useRef(new Set<string>());
+
+  const visible = queueState.userId === userId
+    ? queueState : { userId, pending: 0, attention: [] as AttentionMutation[] };
+  const { pending, attention } = visible;
+  const syncing = syncingFor === userId;
+  const syncError = syncErrorFor === userId;
 
   const refresh = useCallback(async () => {
-    if (!user) {
-      setPending(0);
-      setAttention([]);
+    if (!userId) {
+      if (visibleUserRef.current === null) {
+        setQueueState({ userId: null, pending: 0, attention: [] });
+      }
       return;
     }
-    setPending(await getPendingMutationCount(user.id));
-    setAttention((await getAttentionMutations(user.id)).map((item) => ({
-      id: item.id,
-      kind: item.kind,
-      status: item.status as AttentionMutation['status'],
-      recovery: getOfflineRecovery(item.kind, item.payload),
-      canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError),
-    })));
-  }, [user]);
+
+    try {
+      const [nextPending, nextAttention] = await Promise.all([
+        getPendingMutationCount(userId),
+        getAttentionMutations(userId),
+      ]);
+      if (visibleUserRef.current !== userId) return;
+
+      setQueueState({
+        userId,
+        pending: nextPending,
+        attention: nextAttention.map((item) => ({
+          id: item.id,
+          kind: item.kind,
+          status: item.status as AttentionMutation['status'],
+          recovery: getOfflineRecovery(item.kind, item.payload),
+          canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError),
+        })),
+      });
+    } catch {
+      if (visibleUserRef.current === userId) setSyncErrorFor(userId);
+    }
+  }, [userId]);
 
   const sync = useCallback(async () => {
-    if (!user || !navigator.onLine || syncingRef.current) return;
-    syncingRef.current = true;
-    setSyncing(true);
-    try {
-      await flushOfflineMutations(supabase, user.id);
-      await refresh();
-    } finally {
-      syncingRef.current = false;
-      setSyncing(false);
+    if (!userId || !navigator.onLine || runningUsersRef.current.has(userId)) return;
+    runningUsersRef.current.add(userId);
+    if (visibleUserRef.current === userId) {
+      setSyncingFor(userId);
+      setSyncErrorFor(null);
     }
-  }, [refresh, user]);
+    try {
+      await flushOfflineMutations(supabase, userId);
+      if (visibleUserRef.current === userId) await refresh();
+    } catch {
+      if (visibleUserRef.current === userId) setSyncErrorFor(userId);
+    } finally {
+      runningUsersRef.current.delete(userId);
+      if (visibleUserRef.current === userId) setSyncingFor(null);
+    }
+  }, [refresh, userId]);
 
   useEffect(() => {
     void refresh();
-    if (user && navigator.onLine) void sync();
-  }, [refresh, sync, user]);
+    if (userId && navigator.onLine) void sync();
+  }, [refresh, sync, userId]);
 
   useEffect(() => {
     const onOnline = () => { setOnline(true); void sync(); };
@@ -74,10 +110,11 @@ export function OfflineSyncStatus() {
     };
   }, [sync]);
 
-  if (!user) return null;
-  if (online && pending === 0 && attention.length === 0) return null;
+  if (!userId) return null;
+  if (online && pending === 0 && attention.length === 0 && !syncError) return null;
 
   return <aside aria-live="polite" aria-label="État de synchronisation">
+    {syncError ? <p role="alert">Impossible de vérifier les saisies locales pour le moment. Réessayez la synchronisation.</p> : null}
     {!online ? <p>Hors ligne. Les saisies compatibles sont conservées sur cet appareil pendant 7 jours.</p> : null}
     {pending > 0 ? <p>{pending} saisie{pending > 1 ? 's' : ''} en attente de synchronisation.{online ? ' Synchronisation automatique en cours ou à venir.' : ''}</p> : null}
     {attention.length > 0 ? <div>
@@ -98,6 +135,6 @@ export function OfflineSyncStatus() {
         }}>Retirer la saisie locale</button>
       </div>)}
     </div> : null}
-    {online && pending > 0 ? <button type="button" onClick={() => void sync()} disabled={syncing}>{syncing ? 'Synchronisation…' : 'Synchroniser maintenant'}</button> : null}
+    {online && (pending > 0 || syncError) ? <button type="button" onClick={() => void sync()} disabled={syncing}>{syncing ? 'Synchronisation…' : 'Synchroniser maintenant'}</button> : null}
   </aside>;
 }
