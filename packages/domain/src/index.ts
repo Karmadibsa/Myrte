@@ -7,3 +7,4 @@ export * from './errors';
 export * from './weekly';
 export * from './trends';
 export * from './social';
+export * from './public-errors';
