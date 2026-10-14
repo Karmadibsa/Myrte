@@ -2,6 +2,7 @@ import { useEffect,useState } from 'react';
 import { Link } from 'react-router';
 import { getSessionHistory } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 type Row={
   session_id:string;
@@ -34,10 +35,10 @@ export function HistoryPage(){
       try{
         const result=await getSessionHistory(supabase,50);
         if(cancelled)return;
-        if(result.error)setError(result.error.message);
+        if(result.error)setError(publicErrorMessage(result.error, 'history'));
         else setRows((result.data??[]) as Row[]);
       }catch(cause){
-        if(!cancelled)setError(cause instanceof Error?cause.message:'history_load_failed');
+        if(!cancelled)setError(publicErrorMessage(cause, 'history'));
       }finally{
         if(!cancelled)setLoading(false);
       }
