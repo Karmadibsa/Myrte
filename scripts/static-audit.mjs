@@ -23,13 +23,15 @@ const files = await walk(root);
 // This is a lexical fail-fast guard; unit/E2E reviews remain mandatory.
 for (const file of files) {
   const name = portablePath(relative(root, file));
-  if (!/^apps\\/(?:web|admin)\\/src\\/(?:pages|auth)\\/.+\\.tsx$/.test(name)) continue;
+  const isUiFile = (name.startsWith('apps/web/src/') || name.startsWith('apps/admin/src/'))
+    && (name.includes('/pages/') || name.includes('/auth/')) && name.endsWith('.tsx');
+  if (!isUiFile) continue;
   const source = await readFile(file, 'utf8');
-  if (/setError\\(\\s*(?:[A-Za-z_$][\\w$]*\\.)?error\\.message\\s*\\)/.test(source)) {
-    failures.push(`${name}: raw backend error passed to setError; use publicErrorMessage`);
+  if (/setError\(\s*(?:[A-Za-z_$][\w$]*\.)?error\.message\s*\)/.test(source)) {
+    failures.push(name + ': raw backend error passed to setError; use publicErrorMessage');
   }
-  if (/setError\\(\\s*cause\\s+instanceof\\s+Error\\s*\\?\\s*cause\\.message/.test(source)) {
-    failures.push(`${name}: raw thrown error passed to setError; use publicErrorMessage`);
+  if (/setError\(\s*cause\s+instanceof\s+Error\s*\?\s*cause\.message/.test(source)) {
+    failures.push(name + ': raw thrown error passed to setError; use publicErrorMessage');
   }
 }
 
