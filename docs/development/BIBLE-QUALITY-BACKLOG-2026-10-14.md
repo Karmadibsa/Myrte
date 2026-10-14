@@ -1,0 +1,54 @@
+# Myrte — backlog qualité pré-gel (Bible IA, 14 octobre 2026)
+
+**Base :** audit statique du commit `801993264bcedcd0e1d283d0eddf3a6c0cb8182e` et Bible IA fournie (84 règles / 14 domaines + 16 règles de première utilisation). Ce document est un registre **d'exigences et de preuves à obtenir**, pas une certification ni une recette exécutée. Utiliser le HEAD `dev` le plus récent pour toute reprise.
+
+## Ordre de travail validé
+
+1. **Développement pré-gel** : construire le MVP, écrire les tests, documenter les risques sans imposer de direction artistique ; tests potentiellement non exécutés.
+2. **Gel métier puis Codex** : installer et figer les dépendances, générer les types DB, corriger le code et faire passer les tests, vérifier DB/RLS/RPC/E2E/Push/qualité et fournir les preuves datées.
+3. **Claude** : audit critique puis UX/UI/DA ; proposer avec raisons les meilleures alternatives lorsque des décisions techniques ou produit paraissent absurdes ; conserver permissions, flux et comportements métiers non explicitement arbitrés.
+4. **Recette finale** : contrôler l'artefact/SHA exact ; accord explicite avant toute promotion vers `main` ou déploiement.
+
+## Correspondance observations → issues
+
+| Audit | Sujet | Suivi GitHub |
+|---|---|---|
+| AUD-01 | Lockfile pnpm absent | #3 ; résolution à valider par Codex |
+| AUD-02 | Types Supabase placeholder | #3 |
+| AUD-03 | Exécution migrations/pgTAP/build | #3 |
+| AUD-04 | E2E, sécurité, Web Push | #5, #6, #10 |
+| AUD-05 | Conflits et reprises offline | #7 |
+| AUD-06 | Suppression du compte / retrait étude | #8 ; **à arbitrer** avec référent/DPO |
+| AUD-07 | Anti-abus du Cercle | #12 ; **à arbitrer** avant quotas |
+| AUD-08 | Première utilisation et première tâche | #17, #21 |
+| AUD-09 | Journal/diagnostic expurgé | #16 |
+| AUD-10 | Erreurs compréhensibles et sûres | #15 |
+| AUD-11 | CI, revue Codex avant Claude | #4, #20 |
+| AUD-12 | Sauvegarde/restauration vérifiée | #18, #10 |
+| AUD-13 | Consolidation des scripts Windows | #19, #3 |
+| AUD-14 | Handoff gel métier/Codex/Claude | #20, #13, #21 |
+| AUD-15 | Partage par séance et choix UX | #14, #13 |
+
+## Critères de fermeture des issues
+
+Une issue n'est fermée que si **tous** les critères d'acceptation sont démontrés et reliés à un commit, une version de l'environnement et, si nécessaire, un journal expurgé. Distinguer : **écrit**, **exécuté**, **réussi**, **en échec**, **non testé**, **à arbitrer**. Un script présent ne vaut pas preuve de sa réussite.
+
+## Inventaire constaté lors de l'audit
+
+- Web et Admin, Supabase, Dexie, PWA, Push ; 97 migrations SQL et 98 fichiers pgTAP **présents**.
+- Le fichier `pnpm-lock.yaml` est absent du dépôt lors de l'audit.
+- `packages/database/src/database.types.ts` contient encore une définition placeholder. Génération requise sur Supabase local.
+- PR #11 `dev` → `main` en Draft ; `main` à préserver.
+
+## Lot de code lancé après l'audit
+
+- #15 : `apps/web/src/lib/user-errors.ts` et `user-errors.test.ts` ; remplacement des erreurs brutes dans `OnboardingPage.tsx` et `DataSettingsPage.tsx`. **Tests écrits, non exécutés** lors de cette passe.
+- Les autres lots sont à réaliser par ordre de risque, en visant la qualité fonctionnelle avant le gel, pas la DA.
+
+## Règles de confidentialité pour les preuves
+
+Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
+
+## Blocages pour le GO
+
+L'état pré-gel n'est **pas** un GO. La gate #3, l'audit #10, la revue technique Codex, la revue UX Claude et la recette finale restent obligatoires avant promotion vers `main`.
