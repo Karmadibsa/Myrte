@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAdminH1WeeklyMetrics } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '@myrte/domain';
 
 type Row = {
   participant_code: string;
@@ -28,10 +29,10 @@ export function H1Page() {
     setLoading(true); setError(null);
     try {
       const result = await getAdminH1WeeklyMetrics(supabase, value);
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'administration'));
       else setRows((result.data ?? []) as Row[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'h1_load_failed');
+      setError(publicErrorMessage(cause, 'administration'));
     } finally {
       setLoading(false);
     }
