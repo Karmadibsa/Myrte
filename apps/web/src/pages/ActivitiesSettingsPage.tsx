@@ -8,6 +8,7 @@ import {
   setActivityPreference,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 type Activity = { id:string; label:string; is_system:boolean; supports_duration:boolean; supports_distance:boolean; owner_user_id:string|null };
 type Preference = { activity_type_id:string; sort_order:number };
@@ -23,10 +24,10 @@ export function ActivitiesSettingsPage(){
     setError(null);
     try{
       const [activityResult,preferenceResult]=await Promise.all([getSystemAndOwnActivityTypes(supabase),getMyActivityPreferences(supabase)]);
-      if(activityResult.error)setError(activityResult.error.message);else setActivities((activityResult.data??[]) as Activity[]);
-      if(preferenceResult.error)setError(preferenceResult.error.message);else setPreferences((preferenceResult.data??[]) as Preference[]);
+      if(activityResult.error)setError(publicErrorMessage(activityResult.error, 'activities'));else setActivities((activityResult.data??[]) as Activity[]);
+      if(preferenceResult.error)setError(publicErrorMessage(preferenceResult.error, 'activities'));else setPreferences((preferenceResult.data??[]) as Preference[]);
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'activities_load_failed');
+      setError(publicErrorMessage(cause, 'activities'));
     }
   }
   useEffect(()=>{void refresh();},[]);
@@ -37,9 +38,9 @@ export function ActivitiesSettingsPage(){
     setBusy(true);setError(null);setStatus(null);
     try{
       const result=enabled?await setActivityPreference(supabase,activity.id,preferences.length):await removeActivityPreference(supabase,activity.id);
-      if(result.error)setError(result.error.message);else{setStatus('Activités fréquentes mises à jour.');await refresh();}
+      if(result.error)setError(publicErrorMessage(result.error, 'activities'));else{setStatus('Activités fréquentes mises à jour.');await refresh();}
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'activity_preference_failed');
+      setError(publicErrorMessage(cause, 'activities'));
     }finally{
       setBusy(false);
     }
@@ -56,19 +57,19 @@ export function ActivitiesSettingsPage(){
         supportsDuration:form.get('supportsDuration')==='on',
         supportsDistance:form.get('supportsDistance')==='on',
       });
-      if(result.error){setError(result.error.message);return;}
+      if(result.error){setError(publicErrorMessage(result.error, 'activities'));return;}
       const row=result.data as {id:string}|null;
       if(row?.id){
         const preferenceResult=await setActivityPreference(supabase,row.id,preferences.length);
         if(preferenceResult.error){
-          setError(preferenceResult.error.message);
+          setError(publicErrorMessage(preferenceResult.error, 'activities'));
           await refresh();
           return;
         }
       }
       formElement.reset();setStatus('Activité personnalisée ajoutée.');await refresh();
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'custom_activity_create_failed');
+      setError(publicErrorMessage(cause, 'activities'));
     }finally{
       setBusy(false);
     }
@@ -79,9 +80,9 @@ export function ActivitiesSettingsPage(){
     setBusy(true);setError(null);setStatus(null);
     try{
       const result=await hideCustomActivity(supabase,activity.id);
-      if(result.error)setError(result.error.message);else{setStatus('Activité masquée.');await refresh();}
+      if(result.error)setError(publicErrorMessage(result.error, 'activities'));else{setStatus('Activité masquée.');await refresh();}
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'custom_activity_hide_failed');
+      setError(publicErrorMessage(cause, 'activities'));
     }finally{
       setBusy(false);
     }
