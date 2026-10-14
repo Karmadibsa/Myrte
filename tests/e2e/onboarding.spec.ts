@@ -71,6 +71,11 @@ test.describe('first onboarding', () => {
     const firstActivity = activities.getByRole('checkbox').first();
     await expect(firstActivity).toBeVisible();
     await firstActivity.check();
+    await expect(page.getByText('Enregistrement du brouillon…')).toBeVisible();
+    await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('group', { name: 'Activités pratiquées ou envisagées' })
+      .getByRole('checkbox').first()).toBeChecked();
 
     await page.getByRole('button', { name: 'Continuer' }).click();
 
