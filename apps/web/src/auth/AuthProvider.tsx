@@ -21,6 +21,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     let currentUserId: string | null = null;
     let transitionId = 0;
     let cleanupPending = false;
+    let cleanupFailed = false;
     let cleanupChain: Promise<void> = Promise.resolve();
 
     function publishSession(session: Session | null, mustClean: boolean) {
@@ -28,8 +29,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const nextUserId = session?.user.id ?? null;
       currentUserId = nextUserId;
 
-      if (mustClean) {
+      if (mustClean || cleanupFailed) {
         cleanupPending = true;
+        cleanupFailed = false;
         // No new account becomes visible while the prior account's local
         // drafts or mutations are still being removed. Serializing cleanup
         // also handles SIGNED_OUT immediately followed by SIGNED_IN.
@@ -56,6 +58,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         () => {
           if (!active || transitionId !== version) return;
           cleanupPending = false;
+          cleanupFailed = false;
           setState({
             loading: false,
             session,
@@ -66,6 +69,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         () => {
           if (!active || transitionId !== version) return;
           cleanupPending = false;
+          cleanupFailed = true;
           // Fail closed: do not expose the next account over an uncleared
           // local cache that could contain a previous account's drafts.
           setState({
