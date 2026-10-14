@@ -17,6 +17,7 @@ import {
   type SharingPermissionKey,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 const permissions: Array<{ key: SharingPermissionKey; label: string }> = [
   { key: 'completed_activity', label: 'Activité réalisée' },
@@ -63,7 +64,7 @@ export function RelationPage() {
     setLoading(true);
     try {
       const relationshipsResult = await getCircleRelationships(supabase);
-      if (relationshipsResult.error) { setError(relationshipsResult.error.message); return; }
+      if (relationshipsResult.error) { setError(publicErrorMessage(relationshipsResult.error, 'social')); return; }
       const relation = ((relationshipsResult.data ?? []) as Relationship[]).find((item) => item.friendship_id === relationId) ?? null;
       setRelationship(relation);
       if (!relation || relation.relationship_status !== 'accepted') return;
@@ -78,16 +79,16 @@ export function RelationPage() {
         getPersonNotificationPreferences(supabase, relation.other_user_id),
         getSocialProfileSummary(supabase, relation.other_user_id),
       ]);
-      if (overrideResult.error) setError(overrideResult.error.message);
+      if (overrideResult.error) setError(publicErrorMessage(overrideResult.error, 'social'));
       else setOverrides((overrideResult.data ?? []) as Override[]);
-      if (effectiveResult.error) setError(effectiveResult.error.message);
+      if (effectiveResult.error) setError(publicErrorMessage(effectiveResult.error, 'social'));
       else setEffective((effectiveResult.data ?? []) as Effective[]);
-      if (personNotificationResult.error) setError(personNotificationResult.error.message);
+      if (personNotificationResult.error) setError(publicErrorMessage(personNotificationResult.error, 'social'));
       else setPersonNotifications((personNotificationResult.data ?? []) as PersonNotificationPreference[]);
-      if (socialProfileResult.error) setError(socialProfileResult.error.message);
+      if (socialProfileResult.error) setError(publicErrorMessage(socialProfileResult.error, 'social'));
       else setSocialProfile((((socialProfileResult.data ?? []) as SocialProfileSummary[])[0]) ?? null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'relation_load_failed');
+      setError(publicErrorMessage(cause, 'social'));
     } finally {
       setLoading(false);
     }
@@ -105,10 +106,10 @@ export function RelationPage() {
       const result = value === 'inherit'
         ? await clearPersonSharingOverride(supabase, relationship.other_user_id, permissionKey)
         : await setPersonSharingOverride(supabase, relationship.other_user_id, permissionKey, value === 'allow');
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'social'));
       else { setStatus('Exception enregistrée.'); await refresh(); }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'sharing_override_failed');
+      setError(publicErrorMessage(cause, 'social'));
     } finally {
       setBusy(false);
     }
@@ -122,10 +123,10 @@ export function RelationPage() {
       const result = value === 'inherit'
         ? await clearPersonNotificationPreference(supabase, relationship.other_user_id, category)
         : await setPersonNotificationPreference(supabase, relationship.other_user_id, category, value === 'allow');
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'social'));
       else { setStatus('Préférence de notification enregistrée.'); await refresh(); }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'person_notification_preference_failed');
+      setError(publicErrorMessage(cause, 'social'));
     } finally {
       setBusy(false);
     }
@@ -136,10 +137,10 @@ export function RelationPage() {
     setBusy(true); setError(null); setStatus(null);
     try {
       const result = await setCloseFriend(supabase, relationship.other_user_id, !relationship.is_close_friend);
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'social'));
       else { setStatus('Niveau de relation enregistré.'); await refresh(); }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'close_friend_update_failed');
+      setError(publicErrorMessage(cause, 'social'));
     } finally {
       setBusy(false);
     }
@@ -150,10 +151,10 @@ export function RelationPage() {
     setBusy(true); setError(null);
     try {
       const result = await removeFriendship(supabase, relationship.friendship_id);
-      if (result.error) { setError(result.error.message); return; }
+      if (result.error) { setError(publicErrorMessage(result.error, 'social')); return; }
       navigate('/cercle', { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'friendship_remove_failed');
+      setError(publicErrorMessage(cause, 'social'));
     } finally {
       setBusy(false);
     }
@@ -164,10 +165,10 @@ export function RelationPage() {
     setBusy(true); setError(null);
     try {
       const result = await blockUser(supabase, relationship.other_user_id);
-      if (result.error) { setError(result.error.message); return; }
+      if (result.error) { setError(publicErrorMessage(result.error, 'social')); return; }
       navigate('/cercle', { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'block_user_failed');
+      setError(publicErrorMessage(cause, 'social'));
     } finally {
       setBusy(false);
     }
