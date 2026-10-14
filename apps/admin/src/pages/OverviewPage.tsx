@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getAdminCohortOverview, getAdminTechnicalSummary, getMyAdminRoles, type AdminRole } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '@myrte/domain';
 
 type CohortOverview = {
   participants_count: number;
@@ -31,22 +32,22 @@ export function OverviewPage() {
     void (async () => {
       try {
         const roleResult = await getMyAdminRoles(supabase);
-        if (roleResult.error) { setError(roleResult.error.message); return; }
+        if (roleResult.error) { setError(publicErrorMessage(roleResult.error, 'administration')); return; }
         setRoles(roleResult.roles);
         const requests: Promise<void>[] = [];
         if (roleResult.roles.includes('researcher_admin')) requests.push((async () => {
           const result = await getAdminCohortOverview(supabase);
-          if (result.error) setError(result.error.message);
+          if (result.error) setError(publicErrorMessage(result.error, 'administration'));
           else setCohort((((result.data ?? [])[0] ?? null) as CohortOverview | null));
         })());
         if (roleResult.roles.includes('technical_admin')) requests.push((async () => {
           const result = await getAdminTechnicalSummary(supabase);
-          if (result.error) setError(result.error.message);
+          if (result.error) setError(publicErrorMessage(result.error, 'administration'));
           else setTechnical((((result.data ?? [])[0] ?? null) as TechnicalSummary | null));
         })());
         await Promise.all(requests);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'admin_overview_load_failed');
+        setError(publicErrorMessage(cause, 'administration'));
       } finally {
         setLoading(false);
       }
