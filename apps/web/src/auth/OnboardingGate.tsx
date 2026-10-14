@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import { getMyProfile } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 type OnboardingState = 'loading' | 'pending' | 'complete' | 'error';
 
@@ -15,7 +16,7 @@ function useOnboardingState() {
     void getMyProfile(supabase).then((result) => {
       if (!active) return;
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'onboarding'));
         setState('error');
         return;
       }
@@ -24,7 +25,7 @@ function useOnboardingState() {
       setState(profile?.onboarding_completed_at ? 'complete' : 'pending');
     }).catch((cause) => {
       if (!active) return;
-      setError(cause instanceof Error ? cause.message : 'onboarding_state_failed');
+      setError(publicErrorMessage(cause, 'onboarding'));
       setState('error');
     });
 
