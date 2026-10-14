@@ -19,6 +19,20 @@ async function walk(dir) {
 }
 
 const files = await walk(root);
+// Prevent accidental reintroduction of raw Supabase/transport errors in the UI.
+// This is a lexical fail-fast guard; unit/E2E reviews remain mandatory.
+for (const file of files) {
+  const name = portablePath(relative(root, file));
+  if (!/^apps\\/(?:web|admin)\\/src\\/(?:pages|auth)\\/.+\\.tsx$/.test(name)) continue;
+  const source = await readFile(file, 'utf8');
+  if (/setError\\(\\s*(?:[A-Za-z_$][\\w$]*\\.)?error\\.message\\s*\\)/.test(source)) {
+    failures.push(`${name}: raw backend error passed to setError; use publicErrorMessage`);
+  }
+  if (/setError\\(\\s*cause\\s+instanceof\\s+Error\\s*\\?\\s*cause\\.message/.test(source)) {
+    failures.push(`${name}: raw thrown error passed to setError; use publicErrorMessage`);
+  }
+}
+
 const sqlFiles = files.filter((f) => portablePath(f).includes('/supabase/migrations/') && f.endsWith('.sql')).sort();
 
 
