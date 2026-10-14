@@ -45,6 +45,14 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - #15 : messages d'erreur publics centralisés dans `packages/domain/src/public-errors.ts` et partagés par Web/Admin ; protections des écrans métier et administration ; neutralité des erreurs de blocage du Cercle ; tests `public-errors.test.ts`, `user-errors.test.ts`, `social-errors.test.ts` et garde statique ajoutés. **Tests écrits, non exécutés** ; issue ouverte avant revue Codex.
 - Les autres lots sont à réaliser par ordre de risque, en visant la qualité fonctionnelle avant le gel, pas la DA.
 
+## Lot #16 — diagnostic partageable Windows
+
+- `scripts/create-safe-diagnostic.ps1` : génération du TXT et ZIP **par liste d'autorisation** (résultat, étape, date, SHA et version Node contrôlés).
+- `02-MYRTE-INSTALLER-ET-TESTER.bat` : rapport automatique à la fin des gates (succès/échec/annulation) ; pas de copie des logs bruts.
+- `scripts/test-safe-diagnostic.ps1` : tests synthétiques de confidentialité (ZIP contenant seulement le rapport, absence de fausses clés/tokens, états de gate) raccordés à `gate-core.bat`.
+- `.gitignore` exclut `reports/` ; procédures décrites dans `docs/development/LOCAL-GATE.md`.
+- **À Codex :** faire tourner le test PowerShell sur Windows, inspecter le ZIP, puis seulement envisager de fermer #16. Le ZIP ne remplace pas un extrait de log revu manuellement si l'analyse détaillée est nécessaire.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
