@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { createPlannedSession, getSystemAndOwnActivityTypes, getWeekSessions } from '@myrte/database';
 import type { CreatePlannedSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 
@@ -84,12 +85,12 @@ export function WeekPage() {
         getSystemAndOwnActivityTypes(supabase),
         getWeekSessions(supabase, targetWeek),
       ]);
-      if (activityResult.error) setError(activityResult.error.message);
+      if (activityResult.error) setError(publicErrorMessage(activityResult.error, 'session'));
       else setActivities((activityResult.data ?? []) as Activity[]);
-      if (sessionResult.error) setError(sessionResult.error.message);
+      if (sessionResult.error) setError(publicErrorMessage(sessionResult.error, 'session'));
       else setSessions((sessionResult.data ?? []) as SessionRow[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'week_load_failed');
+      setError(publicErrorMessage(cause, 'session'));
     } finally {
       setLoading(false);
     }
@@ -137,7 +138,7 @@ export function WeekPage() {
 
       const result = await createPlannedSession(supabase, input);
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'session'));
         return;
       }
 
@@ -147,7 +148,7 @@ export function WeekPage() {
       setClientRequestId(crypto.randomUUID());
       await refresh(weekStart);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'planned_session_create_failed');
+      setError(publicErrorMessage(cause, 'session'));
     } finally {
       setSubmitting(false);
     }
