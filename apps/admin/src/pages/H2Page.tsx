@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAdminH2Metrics } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '@myrte/domain';
 
 type Row = {
   participant_code: string;
@@ -19,10 +20,10 @@ export function H2Page() {
   useEffect(() => { void (async () => {
     try {
       const result = await getAdminH2Metrics(supabase);
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'administration'));
       else setRows((result.data ?? []) as Row[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'h2_load_failed');
+      setError(publicErrorMessage(cause, 'administration'));
     } finally {
       setLoading(false);
     }
