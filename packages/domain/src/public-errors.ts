@@ -13,7 +13,10 @@ export type PublicAction =
   | 'social'
   | 'history'
   | 'trends'
-  | 'home';
+  | 'home'
+  | 'administration'
+  | 'research_export'
+  | 'mfa';
 export type PublicErrorCode = 'network' | 'unauthorized' | 'forbidden' | 'conflict' | 'validation' | 'unknown';
 
 export type PublicActionError = {
@@ -74,6 +77,9 @@ const networkMessages: Record<PublicAction, string> = {
   history: 'L’historique n’a pas pu être chargé. Vérifiez votre connexion puis réessayez.',
   trends: 'Les tendances n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.',
   home: 'Les informations n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.',
+  administration: 'L’administration ne peut pas communiquer avec le serveur. Vérifiez la connexion puis réessayez.',
+  research_export: 'L’export de recherche n’a pas été créé. Vérifiez la connexion puis réessayez.',
+  mfa: 'L’authentification renforcée n’a pas pu être vérifiée. Vérifiez la connexion puis réessayez.',
 };
 
 const unknownMessages: Record<PublicAction, string> = {
@@ -91,6 +97,9 @@ const unknownMessages: Record<PublicAction, string> = {
   history: 'Impossible de charger l’historique pour le moment. Réessayez.',
   trends: 'Impossible de charger les tendances pour le moment. Réessayez.',
   home: 'Impossible de charger les informations pour le moment. Réessayez.',
+  administration: 'Impossible d’effectuer cette opération d’administration. Réessayez.',
+  research_export: 'L’export de recherche n’a pas été créé. Réessayez dans un instant.',
+  mfa: 'Impossible de vérifier l’authentification renforcée pour le moment. Réessayez.' ,
 };
 
 export function toPublicActionError(error: unknown, action: PublicAction): PublicActionError {
