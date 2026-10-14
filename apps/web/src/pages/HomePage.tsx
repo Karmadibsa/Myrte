@@ -2,12 +2,13 @@ import { useEffect,useState } from 'react';
 import { Link } from 'react-router';
 import { getHomeSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 type HomeSummary={today:string;planned_next:Array<{id:string;planned_date:string|null;planned_time:string|null;planned_week_start:string|null}>;pending_results:Array<{id:string;planned_date:string|null;planned_time:string|null}>;weekly_review_completed:boolean;latest_new_trend:null|{id:string;title:string;statement:string;numerator:number|null;denominator:number|null};study_actions:Array<{id:string;action_type:string;due_at:string|null;status:string}>};
 
 export function HomePage(){
  const [data,setData]=useState<HomeSummary|null>(null);const [error,setError]=useState<string|null>(null);
- useEffect(()=>{void (async()=>{try{const r=await getHomeSummary(supabase);if(r.error)setError(r.error.message);else setData(r.data as HomeSummary);}catch(cause){setError(cause instanceof Error?cause.message:'home_load_failed');}})();},[]);
+ useEffect(()=>{void (async()=>{try{const r=await getHomeSummary(supabase);if(r.error)setError(publicErrorMessage(r.error, 'home'));else setData(r.data as HomeSummary);}catch(cause){setError(publicErrorMessage(cause, 'home'));}})();},[]);
  if(error)return <p role="alert">{error}</p>;if(!data)return <p role="status">Chargement…</p>;
  return <section><h1>Accueil</h1>
   <h2>À faire</h2>
