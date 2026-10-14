@@ -63,6 +63,16 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - **Claude** : challenger la progressivité et le wording, organiser la première tâche utile après onboarding, sans tutoriel imposé ni demande Push au démarrage.
 - **Confidentialité** : les champs de texte libre peuvent être temporairement conservés en local ; expliciter cela avant toute expérimentation.
 
+## Lot #7 — isolation de la synchronisation lors des changements de compte
+
+- `apps/web/src/offline/mutations.ts` vérifie la session Supabase courante **avant la file**, **avant chaque nouvelle opération** et **après la réservation locale mais avant l'envoi**. Une session absente, changée ou illisible empêche le replay ; une réservation encore non envoyée revient à `pending` si son propriétaire existe toujours.
+- La mise en file locale mémorise la génération de confidentialité, puis l'examine dans sa transaction Dexie pour éviter la recréation d'une opération après purge de déconnexion.
+- `OfflineSyncStatus.tsx` associe les états de synchronisation à leur `userId` : une résolution asynchrone de l'ancien compte n'affiche pas ses éléments sur la session suivante. Des verrous par compte remplacent le verrou global.
+- `AuthProvider.tsx` attend la purge locale avant de rendre une nouvelle session accessible ; si elle échoue, l'application bloque l'accès par précaution et doit nécessiter la suppression des données du site.
+- `retry-policy.ts` et `mutations.ts` ne stockent plus les erreurs arbitraires Supabase ou réseau en clair : `network_error`, `offline_mutation_replay_failed`, `invalid_offline_payload`, `conflict` sont des marqueurs explicites.
+- Tests unitaires : `mutations.test.ts` (identité du compte), `retry-policy.test.ts` (absence de SQL/URL/secret fictif). Test Playwright `tests/e2e/offline-account-switch.spec.ts` : purge des brouillons et opérations au changement de session.
+- **Limites à vérifier par Codex :** tests non exécutés ; une requête déjà transmise au serveur avant l'événement Auth ne peut pas être annulée à coup sûr ; synchronisation et purge inter-onglets, perte de connexion pendant une requête, erreur de suppression locale et rechargement du navigateur restent à recetter. La RLS/RPC serveur reste source de vérité.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
