@@ -50,6 +50,12 @@ export const localDb = new MyrteLocalDatabase();
 // a queued transaction sees the changed epoch and does not write.
 let privacyEpoch = 0;
 
+// Read before starting any asynchronous queue action. A logout invalidates
+// queued work even when its IndexedDB transaction has not begun yet.
+export function currentLocalPrivacyEpoch() {
+  return privacyEpoch;
+}
+
 export async function saveDraft(draft: Omit<LocalDraft, 'updatedAt'>) {
   const epoch = privacyEpoch;
   await localDb.transaction('rw', localDb.drafts, async () => {
