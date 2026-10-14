@@ -7,17 +7,76 @@ type AuthState = {
   loading: boolean;
   session: Session | null;
   user: User | null;
+  privacyCleanupFailed: boolean;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: PropsWithChildren) {
-  const [state, setState] = useState<AuthState>({ loading: true, session: null, user: null });
+  const [state, setState] = useState<AuthState>({ loading: true, session: null, user: null, privacyCleanupFailed: false });
 
   useEffect(() => {
     let active = true;
     let authEventSeen = false;
     let currentUserId: string | null = null;
+    let transitionId = 0;
+    let cleanupPending = false;
+    let cleanupChain: Promise<void> = Promise.resolve();
+
+    function publishSession(session: Session | null, mustClean: boolean) {
+      const version = ++transitionId;
+      const nextUserId = session?.user.id ?? null;
+      currentUserId = nextUserId;
+
+      if (mustClean) {
+        cleanupPending = true;
+        // No new account becomes visible while the prior account's local
+        // drafts or mutations are still being removed. Serializing cleanup
+        // also handles SIGNED_OUT immediately followed by SIGNED_IN.
+        cleanupChain = cleanupChain.catch(() => {}).then(() => clearAllLocalData());
+      }
+
+      if (!cleanupPending) {
+        setState({
+          loading: false,
+          session,
+          user: session?.user ?? null,
+          privacyCleanupFailed: false,
+        });
+        return;
+      }
+
+      setState({
+        loading: true,
+        session: null,
+        user: null,
+        privacyCleanupFailed: false,
+      });
+      void cleanupChain.then(
+        () => {
+          if (!active || transitionId !== version) return;
+          cleanupPending = false;
+          setState({
+            loading: false,
+            session,
+            user: session?.user ?? null,
+            privacyCleanupFailed: false,
+          });
+        },
+        () => {
+          if (!active || transitionId !== version) return;
+          cleanupPending = false;
+          // Fail closed: do not expose the next account over an uncleared
+          // local cache that could contain a previous account's drafts.
+          setState({
+            loading: false,
+            session: null,
+            user: null,
+            privacyCleanupFailed: true,
+          });
+        },
+      );
+    }
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
@@ -29,25 +88,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
         && nextUserId !== null
         && currentUserId !== nextUserId;
 
-      if (event === 'SIGNED_OUT' || accountChanged) {
-        void clearAllLocalData();
-      }
-
-      currentUserId = nextUserId;
-      setState({
-        loading: false,
-        session,
-        user: session?.user ?? null,
-      });
+      publishSession(session, event === 'SIGNED_OUT' || accountChanged);
     });
 
     void supabase.auth.getSession().then(({ data: sessionData }) => {
       if (!active || authEventSeen) return;
-      currentUserId = sessionData.session?.user.id ?? null;
+      publishSession(sessionData.session, false);
+    }).catch(() => {
+      if (!active || authEventSeen) return;
       setState({
         loading: false,
-        session: sessionData.session,
-        user: sessionData.session?.user ?? null,
+        session: null,
+        user: null,
+        privacyCleanupFailed: false,
       });
     });
 
@@ -58,6 +111,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const value = useMemo(() => state, [state]);
+  if (state.privacyCleanupFailed) {
+    return <main id="main-content">
+      <h1>Impossible de sécuriser les données locales</h1>
+      <p role="alert">Le nettoyage des données de la session précédente a échoué. Pour protéger la confidentialité de vos saisies, Myrte bloque l’accès jusqu’à ce que les données du site soient effacées depuis le navigateur.</p>
+    </main>;
+  }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
