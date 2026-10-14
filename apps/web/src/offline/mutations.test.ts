@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canMigrateLegacyWeeklyReview, mutationId } from './mutations';
+import { canMigrateLegacyWeeklyReview, isReplayAccountValid, mutationId } from './mutations';
 
 const review = {
   weekStart: '2026-10-05',
@@ -33,5 +33,19 @@ describe('legacy offline weekly review migration', () => {
     expect(canMigrateLegacyWeeklyReview('syncing', false)).toBe(false);
     expect(canMigrateLegacyWeeklyReview('pending', true)).toBe(false);
     expect(canMigrateLegacyWeeklyReview('conflict', true)).toBe(false);
+  });
+});
+
+describe('offline replay ownership', () => {
+  it('only allows the same active authenticated account to replay', () => {
+    expect(isReplayAccountValid('user-a', 'user-a')).toBe(true);
+    expect(isReplayAccountValid('user-a', 'user-b')).toBe(false);
+  });
+
+  it('fails closed on logout, missing or malformed session identity', () => {
+    expect(isReplayAccountValid('user-a', null)).toBe(false);
+    expect(isReplayAccountValid('user-a', undefined)).toBe(false);
+    expect(isReplayAccountValid('', '')).toBe(false);
+    expect(isReplayAccountValid('user-a', '')).toBe(false);
   });
 });
