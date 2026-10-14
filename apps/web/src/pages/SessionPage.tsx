@@ -9,6 +9,7 @@ import {
 } from '@myrte/database';
 import type { RecordSessionResultInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 
@@ -86,7 +87,7 @@ export function SessionPage() {
     try{
       const sessionResult=await getSession(supabase,sessionId);
       if(sessionResult.error){
-        setError(sessionResult.error.message);
+        setError(publicErrorMessage(sessionResult.error, 'session'));
         return;
       }
 
@@ -96,7 +97,7 @@ export function SessionPage() {
       if(row.result_status){
         const detailResult=await getSessionDetail(supabase,sessionId);
         if(detailResult.error){
-          setError(detailResult.error.message);
+          setError(publicErrorMessage(detailResult.error, 'session'));
           return;
         }
         setDetail((((detailResult.data??[]) as SessionDetail[])[0])??null);
@@ -108,13 +109,13 @@ export function SessionPage() {
           getReasonCatalog(supabase),
           getSystemAndOwnActivityTypes(supabase),
         ]);
-        if(reasonResult.error)setError(reasonResult.error.message);
+        if(reasonResult.error)setError(publicErrorMessage(reasonResult.error, 'session'));
         else setReasons((reasonResult.data??[]) as Reason[]);
-        if(activityResult.error)setError(activityResult.error.message);
+        if(activityResult.error)setError(publicErrorMessage(activityResult.error, 'session'));
         else setActivities((activityResult.data??[]) as Activity[]);
       }
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'session_load_failed');
+      setError(publicErrorMessage(cause, 'session'));
     }finally{
       setLoading(false);
     }
@@ -182,7 +183,7 @@ export function SessionPage() {
       const result=await recordSessionResult(supabase,input);
       if(result.error){
         if(result.error.code==='40001')setError('Cette séance a changé depuis son chargement. Rechargez-la avant de renseigner le résultat.');
-        else setError(result.error.message);
+        else setError(publicErrorMessage(result.error, 'session'));
         return;
       }
 
@@ -190,7 +191,7 @@ export function SessionPage() {
       setSaved(true);
       await load();
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'session_result_submit_failed');
+      setError(publicErrorMessage(cause, 'session'));
     }finally{
       setBusy(false);
     }
