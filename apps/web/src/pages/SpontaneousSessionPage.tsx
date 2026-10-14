@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { createSpontaneousSession, getSystemAndOwnActivityTypes } from '@myrte/database';
 import type { CreateSpontaneousSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 
@@ -34,10 +35,10 @@ export function SpontaneousSessionPage() {
       try {
         const result = await getSystemAndOwnActivityTypes(supabase);
         if (!active) return;
-        if (result.error) setError(result.error.message);
+        if (result.error) setError(publicErrorMessage(result.error, 'session'));
         else setActivities((result.data ?? []) as Activity[]);
       } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : 'spontaneous_activities_load_failed');
+        if (active) setError(publicErrorMessage(cause, 'session'));
       } finally {
         if (active) setLoading(false);
       }
@@ -89,19 +90,19 @@ export function SpontaneousSessionPage() {
 
       const result = await createSpontaneousSession(supabase, input);
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'session'));
         return;
       }
 
       const row = Array.isArray(result.data) ? result.data[0] : result.data;
       if (!row?.id) {
-        setError('spontaneous_session_create_failed');
+        setError(publicErrorMessage(null, 'session'));
         return;
       }
 
       navigate(`/seances/${row.id}`, { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'spontaneous_session_create_failed');
+      setError(publicErrorMessage(cause, 'session'));
     } finally {
       setBusy(false);
     }
