@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { exportResearchData } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '@myrte/domain';
 
 function downloadJson(filename: string, payload: unknown) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -23,13 +24,13 @@ export function ExportsPage() {
     try {
       const result = await exportResearchData(supabase);
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'research_export'));
         return;
       }
       downloadJson(`myrte-recherche-${new Date().toISOString().slice(0, 10)}.json`, result.data);
       setStatus('Export de recherche généré.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'research_export_failed');
+      setError(publicErrorMessage(cause, 'research_export'));
     } finally {
       setBusy(false);
     }
