@@ -51,10 +51,13 @@ export function RequireOnboardingComplete() {
 }
 
 export function RequireOnboardingPending() {
-  const { state, error } = useOnboardingState();
+  const { state, error, retry } = useOnboardingState();
 
   if (state === 'loading') return <p role="status">Chargement du profil…</p>;
-  if (state === 'error') return <p role="alert">{error ?? 'Impossible de vérifier le profil.'}</p>;
+  if (state === 'error') return <div>
+    <p role="alert">{error ?? 'Impossible de vérifier le profil.'}</p>
+    <button type="button" onClick={retry}>Réessayer la vérification</button>
+  </div>;
   if (state === 'complete') return <Navigate to="/accueil" replace />;
   return <Outlet />;
 }
