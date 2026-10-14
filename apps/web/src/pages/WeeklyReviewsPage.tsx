@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
 import type { SubmitWeeklyReviewInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 
@@ -51,7 +52,7 @@ export function WeeklyReviewsPage() {
       const result = await getWeeklyReviews(supabase);
       if (!mountedRef.current || requestVersion!==requestVersionRef.current) return;
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'weekly_review'));
         return;
       }
 
@@ -65,7 +66,7 @@ export function WeeklyReviewsPage() {
       setWantsChange(current?.wants_change??'unsure');
     } catch (cause) {
       if (mountedRef.current && requestVersion===requestVersionRef.current) {
-        setError(cause instanceof Error ? cause.message : 'weekly_reviews_load_failed');
+        setError(publicErrorMessage(cause, 'weekly_review'));
       }
     }
   }
@@ -144,7 +145,7 @@ export function WeeklyReviewsPage() {
         if(result.error.code==='40001'){
           setError('Ce bilan a été modifié depuis son chargement. Rechargez les bilans avant de choisir quoi conserver.');
         }else{
-          setError(result.error.message);
+          setError(publicErrorMessage(result.error, 'weekly_review'));
         }
         return;
       }
@@ -152,7 +153,7 @@ export function WeeklyReviewsPage() {
       setQueuedMessage(null);
       await refresh();
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'weekly_review_submit_failed');
+      setError(publicErrorMessage(cause, 'weekly_review'));
     }finally{
       setSaving(false);
     }
