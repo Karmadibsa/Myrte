@@ -24,6 +24,7 @@ import {
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { socialErrorMessage } from '../lib/social-errors';
 
 type Relationship = {
   friendship_id: string;
@@ -94,21 +95,6 @@ function clearInviteHash() {
   const url = new URL(window.location.href);
   url.hash = '';
   window.history.replaceState(null, '', `${url.pathname}${url.search}`);
-}
-
-function socialErrorMessage(error: unknown) {
-  // Never disclose whether somebody blocked the current user.
-  const message = error && typeof error === 'object' && 'message' in error
-    && typeof error.message === 'string'
-    ? error.message.toLowerCase()
-    : '';
-  if (message.includes('profile_not_found') || message.includes('relationship_blocked')) {
-    return 'Cette demande n’est pas disponible pour cet identifiant.';
-  }
-  if (message.includes('invite_unavailable') || message.includes('invalid_invite')) {
-    return 'Cette invitation n’est pas disponible.';
-  }
-  return publicErrorMessage(error, 'social');
 }
 
 export function CirclePage() {
