@@ -354,7 +354,7 @@ export async function flushOfflineMutations(
       await localDb.mutations.update(item.id, {
         status: decision.terminal ? 'failed' : 'pending',
         attemptCount,
-        lastError: result.error.message,
+        lastError: decision.retriable ? 'network_error' : 'offline_mutation_replay_failed',
         updatedAt: new Date().toISOString(),
       });
 
