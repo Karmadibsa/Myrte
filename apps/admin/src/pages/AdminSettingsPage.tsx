@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAdminAssuranceLevel, getMyAdminRoles } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '@myrte/domain';
 import { useAuth } from '../auth/AuthProvider';
 
 export function AdminSettingsPage(){
@@ -11,10 +12,10 @@ export function AdminSettingsPage(){
   useEffect(()=>{void(async()=>{
     try{
       const [assurance,admin]=await Promise.all([getAdminAssuranceLevel(supabase),getMyAdminRoles(supabase)]);
-      if(assurance.error)setError(assurance.error.message);else setAal(assurance.data?.currentLevel??'—');
-      if(admin.error)setError(admin.error.message);else setRoles(admin.roles);
+      if(assurance.error)setError(publicErrorMessage(assurance.error, 'administration'));else setAal(assurance.data?.currentLevel??'—');
+      if(admin.error)setError(publicErrorMessage(admin.error, 'administration'));else setRoles(admin.roles);
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'admin_settings_load_failed');
+      setError(publicErrorMessage(cause, 'administration'));
     }
   })();},[]);
   return <section aria-labelledby="admin-settings-title">
