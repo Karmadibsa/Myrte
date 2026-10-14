@@ -17,6 +17,7 @@ import {
 } from '@myrte/domain';
 import {
   clearExpiredLocalData,
+  currentLocalPrivacyEpoch,
   localDb,
   type OfflineMutation,
   type OfflineMutationKind,
@@ -100,10 +101,43 @@ export function canMigrateLegacyWeeklyReview(
   return status !== 'syncing' && !alreadyScoped;
 }
 
+/**
+ * Only replay operations for the currently active account. Checking the
+ * IndexedDB userId alone is insufficient when another account signs in
+ * before an earlier account's queued operation has been replayed.
+ *
+ * A local session check is fail-closed. Server-side Auth/RLS/RPC checks
+ * remain authoritative, including revocation and expired tokens.
+ */
+export function isReplayAccountValid(expectedUserId: string, sessionUserId: string | null | undefined) {
+  return expectedUserId.length > 0 && expectedUserId === sessionUserId;
+}
+
+async function hasMatchingReplaySession(client: SupabaseClient, userId: string) {
+  try {
+    const { data, error } = await client.auth.getSession();
+    return !error && isReplayAccountValid(userId, data.session?.user.id);
+  } catch {
+    return false;
+  }
+}
+
+async function releaseUnsentClaim(id: string, userId: string) {
+  await localDb.transaction('rw', localDb.mutations, async () => {
+    const item = await localDb.mutations.get(id);
+    if (!item || item.userId !== userId || item.status !== 'syncing') return;
+    await localDb.mutations.update(id, {
+      status: 'pending',
+      updatedAt: new Date().toISOString(),
+    });
+  });
+}
+
 export async function queueOfflineMutation(
   userId: string,
   mutation: QueueableMutation,
 ) {
+  const generation = currentLocalPrivacyEpoch();
   await clearExpiredLocalData();
 
   const normalized = normalizeMutation(mutation);
@@ -111,6 +145,9 @@ export async function queueOfflineMutation(
   const id = mutationId(normalized.kind, normalized.payload, userId);
   // Atomic read/write: two tabs must not silently replace the same request.
   return localDb.transaction('rw', localDb.mutations, async () => {
+    if (generation !== currentLocalPrivacyEpoch()) {
+      throw new Error('offline_mutation_cancelled_after_account_change');
+    }
     // Migrate older week-only keys without losing an unsynced review.
     // If the old key belongs to another account, leave it untouched.
     if (normalized.kind === 'submit_weekly_review') {
@@ -241,6 +278,11 @@ export async function flushOfflineMutations(
     return { synced: 0, failed: 0, pending: 0 };
   }
 
+  // Never claim or send an offline mutation under a different account.
+  if (!(await hasMatchingReplaySession(client, userId))) {
+    return { synced: 0, failed: 0, pending: 0 };
+  }
+
   await clearExpiredLocalData();
 
   // Recover operations left in 'syncing' after a tab or browser crash.
@@ -269,8 +311,18 @@ export async function flushOfflineMutations(
   let failed = 0;
 
   for (const snapshot of items) {
+    // A sign-out or account switch may happen while an earlier request is
+    // running. Stop the remaining replay loop without claiming more work.
+    if (!(await hasMatchingReplaySession(client, userId))) break;
+
     const item = await claimPendingMutation(snapshot.id, userId);
     if (!item) continue;
+
+    // Closing the gap between selection and network dispatch also matters.
+    if (!(await hasMatchingReplaySession(client, userId))) {
+      await releaseUnsentClaim(item.id, userId);
+      break;
+    }
 
     try {
       const result = await replay(client, item);
