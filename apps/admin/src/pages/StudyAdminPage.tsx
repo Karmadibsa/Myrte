@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAdminStudyStatus } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '@myrte/domain';
 
 type Row = { participant_code: string; action_type: string; due_at: string | null; status: string; completed_at: string | null };
 export function StudyAdminPage() {
@@ -10,10 +11,10 @@ export function StudyAdminPage() {
   useEffect(() => { void (async () => {
     try {
       const result = await getAdminStudyStatus(supabase);
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'administration'));
       else setRows((result.data ?? []) as Row[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'study_admin_load_failed');
+      setError(publicErrorMessage(cause, 'administration'));
     } finally {
       setLoading(false);
     }
