@@ -45,8 +45,17 @@ class MyrteLocalDatabase extends Dexie {
 
 export const localDb = new MyrteLocalDatabase();
 
+// Prevent an in-flight same-tab save from recreating sensitive drafts after
+// logout. A transaction started before the purge finishes before the purge;
+// a queued transaction sees the changed epoch and does not write.
+let privacyEpoch = 0;
+
 export async function saveDraft(draft: Omit<LocalDraft, 'updatedAt'>) {
-  await localDb.drafts.put({ ...draft, updatedAt: new Date().toISOString() });
+  const epoch = privacyEpoch;
+  await localDb.transaction('rw', localDb.drafts, async () => {
+    if (epoch !== privacyEpoch) return;
+    await localDb.drafts.put({ ...draft, updatedAt: new Date().toISOString() });
+  });
 }
 
 export async function getDraft(id: string, userId: string) {
@@ -70,6 +79,8 @@ export async function clearExpiredLocalData(now = new Date()) {
 }
 
 export async function clearAllLocalData() {
+  // Synchronously invalidate all draft writes scheduled before this purge.
+  privacyEpoch += 1;
   await localDb.transaction('rw', localDb.drafts, localDb.mutations, async () => {
     await localDb.drafts.clear();
     await localDb.mutations.clear();
