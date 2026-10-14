@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 
-export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review';
+export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review' | 'onboarding';
 
 export type LocalDraft = {
   id: string;
