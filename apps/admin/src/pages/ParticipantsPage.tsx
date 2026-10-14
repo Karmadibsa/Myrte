@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getAdminParticipantList } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '@myrte/domain';
 
 type Participant = {
   participant_code: string;
@@ -21,10 +22,10 @@ export function ParticipantsPage() {
     void (async () => {
       try {
         const result = await getAdminParticipantList(supabase);
-        if (result.error) setError(result.error.message);
+        if (result.error) setError(publicErrorMessage(result.error, 'administration'));
         else setParticipants((result.data ?? []) as Participant[]);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'participants_load_failed');
+        setError(publicErrorMessage(cause, 'administration'));
       } finally {
         setLoading(false);
       }
