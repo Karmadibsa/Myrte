@@ -6,6 +6,7 @@ import {
   setTrendStatus,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 type Trend = {
   id: string;
@@ -47,10 +48,10 @@ export function TrendsPage() {
   async function refresh() {
     try {
       const result = await getTrends(supabase);
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'trends'));
       else setTrends((result.data ?? []) as Trend[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'trends_load_failed');
+      setError(publicErrorMessage(cause, 'trends'));
     }
   }
 
@@ -62,12 +63,12 @@ export function TrendsPage() {
     try {
       const result = await evaluateTrends(supabase);
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'trends'));
         return;
       }
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'trend_evaluation_failed');
+      setError(publicErrorMessage(cause, 'trends'));
     } finally {
       setBusy(false);
     }
@@ -79,12 +80,12 @@ export function TrendsPage() {
     try {
       const result = await setTrendStatus(supabase, { trendId: id, status });
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'trends'));
         return;
       }
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'trend_status_update_failed');
+      setError(publicErrorMessage(cause, 'trends'));
     } finally {
       setBusy(false);
     }
@@ -103,7 +104,7 @@ export function TrendsPage() {
     try {
       const result = await getTrendEvidenceDetails(supabase, trendId);
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'trends'));
         return;
       }
       setEvidenceByTrend((current) => ({
@@ -111,7 +112,7 @@ export function TrendsPage() {
         [trendId]: (result.data ?? []) as Evidence[],
       }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'trend_evidence_load_failed');
+      setError(publicErrorMessage(cause, 'trends'));
     } finally {
       setEvidenceBusyId(null);
     }
