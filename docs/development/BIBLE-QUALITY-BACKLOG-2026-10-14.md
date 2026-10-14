@@ -42,7 +42,7 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 
 ## Lot de code lancé après l'audit
 
-- #15 : `apps/web/src/lib/user-errors.ts` et `user-errors.test.ts` ; remplacement des erreurs brutes dans `OnboardingPage.tsx` et `DataSettingsPage.tsx`. **Tests écrits, non exécutés** lors de cette passe.
+- #15 : messages d'erreur publics centralisés dans `packages/domain/src/public-errors.ts` et partagés par Web/Admin ; protections des écrans métier et administration ; neutralité des erreurs de blocage du Cercle ; tests `public-errors.test.ts`, `user-errors.test.ts`, `social-errors.test.ts` et garde statique ajoutés. **Tests écrits, non exécutés** ; issue ouverte avant revue Codex.
 - Les autres lots sont à réaliser par ordre de risque, en visant la qualité fonctionnelle avant le gel, pas la DA.
 
 ## Règles de confidentialité pour les preuves
