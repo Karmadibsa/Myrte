@@ -137,6 +137,36 @@ export function OnboardingPage() {
     setDraft((current) => ({ ...current, ...patch }));
   }
 
+  async function saveForLater() {
+    if (!draftReady || !userId || completedRef.current || saving) return;
+    if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
+    const version = ++saveVersionRef.current;
+    setDraftStatus('saving');
+
+    // Use the same queue as automatic saves; a manual save cannot be followed
+    // by an older scheduled write that overwrites the latest user input.
+    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+      if (completedRef.current || currentUserRef.current !== userId) return;
+      await saveDraft({
+        id: onboardingDraftId(userId),
+        userId,
+        kind: 'onboarding',
+        payload: draft,
+      });
+    });
+    try {
+      await writeQueueRef.current;
+      if (currentUserRef.current === userId && !completedRef.current
+        && version === saveVersionRef.current) {
+        setDraftStatus('saved');
+      }
+    } catch {
+      if (currentUserRef.current === userId && version === saveVersionRef.current) {
+        setDraftStatus('unavailable');
+      }
+    }
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || !draftReady || !userId) return;
@@ -247,6 +277,10 @@ export function OnboardingPage() {
           {draftStatus === 'unavailable' ? <p role="status">Sauvegarde locale indisponible sur cet appareil : ne quittez pas cette page avant d’avoir terminé.</p> : null}
           {error ? <p role="alert">{error.message} (Code : {error.code})</p> : null}
           <button type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Continuer'}</button>
+          {' '}
+          <button type="button" disabled={saving} onClick={() => void saveForLater()}>
+            Enregistrer le brouillon maintenant
+          </button>
         </form>
       )}
     </section>
