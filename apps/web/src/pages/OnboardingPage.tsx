@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { completeOnboarding, getSystemAndOwnActivityTypes } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
 
 type Activity = { id: string; label: string };
 
@@ -9,17 +10,17 @@ export function OnboardingPage() {
   const navigate = useNavigate();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PublicActionError | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     void getSystemAndOwnActivityTypes(supabase)
       .then(({ data, error }) => {
-        if (error) setError(error.message);
+        if (error) setError(toPublicActionError(error, 'activity_catalog'));
         else setActivities((data ?? []) as Activity[]);
       })
       .catch((cause) => {
-        setError(cause instanceof Error ? cause.message : 'onboarding_activities_load_failed');
+        setError(toPublicActionError(cause, 'activity_catalog'));
       });
   }, []);
 
@@ -33,7 +34,7 @@ export function OnboardingPage() {
     const normalRhythm=Number(form.get('normalRhythm') ?? 0);
 
     if (realisticMin>normalRhythm) {
-      setError('Le minimum réaliste ne peut pas dépasser le rythme normal.');
+      setError({ code: 'validation', message: 'Le minimum réaliste ne peut pas dépasser le rythme normal.' });
       setSaving(false);
       return;
     }
@@ -51,12 +52,12 @@ export function OnboardingPage() {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris',
       });
       if (result.error) {
-        setError(result.error.message);
+        setError(toPublicActionError(result.error, 'onboarding'));
         return;
       }
       navigate('/accueil', { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'onboarding_failed');
+      setError(toPublicActionError(cause, 'onboarding'));
     } finally {
       setSaving(false);
     }
@@ -92,7 +93,7 @@ export function OnboardingPage() {
             </label>
           ))}
         </fieldset>
-        {error ? <p role="alert">{error}</p> : null}
+        {error ? <p role="alert">{error.message} (Code : {error.code})</p> : null}
         <button type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Continuer'}</button>
       </form>
     </section>
