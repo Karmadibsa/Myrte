@@ -60,9 +60,24 @@ describe('offline retry policy', () => {
     expect(classifyThrownOfflineFailure(new Error('network unavailable'), 2)).toEqual({
       retriable: true,
       terminal: false,
-      lastError: 'network unavailable',
+      lastError: 'network_error',
     });
   });
+  it('never persists a raw SQL message, URL or fake secret from replay errors', () => {
+    const secret = 'SYNTHETIC-SECRET-DO-NOT-PERSIST-123';
+    const serverMessage = `SQL failed at https://example.test/rpc?token=${secret}`;
+    const failed = classifyThrownOfflineFailure(new Error(serverMessage), 1);
+    expect(failed.lastError).toBe('offline_mutation_replay_failed');
+    expect(failed.lastError).not.toContain(secret);
+    expect(failed.lastError).not.toContain('SQL');
+
+    const networkMessage = `Failed to fetch https://example.test/?token=${secret}`;
+    const pending = classifyThrownOfflineFailure(new Error(networkMessage), 1);
+    expect(pending.lastError).toBe('network_error');
+    expect(pending.lastError).not.toContain(secret);
+    expect(canRetryOfflineFailure(pending.lastError)).toBe(true);
+  });
+
   it('only offers manual retry for transport failures', () => {
     expect(canRetryOfflineFailure('Failed to fetch')).toBe(true);
     expect(canRetryOfflineFailure('network unavailable')).toBe(true);
