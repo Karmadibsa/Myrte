@@ -11,6 +11,25 @@ Depuis la branche `dev`, telecharger le ZIP et extraire les fichiers. Demarrer D
 
 Le journal local se trouve dans `logs/myrte-tests.log`. Ne pas transmettre de secrets presents dans les logs Supabase. Git ignore les fichiers `*.log` et `.env`. L'automatisation complete n'est pas encore validee sur Windows ; Docker doit etre installe et demarre, winget disponible.
 
+### Diagnostic minimal partageable (issue #16)
+
+À chaque lancement de `02-MYRTE-INSTALLER-ET-TESTER.bat` (succès, échec ou annulation), `scripts/create-safe-diagnostic.ps1` tente de créer :
+- `reports/MYRTE-DIAGNOSTIC-<identifiant>.txt` ;
+- `reports/MYRTE-DIAGNOSTIC-<identifiant>.zip`, contenant **uniquement** ce fichier `.txt`.
+
+Ce rapport n'analyse et ne copie **aucun** log brut. Il contient seulement la date UTC, le SHA Git s'il est lisible, une version Node strictement contrôlée, le statut final et l'étape d'arrêt parmi cinq étapes pré-définies. Les étapes suivantes sont marquées `NON_EXECUTE` si la gate a échoué. Une erreur avant l'installation de Node peut donc tout de même être rapportée par PowerShell si celui-ci est disponible.
+
+`logs/myrte-tests.log`, `.env`, cookies, clés, tokens, dumps, traces de navigateur, captures et données de participants **ne sont jamais inclus**. Les deux répertoires `logs` (fichiers `.log`) et `reports` sont exclus de Git. Le ZIP fournit un **diagnostic minimal**, pas les lignes d'échec nécessaires pour corriger chaque test ; pour approfondir un problème, examiner le log brut **sur le PC** et ne communiquer que des extraits manuellement relus et expurgés. Toujours relire aussi le ZIP avant de l'envoyer.
+
+Test de non-régression PowerShell Windows (avec secrets fictifs) :
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-safe-diagnostic.ps1
+```
+
+Ce test est également lancé par `scripts/gate-core.bat`. Il valide une archive d'échec, une de réussite et une d'annulation. La compatibilité réelle du lanceur Windows et les gates restent **non validées** avant la revue Codex.
+
+
 ## Pré-requis
 
 - Node.js **24.21.0** ;
