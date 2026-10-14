@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getSharingPresets, setSharingPreset, type SharingAudience, type SharingPermissionKey } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 const permissions: Array<{ key: SharingPermissionKey; label: string; description: string }> = [
   { key: 'completed_activity', label: 'Activité réalisée', description: 'Voir qu’une séance a été réalisée.' },
@@ -27,10 +28,10 @@ export function PrivacySettingsPage() {
   async function refresh() {
     try {
       const result = await getSharingPresets(supabase);
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(publicErrorMessage(result.error, 'privacy'));
       else setPresets((result.data ?? []) as Preset[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'sharing_presets_load_failed');
+      setError(publicErrorMessage(cause, 'privacy'));
     }
   }
   useEffect(() => { void refresh(); }, []);
@@ -46,13 +47,13 @@ export function PrivacySettingsPage() {
     try {
       const result = await setSharingPreset(supabase, audience, permissionKey, allowed);
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'privacy'));
         return;
       }
       setStatus('Réglage enregistré.');
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'sharing_preset_update_failed');
+      setError(publicErrorMessage(cause, 'privacy'));
     } finally {
       setBusyKey(null);
     }
