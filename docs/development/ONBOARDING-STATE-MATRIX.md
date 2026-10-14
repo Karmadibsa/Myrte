@@ -31,6 +31,16 @@ Ce document décrit les **comportements fonctionnels** livrés sur `dev`, pas la
 | Utilisateur déjà terminé | L'accès direct à `/onboarding` renvoie vers l'accueil | E2E PTEST08 |
 | Déconnexion | Purge du stockage local via `AuthProvider` | E2E déconnexion existant / Codex |
 
+## Première action utile après la configuration — lot suivant
+
+- L'Accueil présente, quand aucune séance future ou à renseigner n'apparaît dans le résumé, deux choix **facultatifs** : noter une activité déjà réalisée, ou préparer une séance sans jour ni heure.
+- Le lien `/semaine?mode=souple` présélectionne le mode **À placer dans la semaine** ; il n'impose aucune durée, distance ou heure et ne modifie pas le modèle métier.
+- La navigation commune `AppNavigation` rend accessibles les rubriques principales, y compris confidentialité, données et Étude. Elle est masquée pendant les pages publiques et l'onboarding ; Claude décidera de son ergonomie finale.
+- Si le résumé serveur de l'Accueil échoue, l'écran affiche un message sûr et permet de **Réessayer** ; la navigation principale reste accessible.
+- L'onboarding possède en plus un bouton **Enregistrer le brouillon maintenant** pour fiabiliser les interruptions immédiates. Les écritures locales initiées avant une purge de session sont invalidées dans le même onglet par `privacyEpoch` ; la validation multi-onglets reste à Codex.
+
+**Tests préparés** : `tests/e2e/onboarding.spec.ts` (première action, mode souple, bouton manuel de sauvegarde) et `tests/e2e/authenticated.spec.ts` (navigation, erreurs/retry Accueil). **Non exécutés**.
+
 ## Critères de gel technique à confier à Codex
 
 1. Exécuter TypeScript, Vitest, Playwright sur Node et Supabase locaux avec les fixtures synthétiques ; corriger les tests éventuels.
