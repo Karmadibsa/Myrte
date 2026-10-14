@@ -9,10 +9,25 @@ test.describe('first onboarding', () => {
 
   test('gates a pending user, validates the rhythm, then completes onboarding once', async ({ page }) => {
     await page.goto('/connexion');
+
+    // A transient profile fetch failure must not bypass onboarding, and
+    // retrying must recover without refreshing or revealing server details.
+    let failProfileOnce = true;
+    await page.route((url) => url.pathname.endsWith('/rest/v1/profiles'), async (route) => {
+      if (failProfileOnce) {
+        failProfileOnce = false;
+        await route.abort('failed');
+      } else {
+        await route.continue();
+      }
+    });
+
     await page.getByLabel('Adresse e-mail').fill(email);
     await page.getByLabel('Mot de passe').fill(password!);
     await page.getByRole('button', { name: 'Se connecter' }).click();
 
+    await expect(page.getByRole('button', { name: 'Réessayer la vérification' })).toBeVisible();
+    await page.getByRole('button', { name: 'Réessayer la vérification' }).click();
     await expect(page).toHaveURL(/\/onboarding$/);
     await expect(page.getByRole('heading', { name: 'Configurer Myrte' })).toBeVisible();
 
