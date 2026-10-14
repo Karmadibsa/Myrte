@@ -15,7 +15,8 @@ function Assert-Condition([bool]$condition, [string]$message) {
 }
 
 try {
-  New-Item -ItemType Directory -Path $fixture, (Join-Path $fixture 'logs') -Force | Out-Null
+  New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+  New-Item -ItemType Directory -Path (Join-Path $fixture 'logs') -Force | Out-Null
   [IO.File]::WriteAllText((Join-Path $fixture 'package.json'), '{"private":true}')
   [IO.File]::WriteAllText((Join-Path $fixture '.env'), ('SERVICE_ROLE_KEY=' + $privateMarker))
   [IO.File]::WriteAllText((Join-Path $fixture 'logs/myrte-tests.log'), ('error: key=' + $privateMarker + ' token=' + $authMarker))
