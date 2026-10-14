@@ -34,6 +34,10 @@ echo [PRE-VOL] Tests du controle E2E (aucun acces base)...
 node --test scripts\test-e2e-env.mjs packages\database\scripts\local-supabase-url.test.mjs packages\database\scripts\verify-seed-identities.test.mjs packages\database\scripts\validate-active-supabase.test.mjs
 if errorlevel 1 goto :error
 
+echo [PRE-VOL] Test du diagnostic ZIP minimal partageable...
+powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\test-safe-diagnostic.ps1"
+if errorlevel 1 goto :error
+
 echo [1/8] Corepack...
 call corepack enable
 if errorlevel 1 goto :error
