@@ -53,6 +53,16 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - `.gitignore` exclut `reports/` ; procédures décrites dans `docs/development/LOCAL-GATE.md`.
 - **À Codex :** faire tourner le test PowerShell sur Windows, inspecter le ZIP, puis seulement envisager de fermer #16. Le ZIP ne remplace pas un extrait de log revu manuellement si l'analyse détaillée est nécessaire.
 
+## Lot #17 — reprise de la première utilisation
+
+- `apps/web/src/onboarding/draft.ts` : brouillon partiel contrôlé, clé par compte et validation métier finale uniquement à la soumission.
+- `OnboardingPage.tsx` : sauvegarde automatique temporaire dans Dexie, rechargement d'un brouillon, reprise après interruption, réessai du catalogue d'activités et effacement de la copie locale après succès.
+- `apps/web/src/offline/drafts.ts` : réemploi du magasin existant ; le nettoyage des brouillons expirés reste à 7 jours et la purge à la déconnexion est déjà câblée.
+- `apps/web/src/onboarding/draft.test.ts` et `tests/e2e/onboarding.spec.ts` : tests **écrits non exécutés** (isolation, données invalides, reprise après actualisation, completion et purge IndexedDB).
+- **Codex** : valider l'exécution, la compilation, les cas IndexedDB indisponible et changement rapide de compte, les validations du serveur.
+- **Claude** : challenger la progressivité et le wording, organiser la première tâche utile après onboarding, sans tutoriel imposé ni demande Push au démarrage.
+- **Confidentialité** : les champs de texte libre peuvent être temporairement conservés en local ; expliciter cela avant toute expérimentation.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
