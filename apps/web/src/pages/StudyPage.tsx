@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getMyStudyActions, getMyStudyContext, withdrawFromStudy } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
 
 type StudyContext = {
   participant_code: string;
@@ -46,12 +47,12 @@ export function StudyPage() {
           getMyStudyContext(supabase),
           getMyStudyActions(supabase),
         ]);
-        if (contextResult.error) setError(contextResult.error.message);
+        if (contextResult.error) setError(publicErrorMessage(contextResult.error, 'study'));
         else setContext(((contextResult.data ?? [])[0] ?? null) as StudyContext | null);
-        if (actionResult.error) setError(actionResult.error.message);
+        if (actionResult.error) setError(publicErrorMessage(actionResult.error, 'study'));
         else setActions((actionResult.data ?? []) as StudyAction[]);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'study_load_failed');
+        setError(publicErrorMessage(cause, 'study'));
       } finally {
         setLoading(false);
       }
@@ -75,7 +76,7 @@ export function StudyPage() {
     try {
       const result = await withdrawFromStudy(supabase);
       if (result.error) {
-        setError(result.error.message);
+        setError(publicErrorMessage(result.error, 'study'));
         return;
       }
 
@@ -85,11 +86,11 @@ export function StudyPage() {
       ]);
 
       if (contextResult.error) {
-        setError(contextResult.error.message);
+        setError(publicErrorMessage(contextResult.error, 'study'));
         return;
       }
       if (actionResult.error) {
-        setError(actionResult.error.message);
+        setError(publicErrorMessage(actionResult.error, 'study'));
         return;
       }
 
@@ -97,7 +98,7 @@ export function StudyPage() {
       setActions((actionResult.data ?? []) as StudyAction[]);
       setStatus('Votre retrait de l’étude est enregistré. Votre compte Myrte reste actif.');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'study_withdrawal_failed');
+      setError(publicErrorMessage(cause, 'study'));
     } finally {
       setBusy(false);
     }
