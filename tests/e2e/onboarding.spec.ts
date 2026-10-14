@@ -71,7 +71,9 @@ test.describe('first onboarding', () => {
     const firstActivity = activities.getByRole('checkbox').first();
     await expect(firstActivity).toBeVisible();
     await firstActivity.check();
-    await expect(page.getByText('Enregistrement du brouillon…')).toBeVisible();
+    // The user can leave immediately after explicitly saving, without
+    // depending on the autosave debounce to finish.
+    await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
     await page.reload();
     await expect(page.getByRole('group', { name: 'Activités pratiquées ou envisagées' })
