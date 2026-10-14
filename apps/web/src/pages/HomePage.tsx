@@ -18,6 +18,14 @@ export function HomePage(){
    {data.study_actions.map(a=><li key={a.id}><Link to="/etude">Action Étude : {a.action_type}{a.due_at?` — ${new Date(a.due_at).toLocaleDateString('fr-FR')}`:''}</Link></li>)}
   </ul>}
   <h2>Prévu prochainement</h2>{data.planned_next.length===0?<p>Aucune séance prévue dans les prochains jours.</p>:<ul>{data.planned_next.map(s=><li key={s.id}><Link to={`/seances/${s.id}`}>{s.planned_date??s.planned_week_start} {s.planned_time??''}</Link></li>)}</ul>}
+  {data.planned_next.length === 0 && data.pending_results.length === 0 ? (
+    <section aria-labelledby="flexible-start-title">
+      <h2 id="flexible-start-title">Commencer ou reprendre à votre rythme</h2>
+      <p>Pas besoin de suivre un programme. Vous pouvez simplement garder une trace de ce que vous avez fait, ou poser une intention pour la semaine, sans choisir de jour ni d’heure.</p>
+      <p><Link to="/seances/spontanee">Noter une activité déjà réalisée</Link></p>
+      <p><Link to="/semaine?mode=souple">Prévoir une activité sans fixer de date</Link></p>
+    </section>
+  ) : null}
   {data.latest_new_trend?<section aria-labelledby="trend-home"><h2 id="trend-home">Un constat à regarder</h2><p>{data.latest_new_trend.statement}</p><Link to="/suivi/tendances">Voir sur quoi cela repose</Link></section>:null}
  </section>;
 }
