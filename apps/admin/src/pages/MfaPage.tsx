@@ -8,6 +8,7 @@ import {
   verifyTotpFactor,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '@myrte/domain';
 import { useAuth } from '../auth/AuthProvider';
 import { safeMfaQrCodeSrc } from '../auth/mfa-qr';
 
@@ -123,7 +124,7 @@ export function MfaPage() {
         });
       } catch (cause) {
         if (cancelled) return;
-        setError(cause instanceof Error ? cause.message : 'mfa_prepare_failed');
+        setError(publicErrorMessage(cause, 'mfa'));
         setState({ kind: 'error' });
       }
     })();
@@ -178,7 +179,7 @@ export function MfaPage() {
 
       navigate('/', { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'mfa_verify_failed');
+      setError(publicErrorMessage(cause, 'mfa'));
     } finally {
       setPending(false);
     }
