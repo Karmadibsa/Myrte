@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { createPlannedSession, getSystemAndOwnActivityTypes, getWeekSessions } from '@myrte/database';
 import type { CreatePlannedSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
@@ -64,10 +64,13 @@ function sessionStatus(session: SessionRow) {
 
 export function WeekPage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [weekStart, setWeekStart] = useState(() => toIsoDate(mondayOf(new Date())));
-  const [precision, setPrecision] = useState<'datetime' | 'date' | 'week'>('datetime');
+  const [precision, setPrecision] = useState<'datetime' | 'date' | 'week'>(
+    () => searchParams.get('mode') === 'souple' ? 'week' : 'datetime',
+  );
   const [clientRequestId, setClientRequestId] = useState(() => crypto.randomUUID());
   const [loading, setLoading] = useState(true);
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
@@ -174,6 +177,7 @@ export function WeekPage() {
 
       <form onSubmit={onSubmit} aria-busy={submitting}>
         <h2>Prévoir une séance</h2>
+        {precision === 'week' ? <p>Vous pouvez simplement la placer dans cette semaine. Vous choisirez un jour plus tard, si vous le souhaitez.</p> : null}
         <p><label>Activité <select name="activityTypeId" required disabled={activities.length === 0}>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}</select></label></p>
         <p><label>Précision <select value={precision} onChange={(event) => setPrecision(event.target.value as typeof precision)}>
           <option value="datetime">Jour et heure</option>
