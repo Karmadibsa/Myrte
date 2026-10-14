@@ -6,6 +6,7 @@ import {
   resolveAdminTechnicalEvent,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '@myrte/domain';
 
 type Summary = {
   unresolved_error_count: number;
@@ -60,16 +61,16 @@ export function TechnicalPage() {
         getAdminRecentTechnicalEvents(supabase,50),
       ]);
 
-      if (summaryResult.error) setError(summaryResult.error.message);
+      if (summaryResult.error) setError(publicErrorMessage(summaryResult.error, 'administration'));
       else setSummary((((summaryResult.data ?? [])[0] ?? null) as Summary | null));
 
-      if (notificationResult.error) setError(notificationResult.error.message);
+      if (notificationResult.error) setError(publicErrorMessage(notificationResult.error, 'administration'));
       else setNotificationHealth((((notificationResult.data ?? [])[0] ?? null) as NotificationHealth | null));
 
-      if(eventResult.error)setError(eventResult.error.message);
+      if(eventResult.error)setError(publicErrorMessage(eventResult.error, 'administration'));
       else setEvents((eventResult.data??[]) as TechnicalEvent[]);
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'technical_dashboard_load_failed');
+      setError(publicErrorMessage(cause, 'administration'));
     }finally{
       setLoading(false);
     }
@@ -84,10 +85,10 @@ export function TechnicalPage() {
     setResolvingId(eventId);setError(null);
     try{
       const result=await resolveAdminTechnicalEvent(supabase,eventId);
-      if(result.error){setError(result.error.message);return;}
+      if(result.error){setError(publicErrorMessage(result.error, 'administration'));return;}
       await refresh();
     }catch(cause){
-      setError(cause instanceof Error?cause.message:'technical_event_resolve_failed');
+      setError(publicErrorMessage(cause, 'administration'));
     }finally{
       setResolvingId(null);
     }
