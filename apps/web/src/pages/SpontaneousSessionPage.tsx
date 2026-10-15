@@ -193,7 +193,7 @@ export function SpontaneousSessionPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || queued || fallbackInput) return;
+    if (!draftReady || busy || queued || fallbackInput) return;
 
     const startDate = new Date(formDraft.startedAt);
     if (!formDraft.startedAt || !Number.isFinite(startDate.getTime())) {
@@ -286,6 +286,7 @@ export function SpontaneousSessionPage() {
       <p><Link to="/semaine">Retour à ma semaine</Link></p>
 
       {loading ? <p role="status">Chargement des activités…</p> : null}
+      {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : null}
       {!loading && activities.length === 0 ? <p>Aucune activité disponible hors ligne. Consultez cette page une fois avec une connexion pour enregistrer votre liste locale.</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {draftStatus === 'restored' ? <p role="status">Votre brouillon d’activité a été récupéré sur cet appareil.</p> : null}
@@ -332,7 +333,7 @@ export function SpontaneousSessionPage() {
           <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="duration" value={formDraft.duration} onChange={(event) => changeDraft({ duration: event.target.value })} disabled={busy || queued} /></label></p>
           <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" value={formDraft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={busy || queued} /></label></p>
           <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" value={formDraft.feeling} onChange={(event) => changeDraft({ feeling: event.target.value })} disabled={busy || queued} /></label></p>
-          <button type="submit" disabled={busy || queued || Boolean(fallbackInput) || activities.length === 0}>
+          <button type="submit" disabled={!draftReady || busy || queued || Boolean(fallbackInput) || activities.length === 0}>
             {queued ? 'Activité en attente de synchronisation' : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
           </button>
           {' '}
