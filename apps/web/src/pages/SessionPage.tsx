@@ -199,6 +199,12 @@ export function SessionPage() {
         return;
       }
 
+      const savedResult = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (!savedResult || typeof savedResult.id !== 'string') {
+        setFallbackInput(input);
+        setError('Le serveur n’a pas confirmé ce résultat. La tentative d’origine peut être conservée sur cet appareil.');
+        return;
+      }
       setQueued(false);
       setSaved(true);
       setResultRequestId(crypto.randomUUID());
