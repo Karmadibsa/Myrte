@@ -118,6 +118,12 @@ export function canReplacePendingWeeklyReview(
     && nextOrigin === 'offline';
 }
 
+/** A known local queue collision; never display its internal code to users. */
+export function isOfflineMutationIdentityCollision(error: unknown): boolean {
+  return error instanceof Error
+    && error.message === 'offline_mutation_id_reused_with_different_payload';
+}
+
 export function canMigrateLegacyWeeklyReview(
   status: OfflineMutationStatus,
   alreadyScoped: boolean,
