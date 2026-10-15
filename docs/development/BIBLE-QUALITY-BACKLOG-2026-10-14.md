@@ -146,6 +146,15 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - `HelpPage.tsx` documente les risques ; passation `docs/development/SESSION-EDIT-DRAFT-HANDOFF.md`.
 - Code poussé sur `dev` ; `main` et DA inchangées. Vérifications Codex TypeScript/Vitest/Playwright/RLS/concurrence encore requises.
 
+## Lot #7/#8/#17/#20 — conflits de brouillons entre onglets et transitions de compte (15 octobre)
+
+- `offline/drafts.ts` et `offline/draft-concurrency.ts` : version opaque par brouillon et comparaison/écriture/suppression atomiques dans Dexie, sans migration ; lecture invalide après une purge de confidentialité.
+- Formulaires concernés : `SessionEditPage.tsx`, `SessionPage.tsx`, `WeekPage.tsx`, `SpontaneousSessionPage.tsx` et `WeeklyReviewsPage.tsx` (jetons par semaine). L'ancien onglet ne peut plus effacer/écraser le brouillon plus récent et doit recharger volontairement la copie locale.
+- Vérification de révision avant envoi des modifications et suppressions serveur, et avant sauvegarde d'une nouvelle séance, d'une activité spontanée ou d'un bilan dans la file.
+- Tests `offline/draft-concurrency.test.ts` et `tests/e2e/draft-multitab-safety.spec.ts` écrits pour Codex, **non exécutés** ; l'E2E utilise des fixtures de séance/activité synthétiques.
+- Limites documentées dans `docs/development/MULTITAB-DRAFT-CONSISTENCY-HANDOFF.md` : prévention des pertes de brouillon **pas** collaboration temps réel, race résiduelle entre préflight local et RPC, serveur responsable de `expectedUpdatedAt`/idempotence.
+- Aucune politique de stockage plus longue, aucune fusion `main`, ni déploiement.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
