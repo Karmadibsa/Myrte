@@ -101,7 +101,7 @@ export function WeeklyReviewsPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(saving)return;
+    if(saving||fallbackInput)return;
 
     // A review identifies a whole ISO week, not an arbitrary calendar date.
     // Parse at local noon to avoid DST and UTC date-shift surprises.
@@ -215,7 +215,7 @@ export function WeeklyReviewsPage() {
         </button>
       </div>:null}
       {error?<p role="alert">{error}</p>:null}
-      <button type="submit" disabled={saving}>{saving?'Enregistrement…':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
+      <button type="submit" disabled={saving||Boolean(fallbackInput)}>{saving?'Enregistrement…':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
     </form>
     <h2>Bilans enregistrés</h2>
     {reviews.length===0?<p>Aucun bilan enregistré.</p>:<ul>{reviews.map((review)=><li key={review.id}>
