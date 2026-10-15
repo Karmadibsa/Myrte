@@ -4,6 +4,7 @@ import { createPlannedSession, getSystemAndOwnActivityTypes, getWeekSessions } f
 import type { CreatePlannedSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
@@ -167,8 +168,8 @@ export function WeekPage() {
         return;
       }
 
-      const created = Array.isArray(result.data) ? result.data[0] : result.data;
-      if (!created || typeof created.id !== 'string') {
+      const created = confirmedRpcRow(result.data);
+      if (!created) {
         setFallbackInput(input);
         setError('Le serveur n’a pas confirmé la création de cette séance. Vous pouvez conserver la tentative initiale sur cet appareil.');
         return;
