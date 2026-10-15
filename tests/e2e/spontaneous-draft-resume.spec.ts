@@ -19,6 +19,8 @@ test.describe('resumable spontaneous activity', () => {
     await page.getByLabel('Durée réelle (min)').fill('29');
     await page.getByLabel('Distance réelle (m)').fill('6400');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('3');
+    // Force a durable save before an immediate page reload.
+    await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toBeVisible();
 
     const readDraft = () => page.evaluate(async () => {
