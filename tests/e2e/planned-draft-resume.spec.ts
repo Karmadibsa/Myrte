@@ -74,7 +74,7 @@ test.describe('recovery of an unfinished weekly intention', () => {
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
     await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).not.toHaveURL(/\\/connexion$/);
+    await expect(page).not.toHaveURL(/\/connexion$/);
 
     await page.goto('/semaine?mode=souple');
     await expect(page.getByLabel('Activité')).toBeEnabled();
