@@ -18,6 +18,7 @@ import {
 import {
   clearExpiredLocalData,
   currentLocalPrivacyEpoch,
+  isLocalPrivacyAvailable,
   localDb,
   type OfflineMutation,
   type OfflineMutationKind,
@@ -150,7 +151,7 @@ async function hasMatchingReplaySession(
   userId: string,
   startedEpoch: number,
 ) {
-  if (startedEpoch !== currentLocalPrivacyEpoch()) return false;
+  if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
   try {
     const { data, error } = await client.auth.getSession();
     return !error && shouldContinueReplay(
@@ -158,7 +159,7 @@ async function hasMatchingReplaySession(
       data.session?.user.id,
       startedEpoch,
       currentLocalPrivacyEpoch(),
-    );
+    ) && isLocalPrivacyAvailable();
   } catch {
     return false;
   }
@@ -178,10 +179,11 @@ async function finalizeReplay(
   attemptCount = claim.attemptCount,
   lastError?: string,
 ): Promise<boolean> {
-  if (startedEpoch !== currentLocalPrivacyEpoch()) return false;
+  if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
   const changed = await localDb.transaction('rw', localDb.mutations, async () => {
+    if (!isLocalPrivacyAvailable()) return false;
     const current = await localDb.mutations.get(claim.id);
-    if (!canFinalizeReplay(
+    if (!isLocalPrivacyAvailable() || !canFinalizeReplay(
       current, claim.userId, claim.claimToken,
       startedEpoch, currentLocalPrivacyEpoch(),
     )) return false;
@@ -209,6 +211,7 @@ export async function queueOfflineMutation(
   options: { origin?: 'offline' | 'uncertain' } = {},
 ) {
   const generation = currentLocalPrivacyEpoch();
+  if (!isLocalPrivacyAvailable()) throw new Error('local_privacy_cleanup_required');
   await clearExpiredLocalData();
 
   const origin = options.origin ?? 'offline';
@@ -217,7 +220,7 @@ export async function queueOfflineMutation(
   const id = mutationId(normalized.kind, normalized.payload, userId);
   // Atomic read/write: two tabs must not silently replace the same request.
   const stored = await localDb.transaction('rw', localDb.mutations, async () => {
-    if (generation !== currentLocalPrivacyEpoch()) {
+    if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
       throw new Error('offline_mutation_cancelled_after_account_change');
     }
     // Migrate older week-only keys without losing an unsynced review.
@@ -307,26 +310,39 @@ export async function queueOfflineMutation(
     await localDb.mutations.add(row);
     return row;
   });
-  if (generation === currentLocalPrivacyEpoch()) notifyLocalQueueChanged();
+  if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
+    throw new Error('offline_mutation_cancelled_after_account_change');
+  }
+  notifyLocalQueueChanged();
   return stored;
 }
 
 export async function getPendingMutationCount(userId: string) {
+  const epoch = currentLocalPrivacyEpoch();
   await clearExpiredLocalData();
-  return localDb.mutations
+  const count = await localDb.mutations
     .where('userId')
     .equals(userId)
     .filter((item) => item.status === 'pending' || item.status === 'syncing')
     .count();
+  if (epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
+    throw new Error('local_privacy_cleanup_required');
+  }
+  return count;
 }
 
 export async function getAttentionMutations(userId: string) {
+  const epoch = currentLocalPrivacyEpoch();
   await clearExpiredLocalData();
-  return localDb.mutations
+  const rows = await localDb.mutations
     .where('userId')
     .equals(userId)
     .filter((item) => item.status === 'failed' || item.status === 'conflict')
     .toArray();
+  if (epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
+    throw new Error('local_privacy_cleanup_required');
+  }
+  return rows;
 }
 
 async function replay(client: SupabaseClient, item: OfflineMutation) {
@@ -360,10 +376,10 @@ async function replay(client: SupabaseClient, item: OfflineMutation) {
 // Claim the latest queued payload inside the same write transaction. This
 // prevents overlapping flushes from replaying a stale snapshot simultaneously.
 async function claimPendingMutation(id: string, userId: string, startedEpoch: number) {
-  if (startedEpoch !== currentLocalPrivacyEpoch()) return null;
+  if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return null;
   const claimed = await localDb.transaction('rw', localDb.mutations, async (): Promise<ReplayClaim | null> => {
     const item = await localDb.mutations.get(id);
-    if (startedEpoch !== currentLocalPrivacyEpoch()
+    if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()
       || !item || item.userId !== userId || item.status !== 'pending') return null;
     const claimToken = crypto.randomUUID();
     await localDb.mutations.update(id, {
@@ -386,7 +402,8 @@ export async function flushOfflineMutations(
   userId: string,
 ) {
   const empty = { synced: 0, failed: 0, pending: 0 };
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return empty;
+  if (!isLocalPrivacyAvailable()
+    || (typeof navigator !== 'undefined' && !navigator.onLine)) return empty;
 
   const startedEpoch = currentLocalPrivacyEpoch();
   // A replay is aborted when the account changes or a sign-out purge starts.
@@ -398,13 +415,13 @@ export async function flushOfflineMutations(
   // Do not immediately reclaim a request another tab may still be sending.
   const staleBefore = new Date(Date.now() - STALE_SYNC_MS).toISOString();
   const recovered = await localDb.transaction('rw', localDb.mutations, async () => {
-    if (startedEpoch !== currentLocalPrivacyEpoch()) return 0;
+    if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 0;
     const stale = await localDb.mutations
       .where('userId')
       .equals(userId)
       .filter((item) => item.status === 'syncing' && item.updatedAt < staleBefore)
       .toArray();
-    if (startedEpoch !== currentLocalPrivacyEpoch()) return 0;
+    if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 0;
     for (const item of stale) {
       await localDb.mutations.update(item.id, {
         status: 'pending',
@@ -507,7 +524,7 @@ export async function flushOfflineMutations(
   // Do not query another account's local queue after a sign-out started.
   if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
   const pending = await getPendingMutationCount(userId);
-  if (startedEpoch !== currentLocalPrivacyEpoch()) return empty;
+  if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return empty;
   return { synced, failed, pending };
 }
 
@@ -517,9 +534,10 @@ export async function retryFailedMutation(
   expected?: QueueActionSnapshot,
 ) {
   const generation = currentLocalPrivacyEpoch();
+  if (!isLocalPrivacyAvailable()) return false;
   const retried = await localDb.transaction('rw', localDb.mutations, async () => {
     const item = await localDb.mutations.get(mutationIdValue);
-    if (generation !== currentLocalPrivacyEpoch()) return false;
+    if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
     if (
       !item
       || item.userId !== userId
@@ -551,9 +569,10 @@ export async function discardOfflineMutation(
   expected?: QueueActionSnapshot,
 ) {
   const generation = currentLocalPrivacyEpoch();
+  if (!isLocalPrivacyAvailable()) return false;
   const discarded = await localDb.transaction('rw', localDb.mutations, async () => {
     const item = await localDb.mutations.get(mutationIdValue);
-    if (generation !== currentLocalPrivacyEpoch()) return false;
+    if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
     // The request may already be in flight; discarding it here would falsely
     // imply that a remote side effect can still be cancelled.
     if (!item || item.userId !== userId || item.status === 'syncing'

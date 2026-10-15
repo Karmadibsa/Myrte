@@ -5,7 +5,7 @@ import {
   recordSessionResultSchema,
   submitWeeklyReviewInputSchema,
 } from '@myrte/domain';
-import { currentLocalPrivacyEpoch, localDb, type OfflineMutation } from './drafts';
+import { currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, type OfflineMutation } from './drafts';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
 
 type ReconciliationRow = Record<string, unknown>;
@@ -127,27 +127,27 @@ export async function verifyUnconfirmedOfflineMutation(
   userId: string,
   mutationId: string,
 ): Promise<'confirmed' | 'not_confirmed' | 'obsolete'> {
-  if (!userId || !mutationId) return 'obsolete';
+  if (!userId || !mutationId || !isLocalPrivacyAvailable()) return 'obsolete';
   const epoch = currentLocalPrivacyEpoch();
   const { data: authBefore, error: beforeError } = await client.auth.getSession();
-  if (beforeError || authBefore.session?.user.id !== userId || epoch !== currentLocalPrivacyEpoch()) {
+  if (beforeError || authBefore.session?.user.id !== userId || (epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable())) {
     return 'obsolete';
   }
   const item = await localDb.mutations.get(mutationId);
-  if (epoch !== currentLocalPrivacyEpoch()) return 'obsolete';
+  if ((epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable())) return 'obsolete';
   if (!item || item.userId !== userId || item.status !== 'failed'
     || item.lastError !== 'rpc_unconfirmed') return 'obsolete';
 
   const serverRow = await readRecordedMutation(client, item, userId);
   const { data: authAfter, error: afterError } = await client.auth.getSession();
-  if (afterError || authAfter.session?.user.id !== userId || epoch !== currentLocalPrivacyEpoch()) {
+  if (afterError || authAfter.session?.user.id !== userId || (epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable())) {
     return 'obsolete';
   }
 
   // If another tab discarded, retried, changed or purged this operation
   // during the server read, its old answer cannot be applied to the UI.
   const current = await localDb.mutations.get(mutationId);
-  if (epoch !== currentLocalPrivacyEpoch() || !isSameUnconfirmedSnapshot(item, current)) {
+  if ((epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) || !isSameUnconfirmedSnapshot(item, current)) {
     return 'obsolete';
   }
   return isRecordedOfflineMutation(item, serverRow, userId) ? 'confirmed' : 'not_confirmed';

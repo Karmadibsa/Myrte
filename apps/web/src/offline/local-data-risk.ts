@@ -1,4 +1,4 @@
-import { clearExpiredLocalData, currentLocalPrivacyEpoch, localDb, type OfflineMutation } from './drafts';
+import { clearExpiredLocalData, currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, type OfflineMutation } from './drafts';
 import { summarizeLocalQueueRisk, type LocalQueueRisk } from './queue-risk';
 
 export type LocalDataRisk = LocalQueueRisk & { draftCount: number };
@@ -20,7 +20,7 @@ export async function getLocalDataRisk(userId: string): Promise<LocalDataRisk> {
       localDb.mutations.where('userId').equals(userId).toArray(),
     ]),
   );
-  if (generation !== currentLocalPrivacyEpoch()) {
+  if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     throw new Error('local_data_risk_session_changed');
   }
   return { draftCount, ...summarizeLocalQueueRisk(rows) };
@@ -57,14 +57,14 @@ export async function getLocalQueueSnapshot(userId: string): Promise<LocalQueueS
   if (!userId) throw new Error('local_queue_snapshot_requires_user');
   const generation = currentLocalPrivacyEpoch();
   await clearExpiredLocalData();
-  if (generation !== currentLocalPrivacyEpoch()) {
+  if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     throw new Error('local_queue_snapshot_session_changed');
   }
   const rows = await localDb.transaction(
     'r', localDb.mutations,
     () => localDb.mutations.where('userId').equals(userId).toArray(),
   );
-  if (generation !== currentLocalPrivacyEpoch()) {
+  if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     throw new Error('local_queue_snapshot_session_changed');
   }
   return summarizeLocalQueueSnapshot(rows, userId);

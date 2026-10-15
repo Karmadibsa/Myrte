@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { currentLocalPrivacyEpoch, localDb, type LocalDraft, type OfflineMutation } from '../offline/drafts';
+import { currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, type LocalDraft, type OfflineMutation } from '../offline/drafts';
 import { normalizeStoredOfflineError } from '../offline/error-codes';
 
 export type LocalPersonalExport = {
@@ -51,12 +51,12 @@ export function buildLocalPersonalExport(
 export async function exportMyLocalData(client: SupabaseClient, userId: string) {
   const generation = currentLocalPrivacyEpoch();
   async function assertSameSession() {
-    if (!userId || generation !== currentLocalPrivacyEpoch()) {
+    if (!userId || generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
       throw new Error('local_export_session_changed');
     }
     const { data, error } = await client.auth.getSession();
     if (error || data.session?.user.id !== userId
-      || generation !== currentLocalPrivacyEpoch()) {
+      || generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
       throw new Error('local_export_session_changed');
     }
   }
