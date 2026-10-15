@@ -128,6 +128,15 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Tests `offline/weekly-review-form-draft.test.ts` et `tests/e2e/weekly-review-draft-resume.spec.ts` **écrits non exécutés**.
 - Passation `docs/development/WEEKLY-REVIEW-DRAFT-HANDOFF.md`. Les conflits serveur, races multi-onglets, conservation existante et limites IndexedDB requièrent encore la revue Codex.
 
+## Lot #7/#17 — reprise des résultats et prévention des doublons (15 octobre 2026)
+
+- `offline/session-result-form-draft.ts` et `SessionPage.tsx` : sauvegarde locale du résultat complet, y compris adaptations, raisons et mesures ; restauration par compte/séance et maintien de l'horodatage serveur d'origine pour les conflits.
+- Validation `recordSessionResultSchema` avant RPC ; suppression locale confirmée ; nettoyage de la copie provisoire après acceptation serveur/file hors ligne.
+- `offline/session-result-queue.ts` : blocage d'un deuxième résultat si une mutation existe déjà sur l'appareil après un rechargement, y compris conflit/échec ; actualisation sans nouvel RPC.
+- Confirmation serveur + échec de relecture du détail : pas de nouveau bouton d'enregistrement ; seul un rechargement de lecture est proposé.
+- Tests `offline/session-result-form-draft.test.ts`, `offline/session-result-queue.test.ts`, `tests/e2e/session-result-draft-resume.spec.ts`, `tests/e2e/session-result-confirmation.spec.ts` **écrits non exécutés**.
+- Passation `docs/development/SESSION-RESULT-DRAFT-HANDOFF.md`. Revue Codex exigée pour TypeScript, RPC/RLS, horodatages, IndexedDB et replay ; `main` inchangée.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
