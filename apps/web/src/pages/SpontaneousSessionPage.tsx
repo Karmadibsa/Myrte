@@ -4,6 +4,7 @@ import { createSpontaneousSession, getSystemAndOwnActivityTypes } from '@myrte/d
 import type { CreateSpontaneousSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
@@ -109,8 +110,8 @@ export function SpontaneousSessionPage() {
         return;
       }
 
-      const row = Array.isArray(result.data) ? result.data[0] : result.data;
-      if (!row || typeof row.id !== 'string') {
+      const row = confirmedRpcRow(result.data);
+      if (!row) {
         setFallbackInput(input);
         setError('Le serveur n’a pas confirmé la création de cette activité. Conservez la tentative initiale si la réponse reste incertaine.');
         return;
