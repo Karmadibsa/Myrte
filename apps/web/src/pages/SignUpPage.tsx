@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { signUpSchema } from '@myrte/domain';
 import { signUpWithPassword } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
+import { safePostAuthDestination } from '../auth/redirect';
 import { supabase } from '../lib/supabase';
 
 export function SignUpPage() {
   const { user } = useAuth();
+  const location = useLocation();
+  const destination = safePostAuthDestination((location.state as { from?: unknown } | null)?.from);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  if (user) return <Navigate to="/onboarding" replace />;
+  if (user) return <Navigate to="/onboarding" replace state={{ returnTo: destination }} />;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,6 +54,10 @@ export function SignUpPage() {
         {status ? <p role="status">{status}</p> : null}
         <button type="submit" disabled={pending}>{pending ? 'Création…' : 'Créer mon compte'}</button>
       </form>
+      {destination.includes('#invite=') ? (
+        <p>Après confirmation de votre adresse e-mail, ouvrez de nouveau le lien d’invitation reçu si votre navigateur ne l’a pas conservé.</p>
+      ) : null}
+      <p><Link to="/connexion" state={{ from: destination }}>Déjà inscrit ? Se connecter</Link></p>
     </section>
   );
 }
