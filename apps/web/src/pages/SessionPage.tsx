@@ -11,6 +11,8 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
 import { queueOfflineMutation } from '../offline/mutations';
+import { getUnsettledSessionResultStatus } from '../offline/session-result-queue';
+import type { OfflineMutationStatus } from '../offline/drafts';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import {
   initialSessionResultFormDraft, readSessionResultFormDraft,
@@ -67,6 +69,7 @@ export function SessionPage() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [queued, setQueued] = useState(false);
+  const [queueStatus, setQueueStatus] = useState<OfflineMutationStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<RecordSessionResultInput | null>(null);
 
@@ -141,6 +144,12 @@ export function SessionPage() {
 
       try {
         await clearExpiredLocalData();
+        // Protect against re-entry after a page reload: the server might not
+        // yet show an offline result that is already queued on this device.
+        const unsettled = await getUnsettledSessionResultStatus(userId, targetId);
+        if (version !== loadVersionRef.current || currentUserRef.current !== userId) return;
+        setQueueStatus(unsettled);
+        setQueued(unsettled !== null);
         const local = await getDraft(sessionResultFormDraftId(userId, targetId), userId);
         const recovered = readSessionResultFormDraft(local?.kind === 'session_result' ? local.payload : null);
         if (version !== loadVersionRef.current || currentUserRef.current !== userId) return;
@@ -182,6 +191,7 @@ export function SessionPage() {
     setDraftStatus(null);
     setHasCompletedSessionDraft(false);
     setQueued(false);
+    setQueueStatus(null);
     setFallbackInput(null);
     setSession(null);
     setDetail(null);
@@ -322,6 +332,7 @@ export function SessionPage() {
       if (!navigator.onLine) {
         await queueOfflineMutation(user.id, { kind: 'record_session_result', payload: input });
         await finishDraft(user.id, session.id);
+        setQueueStatus('pending');
         setQueued(true);
         setSaved(false);
         return;
@@ -346,6 +357,7 @@ export function SessionPage() {
       }
       await finishDraft(user.id, session.id);
       setQueued(false);
+      setQueueStatus(null);
       setSaved(true);
       await loadSession(session.id, user.id);
     } catch (cause) {
@@ -366,6 +378,7 @@ export function SessionPage() {
       });
       await finishDraft(user.id, session.id);
       setFallbackInput(null);
+      setQueueStatus('pending');
       setQueued(true);
       setSaved(false);
     } catch (cause) {
@@ -456,7 +469,12 @@ export function SessionPage() {
       <button type="button" disabled={busy} onClick={() => void discardDraft()}>Abandonner ce brouillon et reprendre la version serveur</button>
     </div> : null}
 
-    {queued ? <p role="status">Résultat conservé sur cet appareil. Il sera envoyé au retour de la connexion.</p> : null}
+    {queued ? <div>
+      <p role="status">{queueStatus === 'conflict' || queueStatus === 'failed'
+        ? 'Un résultat existe déjà sur cet appareil, mais sa synchronisation demande votre attention. Aucun nouvel envoi ne sera créé depuis ce formulaire.'
+        : 'Un résultat de cette séance est déjà en attente de synchronisation sur cet appareil. Le formulaire reste bloqué pour éviter un doublon.'}</p>
+      <p>Consultez le suivi de synchronisation et <Link to="/parametres/donnees">exportez vos saisies locales</Link> si nécessaire.</p>
+    </div> : null}
     {fallbackInput ? <div>
       <p>Le serveur n’a pas confirmé cette tentative. Elle peut déjà avoir été traitée. Conserver localement la même tentative évite un nouvel envoi avec un identifiant différent.</p>
       <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>Conserver cette tentative sur cet appareil</button>
