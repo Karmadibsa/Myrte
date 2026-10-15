@@ -8,6 +8,8 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
+import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import { defaultPlannedFormDraft, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
 type Activity = { id: string; label: string };
@@ -67,20 +69,125 @@ function sessionStatus(session: SessionRow) {
 
 export function WeekPage() {
   const { user } = useAuth();
-  const formRef = useRef<HTMLFormElement | null>(null);
   const [searchParams] = useSearchParams();
+  const initialWeek = toIsoDate(mondayOf(new Date()));
+  const [draft, setDraft] = useState<PlannedFormDraft>(() =>
+    defaultPlannedFormDraft(initialWeek, searchParams.get('mode') === 'souple' ? 'week' : 'datetime'));
+  const weekStart = draft.weekStart;
+  const precision = draft.precision;
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
+  const editedRef = useRef(false);
+  const finishedRef = useRef(false);
+  const activeUserRef = useRef<string | null>(user?.id ?? null);
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [activities, setActivities] = useState<Activity[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
-  const [weekStart, setWeekStart] = useState(() => toIsoDate(mondayOf(new Date())));
-  const [precision, setPrecision] = useState<'datetime' | 'date' | 'week'>(
-    () => searchParams.get('mode') === 'souple' ? 'week' : 'datetime',
-  );
-  const [clientRequestId, setClientRequestId] = useState(() => crypto.randomUUID());
   const [loading, setLoading] = useState(true);
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<CreatePlannedSessionInput | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function changeDraft(patch: Partial<PlannedFormDraft>) {
+    editedRef.current = true;
+    setDraft((current) => ({
+      ...current,
+      ...patch,
+      // A modified request after an uncertain server response is a new
+      // explicit intention, not a replay with a mismatched payload.
+      clientRequestId: fallbackInput ? crypto.randomUUID() : current.clientRequestId,
+    }));
+    setFallbackInput(null);
+    setQueuedMessage(null);
+  }
+
+  useEffect(() => {
+    const userId = user?.id;
+    activeUserRef.current = userId ?? null;
+    finishedRef.current = false;
+    editedRef.current = false;
+    setDraftReady(false);
+    setDraftStatus(null);
+    let active = true;
+    if (userId) {
+      void (async () => {
+        try {
+          await clearExpiredLocalData();
+          const stored = await getDraft(plannedFormDraftId(userId), userId);
+          const restored = readPlannedFormDraft(stored?.kind === 'planned_session' ? stored.payload : null);
+          if (active && !editedRef.current && restored) {
+            setDraft(restored);
+            setDraftStatus('restored');
+          }
+        } catch {
+          if (active) setDraftStatus('unavailable');
+        } finally {
+          if (active) setDraftReady(true);
+        }
+      })();
+    }
+    return () => {
+      active = false;
+      if (activeUserRef.current === userId) activeUserRef.current = null;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!draftReady || !user?.id || !editedRef.current || finishedRef.current) return;
+    const userId = user.id;
+    let active = true;
+    setDraftStatus('saving');
+    const timer = setTimeout(() => {
+      writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+        if (finishedRef.current || activeUserRef.current !== userId) return;
+        await saveDraft({
+          id: plannedFormDraftId(userId), userId, kind: 'planned_session', payload: draft,
+        });
+      });
+      void writeQueueRef.current.then(
+        () => { if (active && !finishedRef.current) setDraftStatus('saved'); },
+        () => { if (active && !finishedRef.current) setDraftStatus('unavailable'); },
+      );
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [draftReady, draft, user?.id]);
+
+  async function saveDraftNow() {
+    if (!user?.id || !draftReady || submitting || finishedRef.current) return;
+    const userId = user.id;
+    setDraftStatus('saving');
+    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+      if (finishedRef.current || activeUserRef.current !== userId) return;
+      await saveDraft({
+        id: plannedFormDraftId(userId), userId, kind: 'planned_session', payload: draft,
+      });
+    });
+    try {
+      await writeQueueRef.current;
+      if (activeUserRef.current === userId && !finishedRef.current) setDraftStatus('saved');
+    } catch {
+      if (activeUserRef.current === userId) setDraftStatus('unavailable');
+    }
+  }
+
+  async function finishDraft(userId: string | undefined) {
+    finishedRef.current = true;
+    await writeQueueRef.current.catch(() => {});
+    if (!userId) return;
+    try {
+      await removeDraft(plannedFormDraftId(userId), userId);
+      setDraftStatus(null);
+    } catch {
+      setDraftStatus('unavailable');
+    }
+  }
+
+  function resetAfterAcceptance() {
+    editedRef.current = false;
+    const currentWeek = draft.weekStart;
+    setDraft(defaultPlannedFormDraft(currentWeek));
+  }
 
   useEffect(() => {
     const userId = user?.id;
@@ -93,6 +200,13 @@ export function WeekPage() {
     });
     return () => { active = false; };
   }, [user?.id]);
+
+  useEffect(() => {
+    if (activities.length === 0) return;
+    setDraft((current) => current.activityTypeId
+      ? current
+      : { ...current, activityTypeId: activities[0].id });
+  }, [activities]);
 
   const activityLabels = useMemo(() => new Map(activities.map((activity) => [activity.id, activity.label])), [activities]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)), [weekStart]);
