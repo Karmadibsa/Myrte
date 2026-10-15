@@ -144,6 +144,24 @@ export async function removeDraftGuarded(
   });
 }
 
+/**
+ * Before a server mutation, detect whether another tab has committed a newer
+ * local copy. This is a read-only preflight; the atomic save/delete guards are
+ * still authoritative. The backend must enforce its own concurrency rules.
+ */
+export async function isDraftRevisionCurrent(
+  id: string,
+  userId: string,
+  expectedRevision: string | null,
+): Promise<boolean> {
+  const epoch = privacyEpoch;
+  return localDb.transaction('r', localDb.drafts, async () => {
+    if (epoch !== privacyEpoch) return false;
+    const stored = await localDb.drafts.get(id);
+    return epoch === privacyEpoch && mayReplaceDraft(stored, userId, expectedRevision);
+  });
+}
+
 export async function getDraft(id: string, userId: string) {
   const draft = await localDb.drafts.get(id);
   return draft?.userId === userId ? draft : undefined;
