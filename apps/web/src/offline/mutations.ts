@@ -390,14 +390,14 @@ export async function flushOfflineMutations(
   // Recover operations left in 'syncing' after a tab or browser crash.
   // Do not immediately reclaim a request another tab may still be sending.
   const staleBefore = new Date(Date.now() - STALE_SYNC_MS).toISOString();
-  await localDb.transaction('rw', localDb.mutations, async () => {
-    if (startedEpoch !== currentLocalPrivacyEpoch()) return;
+  const recovered = await localDb.transaction('rw', localDb.mutations, async () => {
+    if (startedEpoch !== currentLocalPrivacyEpoch()) return 0;
     const stale = await localDb.mutations
       .where('userId')
       .equals(userId)
       .filter((item) => item.status === 'syncing' && item.updatedAt < staleBefore)
       .toArray();
-    if (startedEpoch !== currentLocalPrivacyEpoch()) return;
+    if (startedEpoch !== currentLocalPrivacyEpoch()) return 0;
     for (const item of stale) {
       await localDb.mutations.update(item.id, {
         status: 'pending',
@@ -406,7 +406,9 @@ export async function flushOfflineMutations(
         updatedAt: new Date().toISOString(),
       });
     }
+    return stale.length;
   });
+  if (recovered > 0 && startedEpoch === currentLocalPrivacyEpoch()) notifyLocalQueueChanged();
 
   if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
   const items = await localDb.mutations
