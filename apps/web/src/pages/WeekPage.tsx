@@ -253,7 +253,33 @@ export function WeekPage() {
     }
   }
 
-  useEffect(() => { void refresh(weekStart); }, [weekStart]);
+  useEffect(() => { void refresh(weekStart); }, [weekStart, user?.id]);
+
+  async function discardUnfinishedDraft() {
+    if (!user?.id || !draftReady || submitting) return;
+    if (!window.confirm('Effacer le brouillon de cette séance sur cet appareil ? Cette action est définitive et ne supprime aucune séance déjà enregistrée sur le serveur.')) return;
+
+    const userId = user.id;
+    finishedRef.current = true;
+    draftRevisionRef.current += 1;
+    setSubmitting(true);
+    try {
+      await writeQueueRef.current.catch(() => {});
+      if (activeUserRef.current !== userId) return;
+      await removeDraft(plannedFormDraftId(userId), userId);
+      setFallbackInput(null);
+      setQueuedMessage(null);
+      setError(null);
+      setDraftStatus(null);
+      resetAfterAcceptance();
+    } catch {
+      setDraftStatus('unavailable');
+      setError('Impossible d’effacer le brouillon local. Vous pouvez réessayer sans perdre la saisie.');
+    } finally {
+      finishedRef.current = false;
+      setSubmitting(false);
+    }
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -398,6 +424,8 @@ export function WeekPage() {
         <button type="submit" disabled={!draftReady || submitting || Boolean(fallbackInput) || activities.length === 0 || !activities.some((a) => a.id === draft.activityTypeId)}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
         {' '}
         <button type="button" disabled={!draftReady || submitting} onClick={() => void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
+        {' '}
+        <button type="button" disabled={!draftReady || submitting} onClick={() => void discardUnfinishedDraft()}>Effacer le brouillon de séance</button>
       </form>
 
       <h2>Semaine</h2>
