@@ -182,7 +182,13 @@ export function OfflineSyncStatus() {
     {attention.length > 0 ? <div>
       <p role="alert">{attention.length} saisie{attention.length > 1 ? 's demandent' : ' demande'} votre attention.</p>
       {attention.map((item) => <div key={item.id}>
-        {staleActionFor===item.id ? <p role="alert">Cette saisie a changé dans un autre onglet. Aucun réessai ni retrait n’a été effectué. Actualisez son état avant d’agir.</p> : null}
+        {staleActionFor===item.id ? <div>
+          <p role="alert">Cette saisie a changé dans un autre onglet. Aucun réessai ni retrait n’a été effectué.</p>
+          <button type="button" onClick={() => {
+            setStaleActionFor(null);
+            void refresh();
+          }}>Actualiser la saisie avant une nouvelle action</button>
+        </div> : null}
         <p><strong>{item.recovery.label}</strong></p>
         {item.status === 'conflict'
           ? <p>Le serveur contient déjà un état incompatible avec cette saisie locale. Myrte n’a rien écrasé. Rouvrez l’élément pour vérifier l’état actuel avant de retirer la copie locale.</p>
