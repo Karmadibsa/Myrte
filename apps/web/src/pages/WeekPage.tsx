@@ -184,6 +184,7 @@ export function WeekPage() {
   }
 
   function resetAfterAcceptance() {
+    finishedRef.current = false;
     editedRef.current = false;
     const currentWeek = draft.weekStart;
     setDraft(defaultPlannedFormDraft(currentWeek));
@@ -238,40 +239,37 @@ export function WeekPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || fallbackInput) return;
+    if (!draftReady || submitting || fallbackInput) return;
+    if (!user) {
+      setError('Reconnectez-vous pour enregistrer cette séance.');
+      return;
+    }
+    if (!activities.some((activity) => activity.id === draft.activityTypeId)) {
+      setError('Cette activité n’est plus disponible. Choisissez une autre activité.');
+      return;
+    }
 
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement);
-    const date = String(form.get('plannedDate') ?? '') || undefined;
-    const time = String(form.get('plannedTime') ?? '') || undefined;
     const input: CreatePlannedSessionInput = {
-      activityTypeId: String(form.get('activityTypeId')),
-      clientRequestId,
-      planningPrecision: precision,
-      plannedDate: precision === 'week' ? undefined : date,
-      plannedTime: precision === 'datetime' ? time : undefined,
-      plannedWeekStart: precision === 'week' ? weekStart : undefined,
-      plannedDurationMinutes: form.get('duration') ? Number(form.get('duration')) : undefined,
-      plannedDistanceMeters: form.get('distance') ? Number(form.get('distance')) : undefined,
-      intentionNote: String(form.get('intentionNote') ?? '') || undefined,
+      activityTypeId: draft.activityTypeId,
+      clientRequestId: draft.clientRequestId,
+      planningPrecision: draft.precision,
+      plannedDate: draft.precision === 'week' ? undefined : draft.plannedDate,
+      plannedTime: draft.precision === 'datetime' ? draft.plannedTime : undefined,
+      plannedWeekStart: draft.precision === 'week' ? draft.weekStart : undefined,
+      plannedDurationMinutes: draft.duration === '' ? undefined : Number(draft.duration),
+      plannedDistanceMeters: draft.distance === '' ? undefined : Number(draft.distance),
+      intentionNote: draft.intentionNote || undefined,
     };
 
     setSubmitting(true);
     setError(null);
     setFallbackInput(null);
-
     try {
       if (!navigator.onLine) {
-        if (!user) {
-          setError('Connexion requise pour conserver cette saisie hors ligne.');
-          return;
-        }
-
         await queueOfflineMutation(user.id, { kind: 'create_planned_session', payload: input });
+        await finishDraft(user.id);
         setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
-        formElement.reset();
-        setPrecision('datetime');
-        setClientRequestId(crypto.randomUUID());
+        resetAfterAcceptance();
         return;
       }
 
@@ -282,17 +280,16 @@ export function WeekPage() {
         return;
       }
 
-      const created = confirmedRpcRow(result.data);
-      if (!created) {
+      if (!confirmedRpcRow(result.data)) {
         setFallbackInput(input);
         setError('Le serveur n’a pas confirmé la création de cette séance. Vous pouvez conserver la tentative initiale sur cet appareil.');
         return;
       }
+
+      await finishDraft(user.id);
       setQueuedMessage(null);
-      formElement.reset();
-      setPrecision('datetime');
-      setClientRequestId(crypto.randomUUID());
-      await refresh(weekStart);
+      resetAfterAcceptance();
+      await refresh(draft.weekStart);
     } catch (cause) {
       if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
       setError(publicErrorMessage(cause, 'session'));
@@ -307,14 +304,12 @@ export function WeekPage() {
     setError(null);
     try {
       await saveUncertainSubmissionLocally(supabase, user.id, {
-        kind: 'create_planned_session',
-        payload: fallbackInput,
+        kind: 'create_planned_session', payload: fallbackInput,
       });
+      await finishDraft(user.id);
       setFallbackInput(null);
       setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
-      formRef.current?.reset();
-      setPrecision('datetime');
-      setClientRequestId(crypto.randomUUID());
+      resetAfterAcceptance();
     } catch (cause) {
       setError(publicErrorMessage(cause, 'session'));
     } finally {
@@ -323,9 +318,17 @@ export function WeekPage() {
   }
 
   function moveWeek(offsetDays: number) {
-    setFallbackInput(null);
-    setWeekStart((current) => addDays(current, offsetDays));
+    changeDraft({
+      weekStart: addDays(draft.weekStart, offsetDays),
+      plannedDate: addDays(draft.weekStart, offsetDays),
+    });
   }
+
+  function chooseCurrentWeek() {
+    const currentWeek = toIsoDate(mondayOf(new Date()));
+    changeDraft({ weekStart: currentWeek, plannedDate: currentWeek });
+  }
+
 
   const toPlace = sessions.filter((session) => session.origin === 'planned' && session.planning_precision === 'week');
 
