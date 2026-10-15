@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
+import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
 type SessionRow = {
   id:string;
@@ -77,6 +78,7 @@ export function SessionPage() {
   const [error,setError]=useState<string|null>(null);
   const [saved,setSaved]=useState(false);
   const [queued,setQueued]=useState(false);
+  const [fallbackInput,setFallbackInput]=useState<RecordSessionResultInput|null>(null);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
 
@@ -167,6 +169,7 @@ export function SessionPage() {
 
     setBusy(true);
     setError(null);
+    setFallbackInput(null);
 
     try{
       if(!navigator.onLine){
@@ -183,7 +186,10 @@ export function SessionPage() {
       const result=await recordSessionResult(supabase,input);
       if(result.error){
         if(result.error.code==='40001')setError('Cette séance a changé depuis son chargement. Rechargez-la avant de renseigner le résultat.');
-        else setError(publicErrorMessage(result.error, 'session'));
+        else {
+          if (isUncertainNetworkFailure(result.error)) setFallbackInput(input);
+          setError(publicErrorMessage(result.error, 'session'));
+        }
         return;
       }
 
@@ -191,8 +197,28 @@ export function SessionPage() {
       setSaved(true);
       await load();
     }catch(cause){
+      if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
       setError(publicErrorMessage(cause, 'session'));
     }finally{
+      setBusy(false);
+    }
+  }
+
+  async function saveFailedAttemptLocally() {
+    if (!fallbackInput || !user || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await saveUncertainSubmissionLocally(supabase, user.id, {
+        kind: 'record_session_result',
+        payload: fallbackInput,
+      });
+      setFallbackInput(null);
+      setQueued(true);
+      setSaved(false);
+    } catch (cause) {
+      setError(publicErrorMessage(cause, 'session'));
+    } finally {
       setBusy(false);
     }
   }
@@ -253,10 +279,16 @@ export function SessionPage() {
     <h1>Comment s’est passée votre séance ?</h1>
     <p>{session.planned_date} {session.planned_time??''}</p>
     {queued?<p role="status">Résultat conservé sur cet appareil. Il sera envoyé au retour de la connexion.</p>:null}
+    {fallbackInput ? <div>
+      <p>Le résultat n’a pas été confirmé par le serveur. Il peut déjà avoir été traité. Vous pouvez sauvegarder localement cette tentative d’origine pour une synchronisation ultérieure, sans créer une nouvelle demande.</p>
+      <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>
+        Conserver cette tentative sur cet appareil
+      </button>
+    </div> : null}
     {saved?<p role="status">Séance enregistrée.</p>:null}
     {error?<p role="alert">{error}</p>:null}
 
-    <form onSubmit={onSubmit} aria-busy={busy}>
+    <form onSubmit={onSubmit} onChange={() => setFallbackInput(null)} aria-busy={busy}>
       <fieldset><legend>Résultat</legend>
         <label><input type="radio" name="status" value="completed_as_planned" checked={status==='completed_as_planned'} disabled={busy} onChange={()=>setStatus('completed_as_planned')} /> Réalisée comme prévu</label><br/>
         <label><input type="radio" name="status" value="completed_adapted" checked={status==='completed_adapted'} disabled={busy} onChange={()=>setStatus('completed_adapted')} /> Réalisée avec adaptation</label><br/>
