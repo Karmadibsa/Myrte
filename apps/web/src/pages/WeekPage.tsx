@@ -82,6 +82,7 @@ export function WeekPage() {
   const finishedRef = useRef(false);
   const activeUserRef = useRef<string | null>(user?.id ?? null);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const refreshRevisionRef = useRef(0);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -150,8 +151,8 @@ export function WeekPage() {
         });
       });
       void writeQueueRef.current.then(
-        () => { if (active && !finishedRef.current) setDraftStatus('saved'); },
-        () => { if (active && !finishedRef.current) setDraftStatus('unavailable'); },
+        () => { if (active && !finishedRef.current && revision === draftRevisionRef.current && activeUserRef.current === userId) setDraftStatus('saved'); },
+        () => { if (active && !finishedRef.current && revision === draftRevisionRef.current && activeUserRef.current === userId) setDraftStatus('unavailable'); },
       );
     }, 250);
     return () => { active = false; clearTimeout(timer); };
@@ -170,9 +171,9 @@ export function WeekPage() {
     });
     try {
       await writeQueueRef.current;
-      if (activeUserRef.current === userId && !finishedRef.current) setDraftStatus('saved');
+      if (activeUserRef.current === userId && !finishedRef.current && revision === draftRevisionRef.current) setDraftStatus('saved');
     } catch {
-      if (activeUserRef.current === userId) setDraftStatus('unavailable');
+      if (activeUserRef.current === userId && revision === draftRevisionRef.current) setDraftStatus('unavailable');
     }
   }
 
@@ -220,6 +221,7 @@ export function WeekPage() {
   const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)), [weekStart]);
 
   async function refresh(targetWeek = weekStart) {
+    const version = ++refreshRevisionRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -227,18 +229,27 @@ export function WeekPage() {
         getSystemAndOwnActivityTypes(supabase),
         getWeekSessions(supabase, targetWeek),
       ]);
-      if (activityResult.error) setError(publicErrorMessage(activityResult.error, 'session'));
-      else {
+      if (version !== refreshRevisionRef.current) return;
+
+      if (activityResult.error) {
+        if (activities.length === 0) setError(publicErrorMessage(activityResult.error, 'session'));
+      } else {
         const available = (activityResult.data ?? []) as Activity[];
         setActivities(available);
         if (user?.id) void cacheActivityCatalog(user.id, available).catch(() => {});
       }
-      if (sessionResult.error) setError(publicErrorMessage(sessionResult.error, 'session'));
-      else setSessions((sessionResult.data ?? []) as SessionRow[]);
+
+      if (sessionResult.error) {
+        setError(publicErrorMessage(sessionResult.error, 'session'));
+      } else {
+        setSessions((sessionResult.data ?? []) as SessionRow[]);
+      }
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'session'));
+      if (version === refreshRevisionRef.current) {
+        setError(publicErrorMessage(cause, 'session'));
+      }
     } finally {
-      setLoading(false);
+      if (version === refreshRevisionRef.current) setLoading(false);
     }
   }
 
