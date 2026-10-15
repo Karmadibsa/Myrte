@@ -43,8 +43,22 @@ test.describe('private invite replay safety', () => {
     expect(createCount).toBe(1);
   });
 
-  test('an uncertain creation does not auto-retry or display a fabricated code', async ({ page }) => {
+  test('an uncertain creation can refresh active invites without creating another token', async ({ page }) => {
     let createCount = 0;
+    let listingCount = 0;
+    await page.route((url) => url.pathname.endsWith('/rpc/get_active_friend_invites'), (route) => {
+      listingCount += 1;
+      return route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify(listingCount === 1 ? [] : [{
+          id: '11111111-1111-4111-8111-111111111111',
+          created_at: '2026-10-15T16:00:00+00:00',
+          expires_at: '2026-10-22T16:00:00+00:00',
+          used_count: 0,
+          max_uses: 1,
+        }]),
+      });
+    });
     await page.route((url) => url.pathname.endsWith('/rpc/create_friend_invite'), async (route) => {
       createCount += 1;
       await route.abort('failed');
@@ -55,6 +69,12 @@ test.describe('private invite replay safety', () => {
     await expect(page.getByText('Code temporaire :')).toHaveCount(0);
     expect(createCount).toBe(1);
     await expect(page.getByRole('button', { name: 'Créer une invitation privée' })).toBeEnabled();
+
+    await page.getByRole('button', { name: 'Actualiser les invitations' }).click();
+    await expect(page.getByRole('status')).toContainText('Liste des invitations actualisée.');
+    await expect(page.getByText('Invitation créée le', { exact: false })).toBeVisible();
+    expect(listingCount).toBeGreaterThanOrEqual(2);
+    expect(createCount).toBe(1);
   });
 
   test('invalid successful server payload never becomes a shareable invite', async ({ page }) => {
