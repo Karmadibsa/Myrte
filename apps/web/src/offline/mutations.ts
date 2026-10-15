@@ -31,6 +31,7 @@ import {
 } from './retry-policy';
 import { canFinalizeReplay, shouldContinueReplay } from './replay-guard';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
+import { isCurrentQueueAction, type QueueActionSnapshot } from './queue-action-guard';
 import { notifyLocalQueueChanged } from './queue-events';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -190,6 +191,7 @@ async function finalizeReplay(
       await localDb.mutations.update(claim.id, {
         status: outcome,
         claimToken: undefined,
+        actionRevision: crypto.randomUUID(),
         attemptCount,
         lastError,
         updatedAt: new Date().toISOString(),
@@ -238,6 +240,7 @@ export async function queueOfflineMutation(
           // Older rows cannot prove whether the request was dispatched.
           // Conservatively preserve their exact original payload.
           dispatchAttempted: true,
+          actionRevision: crypto.randomUUID(),
         });
       }
     }
@@ -256,6 +259,7 @@ export async function queueOfflineMutation(
             ...existing,
             uncertainServerOutcome: true,
             dispatchAttempted: true,
+            actionRevision: crypto.randomUUID(),
           };
           await localDb.mutations.put(protectedRow);
           return protectedRow;
@@ -269,6 +273,7 @@ export async function queueOfflineMutation(
         const updated: OfflineMutation = {
           ...existing,
           payload: normalized.payload,
+          actionRevision: crypto.randomUUID(),
           dispatchAttempted: false,
           uncertainServerOutcome: false,
           attemptCount: 0,
@@ -294,6 +299,7 @@ export async function queueOfflineMutation(
       attemptCount: 0,
       dispatchAttempted: false,
       uncertainServerOutcome: origin === 'uncertain',
+      actionRevision: crypto.randomUUID(),
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + RETENTION_MS).toISOString(),
@@ -366,6 +372,7 @@ async function claimPendingMutation(id: string, userId: string, startedEpoch: nu
       // Even if the tab crashes, a future edit must not replace its payload.
       dispatchAttempted: true,
       claimToken,
+      actionRevision: crypto.randomUUID(),
       updatedAt: new Date().toISOString(),
     });
     return { ...item, status: 'syncing', dispatchAttempted: true, claimToken };
@@ -403,6 +410,7 @@ export async function flushOfflineMutations(
         status: 'pending',
         dispatchAttempted: true,
         claimToken: undefined,
+        actionRevision: crypto.randomUUID(),
         updatedAt: new Date().toISOString(),
       });
     }
@@ -506,6 +514,7 @@ export async function flushOfflineMutations(
 export async function retryFailedMutation(
   userId: string,
   mutationIdValue: string,
+  expected?: QueueActionSnapshot,
 ) {
   const generation = currentLocalPrivacyEpoch();
   const retried = await localDb.transaction('rw', localDb.mutations, async () => {
@@ -515,6 +524,7 @@ export async function retryFailedMutation(
       !item
       || item.userId !== userId
       || item.status !== 'failed'
+      || (expected && !isCurrentQueueAction(item, userId, mutationIdValue, expected))
       || !canRetryOfflineFailure(item.lastError)
     ) {
       return false;
@@ -523,6 +533,7 @@ export async function retryFailedMutation(
     await localDb.mutations.update(item.id, {
       status: 'pending',
       attemptCount: 0,
+      actionRevision: crypto.randomUUID(),
       lastError: undefined,
       updatedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + RETENTION_MS).toISOString(),
@@ -537,6 +548,7 @@ export async function retryFailedMutation(
 export async function discardOfflineMutation(
   userId: string,
   mutationIdValue: string,
+  expected?: QueueActionSnapshot,
 ) {
   const generation = currentLocalPrivacyEpoch();
   const discarded = await localDb.transaction('rw', localDb.mutations, async () => {
@@ -544,7 +556,8 @@ export async function discardOfflineMutation(
     if (generation !== currentLocalPrivacyEpoch()) return false;
     // The request may already be in flight; discarding it here would falsely
     // imply that a remote side effect can still be cancelled.
-    if (!item || item.userId !== userId || item.status === 'syncing') return false;
+    if (!item || item.userId !== userId || item.status === 'syncing'
+      || (expected && !isCurrentQueueAction(item, userId, mutationIdValue, expected))) return false;
     await localDb.mutations.delete(item.id);
     return true;
   });
