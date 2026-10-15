@@ -474,6 +474,9 @@ export function SessionPage() {
         ? 'Un résultat existe déjà sur cet appareil, mais sa synchronisation demande votre attention. Aucun nouvel envoi ne sera créé depuis ce formulaire.'
         : 'Un résultat de cette séance est déjà en attente de synchronisation sur cet appareil. Le formulaire reste bloqué pour éviter un doublon.'}</p>
       <p>Consultez le suivi de synchronisation et <Link to="/parametres/donnees">exportez vos saisies locales</Link> si nécessaire.</p>
+      <button type="button" disabled={busy || !user} onClick={() => {
+        if (user) void loadSession(session.id, user.id);
+      }}>Actualiser l’état de cette séance</button>
     </div> : null}
     {fallbackInput ? <div>
       <p>Le serveur n’a pas confirmé cette tentative. Elle peut déjà avoir été traitée. Conserver localement la même tentative évite un nouvel envoi avec un identifiant différent.</p>
