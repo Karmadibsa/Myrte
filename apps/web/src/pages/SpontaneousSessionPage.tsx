@@ -38,6 +38,7 @@ export function SpontaneousSessionPage() {
   const [draftReady, setDraftReady] = useState(false);
   const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
   const editedRef = useRef(false);
+  const draftRevisionRef = useRef(0);
   const completedRef = useRef(false);
   const currentUserRef = useRef<string | null>(user?.id ?? null);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -48,6 +49,7 @@ export function SpontaneousSessionPage() {
   const [fallbackInput, setFallbackInput] = useState<CreateSpontaneousSessionInput | null>(null);
 
   function changeDraft(patch: Partial<SpontaneousFormDraft>) {
+    draftRevisionRef.current += 1;
     editedRef.current = true;
     setFormDraft((current) => ({
       ...current,
@@ -64,6 +66,7 @@ export function SpontaneousSessionPage() {
     currentUserRef.current = userId ?? null;
     completedRef.current = false;
     editedRef.current = false;
+    draftRevisionRef.current += 1;
     setDraftReady(false);
     setDraftStatus(null);
     let active = true;
@@ -96,10 +99,11 @@ export function SpontaneousSessionPage() {
     if (!draftReady || !user?.id || !editedRef.current || completedRef.current || queued) return;
     const userId = user.id;
     let active = true;
+    const revision = draftRevisionRef.current;
     setDraftStatus('saving');
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-        if (completedRef.current || currentUserRef.current !== userId) return;
+        if (completedRef.current || currentUserRef.current !== userId || revision !== draftRevisionRef.current) return;
         await saveDraft({
           id: spontaneousFormDraftId(userId),
           userId,
@@ -108,8 +112,8 @@ export function SpontaneousSessionPage() {
         });
       });
       void writeQueueRef.current.then(
-        () => { if (active && !completedRef.current) setDraftStatus('saved'); },
-        () => { if (active && !completedRef.current) setDraftStatus('unavailable'); },
+        () => { if (active && !completedRef.current && revision === draftRevisionRef.current && currentUserRef.current === userId) setDraftStatus('saved'); },
+        () => { if (active && !completedRef.current && revision === draftRevisionRef.current && currentUserRef.current === userId) setDraftStatus('unavailable'); },
       );
     }, 250);
     return () => {
@@ -120,6 +124,7 @@ export function SpontaneousSessionPage() {
 
   async function clearFinishedDraft(userId: string | undefined) {
     completedRef.current = true;
+    draftRevisionRef.current += 1;
     await writeQueueRef.current.catch(() => {});
     if (!userId) return;
     try {
@@ -171,9 +176,10 @@ export function SpontaneousSessionPage() {
   async function saveDraftNow() {
     if (!user?.id || !draftReady || busy || queued || completedRef.current) return;
     const userId = user.id;
+    const revision = draftRevisionRef.current;
     setDraftStatus('saving');
     writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-      if (completedRef.current || currentUserRef.current !== userId) return;
+      if (completedRef.current || currentUserRef.current !== userId || revision !== draftRevisionRef.current) return;
       await saveDraft({
         id: spontaneousFormDraftId(userId),
         userId,
@@ -183,11 +189,11 @@ export function SpontaneousSessionPage() {
     });
     try {
       await writeQueueRef.current;
-      if (currentUserRef.current === userId && !completedRef.current) {
+      if (currentUserRef.current === userId && !completedRef.current && revision === draftRevisionRef.current) {
         setDraftStatus('saved');
       }
     } catch {
-      if (currentUserRef.current === userId) setDraftStatus('unavailable');
+      if (currentUserRef.current === userId && revision === draftRevisionRef.current) setDraftStatus('unavailable');
     }
   }
 
