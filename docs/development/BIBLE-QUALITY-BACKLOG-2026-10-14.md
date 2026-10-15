@@ -137,6 +137,15 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Tests `offline/session-result-form-draft.test.ts`, `offline/session-result-queue.test.ts`, `tests/e2e/session-result-draft-resume.spec.ts`, `tests/e2e/session-result-confirmation.spec.ts` **écrits non exécutés**.
 - Passation `docs/development/SESSION-RESULT-DRAFT-HANDOFF.md`. Revue Codex exigée pour TypeScript, RPC/RLS, horodatages, IndexedDB et replay ; `main` inchangée.
 
+## Lot #7/#17/#20 — modification et report de séance récupérables (15 octobre)
+
+- `offline/session-edit-draft.ts` : schéma Zod du brouillon de modification par compte/séance, planification et raisons, avec version serveur de départ `expectedUpdatedAt`.
+- `SessionEditPage.tsx` : sauvegarde locale différée/immédiate, reprise après rechargement, effacement manuel confirmé précédé d'une relecture de la version serveur actuelle, prévention des écritures obsolètes et du remplacement silencieux de champs.
+- Réponse RPC d'édition : vérifier l'identifiant de la séance renvoyée. Réponse de suppression : vérifier le UUID renvoyé. Échec ou réponse incertaine : **aucun replay automatique** d'un RPC qui ne possède pas de clé d'idempotence.
+- Tests `offline/session-edit-draft.test.ts` et `tests/e2e/session-edit-draft-resume.spec.ts` **écrits et non exécutés** ; l'E2E simule les RPC de modification/suppression et une version concurrente.
+- `HelpPage.tsx` documente les risques ; passation `docs/development/SESSION-EDIT-DRAFT-HANDOFF.md`.
+- Code poussé sur `dev` ; `main` et DA inchangées. Vérifications Codex TypeScript/Vitest/Playwright/RLS/concurrence encore requises.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
