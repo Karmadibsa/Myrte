@@ -22,3 +22,11 @@ Un message de purge `BroadcastChannel('myrte-local-purge-v1')` supprimait les do
 5. Répéter sans BroadcastChannel : la limitation cross-tab existante reste du best effort ; exiger les contrôles serveur RLS et examiner Safari/Firefox.
 
 **Limites :** le gel de la UI est une protection de confidentialité, pas une preuve d'invalidation d'une requête déjà transmise au serveur. Les tests Browser/TypeScript/React StrictMode demeurent à exécuter avant merge ou production.
+
+## Complément — verrou durable contre le contournement par rechargement
+
+- `privacy-cleanup-lock.ts` écrit **uniquement** la valeur fixe `1` sous la clé `myrte:privacy-cleanup-required-v1` dans `localStorage` lorsqu'une purge échoue. Aucun compte, erreur ou contenu métier n'y est enregistré.
+- `AuthProvider` lit cette sentinelle à l'initialisation et avant de rendre une nouvelle session ; elle persiste après rechargement. L'événement `storage` permet aux autres onglets de se bloquer si l'un d'eux échoue.
+- Un nettoyage IndexedDB réussi ne lève pas cette sentinelle après une défaillance ; supprimer les données du site reste l'action de remise à zéro prévue.
+- Tests unitaires préparés dans `offline/privacy-cleanup-lock.test.ts` ; Codex doit ajouter/valider un E2E de rechargement après purge rejetée et vérifier les cas `localStorage` indisponible.
+- Limite : lorsqu'un navigateur interdit aussi le stockage de la sentinelle, le verrou tient pour la page courante, mais sa persistance après rechargement n'est pas garantie. Cette dégradation doit être couverte par la recette navigateur.

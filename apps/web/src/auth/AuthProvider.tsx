@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type PropsWith
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { clearAllLocalData, getRemotePrivacyPurgeState, LOCAL_PRIVACY_PURGE_EVENT } from '../offline/drafts';
+import { isPrivacyCleanupLocked, persistPrivacyCleanupLock, PRIVACY_CLEANUP_LOCK_KEY } from '../offline/privacy-cleanup-lock';
 
 type AuthState = {
   loading: boolean;
@@ -13,7 +14,12 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: PropsWithChildren) {
-  const [state, setState] = useState<AuthState>({ loading: true, session: null, user: null, privacyCleanupFailed: false });
+  const [state, setState] = useState<AuthState>(() => ({
+    loading: !isPrivacyCleanupLocked(),
+    session: null,
+    user: null,
+    privacyCleanupFailed: isPrivacyCleanupLocked(),
+  }));
 
   useEffect(() => {
     let active = true;
@@ -24,6 +30,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     let cleanupFailed = false;
     let cleanupChain: Promise<void> = Promise.resolve();
 
+    function failClosed() {
+      cleanupFailed = true;
+      ++transitionId;
+      persistPrivacyCleanupLock();
+      setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
+    }
+
     function publishSession(session: Session | null, mustClean: boolean) {
       const version = ++transitionId;
       const nextUserId = session?.user.id ?? null;
@@ -32,9 +45,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       // Another tab can request IndexedDB deletion without a corresponding
       // Supabase Auth event. Never show any account during that deletion.
       const remotePurge = getRemotePrivacyPurgeState();
-      if (remotePurge.failed) {
-        cleanupFailed = true;
-        setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
+      if (remotePurge.failed || isPrivacyCleanupLocked()) {
+        failClosed();
         return;
       }
       if (remotePurge.pending > 0) {
@@ -71,6 +83,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
         () => {
           if (!active || transitionId !== version) return;
           cleanupPending = false;
+          if (isPrivacyCleanupLocked()) {
+            failClosed();
+            return;
+          }
           cleanupFailed = false;
           setState({
             loading: false,
@@ -82,15 +98,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         () => {
           if (!active || transitionId !== version) return;
           cleanupPending = false;
-          cleanupFailed = true;
-          // Fail closed: do not expose the next account over an uncleared
-          // local cache that could contain a previous account's drafts.
-          setState({
-            loading: false,
-            session: null,
-            user: null,
-            privacyCleanupFailed: true,
-          });
+          failClosed();
+          // Do not expose the next account over an uncleared local cache.
         },
       );
     }
@@ -100,9 +109,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       // Invalidate any pre-purge Auth or cleanup response before it can
       // re-enable protected routes.
       const version = ++transitionId;
-      if (purge.failed) {
-        cleanupFailed = true;
-        setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
+      if (purge.failed || isPrivacyCleanupLocked()) {
+        failClosed();
         return;
       }
       setState({ loading: true, session: null, user: null, privacyCleanupFailed: false });
@@ -113,18 +121,22 @@ export function AuthProvider({ children }: PropsWithChildren) {
       void supabase.auth.getSession().then(({ data, error }) => {
         if (!active || version !== transitionId) return;
         if (error) {
-          cleanupFailed = true;
-          setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
+          failClosed();
           return;
         }
         publishSession(data.session, false);
       }).catch(() => {
         if (!active || version !== transitionId) return;
-        cleanupFailed = true;
-        setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
+        failClosed();
       });
     }
 
+    function onPrivacyLockStorage(event: StorageEvent) {
+      if ((event.key === PRIVACY_CLEANUP_LOCK_KEY || event.key === null)
+        && isPrivacyCleanupLocked()) failClosed();
+    }
+
+    window.addEventListener('storage', onPrivacyLockStorage);
     window.addEventListener(LOCAL_PRIVACY_PURGE_EVENT, onRemotePrivacyPurge);
     if (getRemotePrivacyPurgeState().pending > 0 || getRemotePrivacyPurgeState().failed) {
       onRemotePrivacyPurge();
@@ -148,6 +160,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       publishSession(sessionData.session, false);
     }).catch(() => {
       if (!active || authEventSeen) return;
+      if (isPrivacyCleanupLocked()) {
+        failClosed();
+        return;
+      }
       setState({
         loading: false,
         session: null,
@@ -158,6 +174,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     return () => {
       active = false;
+      window.removeEventListener('storage', onPrivacyLockStorage);
       window.removeEventListener(LOCAL_PRIVACY_PURGE_EVENT, onRemotePrivacyPurge);
       data.subscription.unsubscribe();
     };
