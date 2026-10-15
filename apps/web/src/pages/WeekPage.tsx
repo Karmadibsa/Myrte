@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
+import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
 type Activity = { id: string; label: string };
@@ -80,6 +81,18 @@ export function WeekPage() {
   const [fallbackInput, setFallbackInput] = useState<CreatePlannedSessionInput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) return;
+    let active = true;
+    void readCachedActivityCatalog(userId).then((cached) => {
+      if (active && cached) setActivities((current) => current.length ? current : cached);
+    }).catch(() => {
+      // A denied IndexedDB store must not prevent online use.
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
   const activityLabels = useMemo(() => new Map(activities.map((activity) => [activity.id, activity.label])), [activities]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)), [weekStart]);
 
@@ -92,7 +105,11 @@ export function WeekPage() {
         getWeekSessions(supabase, targetWeek),
       ]);
       if (activityResult.error) setError(publicErrorMessage(activityResult.error, 'session'));
-      else setActivities((activityResult.data ?? []) as Activity[]);
+      else {
+        const available = (activityResult.data ?? []) as Activity[];
+        setActivities(available);
+        if (user?.id) void cacheActivityCatalog(user.id, available).catch(() => {});
+      }
       if (sessionResult.error) setError(publicErrorMessage(sessionResult.error, 'session'));
       else setSessions((sessionResult.data ?? []) as SessionRow[]);
     } catch (cause) {
@@ -205,6 +222,7 @@ export function WeekPage() {
 
       <form ref={formRef} onSubmit={onSubmit} onChange={() => setFallbackInput(null)} aria-busy={submitting}>
         <h2>Prévoir une séance</h2>
+        {!navigator.onLine && activities.length > 0 ? <p>Activités disponibles depuis cet appareil. La saisie restera locale jusqu’à synchronisation.</p> : null}
         {precision === 'week' ? <p>Vous pouvez simplement la placer dans cette semaine. Vous choisirez un jour plus tard, si vous le souhaitez.</p> : null}
         <p><label>Activité <select name="activityTypeId" required disabled={activities.length === 0}>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}</select></label></p>
         <p><label>Précision <select value={precision} onChange={(event) => setPrecision(event.target.value as typeof precision)}>
