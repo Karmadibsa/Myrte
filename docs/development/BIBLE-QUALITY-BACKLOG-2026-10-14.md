@@ -190,6 +190,12 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Tests `offline/replay-confirmation.test.ts`, `offline/verify-unconfirmed.test.ts` enrichis ; E2E `offline-queue-multitab-notifications.spec.ts` ajouté. **Tests écrits, non exécutés.**
 - Passation Codex `docs/development/OFFLINE-MULTITAB-REPLAY-HARDENING-HANDOFF.md`. `main` inchangée ; pas de déploiement ni GitHub Actions.
 
+## Lot complémentaire — lectures d'état hors ordre
+
+- `OfflineSyncStatus.tsx` utilise une génération de requête `refreshVersionRef` : les réponses ou erreurs issues d'une lecture de file plus ancienne ne remplacent plus les données plus récentes d'un autre onglet ou d'un retour de focus.
+- Cette garantie côté présentation s'ajoute au contrôle transactionnel `actionRevision` lors des boutons « Réessayer » / « Retirer » ; elle ne constitue pas une validation des tests.
+- Tests ciblés et non-régressions du dossier `docs/development/OFFLINE-QUEUE-STALE-ACTION-HANDOFF.md` à exécuter et corriger par Codex.
+
 ## Lot #7/#8/#20 — commandes de file hors ligne protégées contre les anciens onglets (15 octobre)
 
 - `offline/queue-action-guard.ts` et `drafts.ts` : comparaison du compte et de l'opération sur un instantané (type, état, dates, tentatives, erreur, jeton opaque facultatif `actionRevision`), sans donnée privée dans les signaux.
