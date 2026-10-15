@@ -173,6 +173,14 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Handoff `docs/development/OFFLINE-RPC-CONFIRMATION-HANDOFF.md` : vérifier les formats PostgREST des 4 RPC réellement déployés, absence de double replay, RLS et état expirant à 7 jours.
 - `main` non modifiée, pas de déploiement ni GitHub Actions.
 
+## Lot #7/#8/#20 — recherche de preuve serveur sans renvoyer une requête incertaine (15 octobre)
+
+- `offline/verify-unconfirmed.ts` : vérification strictement en **lecture seule** des opérations `rpc_unconfirmed`, par compte authentifié et identifiant de requête ; refus de la réponse si le compte, la génération de purge ou la mutation locale ont changé pendant la lecture.
+- `OfflineSyncStatus.tsx` : bouton « Vérifier cet enregistrement sur le serveur », messages distinguant preuve positive et absence de preuve, sans suppression automatique ni second RPC métier.
+- Contrôles positifs `user_id`, UUID de requête, origine planifiée/spontanée, statut de résultat, ou semaine de bilan. Le tout reste dépendant de la RLS Supabase en vigueur.
+- Tests `offline/verify-unconfirmed.test.ts` et `tests/e2e/offline-server-reconciliation.spec.ts` **écrits non exécutés**. Passation : `docs/development/OFFLINE-SERVER-RECONCILIATION-HANDOFF.md`.
+- `main` inchangée ; aucun test, CI ou déploiement lancé.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
