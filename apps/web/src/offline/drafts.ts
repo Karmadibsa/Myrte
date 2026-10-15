@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { normalizeStoredOfflineError } from './error-codes';
 
-export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review' | 'onboarding' | 'activity_catalog' | 'spontaneous_session';
+export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review' | 'onboarding' | 'activity_catalog' | 'spontaneous_session' | 'session_edit';
 
 export type LocalDraft = {
   id: string;
