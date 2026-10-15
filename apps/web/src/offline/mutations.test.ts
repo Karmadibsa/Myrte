@@ -58,6 +58,7 @@ describe('uncertain weekly review replay immutability', () => {
     dispatchAttempted: false,
     uncertainServerOutcome: false,
     lastError: undefined,
+    payload: review,
   };
 
   it('allows replacing a purely offline and never-dispatched pending review', () => {
