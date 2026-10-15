@@ -50,7 +50,7 @@ export function WeeklyReviewsPage() {
   const [draftReady,setDraftReady]=useState(false);
   const [draftStatus,setDraftStatus]=useState<'restored'|'saving'|'saved'|'unavailable'|null>(null);
   const [draftConflict,setDraftConflict]=useState(false);
-  const [queuedReview,setQueuedReview]=useState<{week:string;status:OfflineMutationStatus|null}|null>(null);
+  const [queuedReview,setQueuedReview]=useState<{week:string;status:OfflineMutationStatus|'checking'|null}|null>(null);
   const [localConflictedWeeks,setLocalConflictedWeeks]=useState<Set<string>>(()=>new Set());
   const localConflict=localConflictedWeeks.has(selectedWeek);
   const thisWeekQueued=queuedReview?.week===selectedWeek ? queuedReview.status : null;
@@ -70,6 +70,9 @@ export function WeeklyReviewsPage() {
   async function refreshQueuedReview(week:string){
     const userId=user?.id;
     if(!userId)return;
+    if(activeUserRef.current===userId && selectedWeekRef.current===week){
+      setQueuedReview({week,status:'checking'});
+    }
     try{
       const status=await getUnsettledWeeklyReviewStatus(userId,week);
       if(activeUserRef.current===userId && selectedWeekRef.current===week){
@@ -466,7 +469,9 @@ export function WeeklyReviewsPage() {
       }}>Recharger le brouillon de cette semaine</button>
     </div>:null}
     {thisWeekQueued?<div>
-      <p role="status">{thisWeekQueued==='conflict'||thisWeekQueued==='failed'
+      <p role="status">{thisWeekQueued==='checking'
+        ? 'Vérification des bilans déjà conservés sur cet appareil…'
+        : thisWeekQueued==='conflict'||thisWeekQueued==='failed'
         ? 'Un bilan de cette semaine existe déjà sur cet appareil mais sa synchronisation demande votre attention. Aucun nouveau bilan ne sera envoyé.'
         : 'Un bilan de cette semaine est déjà en attente de synchronisation sur cet appareil. Pour éviter un doublon, le nouvel envoi est bloqué.'}</p>
       <p>Consultez le suivi de synchronisation et sauvegardez vos données locales si nécessaire.</p>
