@@ -8,7 +8,7 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
-import { clearExpiredLocalData, getDraft, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
+import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { defaultPlannedFormDraft, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
@@ -342,6 +342,11 @@ export function WeekPage() {
     setError(null);
     setFallbackInput(null);
     try {
+      if (!(await isDraftRevisionCurrent(plannedFormDraftId(user.id), user.id, draftTokenRef.current))) {
+        setLocalConflict(true);
+        setError('Le brouillon a changé dans un autre onglet. La séance n’a pas été envoyée.');
+        return;
+      }
       if (!navigator.onLine) {
         await queueOfflineMutation(user.id, { kind: 'create_planned_session', payload: input });
         await finishDraft(user.id);
@@ -380,6 +385,11 @@ export function WeekPage() {
     setSubmitting(true);
     setError(null);
     try {
+      if (!(await isDraftRevisionCurrent(plannedFormDraftId(user.id), user.id, draftTokenRef.current))) {
+        setLocalConflict(true);
+        setError('Le brouillon a changé dans un autre onglet. Aucun nouvel envoi n’a été placé en file.');
+        return;
+      }
       await saveUncertainSubmissionLocally(supabase, user.id, {
         kind: 'create_planned_session', payload: fallbackInput,
       });
