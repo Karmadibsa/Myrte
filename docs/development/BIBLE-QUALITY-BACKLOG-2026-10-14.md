@@ -190,6 +190,14 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Tests `offline/replay-confirmation.test.ts`, `offline/verify-unconfirmed.test.ts` enrichis ; E2E `offline-queue-multitab-notifications.spec.ts` ajouté. **Tests écrits, non exécutés.**
 - Passation Codex `docs/development/OFFLINE-MULTITAB-REPLAY-HARDENING-HANDOFF.md`. `main` inchangée ; pas de déploiement ni GitHub Actions.
 
+## Lot #7/#8/#20 — commandes de file hors ligne protégées contre les anciens onglets (15 octobre)
+
+- `offline/queue-action-guard.ts` et `drafts.ts` : comparaison du compte et de l'opération sur un instantané (type, état, dates, tentatives, erreur, jeton opaque facultatif `actionRevision`), sans donnée privée dans les signaux.
+- `mutations.ts` : rafraîchit le jeton sur chaque transition importante ; `retryFailedMutation` et `discardOfflineMutation` rejettent atomiquement une version qui a changé depuis l'affichage de l'action.
+- `OfflineSyncStatus.tsx` : garde-fou appliqué aux boutons « Réessayer » et « Retirer la saisie locale » ; message de version obsolète et action de rechargement sans répéter l'écriture.
+- Vitest `offline/queue-action-guard.test.ts` et E2E `tests/e2e/offline-queue-stale-actions.spec.ts` écrits **sans exécution** ; passer la matrice Codex sur plusieurs onglets, transition Auth et migrations Dexie.
+- Handoff `docs/development/OFFLINE-QUEUE-STALE-ACTION-HANDOFF.md`. Aucune action sur `main`, aucun déploiement ni CI.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
