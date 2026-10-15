@@ -18,6 +18,9 @@ export function HelpPage(){
     <h2>Si la connexion coupe pendant un enregistrement</h2>
     <p>Une réponse perdue ne signifie pas forcément que le serveur n’a rien reçu. Sur les séances, activités spontanées, résultats et bilans, Myrte peut vous proposer « Conserver cette tentative sur cet appareil ». Cette action est volontaire : elle garde la tentative d’origine avec son identifiant de requête, pour une synchronisation ultérieure sans créer un nouveau dossier de séance par simple double clic.</p>
     <p>Vous pouvez suivre les saisies en attente dans l’indicateur de synchronisation. Une entrée en conflit demande de revoir les données côté serveur : Myrte ne remplace pas automatiquement une version différente.</p>
+    <h2>Pourquoi mon bilan hebdomadaire est-il temporairement bloqué ?</h2>
+    <p>Un même bilan peut avoir été conservé sur cet appareil en attendant la synchronisation. Myrte bloque un nouvel envoi pour cette semaine afin de ne pas créer une deuxième tentative, notamment si une première réponse du serveur a été perdue.</p>
+    <p>Un bilan préparé entièrement hors ligne peut être modifié avant sa première tentative d’envoi. En revanche, si une synchronisation a déjà été essayée, Myrte conserve exactement la version envoyée et son identifiant. Vérifiez le suivi de synchronisation avant de reprendre ; une autre semaine reste indépendante.</p>
     <h2>Activités accessibles hors ligne</h2>
     <p>Après une première consultation en ligne, Myrte conserve temporairement sur cet appareil les activités disponibles pour votre compte. Cela permet de noter certaines activités même quand le catalogue du serveur ne répond plus. Les données restent liées au compte et sont supprimées lors de la déconnexion.</p>
     <h2>Conserver mes saisies avant une déconnexion</h2>
