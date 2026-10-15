@@ -10,6 +10,7 @@ import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import { isUncertainNetworkFailure } from '../offline/network-fallback';
 import {
   readSessionEditDraft, sessionEditDraftId, toUpdateSessionInput,
   type SessionEditDraft,
@@ -336,9 +337,11 @@ export function SessionEditPage() {
         if (result.error.code === '40001') {
           setConflict(true);
           setError('Cette séance a changé sur le serveur. Votre brouillon est conservé ; relisez la séance avant de repartir.');
-        } else {
+        } else if (isUncertainNetworkFailure(result.error)) {
           setUncertain(true);
           setError('La modification n’a pas pu être confirmée. Elle a peut-être été enregistrée : consultez la séance avant toute nouvelle tentative.');
+        } else {
+          setError(publicErrorMessage(result.error, 'session'));
         }
         return;
       }
@@ -350,9 +353,13 @@ export function SessionEditPage() {
       }
       await finishDraft(user.id, session.id);
       navigate(`/seances/${session.id}`, { replace: true });
-    } catch {
-      setUncertain(true);
-      setError('La réponse du serveur est incertaine. Vérifiez l’état de la séance avant de réessayer.');
+    } catch (cause) {
+      if (isUncertainNetworkFailure(cause)) {
+        setUncertain(true);
+        setError('La réponse du serveur est incertaine. Vérifiez l’état de la séance avant de réessayer.');
+      } else {
+        setError(publicErrorMessage(cause, 'session'));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -372,9 +379,11 @@ export function SessionEditPage() {
         if (result.error.code === '40001') {
           setConflict(true);
           setError('Cette séance a changé sur le serveur. Rechargez son état avant toute suppression.');
-        } else {
+        } else if (isUncertainNetworkFailure(result.error)) {
           setUncertain(true);
           setError('La suppression n’a pas été confirmée. Elle peut avoir abouti : ne recommencez pas avant vérification.');
+        } else {
+          setError(publicErrorMessage(result.error, 'session'));
         }
         return;
       }
@@ -385,9 +394,13 @@ export function SessionEditPage() {
       }
       await finishDraft(user.id, session.id);
       navigate('/semaine', { replace: true });
-    } catch {
-      setUncertain(true);
-      setError('Une coupure empêche de confirmer la suppression. Ne relancez pas cette action sans vérifier les séances.');
+    } catch (cause) {
+      if (isUncertainNetworkFailure(cause)) {
+        setUncertain(true);
+        setError('Une coupure empêche de confirmer la suppression. Ne relancez pas cette action sans vérifier les séances.');
+      } else {
+        setError(publicErrorMessage(cause, 'session'));
+      }
     } finally {
       setDeleting(false);
     }
