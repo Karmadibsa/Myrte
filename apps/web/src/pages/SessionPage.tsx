@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
-import { clearExpiredLocalData, getDraft, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
+import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { queueOfflineMutation } from '../offline/mutations';
 import { getUnsettledSessionResultStatus } from '../offline/session-result-queue';
 import type { OfflineMutationStatus } from '../offline/drafts';
@@ -360,6 +360,11 @@ export function SessionPage() {
         setError('Connexion requise pour conserver ce résultat.');
         return;
       }
+      if (!(await isDraftRevisionCurrent(sessionResultFormDraftId(user.id, session.id), user.id, draftTokenRef.current))) {
+        setLocalConflict(true);
+        setError('Ce résultat a été enregistré dans un autre onglet. Aucun nouvel envoi n’a été lancé.');
+        return;
+      }
       if (!navigator.onLine) {
         await queueOfflineMutation(user.id, { kind: 'record_session_result', payload: input });
         await finishDraft(user.id, session.id);
@@ -404,6 +409,11 @@ export function SessionPage() {
     setBusy(true);
     setError(null);
     try {
+      if (!(await isDraftRevisionCurrent(sessionResultFormDraftId(user.id, session.id), user.id, draftTokenRef.current))) {
+        setLocalConflict(true);
+        setError('Un autre onglet a enregistré un résultat plus récent. La tentative n’a pas été mise en file.');
+        return;
+      }
       await saveUncertainSubmissionLocally(supabase, user.id, {
         kind: 'record_session_result', payload: fallbackInput,
       });
