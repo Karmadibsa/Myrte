@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pendingWeeklyReviewStatus } from './weekly-review-queue';
+import { pendingWeeklyReviewState, pendingWeeklyReviewStatus } from './weekly-review-queue';
 
 const userId = 'synthetic-user-one';
 const weekStart = '2026-10-12';
@@ -39,5 +39,47 @@ describe('review queue ownership and duplicate protection', () => {
       { ...base, status: 'pending' as const, updatedAt: '2026-10-15T12:00:00Z' },
     ];
     expect(pendingWeeklyReviewStatus(rows, userId, weekStart)).toBe('pending');
+  });
+});
+
+describe('editable versus frozen unsynced review', () => {
+  const queued = {
+    id: 'submit_weekly_review:synthetic-user-one:2026-10-12',
+    userId: 'synthetic-user-one',
+    kind: 'submit_weekly_review' as const,
+    payload: { weekStart: '2026-10-12' },
+    status: 'pending' as const,
+    attemptCount: 0,
+    dispatchAttempted: false,
+    uncertainServerOutcome: false,
+    createdAt: '2026-10-15T10:00:00Z',
+    updatedAt: '2026-10-15T10:00:00Z',
+    expiresAt: '2026-10-22T10:00:00Z',
+  };
+
+  it('permits editing the one review that has never left this device', () => {
+    expect(pendingWeeklyReviewState([queued], queued.userId, '2026-10-12')).toEqual({
+      status: 'pending', canReviseBeforeFirstDispatch: true,
+    });
+  });
+
+  it('freezes reviews with uncertain or already-attempted dispatch', () => {
+    expect(pendingWeeklyReviewState([
+      { ...queued, uncertainServerOutcome: true },
+    ], queued.userId, '2026-10-12')?.canReviseBeforeFirstDispatch).toBe(false);
+    expect(pendingWeeklyReviewState([
+      { ...queued, dispatchAttempted: true },
+    ], queued.userId, '2026-10-12')?.canReviseBeforeFirstDispatch).toBe(false);
+    expect(pendingWeeklyReviewState([
+      { ...queued, dispatchAttempted: undefined },
+    ], queued.userId, '2026-10-12')?.canReviseBeforeFirstDispatch).toBe(false);
+  });
+
+  it('never permits editing if multiple old queue identities represent the same week', () => {
+    expect(pendingWeeklyReviewState([
+      queued,
+      { ...queued, id: 'submit_weekly_review:2026-10-12' },
+    ], queued.userId, '2026-10-12')?.canReviseBeforeFirstDispatch).toBe(false);
+    expect(pendingWeeklyReviewState([queued], 'another-user', '2026-10-12')).toBeNull();
   });
 });
