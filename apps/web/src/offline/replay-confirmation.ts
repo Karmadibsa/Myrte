@@ -26,13 +26,15 @@ export function isConfirmedOfflineReplay(
       const input = recordSessionResultSchema.safeParse(item.payload);
       return input.success
         && row.id === input.data.sessionId
-        && row.result_status === input.data.resultStatus;
+        && row.result_status === input.data.resultStatus
+        && row.result_client_request_id === input.data.clientRequestId;
     }
     case 'create_planned_session': {
       const input = createPlannedSessionSchema.safeParse(item.payload);
       return input.success
         && typeof input.data.clientRequestId === 'string'
-        && row.client_request_id === input.data.clientRequestId;
+        && row.client_request_id === input.data.clientRequestId
+        && row.origin === 'planned';
     }
     case 'create_spontaneous_session': {
       const input = createSpontaneousSessionSchema.safeParse(item.payload);
