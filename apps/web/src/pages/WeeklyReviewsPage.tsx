@@ -340,11 +340,15 @@ export function WeeklyReviewsPage() {
         setError('Le brouillon a changé dans un autre onglet. Ce bilan n’a pas été envoyé.');
         return;
       }
+      // A second tab may have queued the same week since our last render.
+      // Recheck immediately before either the direct RPC or offline insertion.
+      const existingQueueStatus=await getUnsettledWeeklyReviewStatus(user.id,selectedWeek);
+      if(existingQueueStatus){
+        setQueuedReview({week:selectedWeek,status:existingQueueStatus});
+        setError('Un bilan de cette semaine est déjà en attente sur cet appareil. Vérifiez sa synchronisation avant tout nouvel envoi.');
+        return;
+      }
       if (!navigator.onLine) {
-        if (!user) {
-          setError('Connexion requise pour conserver ce bilan hors ligne.');
-          return;
-        }
         await queueOfflineMutation(user.id,{kind:'submit_weekly_review',payload:input});
         setQueuedReview({week:input.weekStart,status:'pending'});
         await finishDraft(input.weekStart);
