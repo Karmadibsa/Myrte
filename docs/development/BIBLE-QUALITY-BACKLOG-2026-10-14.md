@@ -181,6 +181,15 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Tests `offline/verify-unconfirmed.test.ts` et `tests/e2e/offline-server-reconciliation.spec.ts` **écrits non exécutés**. Passation : `docs/development/OFFLINE-SERVER-RECONCILIATION-HANDOFF.md`.
 - `main` inchangée ; aucun test, CI ou déploiement lancé.
 
+## Lot #7/#8/#20 — replay confirmé et file synchronisée entre onglets (15 octobre 2026)
+
+- `offline/replay-confirmation.ts` : contrôle maintenant l'identité du compte `user_id` dans le runner et `result_client_request_id` pour les résultats ; exige aussi `origin = planned` pour la création planifiée.
+- `offline/queue-events.ts` : notification BroadcastChannel **sans payload**, même onglet + autres onglets ; aucun identifiant de compte ou donnée privée n'est transmis.
+- `offline/mutations.ts` : signalisation des changements après transaction Dexie pour claim, échec/succès, reprise d'un ancien claim, retry et retrait local.
+- `offline/verify-unconfirmed.ts` / `OfflineSyncStatus.tsx` : refuse les vérifications devenues obsolètes après retry, suppression, recréation ou changement de compte ; ignore les réponses UI arrivées dans le mauvais ordre.
+- Tests `offline/replay-confirmation.test.ts`, `offline/verify-unconfirmed.test.ts` enrichis ; E2E `offline-queue-multitab-notifications.spec.ts` ajouté. **Tests écrits, non exécutés.**
+- Passation Codex `docs/development/OFFLINE-MULTITAB-REPLAY-HARDENING-HANDOFF.md`. `main` inchangée ; pas de déploiement ni GitHub Actions.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
