@@ -356,6 +356,13 @@ export function WeeklyReviewsPage() {
 
   return <section>
     <h1>Bilans</h1>
+    <p>Votre brouillon de bilan reste sur cet appareil pendant au maximum sept jours. Un brouillon de chaque semaine peut être repris sans écraser les autres.</p>
+    {!draftReady?<p role="status">Recherche d’un brouillon local…</p>:null}
+    {draftStatus==='restored'?<p role="status">Brouillon de bilan récupéré pour cette semaine.</p>:null}
+    {draftStatus==='saving'?<p role="status">Enregistrement du brouillon local…</p>:null}
+    {draftStatus==='saved'?<p role="status">Brouillon de bilan enregistré sur cet appareil.</p>:null}
+    {draftStatus==='unavailable'?<p role="status">La sauvegarde locale du brouillon n’a pas pu être confirmée.</p>:null}
+    {draftConflict?<p role="alert">Le serveur possède une version différente de celle qui a servi à préparer ce brouillon. Vos réponses locales ont été conservées ; vérifiez le bilan avant de le soumettre. Un conflit sera détecté plutôt que de remplacer silencieusement la version du serveur.</p>:null}
     <form onSubmit={onSubmit} aria-busy={saving}>
       <p><label>Semaine du <input
         type="date"
@@ -365,18 +372,18 @@ export function WeeklyReviewsPage() {
         onChange={(event)=>selectWeek(event.target.value)}
         required
       /></label></p>
-      {selectedReview?<p role="status">Un bilan existe déjà pour cette semaine. Le formulaire affiche sa version actuelle ; l’enregistrement la mettra à jour avec contrôle de conflit.</p>:null}
+      {selectedReview?<p role="status">Un bilan existe déjà pour cette semaine. L’enregistrement applique un contrôle de conflit avec la version de départ.</p>:null}
       <p><label>Qu’est-ce qui vous a aidé ou compliqué la semaine ? <textarea
         name="reflection"
         rows={4}
         maxLength={2000}
         value={reflection}
-        onChange={(event)=>{editRevisionRef.current+=1;setFallbackInput(null);setReflection(event.target.value);}}
+        onChange={(event)=>{markEdited();setReflection(event.target.value);}}
       /></label></p>
       <fieldset><legend>Souhaitez-vous essayer de changer quelque chose ?</legend>
-        <label><input type="radio" name="wantsChange" value="yes" checked={wantsChange==='yes'} onChange={()=>{editRevisionRef.current+=1;setFallbackInput(null);setWantsChange('yes');}} /> Oui</label>{' '}
-        <label><input type="radio" name="wantsChange" value="no" checked={wantsChange==='no'} onChange={()=>{editRevisionRef.current+=1;setFallbackInput(null);setWantsChange('no');}} /> Non</label>{' '}
-        <label><input type="radio" name="wantsChange" value="unsure" checked={wantsChange==='unsure'} onChange={()=>{editRevisionRef.current+=1;setFallbackInput(null);setWantsChange('unsure');}} /> Je ne sais pas encore</label>
+        <label><input type="radio" name="wantsChange" value="yes" checked={wantsChange==='yes'} onChange={()=>{markEdited();setWantsChange('yes');}} /> Oui</label>{' '}
+        <label><input type="radio" name="wantsChange" value="no" checked={wantsChange==='no'} onChange={()=>{markEdited();setWantsChange('no');}} /> Non</label>{' '}
+        <label><input type="radio" name="wantsChange" value="unsure" checked={wantsChange==='unsure'} onChange={()=>{markEdited();setWantsChange('unsure');}} /> Je ne sais pas encore</label>
       </fieldset>
       {queuedMessage?<p role="status">{queuedMessage}</p>:null}
       {fallbackInput?<div>
@@ -386,7 +393,11 @@ export function WeeklyReviewsPage() {
         </button>
       </div>:null}
       {error?<p role="alert">{error}</p>:null}
-      <button type="submit" disabled={saving||Boolean(fallbackInput)}>{saving?'Enregistrement…':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
+      <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)}>{saving?'Enregistrement…':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
+      {' '}
+      <button type="button" disabled={!draftReady||saving} onClick={()=>void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
+      {' '}
+      <button type="button" disabled={!draftReady||saving} onClick={()=>void discardCurrentWeekDraft()}>Effacer le brouillon du bilan</button>
     </form>
     <h2>Bilans enregistrés</h2>
     {reviews.length===0?<p>Aucun bilan enregistré.</p>:<ul>{reviews.map((review)=><li key={review.id}>
