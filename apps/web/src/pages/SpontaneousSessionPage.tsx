@@ -263,6 +263,10 @@ export function SpontaneousSessionPage() {
       {loading ? <p role="status">Chargement des activités…</p> : null}
       {!loading && activities.length === 0 ? <p>Aucune activité disponible hors ligne. Consultez cette page une fois avec une connexion pour enregistrer votre liste locale.</p> : null}
       {error ? <p role="alert">{error}</p> : null}
+      {draftStatus === 'restored' ? <p role="status">Votre brouillon d’activité a été récupéré sur cet appareil.</p> : null}
+      {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
+      {draftStatus === 'saved' ? <p role="status">Brouillon d’activité enregistré sur cet appareil.</p> : null}
+      {draftStatus === 'unavailable' ? <p role="status">La sauvegarde du brouillon local est indisponible. Évitez de quitter cette page avant d’avoir enregistré l’activité.</p> : null}
 
       {queued ? <p role="status">Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.</p> : null}
       {fallbackInput && !queued ? <div>
@@ -273,11 +277,13 @@ export function SpontaneousSessionPage() {
       </div> : null}
 
       {!loading ? (
-        <form onSubmit={onSubmit} onChange={() => setFallbackInput(null)} aria-busy={busy}>
+        <form onSubmit={onSubmit} aria-busy={busy}>
           <p>
             <label>
               Activité{' '}
-              <select name="activityTypeId" required disabled={busy || queued || activities.length === 0}>
+              <select name="activityTypeId" required value={formDraft.activityTypeId}
+                onChange={(event) => changeDraft({ activityTypeId: event.target.value })}
+                disabled={busy || queued || activities.length === 0}>
                 {activities.map((activity) => (
                   <option key={activity.id} value={activity.id}>{activity.label}</option>
                 ))}
@@ -290,17 +296,17 @@ export function SpontaneousSessionPage() {
               <input
                 type="datetime-local"
                 name="actualStartedAt"
-                value={startedAt}
+                value={formDraft.startedAt}
                 max={toLocalDateTimeInput(new Date())}
-                onChange={(event) => setStartedAt(event.target.value)}
+                onChange={(event) => changeDraft({ startedAt: event.target.value })}
                 required
                 disabled={busy || queued}
               />
             </label>
           </p>
-          <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="duration" disabled={busy || queued} /></label></p>
-          <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" disabled={busy || queued} /></label></p>
-          <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" disabled={busy || queued} /></label></p>
+          <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="duration" value={formDraft.duration} onChange={(event) => changeDraft({ duration: event.target.value })} disabled={busy || queued} /></label></p>
+          <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" value={formDraft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={busy || queued} /></label></p>
+          <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" value={formDraft.feeling} onChange={(event) => changeDraft({ feeling: event.target.value })} disabled={busy || queued} /></label></p>
           <button type="submit" disabled={busy || queued || Boolean(fallbackInput) || activities.length === 0}>
             {queued ? 'Activité en attente de synchronisation' : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
           </button>
