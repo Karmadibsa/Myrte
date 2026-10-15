@@ -124,6 +124,7 @@ export function SpontaneousSessionPage() {
     if (!userId) return;
     try {
       await removeDraft(spontaneousFormDraftId(userId), userId);
+      setDraftStatus(null);
     } catch {
       // The server or offline queue has the result; do not claim that
       // failure to clear a browser-local copy undid a committed mutation.
