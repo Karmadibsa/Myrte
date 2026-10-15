@@ -10,11 +10,13 @@
 4. **Signal multi-onglets** : les onglets supportant `BroadcastChannel` reçoivent le signal **constant** `purge` (aucune donnée personnelle) et nettoient leur cache sans rebroadcast. La purge locale ne dépend pas de la réussite du broadcast. Une application déjà ouverte sur une autre session demeure protégée par les contrôles serveur.
 5. **Actions manuelles** : `retryFailedMutation` et `discardOfflineMutation` arrêtent la transaction si une purge est survenue depuis le clic.
 6. **Erreurs privées** : persistance de codes fermés (pas de token, URL RPC ou message SQL).
+7. **Migration des anciennes erreurs** : `clearExpiredLocalData()` remplace les anciens `lastError` bruts par des codes prédéfinis dans `error-codes.ts`, sans toucher à la saisie, à son statut ou au compteur d'essais. Les erreurs réseau reconnues restent réessayables.
 
 ## Tests écrits à exécuter sur Codex
 
 - `apps/web/src/offline/replay-guard.test.ts` : claim périmé, session absente/changée, génération de purge, statut modifié, ligne absente.
 - `apps/web/src/offline/mutations.test.ts` : identité des opérations par compte, ancien bilan hebdomadaire.
+- `apps/web/src/offline/error-codes.test.ts` : migration de messages hérités, confidentialité et conservation des erreurs réseau réessayables.
 - `apps/web/src/offline/retry-policy.test.ts` : aucune chaîne secrète fictive persistée.
 - `tests/e2e/offline-account-switch.spec.ts` : déconnexion puis autre compte sur navigateur partagé et **purge d'un second onglet déjà ouvert**.
 - `tests/e2e/offline.spec.ts` : file et conflit existants.
