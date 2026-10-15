@@ -69,6 +69,34 @@ async function cleanup(page: Page) {
 test.describe('recovery of an unfinished weekly intention', () => {
   test.skip(!email || !password, 'Synthetic local E2E credentials required');
 
+  test('does not delete a local draft when discard is cancelled', async ({ page }) => {
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill(email!);
+    await page.getByLabel('Mot de passe').fill(password!);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\\/connexion$/);
+
+    await page.goto('/semaine?mode=souple');
+    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await cleanup(page);
+
+    await page.getByLabel('Note d’intention').fill(marker);
+    await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
+    await expect(page.getByText('Brouillon de séance enregistré sur cet appareil.')).toBeVisible();
+
+    page.once('dialog', async (dialog) => {
+      expect(dialog.message()).toContain('Effacer le brouillon');
+      await dialog.dismiss();
+    });
+    await page.getByRole('button', { name: 'Effacer le brouillon de séance' }).click();
+    expect((await readLocal(page)).drafts).toHaveLength(1);
+
+    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    await page.getByRole('button', { name: 'Effacer le brouillon de séance' }).click();
+    await expect(page.getByLabel('Note d’intention')).toHaveValue('');
+    expect((await readLocal(page)).drafts).toHaveLength(0);
+  });
+
   test('restores the same form and request id after reload, then transfers it to the queue', async ({ page, context }) => {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
