@@ -232,7 +232,7 @@ export function WeeklyReviewsPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(saving||fallbackInput)return;
+    if(!draftReady||saving||fallbackInput)return;
 
     // A review identifies a whole ISO week, not an arbitrary calendar date.
     // Parse at local noon to avoid DST and UTC date-shift surprises.
@@ -256,8 +256,8 @@ export function WeeklyReviewsPage() {
       weekStart:selectedWeek,
       helpedOrComplicatedText:reflection,
       wantsChange,
-      expectedUpdatedAt:selectedReview?.updated_at ?? null,
-      clientRequestId:crypto.randomUUID(),
+      expectedUpdatedAt:baselineUpdatedAt,
+      clientRequestId,
     };
 
     setSaving(true);
@@ -271,6 +271,8 @@ export function WeeklyReviewsPage() {
           return;
         }
         await queueOfflineMutation(user.id,{kind:'submit_weekly_review',payload:input});
+        await finishDraft(input.weekStart);
+        setClientRequestId(crypto.randomUUID());
         setQueuedMessage('Bilan conservé sur cet appareil. Il sera envoyé au retour de la connexion.');
         return;
       }
@@ -292,6 +294,8 @@ export function WeeklyReviewsPage() {
         setError('Le serveur n’a pas confirmé ce bilan. Vous pouvez conserver la tentative d’origine sur cet appareil.');
         return;
       }
+      await finishDraft(input.weekStart);
+      setClientRequestId(crypto.randomUUID());
       setQueuedMessage(null);
       await refresh();
     }catch(cause){
@@ -311,11 +315,41 @@ export function WeeklyReviewsPage() {
         kind: 'submit_weekly_review',
         payload: fallbackInput,
       });
+      await finishDraft(fallbackInput.weekStart);
       setFallbackInput(null);
+      setClientRequestId(crypto.randomUUID());
       setQueuedMessage('Bilan conservé sur cet appareil. Il sera envoyé au retour de la connexion.');
     } catch (cause) {
       setError(publicErrorMessage(cause, 'weekly_review'));
     } finally {
+      setSaving(false);
+    }
+  }
+
+  async function discardCurrentWeekDraft(){
+    if(!user?.id || !draftReady || saving)return;
+    if(!window.confirm('Effacer le brouillon de ce bilan sur cet appareil ? Aucun bilan déjà enregistré sur le serveur ne sera supprimé.'))return;
+    setSaving(true);
+    editRevisionRef.current+=1;
+    editedRef.current=false;
+    try{
+      await writeQueueRef.current.catch(()=>{});
+      if(activeUserRef.current!==user.id)return;
+      await removeDraft(weeklyReviewFormDraftId(user.id,selectedWeek),user.id);
+      const row=reviews.find((review)=>review.week_start===selectedWeek);
+      setReflection(row?.helped_or_complicated_text??'');
+      setWantsChange(row?.wants_change??'unsure');
+      setBaselineUpdatedAt(row?.updated_at??null);
+      setClientRequestId(crypto.randomUUID());
+      setDraftStatus(null);
+      setDraftConflict(false);
+      setFallbackInput(null);
+      setQueuedMessage(null);
+      setError(null);
+    }catch{
+      setDraftStatus('unavailable');
+      setError('Impossible d’effacer ce brouillon local. Réessayez sans quitter votre saisie.');
+    }finally{
       setSaving(false);
     }
   }
