@@ -99,7 +99,13 @@ export function WeeklyReviewsPage() {
       storageUnavailable=true;
     }
     if(!mountedRef.current || version!==draftLoadVersionRef.current
-      || selectedWeekRef.current!==week || revision!==editRevisionRef.current)return;
+      || selectedWeekRef.current!==week)return;
+    // The person started editing while IndexedDB was being read. Preserve
+    // those edits and re-enable saving instead of leaving the form stuck.
+    if(revision!==editRevisionRef.current){
+      setDraftReady(true);
+      return;
+    }
 
     const existing=serverRows.find((review)=>review.week_start===week);
     if(recovered){
