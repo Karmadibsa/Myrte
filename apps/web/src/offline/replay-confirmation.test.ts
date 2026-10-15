@@ -61,6 +61,22 @@ describe('confirming replay before deleting an offline operation', () => {
     })).toBe(true);
   });
 
+  it('rejects a replay response owned by another account', () => {
+    const activeUser = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const otherUser = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    expect(isConfirmedOfflineReplay(planned, {
+      id: sessionId, client_request_id: requestId,
+      origin: 'planned', user_id: activeUser,
+    }, activeUser)).toBe(true);
+    expect(isConfirmedOfflineReplay(planned, {
+      id: sessionId, client_request_id: requestId,
+      origin: 'planned', user_id: otherUser,
+    }, activeUser)).toBe(false);
+    expect(isConfirmedOfflineReplay(planned, {
+      id: sessionId, client_request_id: requestId, origin: 'planned',
+    }, activeUser)).toBe(false);
+  });
+
   it('never accepts HTTP success with an empty or malformed RPC body', () => {
     for (const operation of [planned, spontaneous, result, review]) {
       for (const data of [null, undefined, [], {}, 'OK', true, { id: 'bad' }]) {
