@@ -155,6 +155,12 @@ export function WeeklyReviewsPage() {
         return;
       }
 
+      const savedReview = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (!savedReview || typeof savedReview.id !== 'string') {
+        setFallbackInput(input);
+        setError('Le serveur n’a pas confirmé ce bilan. Vous pouvez conserver la tentative d’origine sur cet appareil.');
+        return;
+      }
       setQueuedMessage(null);
       await refresh();
     }catch(cause){
