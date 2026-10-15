@@ -6,6 +6,32 @@ const password = process.env.MYRTE_E2E_PASSWORD;
 test.describe('resumable spontaneous activity', () => {
   test.skip(!email || !password, 'Only local synthetic E2E accounts are supported');
 
+  test('keeps an unfinished activity when discard is declined', async ({ page }) => {
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill(email!);
+    await page.getByLabel('Mot de passe').fill(password!);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\/connexion$/);
+
+    await page.goto('/seances/spontanee');
+    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await page.getByLabel('Durée réelle (min)').fill('27');
+    await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
+    await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toBeVisible();
+
+    page.once('dialog', async (dialog) => {
+      expect(dialog.message()).toContain('Effacer le brouillon');
+      await dialog.dismiss();
+    });
+    await page.getByRole('button', { name: 'Effacer le brouillon d’activité' }).click();
+    await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('27');
+
+    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    await page.getByRole('button', { name: 'Effacer le brouillon d’activité' }).click();
+    await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('');
+    await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toHaveCount(0);
+  });
+
   test('restores unfinished values and removes their draft after local queue acceptance', async ({ page, context }) => {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
