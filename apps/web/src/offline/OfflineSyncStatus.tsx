@@ -5,11 +5,10 @@ import { supabase } from '../lib/supabase';
 import {
   discardOfflineMutation,
   flushOfflineMutations,
-  getAttentionMutations,
   retryFailedMutation,
 } from './mutations';
 import type { OfflineMutationKind, OfflineMutationStatus } from './drafts';
-import { getLocalDataRisk } from './local-data-risk';
+import { getLocalQueueSnapshot } from './local-data-risk';
 import { LOCAL_QUEUE_CHANGED_EVENT } from './queue-events';
 import { getOfflineRecovery, type OfflineRecovery } from './recovery';
 import { canRetryOfflineFailure } from './retry-policy';
@@ -77,18 +76,17 @@ export function OfflineSyncStatus() {
     }
 
     try {
-      const [nextAttention, risk] = await Promise.all([
-        getAttentionMutations(userId),
-        getLocalDataRisk(userId),
-      ]);
+      // Read warnings, pending count and actionable entries from one queue
+      // snapshot, so simultaneous changes cannot mix different revisions.
+      const snapshot = await getLocalQueueSnapshot(userId);
       if (visibleUserRef.current !== userId
         || version !== refreshVersionRef.current) return;
 
       setQueueState({
         userId,
-        pending: risk.unsyncedCount - risk.conflictCount,
-        expiringSoon: risk.expiringSoonCount,
-        attention: nextAttention.map((item) => ({
+        pending: snapshot.unsyncedCount - snapshot.conflictCount,
+        expiringSoon: snapshot.expiringSoonCount,
+        attention: snapshot.attention.map((item) => ({
           id: item.id,
           kind: item.kind,
           status: item.status as AttentionMutation['status'],
