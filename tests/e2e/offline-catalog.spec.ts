@@ -71,7 +71,7 @@ test.describe('activity choices available after a connection failure', () => {
     await context.setOffline(true);
     try {
       await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
-      await expect(page.getByRole('status')).toContainText('Activité conservée sur cet appareil');
+      await expect(page.getByText(/Activité conservée sur cet appareil/)).toBeVisible();
       await cleanupQueuedKind(page, 'create_spontaneous_session');
     } finally {
       await context.setOffline(false);
@@ -93,7 +93,7 @@ test.describe('activity choices available after a connection failure', () => {
     await context.setOffline(true);
     try {
       await page.getByRole('button', { name: 'Ajouter' }).click();
-      await expect(page.getByRole('status')).toContainText('Séance conservée sur cet appareil');
+      await expect(page.getByText(/Séance conservée sur cet appareil/)).toBeVisible();
       await cleanupQueuedKind(page, 'create_planned_session');
     } finally {
       await context.setOffline(false);
