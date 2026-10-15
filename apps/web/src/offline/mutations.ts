@@ -30,6 +30,7 @@ import {
   isOfflineConflictError,
 } from './retry-policy';
 import { canFinalizeReplay, shouldContinueReplay } from './replay-guard';
+import { notifyLocalQueueChanged } from './queue-events';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const STALE_SYNC_MS = 30 * 60 * 1000;
@@ -180,7 +181,7 @@ export async function queueOfflineMutation(
   const now = new Date();
   const id = mutationId(normalized.kind, normalized.payload, userId);
   // Atomic read/write: two tabs must not silently replace the same request.
-  return localDb.transaction('rw', localDb.mutations, async () => {
+  const stored = await localDb.transaction('rw', localDb.mutations, async () => {
     if (generation !== currentLocalPrivacyEpoch()) {
       throw new Error('offline_mutation_cancelled_after_account_change');
     }
@@ -244,7 +245,9 @@ export async function queueOfflineMutation(
     await localDb.mutations.add(row);
     return row;
   });
-}
+  if (generation === currentLocalPrivacyEpoch()) notifyLocalQueueChanged();
+  return stored;
+}}
 
 export async function getPendingMutationCount(userId: string) {
   await clearExpiredLocalData();
