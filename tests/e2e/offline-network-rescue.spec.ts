@@ -55,6 +55,20 @@ test.describe('explicit rescue after uncertain server response', () => {
 
   test.beforeEach(async ({ page }) => { await login(page); });
 
+  test('a successful HTTP status with an empty response does not falsely confirm a save', async ({ page }) => {
+    await page.route((url) => url.pathname.endsWith('/rpc/create_spontaneous_session_idempotent'), (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: 'null' }),
+    );
+
+    await page.goto('/seances/spontanee');
+    await page.getByLabel('Durée réelle (min)').fill('18');
+    await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
+
+    await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enregistrer l’activité' })).toBeDisabled();
+    await expect(page).toHaveURL(/\/seances\/spontanee$/);
+  });
+
   test('spontaneous activity keeps its original request ID without automatic retry', async ({ page }) => {
     let attempts = 0;
     let firstRequestId: string | undefined;
