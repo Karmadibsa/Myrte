@@ -16,7 +16,8 @@ describe('safe return after sign-in and first-use onboarding', () => {
 
   it('returns to internal routes without forwarding unexpected query strings or fragments', () => {
     expect(safePostAuthDestination('/profil?token=FAKE-SECRET#sensitive')).toBe('/profil');
-    expect(safePostAuthDestination('/semaine?mode=souple')).toBe('/semaine');
+    expect(safePostAuthDestination('/semaine?mode=souple&token=FAKE-SECRET')).toBe('/semaine?mode=souple');
+    expect(safePostAuthDestination('/semaine?mode=souple')).toBe('/semaine?mode=souple');
     expect(safePostAuthDestination('/cercle#invite=FAKE-PRIVATE-SECRET')).toBe('/cercle');
     expect(safePostAuthDestination('/cercle/abc#invite=' + token)).toBe('/cercle/abc');
   });
