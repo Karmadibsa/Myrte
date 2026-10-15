@@ -50,7 +50,7 @@ export function WeeklyReviewsPage() {
   const [draftReady,setDraftReady]=useState(false);
   const [draftStatus,setDraftStatus]=useState<'restored'|'saving'|'saved'|'unavailable'|null>(null);
   const [draftConflict,setDraftConflict]=useState(false);
-  const [queuedReview,setQueuedReview]=useState<{week:string;status:OfflineMutationStatus|'checking'|null;canRevise:boolean}|null>(null);
+  const [queuedReview,setQueuedReview]=useState<{week:string;status:OfflineMutationStatus|'checking'|'unknown'|null;canRevise:boolean}|null>(null);
   const [localConflictedWeeks,setLocalConflictedWeeks]=useState<Set<string>>(()=>new Set());
   const localConflict=localConflictedWeeks.has(selectedWeek);
   const thisWeekQueued=queuedReview?.week===selectedWeek ? queuedReview.status : null;
@@ -85,7 +85,7 @@ export function WeeklyReviewsPage() {
         setError('Impossible de vérifier si un bilan de cette semaine est déjà en attente sur cet appareil.');
         // An unverified local state must never be taken as permission
         // to send another submission with a new idempotency key.
-        setQueuedReview({week,status:'failed',canRevise:false});
+        setQueuedReview({week,status:'unknown',canRevise:false});
       }
     }
   }
@@ -483,7 +483,9 @@ export function WeeklyReviewsPage() {
       }}>Recharger le brouillon de cette semaine</button>
     </div>:null}
     {thisWeekQueued?<div>
-      <p role="status">{thisWeekQueued==='checking'
+      <p role="status">{thisWeekQueued==='unknown'
+        ? 'Impossible de vérifier si un bilan est déjà en attente sur cet appareil. Aucun nouvel envoi n’est autorisé tant que cette vérification échoue.'
+        : thisWeekQueued==='checking'
         ? 'Vérification des bilans déjà conservés sur cet appareil…'
         : canReviseQueuedWeek
         ? 'Un bilan de cette semaine est conservé entièrement hors ligne et n’a pas encore été envoyé. Vous pouvez le modifier ; la prochaine sauvegarde remplacera uniquement cette copie locale.'
