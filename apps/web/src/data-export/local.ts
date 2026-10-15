@@ -29,7 +29,7 @@ export function buildLocalPersonalExport(
     generated_at: generatedAt,
     storage: 'this_browser_only',
     server_sync: 'not_confirmed',
-    drafts: drafts.filter((item) => item.userId === userId).map((item) => ({
+    drafts: drafts.filter((item) => item.userId === userId && item.kind !== 'activity_catalog').map((item) => ({
       kind: item.kind,
       entityId: item.entityId,
       payload: item.payload,
