@@ -54,7 +54,7 @@ describe('confirming replay before deleting an offline operation', () => {
       id: sessionId, origin: 'spontaneous', client_request_id: requestId,
     }])).toBe(true);
     expect(isConfirmedOfflineReplay(result, {
-      id: sessionId, result_status: 'completed_as_planned',
+      id: sessionId, result_status: 'completed_as_planned', result_client_request_id: requestId,
     })).toBe(true);
     expect(isConfirmedOfflineReplay(review, {
       id: sessionId, week_start: week, last_client_request_id: requestId,
@@ -80,7 +80,16 @@ describe('confirming replay before deleting an offline operation', () => {
       id: differentId, result_status: 'completed_as_planned',
     })).toBe(false);
     expect(isConfirmedOfflineReplay(result, {
-      id: sessionId, result_status: 'cancelled',
+      id: sessionId, result_status: 'cancelled', result_client_request_id: requestId,
+    })).toBe(false);
+    expect(isConfirmedOfflineReplay(result, {
+      id: sessionId, result_status: 'completed_as_planned', result_client_request_id: differentId,
+    })).toBe(false);
+    expect(isConfirmedOfflineReplay(result, {
+      id: sessionId, result_status: 'completed_as_planned',
+    })).toBe(false);
+    expect(isConfirmedOfflineReplay(planned, {
+      id: sessionId, client_request_id: requestId, origin: 'spontaneous',
     })).toBe(false);
     expect(isConfirmedOfflineReplay(review, {
       id: sessionId, week_start: '2026-10-05', last_client_request_id: requestId,
