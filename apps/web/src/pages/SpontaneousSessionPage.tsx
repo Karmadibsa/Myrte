@@ -49,7 +49,13 @@ export function SpontaneousSessionPage() {
 
   function changeDraft(patch: Partial<SpontaneousFormDraft>) {
     editedRef.current = true;
-    setFormDraft((current) => ({ ...current, ...patch }));
+    setFormDraft((current) => ({
+      ...current,
+      ...patch,
+      // If the original request may have reached the server, a deliberate
+      // edit starts a new intent instead of reusing a key with new payload.
+      clientRequestId: fallbackInput ? crypto.randomUUID() : current.clientRequestId,
+    }));
     setFallbackInput(null);
   }
 
@@ -152,12 +158,21 @@ export function SpontaneousSessionPage() {
     return () => { active = false; };
   }, [user?.id]);
 
+  useEffect(() => {
+    if (activities.length === 0) return;
+    setFormDraft((current) => (
+      activities.some((activity) => activity.id === current.activityTypeId)
+        ? current
+        : { ...current, activityTypeId: activities[0].id }
+    ));
+  }, [activities]);
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || queued || fallbackInput) return;
 
-    const startDate = new Date(startedAt);
-    if (!startedAt || !Number.isFinite(startDate.getTime())) {
+    const startDate = new Date(formDraft.startedAt);
+    if (!formDraft.startedAt || !Number.isFinite(startDate.getTime())) {
       setError('Indiquez une date et une heure de début valides.');
       return;
     }
@@ -166,14 +181,13 @@ export function SpontaneousSessionPage() {
       return;
     }
 
-    const form = new FormData(event.currentTarget);
     const input: CreateSpontaneousSessionInput = {
-      activityTypeId: String(form.get('activityTypeId')),
+      activityTypeId: formDraft.activityTypeId,
       actualStartedAt: startDate.toISOString(),
-      clientRequestId,
-      actualDurationMinutes: form.get('duration') ? Number(form.get('duration')) : undefined,
-      actualDistanceMeters: form.get('distance') ? Number(form.get('distance')) : undefined,
-      feelingScore: form.get('feeling') === '' ? undefined : Number(form.get('feeling')),
+      clientRequestId: formDraft.clientRequestId,
+      actualDurationMinutes: formDraft.duration === '' ? undefined : Number(formDraft.duration),
+      actualDistanceMeters: formDraft.distance === '' ? undefined : Number(formDraft.distance),
+      feelingScore: formDraft.feeling === '' ? undefined : Number(formDraft.feeling),
     };
 
     setBusy(true);
@@ -191,6 +205,7 @@ export function SpontaneousSessionPage() {
           kind: 'create_spontaneous_session',
           payload: input,
         });
+        await clearFinishedDraft(user.id);
         setQueued(true);
         return;
       }
@@ -209,6 +224,7 @@ export function SpontaneousSessionPage() {
         return;
       }
 
+      await clearFinishedDraft(user?.id);
       navigate(`/seances/${row.id}`, { replace: true });
     } catch (cause) {
       if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
@@ -227,6 +243,7 @@ export function SpontaneousSessionPage() {
         kind: 'create_spontaneous_session',
         payload: fallbackInput,
       });
+      await clearFinishedDraft(user.id);
       setFallbackInput(null);
       setQueued(true);
     } catch (cause) {
