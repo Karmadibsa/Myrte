@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
+import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
 type Activity = { id: string; label: string };
 type SessionRow = {
@@ -75,6 +76,7 @@ export function WeekPage() {
   const [loading, setLoading] = useState(true);
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [fallbackInput, setFallbackInput] = useState<CreatePlannedSessionInput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const activityLabels = useMemo(() => new Map(activities.map((activity) => [activity.id, activity.label])), [activities]);
@@ -123,6 +125,7 @@ export function WeekPage() {
 
     setSubmitting(true);
     setError(null);
+    setFallbackInput(null);
 
     try {
       if (!navigator.onLine) {
@@ -141,6 +144,7 @@ export function WeekPage() {
 
       const result = await createPlannedSession(supabase, input);
       if (result.error) {
+        if (isUncertainNetworkFailure(result.error)) setFallbackInput(input);
         setError(publicErrorMessage(result.error, 'session'));
         return;
       }
@@ -151,6 +155,26 @@ export function WeekPage() {
       setClientRequestId(crypto.randomUUID());
       await refresh(weekStart);
     } catch (cause) {
+      if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
+      setError(publicErrorMessage(cause, 'session'));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function saveFailedAttemptLocally() {
+    if (!fallbackInput || !user || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await saveUncertainSubmissionLocally(supabase, user.id, {
+        kind: 'create_planned_session',
+        payload: fallbackInput,
+      });
+      setFallbackInput(null);
+      setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
+      setClientRequestId(crypto.randomUUID());
+    } catch (cause) {
       setError(publicErrorMessage(cause, 'session'));
     } finally {
       setSubmitting(false);
@@ -158,6 +182,7 @@ export function WeekPage() {
   }
 
   function moveWeek(offsetDays: number) {
+    setFallbackInput(null);
     setWeekStart((current) => addDays(current, offsetDays));
   }
 
@@ -175,7 +200,7 @@ export function WeekPage() {
         <button type="button" onClick={() => setWeekStart(toIsoDate(mondayOf(new Date())))}>Cette semaine</button>
       </nav>
 
-      <form onSubmit={onSubmit} aria-busy={submitting}>
+      <form onSubmit={onSubmit} onChange={() => setFallbackInput(null)} aria-busy={submitting}>
         <h2>Prévoir une séance</h2>
         {precision === 'week' ? <p>Vous pouvez simplement la placer dans cette semaine. Vous choisirez un jour plus tard, si vous le souhaitez.</p> : null}
         <p><label>Activité <select name="activityTypeId" required disabled={activities.length === 0}>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}</select></label></p>
@@ -190,6 +215,12 @@ export function WeekPage() {
         <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} /></label></p>
         <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} /></label></p>
         {queuedMessage ? <p role="status">{queuedMessage}</p> : null}
+        {fallbackInput ? <div>
+          <p>Cette séance n’a pas été confirmée par le serveur. Pour éviter une nouvelle création involontaire, vous pouvez conserver la tentative d’origine sur cet appareil, avec son identifiant initial.</p>
+          <button type="button" disabled={submitting} onClick={() => void saveFailedAttemptLocally()}>
+            Conserver cette tentative sur cet appareil
+          </button>
+        </div> : null}
         {error ? <p role="alert">{error}</p> : null}
         <button type="submit" disabled={submitting || activities.length === 0}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
       </form>
