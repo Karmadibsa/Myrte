@@ -7,6 +7,8 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
+import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import { readWeeklyReviewFormDraft, weeklyReviewFormDraftId, type WeeklyReviewFormDraft } from '../offline/weekly-review-form-draft';
 
 type WeeklyReviewRow = {
   id: string;
@@ -43,10 +45,135 @@ export function WeeklyReviewsPage() {
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [saving,setSaving]=useState(false);
   const [fallbackInput,setFallbackInput]=useState<SubmitWeeklyReviewInput|null>(null);
+  const [draftReady,setDraftReady]=useState(false);
+  const [draftStatus,setDraftStatus]=useState<'restored'|'saving'|'saved'|'unavailable'|null>(null);
+  const [draftConflict,setDraftConflict]=useState(false);
+  const [clientRequestId,setClientRequestId]=useState(()=>crypto.randomUUID());
+  const [baselineUpdatedAt,setBaselineUpdatedAt]=useState<string|null>(null);
   const selectedWeekRef=useRef(selectedWeek);
   const editRevisionRef=useRef(0);
+  const editedRef=useRef(false);
+  const draftLoadVersionRef=useRef(0);
+  const writeQueueRef=useRef<Promise<void>>(Promise.resolve());
+  const activeUserRef=useRef<string|null>(user?.id??null);
   const mountedRef=useRef(true);
   const requestVersionRef=useRef(0);
+
+  function draftSnapshot(week = selectedWeek): WeeklyReviewFormDraft {
+    return {
+      weekStart: week, reflection, wantsChange,
+      clientRequestId, expectedUpdatedAt: baselineUpdatedAt,
+    };
+  }
+
+  function persistSnapshot(snapshot: WeeklyReviewFormDraft, revision: number) {
+    const userId=user?.id;
+    if (!userId) return Promise.resolve();
+    writeQueueRef.current=writeQueueRef.current.catch(()=>{}).then(async()=>{
+      if (activeUserRef.current!==userId || (selectedWeekRef.current===snapshot.weekStart
+        && revision!==editRevisionRef.current)) return;
+      await saveDraft({
+        id:weeklyReviewFormDraftId(userId,snapshot.weekStart),
+        userId, kind:'weekly_review', payload:snapshot,
+      });
+    });
+    return writeQueueRef.current;
+  }
+
+  async function restoreWeek(week:string, serverRows:WeeklyReviewRow[]=reviews) {
+    const version=++draftLoadVersionRef.current;
+    const revision=editRevisionRef.current;
+    const userId=user?.id;
+    setDraftReady(false);
+    let recovered:WeeklyReviewFormDraft|null=null;
+    try{
+      if(userId){
+        await clearExpiredLocalData();
+        const stored=await getDraft(weeklyReviewFormDraftId(userId,week),userId);
+        recovered=readWeeklyReviewFormDraft(stored?.kind==='weekly_review'?stored.payload:null);
+        if(recovered?.weekStart!==week) recovered=null;
+      }
+    }catch{
+      if(mountedRef.current && version===draftLoadVersionRef.current)setDraftStatus('unavailable');
+    }
+    if(!mountedRef.current || version!==draftLoadVersionRef.current
+      || selectedWeekRef.current!==week || revision!==editRevisionRef.current)return;
+
+    const existing=serverRows.find((review)=>review.week_start===week);
+    if(recovered){
+      setReflection(recovered.reflection);
+      setWantsChange(recovered.wantsChange);
+      setClientRequestId(recovered.clientRequestId);
+      setBaselineUpdatedAt(recovered.expectedUpdatedAt);
+      setDraftConflict(recovered.expectedUpdatedAt!==(existing?.updated_at??null));
+      setDraftStatus('restored');
+    }else{
+      setReflection(existing?.helped_or_complicated_text??'');
+      setWantsChange(existing?.wants_change??'unsure');
+      setClientRequestId(crypto.randomUUID());
+      setBaselineUpdatedAt(existing?.updated_at??null);
+      setDraftConflict(false);
+      setDraftStatus(null);
+    }
+    editedRef.current=false;
+    setDraftReady(true);
+  }
+
+  function markEdited(){
+    editedRef.current=true;
+    editRevisionRef.current+=1;
+    if(fallbackInput)setClientRequestId(crypto.randomUUID());
+    setFallbackInput(null);
+    setQueuedMessage(null);
+  }
+
+  useEffect(()=>{
+    if(!draftReady || !user?.id || !editedRef.current)return;
+    const snapshot=draftSnapshot();
+    const revision=editRevisionRef.current;
+    const userId=user.id;
+    let active=true;
+    setDraftStatus('saving');
+    const timer=setTimeout(()=>{
+      void persistSnapshot(snapshot,revision).then(
+        ()=>{if(active && activeUserRef.current===userId
+          && revision===editRevisionRef.current)setDraftStatus('saved');},
+        ()=>{if(active && activeUserRef.current===userId
+          && revision===editRevisionRef.current)setDraftStatus('unavailable');},
+      );
+    },250);
+    return()=>{active=false;clearTimeout(timer);};
+  },[draftReady,selectedWeek,reflection,wantsChange,clientRequestId,baselineUpdatedAt,user?.id]);
+
+  async function saveDraftNow(){
+    if(!draftReady || !user?.id || saving)return;
+    const snapshot=draftSnapshot();
+    const revision=editRevisionRef.current;
+    const userId=user.id;
+    setDraftStatus('saving');
+    try{
+      await persistSnapshot(snapshot,revision);
+      if(activeUserRef.current===userId && selectedWeekRef.current===snapshot.weekStart
+        && revision===editRevisionRef.current)setDraftStatus('saved');
+    }catch{
+      if(activeUserRef.current===userId)setDraftStatus('unavailable');
+    }
+  }
+
+  async function finishDraft(week:string){
+    editRevisionRef.current+=1;
+    editedRef.current=false;
+    await writeQueueRef.current.catch(()=>{});
+    if(!user?.id)return;
+    try{
+      await removeDraft(weeklyReviewFormDraftId(user.id,week),user.id);
+      setDraftStatus(null);
+      setDraftConflict(false);
+    }catch{
+      setDraftStatus('unavailable');
+    }
+  }
+
 
   async function refresh() {
     const requestVersion=++requestVersionRef.current;
