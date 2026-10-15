@@ -25,6 +25,10 @@ export type OfflineMutation = {
   payload: unknown;
   status: OfflineMutationStatus;
   attemptCount: number;
+  /** True once the queue has claimed a request for possible server dispatch. */
+  dispatchAttempted?: boolean;
+  /** The person explicitly saved the original payload after a lost RPC response. */
+  uncertainServerOutcome?: boolean;
   /** Random per-claim token to reject late responses after a stale reclaim. */
   claimToken?: string;
   lastError?: string;
