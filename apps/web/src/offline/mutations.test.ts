@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canMigrateLegacyWeeklyReview, isReplayAccountValid, mutationId } from './mutations';
+import { canMigrateLegacyWeeklyReview, canReplacePendingWeeklyReview, isReplayAccountValid, mutationId } from './mutations';
 
 const review = {
   weekStart: '2026-10-05',
@@ -47,5 +47,70 @@ describe('offline replay ownership', () => {
     expect(isReplayAccountValid('user-a', undefined)).toBe(false);
     expect(isReplayAccountValid('', '')).toBe(false);
     expect(isReplayAccountValid('user-a', '')).toBe(false);
+  });
+});
+
+describe('uncertain weekly review replay immutability', () => {
+  const freshOffline = {
+    kind: 'submit_weekly_review' as const,
+    status: 'pending' as const,
+    attemptCount: 0,
+    dispatchAttempted: false,
+    uncertainServerOutcome: false,
+    lastError: undefined,
+  };
+
+  it('allows replacing a purely offline and never-dispatched pending review', () => {
+    expect(canReplacePendingWeeklyReview(freshOffline, 'offline')).toBe(true);
+  });
+
+  it('never changes a review known to have been sent before a response was lost', () => {
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      uncertainServerOutcome: true,
+    }, 'offline')).toBe(false);
+    expect(canReplacePendingWeeklyReview(freshOffline, 'uncertain')).toBe(false);
+  });
+
+  it('freezes a review as soon as it may have reached the server', () => {
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      dispatchAttempted: true,
+    }, 'offline')).toBe(false);
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      attemptCount: 1,
+    }, 'offline')).toBe(false);
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      status: 'syncing',
+    }, 'offline')).toBe(false);
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      status: 'failed',
+    }, 'offline')).toBe(false);
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      status: 'conflict',
+    }, 'offline')).toBe(false);
+  });
+
+  it('treats legacy entries and unexplained errors as unsafe to replace', () => {
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      dispatchAttempted: undefined,
+    }, 'offline')).toBe(false);
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      uncertainServerOutcome: undefined,
+    }, 'offline')).toBe(false);
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      lastError: 'network_error',
+    }, 'offline')).toBe(false);
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      kind: 'record_session_result',
+    }, 'offline')).toBe(false);
   });
 });
