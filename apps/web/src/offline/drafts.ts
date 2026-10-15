@@ -56,9 +56,16 @@ let privacyEpoch = 0;
 // It only asks other tabs of the SAME Myrte origin to invalidate and purge
 // IndexedDB after a sign-out or an account switch.
 const PRIVACY_CHANNEL = 'myrte-local-purge-v1';
-const privacyChannel = typeof window !== 'undefined' && 'BroadcastChannel' in window
-  ? new BroadcastChannel(PRIVACY_CHANNEL)
-  : null;
+const privacyChannel = (() => {
+  if (typeof window === 'undefined' || typeof window.BroadcastChannel !== 'function') return null;
+  try {
+    return new BroadcastChannel(PRIVACY_CHANNEL);
+  } catch {
+    // Browsers can disable inter-tab channels in restricted/private contexts.
+    // The current tab's IndexedDB purge still runs normally.
+    return null;
+  }
+})();
 
 if (privacyChannel) {
   privacyChannel.onmessage = (event: MessageEvent<unknown>) => {
