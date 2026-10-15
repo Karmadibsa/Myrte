@@ -1,0 +1,157 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const email = process.env.MYRTE_E2E_EMAIL;
+const password = process.env.MYRTE_E2E_PASSWORD;
+const sessionId = '11111111-1111-4111-8111-111111111111';
+const activityId = '22222222-2222-4222-8222-222222222222';
+const firstVersion = '2026-10-15T10:00:00.000+00:00';
+const newVersion = '2026-10-15T11:00:00.000+00:00';
+
+async function login(page: Page) {
+  await page.goto('/connexion');
+  await page.getByLabel('Adresse e-mail').fill(email!);
+  await page.getByLabel('Mot de passe').fill(password!);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page).not.toHaveURL(/\/connexion$/);
+}
+
+async function localDraft(page: Page) {
+  return page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('myrte-local');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const result = await new Promise<{
+      id: string; payload: {
+        sessionId: string; expectedUpdatedAt: string; intentionNote: string;
+        plannedDate: string; planningPrecision: string; secondaryReasonIds: number[];
+      };
+    } | null>((resolve, reject) => {
+      const tx = db.transaction('drafts', 'readonly');
+      const request = tx.objectStore('drafts').getAll();
+      request.onsuccess = () => resolve(
+        request.result.find((row) => row.kind === 'session_edit'
+          && row.entityId === '11111111-1111-4111-8111-111111111111') ?? null,
+      );
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return result;
+  });
+}
+
+test.describe('resuming a planned session edit safely', () => {
+  test.skip(!email || !password, 'Synthetic local E2E credentials required');
+
+  test('restores unsubmitted edits and original server version after reload', async ({ page }) => {
+    await login(page);
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: JSON.stringify({
+          id: sessionId, updated_at: firstVersion, origin: 'planned',
+          result_status: null, activity_type_id: activityId,
+          planning_precision: 'date', planned_date: '2026-10-15',
+          planned_time: null, planned_week_start: null,
+          planned_duration_minutes: 40, planned_distance_meters: null,
+          intention_note: 'Intention initiale',
+        }),
+      }));
+
+    await page.goto('/seances/' + sessionId + '/modifier');
+    await expect(page.getByRole('heading', { name: 'Modifier la séance' })).toBeVisible();
+    await page.getByLabel('Note d’intention').fill('Intention locale à reprendre');
+    await page.getByLabel('Durée prévue (min)').fill('52');
+    await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
+    await expect(page.getByText('Brouillon de modification enregistré sur cet appareil.')).toBeVisible();
+    const stored = await localDraft(page);
+    expect(stored?.payload.expectedUpdatedAt).toBe(firstVersion);
+
+    await page.reload();
+    await expect(page.getByText('Brouillon de modification récupéré sur cet appareil.')).toBeVisible();
+    await expect(page.getByLabel('Note d’intention')).toHaveValue('Intention locale à reprendre');
+    await expect(page.getByLabel('Durée prévue (min)')).toHaveValue('52');
+
+    page.once('dialog', async (dialog) => {
+      expect(dialog.message()).toContain('Effacer uniquement le brouillon');
+      await dialog.dismiss();
+    });
+    await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
+    expect(await localDraft(page)).not.toBeNull();
+
+    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
+    await expect.poll(localDraft.bind(null, page)).toBeNull();
+    await expect(page.getByLabel('Note d’intention')).toHaveValue('Intention initiale');
+  });
+
+  test('detects a changed server revision without sending a stale modification', async ({ page }) => {
+    await login(page);
+    let currentVersion = firstVersion;
+    let writes = 0;
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: JSON.stringify({
+          id: sessionId, updated_at: currentVersion, origin: 'planned',
+          result_status: null, activity_type_id: activityId,
+          planning_precision: 'date', planned_date: '2026-10-15',
+          planned_time: null, planned_week_start: null,
+          planned_duration_minutes: 40, planned_distance_meters: null,
+          intention_note: 'Version serveur',
+        }),
+      }));
+    await page.route((url) => url.pathname.endsWith('/rpc/update_planned_session'), (route) => {
+      writes += 1;
+      return route.abort('failed');
+    });
+    await page.goto('/seances/' + sessionId + '/modifier');
+    await page.getByLabel('Note d’intention').fill('Ne pas écraser la version serveur');
+    await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
+    await expect(page.getByText('Brouillon de modification enregistré sur cet appareil.')).toBeVisible();
+
+    currentVersion = newVersion;
+    await page.reload();
+    await expect(page.getByText('Cette séance a été modifiée sur le serveur', { exact: false })).toBeVisible();
+    await expect(page.getByLabel('Note d’intention')).toHaveValue('Ne pas écraser la version serveur');
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+    expect(writes).toBe(0);
+
+    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    await page.getByRole('button', { name: 'Abandonner le brouillon et reprendre la version serveur' }).click();
+    await expect(page.getByLabel('Note d’intention')).toHaveValue('Version serveur');
+    await expect.poll(localDraft.bind(null, page)).toBeNull();
+    expect(writes).toBe(0);
+  });
+
+  test('a failed-to-confirm delete is not blindly repeated', async ({ page }) => {
+    await login(page);
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: JSON.stringify({
+          id: sessionId, updated_at: firstVersion, origin: 'planned',
+          result_status: null, activity_type_id: activityId,
+          planning_precision: 'date', planned_date: '2026-10-15',
+          planned_time: null, planned_week_start: null,
+          planned_duration_minutes: null, planned_distance_meters: null,
+          intention_note: null,
+        }),
+      }));
+    let deletes = 0;
+    await page.route((url) => url.pathname.endsWith('/rpc/delete_planned_session'), (route) => {
+      deletes += 1;
+      return route.abort('failed');
+    });
+    await page.goto('/seances/' + sessionId + '/modifier');
+    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    await page.getByRole('button', { name: 'Supprimer cette séance' }).click();
+    await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Supprimer cette séance' })).toBeDisabled();
+    expect(deletes).toBe(1);
+  });
+});
