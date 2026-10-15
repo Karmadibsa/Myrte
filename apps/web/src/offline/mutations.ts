@@ -314,34 +314,36 @@ export async function flushOfflineMutations(
   client: SupabaseClient,
   userId: string,
 ) {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return { synced: 0, failed: 0, pending: 0 };
-  }
+  const empty = { synced: 0, failed: 0, pending: 0 };
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return empty;
 
-  // Never claim or send an offline mutation under a different account.
-  if (!(await hasMatchingReplaySession(client, userId))) {
-    return { synced: 0, failed: 0, pending: 0 };
-  }
-
+  const startedEpoch = currentLocalPrivacyEpoch();
+  // A replay is aborted when the account changes or a sign-out purge starts.
+  if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
   await clearExpiredLocalData();
+  if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
 
   // Recover operations left in 'syncing' after a tab or browser crash.
   // Do not immediately reclaim a request another tab may still be sending.
   const staleBefore = new Date(Date.now() - STALE_SYNC_MS).toISOString();
   await localDb.transaction('rw', localDb.mutations, async () => {
+    if (startedEpoch !== currentLocalPrivacyEpoch()) return;
     const stale = await localDb.mutations
       .where('userId')
       .equals(userId)
       .filter((item) => item.status === 'syncing' && item.updatedAt < staleBefore)
       .toArray();
+    if (startedEpoch !== currentLocalPrivacyEpoch()) return;
     for (const item of stale) {
       await localDb.mutations.update(item.id, {
         status: 'pending',
+        claimToken: undefined,
         updatedAt: new Date().toISOString(),
       });
     }
   });
 
+  if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
   const items = await localDb.mutations
     .where('userId')
     .equals(userId)
@@ -351,80 +353,74 @@ export async function flushOfflineMutations(
   let failed = 0;
 
   for (const snapshot of items) {
-    // A sign-out or account switch may happen while an earlier request is
-    // running. Stop the remaining replay loop without claiming more work.
-    if (!(await hasMatchingReplaySession(client, userId))) break;
+    // Stop before claiming more work if the account changed while replaying.
+    if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) break;
+    const claim = await claimPendingMutation(snapshot.id, userId, startedEpoch);
+    if (!claim) continue;
 
-    const item = await claimPendingMutation(snapshot.id, userId);
-    if (!item) continue;
-
-    // Closing the gap between selection and network dispatch also matters.
-    if (!(await hasMatchingReplaySession(client, userId))) {
-      await releaseUnsentClaim(item.id, userId);
+    // A token is reserved before dispatch, so it cannot race with another tab.
+    if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) {
+      await finalizeReplay(claim, startedEpoch, 'pending');
       break;
     }
 
     try {
-      const result = await replay(client, item);
+      const result = await replay(client, claim);
+
+      // A response can arrive after a logout or a stale claim was reclaimed.
+      // Never mutate IndexedDB based on this now-obsolete network response.
+      if (startedEpoch !== currentLocalPrivacyEpoch()) break;
 
       if (!result.error) {
-        await localDb.mutations.delete(item.id);
+        if (!(await finalizeReplay(claim, startedEpoch, 'delete'))) break;
         synced += 1;
         continue;
       }
 
-      const attemptCount = item.attemptCount + 1;
-
+      const attemptCount = claim.attemptCount + 1;
       if (isOfflineConflictError(result.error)) {
-        await localDb.mutations.update(item.id, {
-          status: 'conflict',
-          attemptCount,
-          lastError: 'conflict',
-          updatedAt: new Date().toISOString(),
-        });
+        if (!(await finalizeReplay(claim, startedEpoch, 'conflict', attemptCount, 'conflict'))) break;
         failed += 1;
         continue;
       }
 
-      const decision = classifyOfflineTransportFailure(
-        result.error.message,
+      const decision = classifyOfflineTransportFailure(result.error.message, attemptCount);
+      if (!(await finalizeReplay(
+        claim,
+        startedEpoch,
+        decision.terminal ? 'failed' : 'pending',
         attemptCount,
-      );
-
-      await localDb.mutations.update(item.id, {
-        status: decision.terminal ? 'failed' : 'pending',
-        attemptCount,
-        lastError: decision.retriable ? 'network_error' : 'offline_mutation_replay_failed',
-        updatedAt: new Date().toISOString(),
-      });
+        decision.retriable ? 'network_error' : 'offline_mutation_replay_failed',
+      ))) break;
 
       if (decision.terminal) {
         failed += 1;
         continue;
       }
-
       break;
     } catch (error) {
-      const attemptCount = item.attemptCount + 1;
+      const attemptCount = claim.attemptCount + 1;
       const decision = classifyThrownOfflineFailure(error, attemptCount);
-
-      await localDb.mutations.update(item.id, {
-        status: decision.terminal ? 'failed' : 'pending',
+      if (!(await finalizeReplay(
+        claim,
+        startedEpoch,
+        decision.terminal ? 'failed' : 'pending',
         attemptCount,
-        lastError: decision.lastError,
-        updatedAt: new Date().toISOString(),
-      });
+        decision.lastError,
+      ))) break;
 
       if (decision.terminal) {
         failed += 1;
         continue;
       }
-
       break;
     }
   }
 
+  // Do not query another account's local queue after a sign-out started.
+  if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
   const pending = await getPendingMutationCount(userId);
+  if (startedEpoch !== currentLocalPrivacyEpoch()) return empty;
   return { synced, failed, pending };
 }
 
