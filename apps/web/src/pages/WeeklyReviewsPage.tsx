@@ -3,6 +3,7 @@ import { getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
 import type { SubmitWeeklyReviewInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
@@ -155,8 +156,8 @@ export function WeeklyReviewsPage() {
         return;
       }
 
-      const savedReview = Array.isArray(result.data) ? result.data[0] : result.data;
-      if (!savedReview || typeof savedReview.id !== 'string') {
+      const savedReview = confirmedRpcRow(result.data);
+      if (!savedReview) {
         setFallbackInput(input);
         setError('Le serveur n’a pas confirmé ce bilan. Vous pouvez conserver la tentative d’origine sur cet appareil.');
         return;
