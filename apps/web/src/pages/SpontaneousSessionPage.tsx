@@ -110,8 +110,9 @@ export function SpontaneousSessionPage() {
       }
 
       const row = Array.isArray(result.data) ? result.data[0] : result.data;
-      if (!row?.id) {
-        setError(publicErrorMessage(null, 'session'));
+      if (!row || typeof row.id !== 'string') {
+        setFallbackInput(input);
+        setError('Le serveur n’a pas confirmé la création de cette activité. Conservez la tentative initiale si la réponse reste incertaine.');
         return;
       }
 
