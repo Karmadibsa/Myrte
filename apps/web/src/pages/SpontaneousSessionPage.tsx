@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { createSpontaneousSession, getSystemAndOwnActivityTypes } from '@myrte/database';
 import type { CreateSpontaneousSessionInput } from '@myrte/domain';
@@ -8,6 +8,8 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
+import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import { readSpontaneousFormDraft, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
 type Activity = { id: string; label: string };
@@ -25,13 +27,103 @@ export function SpontaneousSessionPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [startedAt, setStartedAt] = useState(() => toLocalDateTimeInput(new Date()));
-  const [clientRequestId] = useState(() => crypto.randomUUID());
+  const [formDraft, setFormDraft] = useState<SpontaneousFormDraft>(() => ({
+    clientRequestId: crypto.randomUUID(),
+    activityTypeId: '',
+    startedAt: toLocalDateTimeInput(new Date()),
+    duration: '',
+    distance: '',
+    feeling: '',
+  }));
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
+  const editedRef = useRef(false);
+  const completedRef = useRef(false);
+  const currentUserRef = useRef<string | null>(user?.id ?? null);
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<CreateSpontaneousSessionInput | null>(null);
+
+  function changeDraft(patch: Partial<SpontaneousFormDraft>) {
+    editedRef.current = true;
+    setFormDraft((current) => ({ ...current, ...patch }));
+    setFallbackInput(null);
+  }
+
+  useEffect(() => {
+    const userId = user?.id;
+    currentUserRef.current = userId ?? null;
+    completedRef.current = false;
+    editedRef.current = false;
+    setDraftReady(false);
+    setDraftStatus(null);
+    let active = true;
+
+    if (userId) {
+      void (async () => {
+        try {
+          await clearExpiredLocalData();
+          const stored = await getDraft(spontaneousFormDraftId(userId), userId);
+          const restored = readSpontaneousFormDraft(stored?.payload);
+          if (active && !editedRef.current && restored) {
+            setFormDraft(restored);
+            setDraftStatus('restored');
+          }
+        } catch {
+          if (active) setDraftStatus('unavailable');
+        } finally {
+          if (active) setDraftReady(true);
+        }
+      })();
+    }
+
+    return () => {
+      active = false;
+      if (currentUserRef.current === userId) currentUserRef.current = null;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!draftReady || !user?.id || !editedRef.current || completedRef.current || queued) return;
+    const userId = user.id;
+    let active = true;
+    setDraftStatus('saving');
+    const timer = setTimeout(() => {
+      writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+        if (completedRef.current || currentUserRef.current !== userId) return;
+        await saveDraft({
+          id: spontaneousFormDraftId(userId),
+          userId,
+          kind: 'session_result',
+          payload: formDraft,
+        });
+      });
+      void writeQueueRef.current.then(
+        () => { if (active && !completedRef.current) setDraftStatus('saved'); },
+        () => { if (active && !completedRef.current) setDraftStatus('unavailable'); },
+      );
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [draftReady, formDraft, user?.id, queued]);
+
+  async function clearFinishedDraft(userId: string | undefined) {
+    completedRef.current = true;
+    await writeQueueRef.current.catch(() => {});
+    if (!userId) return;
+    try {
+      await removeDraft(spontaneousFormDraftId(userId), userId);
+    } catch {
+      // The server or offline queue has the result; do not claim that
+      // failure to clear a browser-local copy undid a committed mutation.
+      setDraftStatus('unavailable');
+    }
+  }
 
   useEffect(() => {
     let active = true;
