@@ -9,6 +9,7 @@ const time = '2026-10-15T13:00:00.000Z';
 const drafts: LocalDraft[] = [
   { id: 'onboarding:user-one', userId: owner, kind: 'onboarding', updatedAt: time, payload: { whyText: 'Privé à moi' } },
   { id: 'onboarding:user-two', userId: peer, kind: 'onboarding', updatedAt: time, payload: { whyText: 'SECRET-AUTRE-COMPTE' } },
+  { id: 'activity-catalog:user-one', userId: owner, kind: 'activity_catalog', updatedAt: time, payload: [{ id: '11111111-1111-4111-8111-111111111111', label: 'SECRET-CACHE-CONTENT' }] },
 ];
 
 const mutations: OfflineMutation[] = [
@@ -38,7 +39,7 @@ describe('local personal data export', () => {
 
   it('omits other users, database identifiers, claim tokens and raw server errors', () => {
     const json = JSON.stringify(buildLocalPersonalExport(drafts, mutations, owner, time));
-    for (const secret of ['SECRET-AUTRE-COMPTE', 'SECRET-CLAIM-TOKEN', 'SECRET-SERVER-TOKEN', 'user-two']) {
+    for (const secret of ['SECRET-AUTRE-COMPTE', 'SECRET-CLAIM-TOKEN', 'SECRET-SERVER-TOKEN', 'SECRET-CACHE-CONTENT', 'user-two']) {
       expect(json).not.toContain(secret);
     }
     expect(json).not.toContain('https://example.test');
