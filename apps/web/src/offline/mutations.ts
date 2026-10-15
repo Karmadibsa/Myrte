@@ -237,7 +237,21 @@ export async function queueOfflineMutation(
         throw new Error('offline_mutation_id_reused_with_different_payload');
       }
       const payloadUnchanged = JSON.stringify(existing.payload) === JSON.stringify(normalized.payload);
-      if (payloadUnchanged) return existing;
+      if (payloadUnchanged) {
+        // The exact same request might already have been sent online before
+        // the user elected to preserve it. Upgrade even a pre-existing offline
+        // row to a frozen uncertain request without losing its replay status.
+        if (origin === 'uncertain' && existing.uncertainServerOutcome !== true) {
+          const protectedRow: OfflineMutation = {
+            ...existing,
+            uncertainServerOutcome: true,
+            dispatchAttempted: true,
+          };
+          await localDb.mutations.put(protectedRow);
+          return protectedRow;
+        }
+        return existing;
+      }
 
       // Weekly reviews are deliberately keyed by week: before syncing, the
       // user may revise that week's pending offline draft.
