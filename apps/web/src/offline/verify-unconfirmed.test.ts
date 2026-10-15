@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRecordedOfflineMutation } from './verify-unconfirmed';
+import { isRecordedOfflineMutation, isSameUnconfirmedSnapshot } from './verify-unconfirmed';
 
 const userId='11111111-1111-4111-8111-111111111111';
 const otherUser='22222222-2222-4222-8222-222222222222';
@@ -74,5 +74,38 @@ describe('read-only verification of a stored offline write',()=>{
       expect(isRecordedOfflineMutation(item,[row],userId)).toBe(false);
       expect(isRecordedOfflineMutation(item,{...row,user_id:userId},'')).toBe(false);
     }
+  });
+});
+
+describe('asynchronous reconciliation cannot confirm a replaced local operation', () => {
+  const original = {
+    id: 'operation-1',
+    userId,
+    kind: 'record_session_result' as const,
+    status: 'failed' as const,
+    payload: result.payload,
+    lastError: 'rpc_unconfirmed',
+    dispatchAttempted: true,
+    uncertainServerOutcome: true,
+    claimToken: undefined,
+    attemptCount: 1,
+    createdAt: '2026-10-15T10:00:00Z',
+    updatedAt: '2026-10-15T10:01:00Z',
+    expiresAt: '2026-10-22T10:00:00Z',
+  };
+
+  it('recognizes the same operation even after a fresh IndexedDB read', () => {
+    expect(isSameUnconfirmedSnapshot(original, { ...original })).toBe(true);
+  });
+
+  it('rejects a local operation discarded, retried or replaced while reading', () => {
+    expect(isSameUnconfirmedSnapshot(original, undefined)).toBe(false);
+    expect(isSameUnconfirmedSnapshot(original, { ...original, status: 'pending' })).toBe(false);
+    expect(isSameUnconfirmedSnapshot(original, { ...original, attemptCount: 2 })).toBe(false);
+    expect(isSameUnconfirmedSnapshot(original, { ...original, createdAt: '2026-10-15T10:02:00Z' })).toBe(false);
+    expect(isSameUnconfirmedSnapshot(original, { ...original, userId: otherUser })).toBe(false);
+    expect(isSameUnconfirmedSnapshot(original, {
+      ...original, payload: { ...original.payload, clientRequestId: anotherRequest },
+    })).toBe(false);
   });
 });
