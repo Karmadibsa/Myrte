@@ -255,22 +255,44 @@ export function SessionEditPage() {
       'Effacer uniquement le brouillon de modification sur cet appareil ? '
       + 'La séance enregistrée sur le serveur ne sera pas modifiée.',
     )) return;
+
+    const userId = user.id;
+    const id = session.id;
+    const key = userId + ':' + id;
     setSubmitting(true);
-    finishedRef.current = true;
-    revisionRef.current += 1;
+    setError(null);
     try {
+      // A conflict or uncertain network outcome means the session object on
+      // this page cannot be trusted. Read the current server revision before
+      // abandoning the local copy or allowing any subsequent mutation.
+      const result = await getSession(supabase, id);
+      if (identityRef.current !== key) return;
+      if (result.error || !result.data) {
+        setError('Impossible de vérifier la séance actuelle. Votre brouillon n’a pas été effacé.');
+        return;
+      }
+      const latest = result.data as SessionRow;
+      if (latest.id !== id || latest.origin !== 'planned' || latest.result_status) {
+        setError('Cette séance ne peut plus être modifiée. Le brouillon local reste conservé.');
+        return;
+      }
+
+      finishedRef.current = true;
+      revisionRef.current += 1;
       await writeQueueRef.current.catch(() => {});
-      if (identityRef.current !== user.id + ':' + session.id) return;
-      await removeDraft(sessionEditDraftId(user.id, session.id), user.id);
+      if (identityRef.current !== key) return;
+      await removeDraft(sessionEditDraftId(userId, id), userId);
+
       editedRef.current = false;
-      setDraft(formFromSession(session));
+      setSession(latest);
+      setDraft(formFromSession(latest));
       setConflict(false);
       setUncertain(false);
       setDraftStatus(null);
       setError(null);
       setReady(true);
     } catch {
-      setError('Impossible d’effacer le brouillon local. Vous pouvez réessayer.');
+      setError('Impossible d’effacer le brouillon ou de relire la séance. La reprise automatique est bloquée.');
       setDraftStatus('unavailable');
     } finally {
       finishedRef.current = false;
