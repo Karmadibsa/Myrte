@@ -31,6 +31,8 @@ export type OfflineMutation = {
   uncertainServerOutcome?: boolean;
   /** Random per-claim token to reject late responses after a stale reclaim. */
   claimToken?: string;
+  /** Opaque optimistic revision for retry/discard buttons across tabs. */
+  actionRevision?: string;
   lastError?: string;
   createdAt: string;
   updatedAt: string;
