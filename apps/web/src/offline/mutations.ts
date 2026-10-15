@@ -29,6 +29,7 @@ import {
   canRetryOfflineFailure,
   isOfflineConflictError,
 } from './retry-policy';
+import { canFinalizeReplay, shouldContinueReplay } from './replay-guard';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const STALE_SYNC_MS = 30 * 60 * 1000;
@@ -113,23 +114,58 @@ export function isReplayAccountValid(expectedUserId: string, sessionUserId: stri
   return expectedUserId.length > 0 && expectedUserId === sessionUserId;
 }
 
-async function hasMatchingReplaySession(client: SupabaseClient, userId: string) {
+async function hasMatchingReplaySession(
+  client: SupabaseClient,
+  userId: string,
+  startedEpoch: number,
+) {
+  if (startedEpoch !== currentLocalPrivacyEpoch()) return false;
   try {
     const { data, error } = await client.auth.getSession();
-    return !error && isReplayAccountValid(userId, data.session?.user.id);
+    return !error && shouldContinueReplay(
+      userId,
+      data.session?.user.id,
+      startedEpoch,
+      currentLocalPrivacyEpoch(),
+    );
   } catch {
     return false;
   }
 }
 
-async function releaseUnsentClaim(id: string, userId: string) {
-  await localDb.transaction('rw', localDb.mutations, async () => {
-    const item = await localDb.mutations.get(id);
-    if (!item || item.userId !== userId || item.status !== 'syncing') return;
-    await localDb.mutations.update(id, {
-      status: 'pending',
-      updatedAt: new Date().toISOString(),
-    });
+type ReplayClaim = OfflineMutation & { claimToken: string };
+
+/**
+ * All outcome writes are conditional on both the privacy generation AND the
+ * exact claim. This prevents a response from an earlier request modifying
+ * a row after logout, requeue, or a 30-minute stale claim recovery.
+ */
+async function finalizeReplay(
+  claim: ReplayClaim,
+  startedEpoch: number,
+  outcome: 'delete' | 'pending' | 'failed' | 'conflict',
+  attemptCount = claim.attemptCount,
+  lastError?: string,
+): Promise<boolean> {
+  if (startedEpoch !== currentLocalPrivacyEpoch()) return false;
+  return localDb.transaction('rw', localDb.mutations, async () => {
+    const current = await localDb.mutations.get(claim.id);
+    if (!canFinalizeReplay(
+      current, claim.userId, claim.claimToken,
+      startedEpoch, currentLocalPrivacyEpoch(),
+    )) return false;
+    if (outcome === 'delete') {
+      await localDb.mutations.delete(claim.id);
+    } else {
+      await localDb.mutations.update(claim.id, {
+        status: outcome,
+        claimToken: undefined,
+        attemptCount,
+        lastError,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    return true;
   });
 }
 
@@ -258,15 +294,19 @@ async function replay(client: SupabaseClient, item: OfflineMutation) {
 
 // Claim the latest queued payload inside the same write transaction. This
 // prevents overlapping flushes from replaying a stale snapshot simultaneously.
-async function claimPendingMutation(id: string, userId: string) {
-  return localDb.transaction('rw', localDb.mutations, async () => {
+async function claimPendingMutation(id: string, userId: string, startedEpoch: number) {
+  if (startedEpoch !== currentLocalPrivacyEpoch()) return null;
+  return localDb.transaction('rw', localDb.mutations, async (): Promise<ReplayClaim | null> => {
     const item = await localDb.mutations.get(id);
-    if (!item || item.userId !== userId || item.status !== 'pending') return null;
+    if (startedEpoch !== currentLocalPrivacyEpoch()
+      || !item || item.userId !== userId || item.status !== 'pending') return null;
+    const claimToken = crypto.randomUUID();
     await localDb.mutations.update(id, {
       status: 'syncing',
+      claimToken,
       updatedAt: new Date().toISOString(),
     });
-    return item;
+    return { ...item, status: 'syncing', claimToken };
   });
 }
 
