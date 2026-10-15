@@ -439,7 +439,7 @@ export async function flushOfflineMutations(
         if (!isConfirmedOfflineReplay(claim, result.data)) {
           if (!(await finalizeReplay(
             claim, startedEpoch, 'failed', claim.attemptCount + 1,
-            'offline_mutation_replay_failed',
+            'rpc_unconfirmed',
           ))) break;
           failed += 1;
           continue;
