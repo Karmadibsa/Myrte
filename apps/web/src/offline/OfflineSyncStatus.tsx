@@ -10,6 +10,8 @@ import {
   retryFailedMutation,
 } from './mutations';
 import type { OfflineMutationKind, OfflineMutationStatus } from './drafts';
+import { getLocalDataRisk } from './local-data-risk';
+import { LOCAL_QUEUE_CHANGED_EVENT } from './queue-events';
 import { getOfflineRecovery, type OfflineRecovery } from './recovery';
 import { canRetryOfflineFailure } from './retry-policy';
 
@@ -34,35 +36,38 @@ export function OfflineSyncStatus() {
     userId: string | null;
     pending: number;
     attention: AttentionMutation[];
-  }>({ userId: null, pending: 0, attention: [] });
+    expiringSoon: number;
+  }>({ userId: null, pending: 0, attention: [], expiringSoon: 0 });
   const [syncingFor, setSyncingFor] = useState<string | null>(null);
   const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
   const runningUsersRef = useRef(new Set<string>());
 
   const visible = queueState.userId === userId
-    ? queueState : { userId, pending: 0, attention: [] as AttentionMutation[] };
-  const { pending, attention } = visible;
+    ? queueState : { userId, pending: 0, attention: [] as AttentionMutation[], expiringSoon: 0 };
+  const { pending, attention, expiringSoon } = visible;
   const syncing = syncingFor === userId;
   const syncError = syncErrorFor === userId;
 
   const refresh = useCallback(async () => {
     if (!userId) {
       if (visibleUserRef.current === null) {
-        setQueueState({ userId: null, pending: 0, attention: [] });
+        setQueueState({ userId: null, pending: 0, attention: [], expiringSoon: 0 });
       }
       return;
     }
 
     try {
-      const [nextPending, nextAttention] = await Promise.all([
+      const [nextPending, nextAttention, risk] = await Promise.all([
         getPendingMutationCount(userId),
         getAttentionMutations(userId),
+        getLocalDataRisk(userId),
       ]);
       if (visibleUserRef.current !== userId) return;
 
       setQueueState({
         userId,
         pending: nextPending,
+        expiringSoon: risk.expiringSoonCount,
         attention: nextAttention.map((item) => ({
           id: item.id,
           kind: item.kind,
@@ -110,12 +115,24 @@ export function OfflineSyncStatus() {
     };
   }, [sync]);
 
+  useEffect(() => {
+    const onLocalChange = () => {
+      void refresh();
+      if (navigator.onLine) void sync();
+    };
+    window.addEventListener(LOCAL_QUEUE_CHANGED_EVENT, onLocalChange);
+    return () => window.removeEventListener(LOCAL_QUEUE_CHANGED_EVENT, onLocalChange);
+  }, [refresh, sync]);
+
   if (!userId) return null;
-  if (online && pending === 0 && attention.length === 0 && !syncError) return null;
+  if (online && pending === 0 && attention.length === 0 && expiringSoon === 0 && !syncError) return null;
 
   return <aside aria-live="polite" aria-label="État de synchronisation">
     {syncError ? <p role="alert">Impossible de vérifier les saisies locales pour le moment. Réessayez la synchronisation.</p> : null}
-    {!online ? <p>Hors ligne. Les saisies compatibles sont conservées sur cet appareil pendant 7 jours.</p> : null}
+    {!online ? <p>Hors ligne. Les saisies compatibles restent sur cet appareil au maximum 7 jours, puis peuvent être supprimées même sans synchronisation.</p> : null}
+    {expiringSoon > 0 ? <p role="alert">
+      Attention : {expiringSoon} saisie{expiringSoon > 1 ? 's' : ''} non synchronisée{expiringSoon > 1 ? 's' : ''} arrive{expiringSoon > 1 ? 'nt' : ''} à expiration dans les 24 heures. <Link to="/parametres/donnees">Télécharger une copie locale</Link> avant son effacement.
+    </p> : null}
     {pending > 0 ? <p>{pending} saisie{pending > 1 ? 's' : ''} en attente de synchronisation.{online ? ' Synchronisation automatique en cours ou à venir.' : ''}</p> : null}
     {attention.length > 0 ? <div>
       <p role="alert">{attention.length} saisie{attention.length > 1 ? 's demandent' : ' demande'} votre attention.</p>
@@ -126,11 +143,11 @@ export function OfflineSyncStatus() {
           : <p>Cette saisie n’a pas pu être synchronisée automatiquement.</p>}
         <p><Link to={item.recovery.href}>{item.recovery.actionLabel}</Link></p>
         {item.canRetry ? <button type="button" onClick={async () => {
-          await retryFailedMutation(user.id, item.id);
+          await retryFailedMutation(userId, item.id);
           await sync();
         }}>Réessayer</button> : null}{' '}
         <button type="button" onClick={async () => {
-          await discardOfflineMutation(user.id, item.id);
+          await discardOfflineMutation(userId, item.id);
           await refresh();
         }}>Retirer la saisie locale</button>
       </div>)}
