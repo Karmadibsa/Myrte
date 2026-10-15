@@ -98,19 +98,21 @@ test.describe('preventing silent local data loss', () => {
       .toHaveAttribute('href', '/parametres/donnees');
     await expect(status.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
 
-    // Remove the synthetic row before leaving this test account.
-    await page.evaluate(async () => {
-      const open = indexedDB.open('myrte-local');
-      await new Promise<void>((resolve, reject) => {
-        open.onsuccess = () => {
-          const db = open.result;
-          const tx = db.transaction('mutations', 'readwrite');
-          tx.objectStore('mutations').delete('synthetic-expiry-warning');
-          tx.oncomplete = () => { db.close(); resolve(); };
-          tx.onerror = () => reject(tx.error);
-        };
-        open.onerror = () => reject(open.error);
-      });
+    // A destructive discard must require explicit consent and must not
+    // silently delete a conflicting offline change on the first click.
+    page.once('dialog', async (dialog) => {
+      expect(dialog.message()).toContain('Retirer définitivement');
+      await dialog.dismiss();
     });
+    await status.getByRole('button', { name: 'Retirer la saisie locale' }).click();
+    await expect(status.getByText('Résultat de séance')).toHaveCount(0);
+    await expect(status.getByText('Bilan hebdomadaire')).toBeVisible();
+
+    page.once('dialog', async (dialog) => {
+      expect(dialog.message()).toContain('Une opération déjà reçue par le serveur');
+      await dialog.accept();
+    });
+    await status.getByRole('button', { name: 'Retirer la saisie locale' }).click();
+    await expect(status.getByRole('button', { name: 'Retirer la saisie locale' })).toHaveCount(0);
   });
 });
