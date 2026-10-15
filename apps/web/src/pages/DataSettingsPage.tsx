@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { exportMyData } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { exportMyLocalData } from '../data-export/local';
+import { getLocalDataRisk, type LocalDataRisk } from '../offline/local-data-risk';
+import { LOCAL_QUEUE_CHANGED_EVENT } from '../offline/queue-events';
 import { isValidPersonalExport } from '../data-export/validate';
 import { supabase } from '../lib/supabase';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
@@ -28,6 +30,26 @@ export function DataSettingsPage() {
   const [busy, setBusy] = useState<'server' | 'local' | null>(null);
   const [error, setError] = useState<PublicActionError | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [localRisk, setLocalRisk] = useState<LocalDataRisk | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const userId = user?.id;
+    if (!userId) return () => { active = false; };
+
+    function updateRisk() {
+      void getLocalDataRisk(userId!).then(
+        (risk) => { if (active) setLocalRisk(risk); },
+        () => { if (active) setLocalRisk(null); },
+      );
+    }
+    updateRisk();
+    window.addEventListener(LOCAL_QUEUE_CHANGED_EVENT, updateRisk);
+    return () => {
+      active = false;
+      window.removeEventListener(LOCAL_QUEUE_CHANGED_EVENT, updateRisk);
+    };
+  }, [user?.id]);
 
   async function isStillSameAccount(userId: string) {
     const { data, error: sessionError } = await supabase.auth.getSession();
@@ -86,6 +108,13 @@ export function DataSettingsPage() {
 
     <h2>Exporter mes saisies locales</h2>
     <p>Ce fichier distinct contient vos brouillons et opérations en attente, conservés uniquement sur ce navigateur. Certaines données peuvent ne pas encore être synchronisées. Il n’est ni envoyé au serveur ni partagé automatiquement.</p>
+    {localRisk ? <p role="status">
+      Cet appareil contient actuellement {localRisk.draftCount} brouillon{localRisk.draftCount > 1 ? 's' : ''}
+      {' '}et {localRisk.unsyncedCount} saisie{localRisk.unsyncedCount > 1 ? 's' : ''} non synchronisée{localRisk.unsyncedCount > 1 ? 's' : ''}.
+      {localRisk.expiringSoonCount > 0
+        ? ` Attention : ${localRisk.expiringSoonCount} saisie(s) expire(nt) dans les 24 heures.`
+        : ''}
+    </p> : null}
     <p><strong>Confidentialité :</strong> les deux fichiers téléchargés peuvent contenir vos objectifs, commentaires et informations personnelles. Conservez-les dans un emplacement privé.</p>
     <button type="button" onClick={() => void onExportLocal()} disabled={busy !== null}>
       {busy === 'local' ? 'Préparation…' : 'Télécharger mes saisies locales'}
