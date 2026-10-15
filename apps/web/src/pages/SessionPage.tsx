@@ -79,6 +79,7 @@ export function SessionPage() {
   const [saved,setSaved]=useState(false);
   const [queued,setQueued]=useState(false);
   const [fallbackInput,setFallbackInput]=useState<RecordSessionResultInput|null>(null);
+  const [resultRequestId,setResultRequestId]=useState(()=>crypto.randomUUID());
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
 
@@ -123,11 +124,16 @@ export function SessionPage() {
     }
   }
 
-  useEffect(()=>{void load();},[sessionId]);
+  useEffect(()=>{
+    setResultRequestId(crypto.randomUUID());
+    setFallbackInput(null);
+    setQueued(false);
+    void load();
+  },[sessionId]);
 
   async function onSubmit(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(!session||busy||queued)return;
+    if(!session||busy||queued||fallbackInput)return;
 
     if(status==='moved'){
       navigate(`/seances/${session.id}/modifier?move=1`);
@@ -144,7 +150,7 @@ export function SessionPage() {
     const input:RecordSessionResultInput={
       sessionId:session.id,
       expectedUpdatedAt:session.updated_at,
-      clientRequestId:crypto.randomUUID(),
+      clientRequestId:resultRequestId,
       resultStatus:status,
       actualStartedAt:undefined,
       actualDurationMinutes:status==='cancelled'||!form.get('actualDuration')?undefined:Number(form.get('actualDuration')),
@@ -195,6 +201,7 @@ export function SessionPage() {
 
       setQueued(false);
       setSaved(true);
+      setResultRequestId(crypto.randomUUID());
       await load();
     }catch(cause){
       if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
@@ -288,7 +295,12 @@ export function SessionPage() {
     {saved?<p role="status">Séance enregistrée.</p>:null}
     {error?<p role="alert">{error}</p>:null}
 
-    <form onSubmit={onSubmit} onChange={() => setFallbackInput(null)} aria-busy={busy}>
+    <form onSubmit={onSubmit} onChange={() => {
+      if (fallbackInput) {
+        setFallbackInput(null);
+        setResultRequestId(crypto.randomUUID());
+      }
+    }} aria-busy={busy}>
       <fieldset><legend>Résultat</legend>
         <label><input type="radio" name="status" value="completed_as_planned" checked={status==='completed_as_planned'} disabled={busy} onChange={()=>setStatus('completed_as_planned')} /> Réalisée comme prévu</label><br/>
         <label><input type="radio" name="status" value="completed_adapted" checked={status==='completed_adapted'} disabled={busy} onChange={()=>setStatus('completed_adapted')} /> Réalisée avec adaptation</label><br/>
@@ -329,7 +341,7 @@ export function SessionPage() {
         <p><small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small></p>
       </>:null}
 
-      <button type="submit" disabled={busy||queued}>{queued?'Résultat en attente de synchronisation':busy?'Enregistrement…':status==='moved'?'Choisir le nouveau moment':'Enregistrer'}</button>
+      <button type="submit" disabled={busy||queued||Boolean(fallbackInput)}>{queued?'Résultat en attente de synchronisation':busy?'Enregistrement…':status==='moved'?'Choisir le nouveau moment':'Enregistrer'}</button>
       <p><Link to={`/seances/${session.id}/modifier`}>Modifier les détails de la séance</Link></p>
     </form>
   </section>;
