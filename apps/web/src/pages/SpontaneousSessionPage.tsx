@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
+import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
 type Activity = { id: string; label: string };
@@ -33,12 +34,22 @@ export function SpontaneousSessionPage() {
 
   useEffect(() => {
     let active = true;
+    const userId = user?.id;
+    if (userId) {
+      void readCachedActivityCatalog(userId).then((cached) => {
+        if (active && cached) setActivities((current) => current.length ? current : cached);
+      }).catch(() => {});
+    }
     void (async () => {
       try {
         const result = await getSystemAndOwnActivityTypes(supabase);
         if (!active) return;
         if (result.error) setError(publicErrorMessage(result.error, 'session'));
-        else setActivities((result.data ?? []) as Activity[]);
+        else {
+          const available = (result.data ?? []) as Activity[];
+          setActivities(available);
+          if (userId) void cacheActivityCatalog(userId, available).catch(() => {});
+        }
       } catch (cause) {
         if (active) setError(publicErrorMessage(cause, 'session'));
       } finally {
@@ -46,7 +57,7 @@ export function SpontaneousSessionPage() {
       }
     })();
     return () => { active = false; };
-  }, []);
+  }, [user?.id]);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -135,6 +146,7 @@ export function SpontaneousSessionPage() {
     <section aria-labelledby="spontaneous-title">
       <h1 id="spontaneous-title">Ajouter une activité spontanée</h1>
       <p>Cette activité n’avait pas besoin d’être prévue à l’avance pour compter dans votre suivi.</p>
+      {!navigator.onLine && activities.length > 0 ? <p>Liste des activités retrouvée sur cet appareil ; l’enregistrement reste local tant que la connexion est absente.</p> : null}
       <p><Link to="/semaine">Retour à ma semaine</Link></p>
 
       {loading ? <p role="status">Chargement des activités…</p> : null}
