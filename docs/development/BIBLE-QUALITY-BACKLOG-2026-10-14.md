@@ -155,6 +155,15 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Limites documentées dans `docs/development/MULTITAB-DRAFT-CONSISTENCY-HANDOFF.md` : prévention des pertes de brouillon **pas** collaboration temps réel, race résiduelle entre préflight local et RPC, serveur responsable de `expectedUpdatedAt`/idempotence.
 - Aucune politique de stockage plus longue, aucune fusion `main`, ni déploiement.
 
+## Lot #7/#17/#20 — idempotence et révision des bilans hors ligne (15 octobre 2026)
+
+- `mutations.ts` distingue un bilan **créé hors ligne et jamais envoyé** d'un bilan **possiblement reçu par le serveur**. Les champs `dispatchAttempted` et `uncertainServerOutcome` sont enregistrés sur les opérations locales ; une ancienne entrée sans ces indicateurs est considérée incertaine et ne peut pas être remplacée silencieusement.
+- `claimPendingMutation()` inscrit `dispatchAttempted: true` avec le claim Dexie ; la reprise après crash ne rend jamais une tentative ancienne à nouveau librement modifiable.
+- `network-fallback.ts` conserve le même payload et `clientRequestId` d'une réponse réseau perdue et verrouille cette tentative.
+- `weekly-review-queue.ts` / `WeeklyReviewsPage.tsx` repèrent les bilans déjà dans la file **par compte et semaine**, même après un rechargement, et bloquent les doublons. Une unique entrée explicitement jamais envoyée peut être corrigée **dans la même ligne locale**, jamais par un nouvel RPC direct.
+- Tests unitaires `mutations.test.ts` et `weekly-review-queue.test.ts` enrichis ; E2E `weekly-queued-reload.spec.ts` et `weekly-never-sent-revision.spec.ts` écrits, **non exécutés**. La confirmation du contrat serveur reste à Codex.
+- Passation : `docs/development/WEEKLY-REVIEW-QUEUE-IDEMPOTENCY-HANDOFF.md`. `main` inchangée, aucune GitHub Action.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
