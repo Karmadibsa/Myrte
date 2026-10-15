@@ -164,6 +164,15 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Tests unitaires `mutations.test.ts` et `weekly-review-queue.test.ts` enrichis ; E2E `weekly-queued-reload.spec.ts` et `weekly-never-sent-revision.spec.ts` écrits, **non exécutés**. La confirmation du contrat serveur reste à Codex.
 - Passation : `docs/development/WEEKLY-REVIEW-QUEUE-IDEMPOTENCY-HANDOFF.md`. `main` inchangée, aucune GitHub Action.
 
+## Lot #7/#20 — confirmation effective des réponses RPC lors du replay hors ligne (15 octobre)
+
+- `offline/replay-confirmation.ts` : refuse de considérer une réponse HTTP 200 comme succès métier sans ligne composite UUID et champs conformes à la requête d'origine (clé client, séance, semaine et statut).
+- `offline/mutations.ts` : une réponse vide, incomplète ou incohérente **ne supprime plus** l'opération locale. Marqueur terminal stable `rpc_unconfirmed`, aucun retry automatique dangereux.
+- `offline/error-codes.ts` et `OfflineSyncStatus.tsx` : diagnostic sans payload/secret et message d'aide à vérifier l'opération distante avant toute suppression locale.
+- Vitest `offline/replay-confirmation.test.ts` ; E2E `tests/e2e/offline-replay-unconfirmed.spec.ts` simulant HTTP 200/null et conservation de la mutation. Tests écrits, **non exécutés**.
+- Handoff `docs/development/OFFLINE-RPC-CONFIRMATION-HANDOFF.md` : vérifier les formats PostgREST des 4 RPC réellement déployés, absence de double replay, RLS et état expirant à 7 jours.
+- `main` non modifiée, pas de déploiement ni GitHub Actions.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
