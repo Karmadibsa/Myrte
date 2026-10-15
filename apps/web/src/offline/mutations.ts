@@ -96,6 +96,27 @@ export function mutationId(kind: OfflineMutationKind, payload: unknown, userId: 
   return `submit_weekly_review:${userId}:${parsed.weekStart}`;
 }
 
+/**
+ * A queued weekly review may be edited only if it has never had a possible
+ * server dispatch and is known to have originated entirely offline.
+ *
+ * Legacy entries without an explicit flag are treated as uncertain, rather
+ * than risking a second clientRequestId for a response already lost.
+ */
+export function canReplacePendingWeeklyReview(
+  existing: Pick<OfflineMutation, 'kind' | 'status' | 'attemptCount'
+    | 'dispatchAttempted' | 'uncertainServerOutcome' | 'lastError'>,
+  nextOrigin: 'offline' | 'uncertain',
+): boolean {
+  return existing.kind === 'submit_weekly_review'
+    && existing.status === 'pending'
+    && existing.attemptCount === 0
+    && existing.dispatchAttempted === false
+    && existing.uncertainServerOutcome === false
+    && !existing.lastError
+    && nextOrigin === 'offline';
+}
+
 export function canMigrateLegacyWeeklyReview(
   status: OfflineMutationStatus,
   alreadyScoped: boolean,
@@ -173,10 +194,12 @@ async function finalizeReplay(
 export async function queueOfflineMutation(
   userId: string,
   mutation: QueueableMutation,
+  options: { origin?: 'offline' | 'uncertain' } = {},
 ) {
   const generation = currentLocalPrivacyEpoch();
   await clearExpiredLocalData();
 
+  const origin = options.origin ?? 'offline';
   const normalized = normalizeMutation(mutation);
   const now = new Date();
   const id = mutationId(normalized.kind, normalized.payload, userId);
@@ -200,7 +223,12 @@ export async function queueOfflineMutation(
           throw new Error('offline_mutation_id_reused_with_different_payload');
         }
         await localDb.mutations.delete(legacyId);
-        await localDb.mutations.add({ ...legacy, id });
+        await localDb.mutations.add({
+          ...legacy, id,
+          // Older rows cannot prove whether the request was dispatched.
+          // Conservatively preserve their exact original payload.
+          dispatchAttempted: true,
+        });
       }
     }
     const existing = await localDb.mutations.get(id);
@@ -213,10 +241,12 @@ export async function queueOfflineMutation(
 
       // Weekly reviews are deliberately keyed by week: before syncing, the
       // user may revise that week's pending offline draft.
-      if (normalized.kind === 'submit_weekly_review' && existing.status === 'pending') {
+      if (canReplacePendingWeeklyReview(existing, origin)) {
         const updated: OfflineMutation = {
           ...existing,
           payload: normalized.payload,
+          dispatchAttempted: false,
+          uncertainServerOutcome: false,
           attemptCount: 0,
           lastError: undefined,
           updatedAt: now.toISOString(),
@@ -238,6 +268,8 @@ export async function queueOfflineMutation(
       payload: normalized.payload,
       status: 'pending',
       attemptCount: 0,
+      dispatchAttempted: false,
+      uncertainServerOutcome: origin === 'uncertain',
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + RETENTION_MS).toISOString(),
@@ -306,10 +338,13 @@ async function claimPendingMutation(id: string, userId: string, startedEpoch: nu
     const claimToken = crypto.randomUUID();
     await localDb.mutations.update(id, {
       status: 'syncing',
+      // Claimed work may reach the server before we receive a response.
+      // Even if the tab crashes, a future edit must not replace its payload.
+      dispatchAttempted: true,
       claimToken,
       updatedAt: new Date().toISOString(),
     });
-    return { ...item, status: 'syncing', claimToken };
+    return { ...item, status: 'syncing', dispatchAttempted: true, claimToken };
   });
 }
 
@@ -340,6 +375,7 @@ export async function flushOfflineMutations(
     for (const item of stale) {
       await localDb.mutations.update(item.id, {
         status: 'pending',
+        dispatchAttempted: true,
         claimToken: undefined,
         updatedAt: new Date().toISOString(),
       });
