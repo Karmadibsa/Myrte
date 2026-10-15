@@ -4,7 +4,7 @@ import {
   getReasonCatalog, getSession, getSessionDetail,
   getSystemAndOwnActivityTypes, recordSessionResult,
 } from '@myrte/database';
-import type { RecordSessionResultInput } from '@myrte/domain';
+import { recordSessionResultSchema, type RecordSessionResultInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
@@ -287,8 +287,28 @@ export function SessionPage() {
       return;
     }
     const input = toSessionResultInput(draft);
-    if (input.secondaryReasonIds.length > 2) {
-      setError('Choisissez au maximum deux raisons secondaires.');
+    if (draft.primaryReason && draft.secondaryReasons.includes(Number(draft.primaryReason))) {
+      setError('Une raison ne peut pas être principale et secondaire en même temps.');
+      return;
+    }
+    if (draft.primaryReason && reasons.length > 0
+      && !reasons.some((reason) => String(reason.id) === draft.primaryReason)) {
+      setError('La raison principale de ce brouillon n’est plus disponible.');
+      return;
+    }
+    if (reasons.length > 0 && draft.secondaryReasons.some((id) =>
+      !reasons.some((reason) => reason.id === id))) {
+      setError('Une raison secondaire de ce brouillon n’est plus disponible.');
+      return;
+    }
+    if (draft.status === 'completed_adapted' && draft.changedActivity && draft.actualActivityTypeId
+      && activities.length > 0 && !activities.some((activity) => activity.id === draft.actualActivityTypeId)) {
+      setError('L’activité réellement pratiquée n’est plus disponible. Choisissez une autre activité.');
+      return;
+    }
+    const parsed = recordSessionResultSchema.safeParse(input);
+    if (!parsed.success) {
+      setError('Certaines réponses sont incohérentes ou incomplètes. Vérifiez les raisons, les adaptations et les mesures avant de continuer.');
       return;
     }
     setBusy(true);
@@ -365,7 +385,12 @@ export function SessionPage() {
     return <section aria-labelledby="session-detail-title">
       <h1 id="session-detail-title">{detail.activity_label}</h1>
       {error?<p role="alert">{error}</p>:null}
-      {hasCompletedSessionDraft ? <p>Une ancienne saisie locale existe encore sur cet appareil. <Link to="/parametres/donnees">Exporter mes données locales</Link> pour la conserver avant tout nettoyage.</p> : null}
+      {hasCompletedSessionDraft ? <div>
+        <p>Une ancienne saisie locale existe encore sur cet appareil, alors que le résultat serveur est déjà renseigné. <Link to="/parametres/donnees">Exporter mes données locales</Link> avant de la retirer si vous souhaitez la conserver.</p>
+        <button type="button" disabled={busy} onClick={() => void discardDraft()}>
+          Effacer uniquement l’ancien brouillon local
+        </button>
+      </div> : null}
       <p>{new Date(`${detail.display_date}T12:00:00`).toLocaleDateString('fr-FR')} — {detail.result_status?resultLabels[detail.result_status]:'Résultat non renseigné'}</p>
       {detail.was_moved?<p>Cette séance a été déplacée ou replanifiée avant son résultat.</p>:null}
 
