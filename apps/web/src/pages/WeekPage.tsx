@@ -8,7 +8,7 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
-import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import { clearExpiredLocalData, getDraft, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { defaultPlannedFormDraft, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
@@ -76,12 +76,14 @@ export function WeekPage() {
   const weekStart = draft.weekStart;
   const precision = draft.precision;
   const [draftReady, setDraftReady] = useState(false);
+  const [localConflict, setLocalConflict] = useState(false);
   const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
   const editedRef = useRef(false);
   const draftRevisionRef = useRef(0);
   const finishedRef = useRef(false);
   const activeUserRef = useRef<string | null>(user?.id ?? null);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const draftTokenRef = useRef<string | null>(null);
   const refreshRevisionRef = useRef(0);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
@@ -90,6 +92,21 @@ export function WeekPage() {
   const [submitting, setSubmitting] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<CreatePlannedSessionInput | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function persistDraft(snapshot: PlannedFormDraft, userId: string) {
+    const outcome = await saveDraftGuarded({
+      id: plannedFormDraftId(userId), userId, kind: 'planned_session', payload: snapshot,
+    }, draftTokenRef.current);
+    if (outcome.status === 'saved') {
+      draftTokenRef.current = outcome.revisionToken;
+      return;
+    }
+    if (outcome.status === 'conflict') {
+      setLocalConflict(true);
+      throw new Error('local_draft_concurrent_change');
+    }
+    throw new Error('local_draft_privacy_changed');
+  }
 
   function changeDraft(patch: Partial<PlannedFormDraft>) {
     draftRevisionRef.current += 1;
@@ -112,6 +129,8 @@ export function WeekPage() {
     editedRef.current = false;
     draftRevisionRef.current += 1;
     setDraftReady(false);
+    setLocalConflict(false);
+    draftTokenRef.current = null;
     setDraftStatus(null);
     let active = true;
     if (userId) {
@@ -120,6 +139,7 @@ export function WeekPage() {
           await clearExpiredLocalData();
           const stored = await getDraft(plannedFormDraftId(userId), userId);
           const restored = readPlannedFormDraft(stored?.kind === 'planned_session' ? stored.payload : null);
+          if (active && !editedRef.current) draftTokenRef.current = stored?.revisionToken ?? null;
           if (active && !editedRef.current && restored) {
             setDraft(restored);
             setDraftStatus('restored');
@@ -138,7 +158,7 @@ export function WeekPage() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!draftReady || !user?.id || !editedRef.current || finishedRef.current) return;
+    if (!draftReady || !user?.id || !editedRef.current || finishedRef.current || localConflict) return;
     const userId = user.id;
     let active = true;
     const revision = draftRevisionRef.current;
@@ -146,9 +166,7 @@ export function WeekPage() {
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
         if (finishedRef.current || activeUserRef.current !== userId || revision !== draftRevisionRef.current) return;
-        await saveDraft({
-          id: plannedFormDraftId(userId), userId, kind: 'planned_session', payload: draft,
-        });
+        await persistDraft(draft, userId);
       });
       void writeQueueRef.current.then(
         () => { if (active && !finishedRef.current && revision === draftRevisionRef.current && activeUserRef.current === userId) setDraftStatus('saved'); },
@@ -156,18 +174,16 @@ export function WeekPage() {
       );
     }, 250);
     return () => { active = false; clearTimeout(timer); };
-  }, [draftReady, draft, user?.id]);
+  }, [draftReady, draft, user?.id, localConflict]);
 
   async function saveDraftNow() {
-    if (!user?.id || !draftReady || submitting || finishedRef.current) return;
+    if (!user?.id || !draftReady || submitting || finishedRef.current || localConflict) return;
     const userId = user.id;
     const revision = draftRevisionRef.current;
     setDraftStatus('saving');
     writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
       if (finishedRef.current || activeUserRef.current !== userId || revision !== draftRevisionRef.current) return;
-      await saveDraft({
-        id: plannedFormDraftId(userId), userId, kind: 'planned_session', payload: draft,
-      });
+      await persistDraft(draft, userId);
     });
     try {
       await writeQueueRef.current;
@@ -183,7 +199,14 @@ export function WeekPage() {
     await writeQueueRef.current.catch(() => {});
     if (!userId) return;
     try {
-      await removeDraft(plannedFormDraftId(userId), userId);
+      const result = await removeDraftGuarded(plannedFormDraftId(userId), userId, draftTokenRef.current);
+      if (result === 'conflict') {
+        setLocalConflict(true);
+        setDraftStatus('unavailable');
+        return;
+      }
+      if (result !== 'deleted') throw new Error('local_draft_privacy_changed');
+      draftTokenRef.current = null;
       setDraftStatus(null);
     } catch {
       setDraftStatus('unavailable');
@@ -259,7 +282,7 @@ export function WeekPage() {
   useEffect(() => { void refresh(weekStart); }, [weekStart, user?.id]);
 
   async function discardUnfinishedDraft() {
-    if (!user?.id || !draftReady || submitting) return;
+    if (!user?.id || !draftReady || submitting || localConflict) return;
     if (!window.confirm('Effacer le brouillon de cette séance sur cet appareil ? Cette action est définitive et ne supprime aucune séance déjà enregistrée sur le serveur.')) return;
 
     const userId = user.id;
@@ -269,7 +292,14 @@ export function WeekPage() {
     try {
       await writeQueueRef.current.catch(() => {});
       if (activeUserRef.current !== userId) return;
-      await removeDraft(plannedFormDraftId(userId), userId);
+      const removed = await removeDraftGuarded(plannedFormDraftId(userId), userId, draftTokenRef.current);
+      if (removed === 'conflict') {
+        setLocalConflict(true);
+        setError('Le brouillon a changé dans un autre onglet. Il n’a pas été effacé.');
+        return;
+      }
+      if (removed !== 'deleted') throw new Error('local_draft_privacy_changed');
+      draftTokenRef.current = null;
       setFallbackInput(null);
       setQueuedMessage(null);
       setError(null);
@@ -286,7 +316,7 @@ export function WeekPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draftReady || submitting || fallbackInput) return;
+    if (!draftReady || submitting || fallbackInput || localConflict) return;
     if (!user) {
       setError('Reconnectez-vous pour enregistrer cette séance.');
       return;
@@ -346,7 +376,7 @@ export function WeekPage() {
   }
 
   async function saveFailedAttemptLocally() {
-    if (!fallbackInput || !user || submitting) return;
+    if (!fallbackInput || !user || submitting || localConflict) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -395,6 +425,24 @@ export function WeekPage() {
         <h2>Prévoir une séance</h2>
         <p>Votre formulaire est conservé localement sur cet appareil pendant au maximum sept jours, jusqu'à enregistrement ou déconnexion.</p>
         {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : null}
+        {localConflict ? <div>
+          <p role="alert">Ce brouillon de séance a été modifié dans un autre onglet. Myrte protège la copie récente et bloque les nouveaux envois depuis cette page.</p>
+          <p>Conservez les champs visibles si nécessaire avant de charger la version enregistrée sur cet appareil.</p>
+          <button type="button" disabled={submitting} onClick={() => {
+            if (!user?.id || !window.confirm('Charger le brouillon le plus récent de cet appareil ? Les champs non sauvegardés ici seront perdus.')) return;
+            const userId = user.id;
+            draftRevisionRef.current += 1;
+            editedRef.current = false;
+            void getDraft(plannedFormDraftId(userId), userId).then((stored) => {
+              if (activeUserRef.current !== userId) return;
+              const restored = readPlannedFormDraft(stored?.kind === 'planned_session' ? stored.payload : null);
+              draftTokenRef.current = stored?.revisionToken ?? null;
+              if (restored) setDraft(restored);
+              setLocalConflict(false);
+              setDraftStatus(restored ? 'restored' : null);
+            }).catch(() => setDraftStatus('unavailable'));
+          }}>Recharger le brouillon de cet appareil</button>
+        </div> : null}
         {draftStatus === 'restored' ? <p role="status">Brouillon de séance récupéré sur cet appareil.</p> : null}
         {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
         {draftStatus === 'saved' ? <p role="status">Brouillon de séance enregistré sur cet appareil.</p> : null}
@@ -424,11 +472,11 @@ export function WeekPage() {
           </button>
         </div> : null}
         {error ? <p role="alert">{error}</p> : null}
-        <button type="submit" disabled={!draftReady || submitting || Boolean(fallbackInput) || activities.length === 0 || !activities.some((a) => a.id === draft.activityTypeId)}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
+        <button type="submit" disabled={!draftReady || submitting || Boolean(fallbackInput) || localConflict || activities.length === 0 || !activities.some((a) => a.id === draft.activityTypeId)}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
         {' '}
-        <button type="button" disabled={!draftReady || submitting} onClick={() => void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
+        <button type="button" disabled={!draftReady || submitting || localConflict} onClick={() => void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
         {' '}
-        <button type="button" disabled={!draftReady || submitting} onClick={() => void discardUnfinishedDraft()}>Effacer le brouillon de séance</button>
+        <button type="button" disabled={!draftReady || submitting || localConflict} onClick={() => void discardUnfinishedDraft()}>Effacer le brouillon de séance</button>
       </form>
 
       <h2>Semaine</h2>
