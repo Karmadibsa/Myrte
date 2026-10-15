@@ -140,7 +140,8 @@ export function SessionPage() {
         setDetail((((response.data ?? []) as SessionDetail[])[0]) ?? null);
         try {
           const existing = await getDraft(sessionResultFormDraftId(userId, targetId), userId);
-          if (version === loadVersionRef.current) {
+          if (version === loadVersionRef.current && currentUserRef.current === userId) {
+            draftTokenRef.current = existing?.revisionToken ?? null;
             setHasCompletedSessionDraft(existing?.kind === 'session_result');
           }
         } catch {
