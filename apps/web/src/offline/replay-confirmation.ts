@@ -17,9 +17,10 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 export function isConfirmedOfflineReplay(
   item: Pick<OfflineMutation, 'kind' | 'payload'>,
   responseData: unknown,
+  expectedUserId?: string,
 ): boolean {
   const row = confirmedRpcRow(responseData) as (Record<string, unknown> & { id: string }) | null;
-  if (!row) return false;
+  if (!row || (expectedUserId && row.user_id !== expectedUserId)) return false;
 
   switch (item.kind) {
     case 'record_session_result': {
