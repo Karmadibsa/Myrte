@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { completeOnboarding, getSystemAndOwnActivityTypes } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
+import { safePostAuthDestination } from '../auth/redirect';
 import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
 import { supabase } from '../lib/supabase';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
@@ -19,6 +20,7 @@ type ActivityStatus = 'loading' | 'ready' | 'error';
 
 export function OnboardingPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [draft, setDraft] = useState<OnboardingDraft>({ ...emptyOnboardingDraft });
@@ -216,7 +218,8 @@ export function OnboardingPage() {
         // A browser refusing local deletion must not undo a server-side success.
         // The next sign-out and local retention cleanup remain safeguards.
       }
-      navigate('/accueil', { replace: true });
+      const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
+      navigate(safePostAuthDestination(returnTo), { replace: true });
     } catch (cause) {
       setError(toPublicActionError(cause, 'onboarding'));
     } finally {
