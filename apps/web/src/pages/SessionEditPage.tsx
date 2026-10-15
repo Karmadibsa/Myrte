@@ -1,14 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
-  deletePlannedSession,
-  getReasonCatalog,
-  getSession,
-  getSystemAndOwnActivityTypes,
+  deletePlannedSession, getReasonCatalog, getSession, getSystemAndOwnActivityTypes,
   updatePlannedSession,
 } from '@myrte/database';
+import { updatePlannedSessionSchema } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { confirmedRpcRow } from '../lib/rpc-confirmation';
+import { useAuth } from '../auth/AuthProvider';
+import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import {
+  readSessionEditDraft, sessionEditDraftId, toUpdateSessionInput,
+  type SessionEditDraft,
+} from '../offline/session-edit-draft';
 
 type Activity = { id: string; label: string };
 type Reason = { id: number; label_fr: string };
@@ -27,208 +32,463 @@ type SessionRow = {
   intention_note: string | null;
 };
 
-function toIsoDate(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+function localDate(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0')].join('-');
 }
 
 function mondayOf(date: Date) {
   const value = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-  const day = value.getDay() || 7;
-  value.setDate(value.getDate() - day + 1);
-  return toIsoDate(value);
+  value.setDate(value.getDate() - (value.getDay() || 7) + 1);
+  return localDate(value);
+}
+
+function formFromSession(row: SessionRow): SessionEditDraft {
+  return {
+    sessionId: row.id,
+    expectedUpdatedAt: row.updated_at,
+    activityTypeId: row.activity_type_id,
+    planningPrecision: row.planning_precision ?? 'date',
+    plannedDate: row.planned_date ?? '',
+    plannedTime: row.planned_time?.slice(0, 5) ?? '',
+    plannedWeekStart: row.planned_week_start ?? mondayOf(new Date()),
+    duration: row.planned_duration_minutes == null ? '' : String(row.planned_duration_minutes),
+    distance: row.planned_distance_meters == null ? '' : String(row.planned_distance_meters),
+    intentionNote: row.intention_note ?? '',
+    primaryReasonId: '',
+    secondaryReasonIds: [],
+    reasonFreeText: '',
+  };
+}
+
+function hasPlanningChange(session: SessionRow, draft: SessionEditDraft): boolean {
+  return session.planning_precision !== draft.planningPrecision
+    || (session.planned_date ?? null) !==
+      (draft.planningPrecision === 'week' ? null : draft.plannedDate || null)
+    || (session.planned_time?.slice(0, 5) ?? null) !==
+      (draft.planningPrecision === 'datetime' ? draft.plannedTime || null : null)
+    || (session.planned_week_start ?? null) !==
+      (draft.planningPrecision === 'week' ? draft.plannedWeekStart || null : null);
 }
 
 export function SessionEditPage() {
+  const { user } = useAuth();
   const { sessionId } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [session, setSession] = useState<SessionRow | null>(null);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [reasons, setReasons] = useState<Reason[]>([]);
-  const [precision, setPrecision] = useState<'datetime' | 'date' | 'week'>('datetime');
-  const [plannedDate, setPlannedDate] = useState('');
-  const [plannedTime, setPlannedTime] = useState('');
-  const [plannedWeekStart, setPlannedWeekStart] = useState(() => mondayOf(new Date()));
+  const [draft, setDraft] = useState<SessionEditDraft | null>(null);
+  const [ready, setReady] = useState(false);
+  const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!sessionId) {
-      setError('Identifiant de séance manquant.');
+  const identityRef = useRef<string | null>(null);
+  const loadVersionRef = useRef(0);
+  const revisionRef = useRef(0);
+  const editedRef = useRef(false);
+  const finishedRef = useRef(false);
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  const changed = Boolean(session && draft && hasPlanningChange(session, draft));
+  const busy = loading || submitting || deleting;
+
+  function editDraft(patch: Partial<SessionEditDraft>) {
+    revisionRef.current += 1;
+    editedRef.current = true;
+    setDraft((previous) => previous ? { ...previous, ...patch } : previous);
+    setError(null);
+  }
+
+  async function load(restore = true) {
+    const userId = user?.id;
+    const id = sessionId;
+    if (!id || !userId) {
+      setError('Identifiant de séance ou connexion manquant.');
+      setLoading(false);
       return;
     }
-
-    let active = true;
-    setSession(null);
+    const key = userId + ':' + id;
+    const version = ++loadVersionRef.current;
+    const editVersion = revisionRef.current;
+    setLoading(true);
     setError(null);
+    try {
+      const [sessionResult, activityResult, reasonResult] = await Promise.all([
+        getSession(supabase, id),
+        getSystemAndOwnActivityTypes(supabase),
+        getReasonCatalog(supabase),
+      ]);
+      if (version !== loadVersionRef.current || identityRef.current !== key) return;
+      if (sessionResult.error) {
+        setError(publicErrorMessage(sessionResult.error, 'session'));
+        setSession(null);
+        return;
+      }
+      const row = sessionResult.data as SessionRow | null;
+      if (!row || row.id !== id) {
+        setError('Séance introuvable ou inaccessible.');
+        setSession(null);
+        return;
+      }
+      setSession(row);
+      if (activityResult.error) setError(publicErrorMessage(activityResult.error, 'session'));
+      else setActivities((activityResult.data ?? []) as Activity[]);
+      if (reasonResult.error) setError(publicErrorMessage(reasonResult.error, 'session'));
+      else setReasons((reasonResult.data ?? []) as Reason[]);
 
-    void Promise.all([
-      getSession(supabase, sessionId),
-      getSystemAndOwnActivityTypes(supabase),
-      getReasonCatalog(supabase),
-    ])
-      .then(([sessionResult, activityResult, reasonResult]) => {
-        if (!active) return;
-        if (sessionResult.error) {
-          setError(publicErrorMessage(sessionResult.error, 'session'));
-          return;
+      let recovered: SessionEditDraft | null = null;
+      let unavailable = false;
+      if (restore) {
+        try {
+          await clearExpiredLocalData();
+          const local = await getDraft(sessionEditDraftId(userId, id), userId);
+          recovered = readSessionEditDraft(local?.kind === 'session_edit' ? local.payload : null);
+          if (recovered?.sessionId !== id) recovered = null;
+        } catch {
+          unavailable = true;
         }
+      }
+      if (version !== loadVersionRef.current || identityRef.current !== key) return;
+      if (editVersion !== revisionRef.current) return;
 
-        const row = sessionResult.data as SessionRow | null;
-        if (!row) {
-          setError('Séance introuvable.');
-          return;
-        }
-
-        if (row.planning_precision) setPrecision(row.planning_precision);
-        setPlannedDate(row.planned_date ?? '');
-        setPlannedTime(row.planned_time?.slice(0, 5) ?? '');
-        setPlannedWeekStart(row.planned_week_start ?? mondayOf(new Date()));
-        setSession(row);
-
-        if (activityResult.error) setError(publicErrorMessage(activityResult.error, 'session'));
-        else setActivities((activityResult.data ?? []) as Activity[]);
-
-        if (reasonResult.error) setError(publicErrorMessage(reasonResult.error, 'session'));
-        else setReasons((reasonResult.data ?? []) as Reason[]);
-      })
-      .catch((cause: unknown) => {
-        if (!active) return;
+      setDraft(recovered ?? formFromSession(row));
+      setConflict(Boolean(recovered && recovered.expectedUpdatedAt !== row.updated_at));
+      setDraftStatus(unavailable ? 'unavailable' : recovered ? 'restored' : null);
+      editedRef.current = false;
+      setReady(true);
+    } catch (cause) {
+      if (version === loadVersionRef.current && identityRef.current === key) {
         setError(publicErrorMessage(cause, 'session'));
+      }
+    } finally {
+      if (version === loadVersionRef.current && identityRef.current === key) setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    identityRef.current = user?.id && sessionId ? user.id + ':' + sessionId : null;
+    loadVersionRef.current += 1;
+    revisionRef.current += 1;
+    editedRef.current = false;
+    finishedRef.current = false;
+    setSession(null);
+    setDraft(null);
+    setActivities([]);
+    setReasons([]);
+    setReady(false);
+    setConflict(false);
+    setUncertain(false);
+    setDraftStatus(null);
+    setLoading(true);
+    void load();
+    return () => {
+      loadVersionRef.current += 1;
+      identityRef.current = null;
+    };
+  }, [sessionId, user?.id]);
+
+  useEffect(() => {
+    if (!draft || !ready || !user?.id || !editedRef.current || finishedRef.current) return;
+    const userId = user.id;
+    const key = userId + ':' + draft.sessionId;
+    const revision = revisionRef.current;
+    let active = true;
+    setDraftStatus('saving');
+    const timer = setTimeout(() => {
+      writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+        if (identityRef.current !== key || finishedRef.current || revision !== revisionRef.current) return;
+        await saveDraft({
+          id: sessionEditDraftId(userId, draft.sessionId),
+          userId, kind: 'session_edit', entityId: draft.sessionId, payload: draft,
+        });
       });
+      void writeQueueRef.current.then(
+        () => { if (active && identityRef.current === key && revision === revisionRef.current) setDraftStatus('saved'); },
+        () => { if (active && identityRef.current === key && revision === revisionRef.current) setDraftStatus('unavailable'); },
+      );
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [draft, ready, user?.id]);
 
-    return () => { active = false; };
-  }, [sessionId]);
+  async function saveDraftNow() {
+    if (!draft || !user?.id || busy || finishedRef.current) return;
+    const userId = user.id;
+    const key = userId + ':' + draft.sessionId;
+    const revision = revisionRef.current;
+    setDraftStatus('saving');
+    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+      if (identityRef.current !== key || finishedRef.current || revision !== revisionRef.current) return;
+      await saveDraft({
+        id: sessionEditDraftId(userId, draft.sessionId),
+        userId, kind: 'session_edit', entityId: draft.sessionId, payload: draft,
+      });
+    });
+    try {
+      await writeQueueRef.current;
+      if (identityRef.current === key && revision === revisionRef.current) setDraftStatus('saved');
+    } catch {
+      if (identityRef.current === key && revision === revisionRef.current) setDraftStatus('unavailable');
+    }
+  }
 
-  const planningChanged = useMemo(() => {
-    if (!session) return false;
-    return session.planning_precision !== precision
-      || session.planned_date !== (precision === 'week' ? null : plannedDate || null)
-      || (session.planned_time?.slice(0, 5) ?? null) !== (precision === 'datetime' ? plannedTime || null : null)
-      || session.planned_week_start !== (precision === 'week' ? plannedWeekStart || null : null);
-  }, [session, precision, plannedDate, plannedTime, plannedWeekStart]);
+  async function finishDraft(userId: string, id: string) {
+    finishedRef.current = true;
+    revisionRef.current += 1;
+    await writeQueueRef.current.catch(() => {});
+    try {
+      await removeDraft(sessionEditDraftId(userId, id), userId);
+      setDraftStatus(null);
+    } catch {
+      setDraftStatus('unavailable');
+    }
+  }
+
+  async function discardDraft() {
+    if (!session || !user || busy || !window.confirm(
+      'Effacer uniquement le brouillon de modification sur cet appareil ? '
+      + 'La séance enregistrée sur le serveur ne sera pas modifiée.',
+    )) return;
+    setSubmitting(true);
+    finishedRef.current = true;
+    revisionRef.current += 1;
+    try {
+      await writeQueueRef.current.catch(() => {});
+      if (identityRef.current !== user.id + ':' + session.id) return;
+      await removeDraft(sessionEditDraftId(user.id, session.id), user.id);
+      editedRef.current = false;
+      setDraft(formFromSession(session));
+      setConflict(false);
+      setUncertain(false);
+      setDraftStatus(null);
+      setError(null);
+      setReady(true);
+    } catch {
+      setError('Impossible d’effacer le brouillon local. Vous pouvez réessayer.');
+      setDraftStatus('unavailable');
+    } finally {
+      finishedRef.current = false;
+      setSubmitting(false);
+    }
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!session || submitting) return;
+    if (!session || !draft || !ready || !user || busy || conflict || uncertain) return;
+    if (session.origin !== 'planned' || session.result_status) return;
 
-    const form = new FormData(event.currentTarget);
-    const secondary = planningChanged ? form.getAll('secondaryReason').map(Number) : [];
-    if (secondary.length > 2) {
-      setError('Choisissez au maximum deux raisons secondaires.');
+    if (activities.length === 0 || !activities.some((a) => a.id === draft.activityTypeId)) {
+      setError('L’activité choisie n’est plus disponible. Vérifiez vos choix.');
+      return;
+    }
+    if (changed && reasons.length === 0 && (draft.primaryReasonId !== ''
+      || draft.secondaryReasonIds.length > 0 || draft.reasonFreeText)) {
+      setError('Le catalogue des raisons est indisponible. Rechargez la page avant de renseigner un déplacement.');
+      return;
+    }
+    if (changed && (draft.secondaryReasonIds.some((id) =>
+      !reasons.some((reason) => reason.id === id))
+      || (draft.primaryReasonId !== ''
+        && !reasons.some((reason) => reason.id === draft.primaryReasonId)))) {
+      setError('Une raison de ce brouillon n’est plus disponible.');
+      return;
+    }
+    const input = toUpdateSessionInput(draft, changed);
+    const parsed = updatePlannedSessionSchema.safeParse(input);
+    if (!parsed.success) {
+      setError('Vérifiez la date, les mesures et les raisons. Une raison ne peut pas être principale et secondaire.');
       return;
     }
 
     setSubmitting(true);
     setError(null);
-
     try {
-      const result = await updatePlannedSession(supabase, {
-        sessionId: session.id,
-        expectedUpdatedAt: session.updated_at,
-        activityTypeId: String(form.get('activityTypeId')),
-        planningPrecision: precision,
-        plannedDate: precision === 'week' ? undefined : plannedDate,
-        plannedTime: precision === 'datetime' ? plannedTime : undefined,
-        plannedWeekStart: precision === 'week' ? plannedWeekStart : undefined,
-        plannedDurationMinutes: form.get('duration') ? Number(form.get('duration')) : undefined,
-        plannedDistanceMeters: form.get('distance') ? Number(form.get('distance')) : undefined,
-        intentionNote: String(form.get('intentionNote') ?? '') || undefined,
-        primaryReasonId: planningChanged && form.get('primaryReason') ? Number(form.get('primaryReason')) : undefined,
-        secondaryReasonIds: secondary,
-        reasonFreeText: planningChanged ? String(form.get('reasonFreeText') ?? '') || undefined : undefined,
-      });
-
+      const result = await updatePlannedSession(supabase, input);
       if (result.error) {
         if (result.error.code === '40001') {
-          setError('Cette séance a changé depuis son chargement. Rechargez-la avant de modifier ce que vous souhaitez conserver.');
+          setConflict(true);
+          setError('Cette séance a changé sur le serveur. Votre brouillon est conservé ; relisez la séance avant de repartir.');
         } else {
-          setError(publicErrorMessage(result.error, 'session'));
+          setUncertain(true);
+          setError('La modification n’a pas pu être confirmée. Elle a peut-être été enregistrée : consultez la séance avant toute nouvelle tentative.');
         }
         return;
       }
-
+      const savedRow = confirmedRpcRow(result.data);
+      if (!savedRow || savedRow.id !== session.id) {
+        setUncertain(true);
+        setError('Le serveur n’a pas confirmé cette modification. Aucun nouvel envoi ne sera effectué automatiquement.');
+        return;
+      }
+      await finishDraft(user.id, session.id);
       navigate(`/seances/${session.id}`, { replace: true });
-    } catch (cause) {
-      setError(publicErrorMessage(cause, 'session'));
+    } catch {
+      setUncertain(true);
+      setError('La réponse du serveur est incertaine. Vérifiez l’état de la séance avant de réessayer.');
     } finally {
       setSubmitting(false);
     }
   }
 
   async function onDelete() {
-    if (!session || deleting) return;
+    if (!session || !user || busy || uncertain || conflict) return;
     if (!window.confirm('Supprimer cette séance prévue ? Cette action ne peut pas être annulée.')) return;
 
     setDeleting(true);
     setError(null);
-
     try {
       const result = await deletePlannedSession(supabase, {
-        sessionId: session.id,
-        expectedUpdatedAt: session.updated_at,
+        sessionId: session.id, expectedUpdatedAt: session.updated_at,
       });
-
       if (result.error) {
         if (result.error.code === '40001') {
-          setError('Cette séance a changé depuis son chargement. Rechargez-la avant de décider de la supprimer.');
+          setConflict(true);
+          setError('Cette séance a changé sur le serveur. Rechargez son état avant toute suppression.');
         } else {
-          setError(publicErrorMessage(result.error, 'session'));
+          setUncertain(true);
+          setError('La suppression n’a pas été confirmée. Elle peut avoir abouti : ne recommencez pas avant vérification.');
         }
         return;
       }
-
+      if (result.data !== session.id) {
+        setUncertain(true);
+        setError('La suppression n’a pas reçu de confirmation exploitable du serveur. Vérifiez la liste des séances.');
+        return;
+      }
+      await finishDraft(user.id, session.id);
       navigate('/semaine', { replace: true });
-    } catch (cause) {
-      setError(publicErrorMessage(cause, 'session'));
+    } catch {
+      setUncertain(true);
+      setError('Une coupure empêche de confirmer la suppression. Ne relancez pas cette action sans vérifier les séances.');
     } finally {
       setDeleting(false);
     }
   }
 
-  if (error && !session) return <p role="alert">{error}</p>;
-  if (!session) return <p role="status">Chargement…</p>;
+  if (loading) return <p role="status">Chargement de la séance et du brouillon local…</p>;
+  if (error && !session) return <section>
+    <h1>Modification de séance</h1>
+    <p role="alert">{error}</p>
+    <button type="button" onClick={() => void load()}>Réessayer le chargement</button>
+  </section>;
+  if (!session) return <p role="alert">Séance introuvable.</p>;
   if (session.origin !== 'planned' || session.result_status) {
-    return <section><h1>Séance non modifiable</h1><p>Cette séance n’est plus dans un état modifiable.</p><p><Link to={`/seances/${session.id}`}>Retour à la séance</Link></p></section>;
+    return <section><h1>Séance non modifiable</h1>
+      <p>Cette séance n’est plus dans un état modifiable.</p>
+      <p><Link to={`/seances/${session.id}`}>Retour à la séance</Link></p>
+    </section>;
   }
 
-  return (
-    <section aria-labelledby="edit-session-title">
-      <h1 id="edit-session-title">{searchParams.get('move') === '1' ? 'Déplacer / reporter la séance' : 'Modifier la séance'}</h1>
-      <p><Link to={`/seances/${session.id}`}>Retour sans modifier</Link></p>
-      <form key={session.updated_at} onSubmit={onSubmit} aria-busy={submitting}>
-        <p><label>Activité <select name="activityTypeId" defaultValue={session.activity_type_id} required>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}</select></label></p>
-        <p><label>Précision <select value={precision} onChange={(event) => setPrecision(event.target.value as typeof precision)}>
-          <option value="datetime">Jour et heure</option>
-          <option value="date">Jour</option>
-          <option value="week">À placer dans la semaine</option>
+  return <section aria-labelledby="edit-session-title">
+    <h1 id="edit-session-title">{searchParams.get('move') === '1' ? 'Déplacer / reporter la séance' : 'Modifier la séance'}</h1>
+    <p><Link to={`/seances/${session.id}`}>Retour sans modifier</Link></p>
+    <p>Le brouillon de modification reste sur cet appareil pendant au maximum sept jours. Il n’est pas transmis au serveur avant un enregistrement explicite.</p>
+    {draftStatus === 'restored' ? <p role="status">Brouillon de modification récupéré sur cet appareil.</p> : null}
+    {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
+    {draftStatus === 'saved' ? <p role="status">Brouillon de modification enregistré sur cet appareil.</p> : null}
+    {draftStatus === 'unavailable' ? <p role="status">La sauvegarde du brouillon local n’a pas pu être confirmée.</p> : null}
+
+    {conflict ? <div>
+      <p role="alert">Cette séance a été modifiée sur le serveur depuis votre brouillon. Vos réponses locales sont conservées, mais aucune nouvelle écriture n'est autorisée avec cette ancienne version.</p>
+      <p><Link to="/parametres/donnees">Télécharger mes saisies locales</Link> avant de reprendre si nécessaire.</p>
+      <button type="button" disabled={busy} onClick={() => void discardDraft()}>Abandonner le brouillon et reprendre la version serveur</button>
+    </div> : null}
+    {uncertain ? <div>
+      <p role="alert">L’issue de la dernière opération est incertaine. Ne recommencez pas la modification ou la suppression sans vérifier l’état enregistré.</p>
+      <button type="button" disabled={busy} onClick={() => void load()}>
+        Actualiser l’état de la séance, sans nouvel envoi
+      </button>
+    </div> : null}
+
+    {error ? <p role="alert">{error}</p> : null}
+
+    {draft ? <form onSubmit={onSubmit} aria-busy={submitting}>
+      <p><label>Activité <select required value={draft.activityTypeId} disabled={busy}
+        onChange={(event) => editDraft({ activityTypeId: event.target.value })}>
+        {draft.activityTypeId && !activities.some((a) => a.id === draft.activityTypeId)
+          ? <option value={draft.activityTypeId}>Activité indisponible — sélectionnez une autre activité</option> : null}
+        {activities.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+      </select></label></p>
+
+      <p><label>Précision <select value={draft.planningPrecision} disabled={busy}
+        onChange={(event) => editDraft({ planningPrecision: event.target.value as SessionEditDraft['planningPrecision'] })}>
+        <option value="datetime">Jour et heure</option>
+        <option value="date">Jour</option>
+        <option value="week">À placer dans la semaine</option>
+      </select></label></p>
+      {draft.planningPrecision !== 'week' ? <p><label>Date <input type="date" required
+        value={draft.plannedDate} disabled={busy}
+        onChange={(event) => editDraft({ plannedDate: event.target.value })} /></label></p> : null}
+      {draft.planningPrecision === 'datetime' ? <p><label>Heure <input type="time" required
+        value={draft.plannedTime} disabled={busy}
+        onChange={(event) => editDraft({ plannedTime: event.target.value })} /></label></p> : null}
+      {draft.planningPrecision === 'week' ? <p><label>Lundi de la semaine <input type="date" required
+        value={draft.plannedWeekStart} disabled={busy}
+        onChange={(event) => editDraft({ plannedWeekStart: event.target.value })} /></label></p> : null}
+      <p><label>Durée prévue (min) <input type="number" min={1} max={10080}
+        value={draft.duration} disabled={busy}
+        onChange={(event) => editDraft({ duration: event.target.value })} /></label></p>
+      <p><label>Distance prévue (m) <input type="number" min={1} max={10000000}
+        value={draft.distance} disabled={busy}
+        onChange={(event) => editDraft({ distance: event.target.value })} /></label></p>
+      <p><label>Note d’intention <textarea rows={2} maxLength={500}
+        value={draft.intentionNote} disabled={busy}
+        onChange={(event) => editDraft({ intentionNote: event.target.value })} /></label></p>
+
+      {changed ? <fieldset disabled={busy}>
+        <legend>Contexte du déplacement — facultatif</legend>
+        <p><label>Raison principale <select
+          value={draft.primaryReasonId} onChange={(event) =>
+            editDraft({ primaryReasonId: event.target.value ? Number(event.target.value) : '' })}>
+          <option value="">Aucune</option>
+          {draft.primaryReasonId !== '' && !reasons.some((r) => r.id === draft.primaryReasonId)
+            ? <option value={draft.primaryReasonId}>Raison indisponible</option> : null}
+          {reasons.map((r) => <option key={r.id} value={r.id}>{r.label_fr}</option>)}
         </select></label></p>
-        {precision !== 'week' ? <p><label>Date <input type="date" value={plannedDate} onChange={(event) => setPlannedDate(event.target.value)} required /></label></p> : null}
-        {precision === 'datetime' ? <p><label>Heure <input type="time" value={plannedTime} onChange={(event) => setPlannedTime(event.target.value)} required /></label></p> : null}
-        {precision === 'week' ? <p><label>Lundi de la semaine <input type="date" value={plannedWeekStart} onChange={(event) => setPlannedWeekStart(event.target.value)} required /></label></p> : null}
-        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} max={10080} defaultValue={session.planned_duration_minutes ?? ''} /></label></p>
-        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} defaultValue={session.planned_distance_meters ?? ''} /></label></p>
-        <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} defaultValue={session.intention_note ?? ''} /></label></p>
+        <fieldset><legend>Raisons secondaires — maximum 2</legend>
+          {reasons.map((r) => <label key={r.id} style={{ display: 'block' }}>
+            <input type="checkbox" checked={draft.secondaryReasonIds.includes(r.id)}
+              onChange={(event) => {
+                const next = event.target.checked
+                  ? [...draft.secondaryReasonIds, r.id]
+                  : draft.secondaryReasonIds.filter((id) => id !== r.id);
+                if (next.length > 2) {
+                  setError('Choisissez au maximum deux raisons secondaires.');
+                  return;
+                }
+                editDraft({ secondaryReasonIds: next });
+              }} /> {r.label_fr}
+          </label>)}
+        </fieldset>
+        <p><label>Précision facultative <textarea rows={2} maxLength={280}
+          value={draft.reasonFreeText}
+          onChange={(event) => editDraft({ reasonFreeText: event.target.value })} /></label></p>
+        <p><small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small></p>
+      </fieldset> : null}
+      <button type="submit" disabled={busy || !ready || conflict || uncertain || activities.length === 0}>
+        {submitting ? 'Enregistrement…' : 'Enregistrer'}
+      </button>
+      {' '}
+      <button type="button" disabled={busy || !ready} onClick={() => void saveDraftNow()}>
+        Enregistrer le brouillon maintenant
+      </button>
+      {' '}
+      <button type="button" disabled={busy || !ready} onClick={() => void discardDraft()}>
+        Effacer le brouillon de modification
+      </button>
+    </form> : null}
 
-        {planningChanged ? <fieldset>
-          <legend>Contexte du déplacement — facultatif</legend>
-          <p><label>Raison principale <select name="primaryReason" defaultValue=""><option value="">Aucune</option>{reasons.map((reason) => <option key={reason.id} value={reason.id}>{reason.label_fr}</option>)}</select></label></p>
-          <fieldset><legend>Raisons secondaires — maximum 2</legend>{reasons.map((reason) => <label key={reason.id} style={{ display: 'block' }}><input type="checkbox" name="secondaryReason" value={reason.id} /> {reason.label_fr}</label>)}</fieldset>
-          <p><label>Précision facultative <textarea name="reasonFreeText" rows={2} maxLength={280} /></label></p>
-          <p><small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small></p>
-        </fieldset> : null}
-
-        {error ? <p role="alert">{error}</p> : null}
-        <button type="submit" disabled={submitting || deleting}>{submitting ? 'Enregistrement…' : 'Enregistrer'}</button>
-      </form>
-      <hr />
-      <h2>Supprimer la séance</h2>
-      <p>La suppression concerne uniquement cette séance prévue. Une séance déjà renseignée ne peut pas être supprimée ici.</p>
-      <button type="button" onClick={() => void onDelete()} disabled={submitting || deleting}>{deleting ? 'Suppression…' : 'Supprimer cette séance'}</button>
-    </section>
-  );
+    <hr />
+    <h2>Supprimer la séance</h2>
+    <p>La suppression concerne uniquement cette séance prévue et nécessite une confirmation explicite.</p>
+    <button type="button" disabled={busy || conflict || uncertain} onClick={() => void onDelete()}>
+      {deleting ? 'Suppression…' : 'Supprimer cette séance'}
+    </button>
+  </section>;
 }
