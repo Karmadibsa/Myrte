@@ -126,4 +126,78 @@ test.describe('recovering a per-session result draft', () => {
     await page.getByRole('button', { name: 'Effacer le brouillon de résultat' }).click();
     await expect.poll(() => readDraft(page)).toBeNull();
   });
+  test('an existing offline result is detected after reload and cannot be submitted twice', async ({ page }) => {
+    await login(page);
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: JSON.stringify({
+          id: sessionId, updated_at: firstVersion, origin: 'planned',
+          result_status: null, planned_date: '2026-10-15',
+          planned_time: '08:00:00', activity_type_id: activityId,
+        }),
+      }));
+    let writes = 0;
+    await page.route((url) => url.pathname.endsWith('/rpc/record_session_result_idempotent'), (route) => {
+      writes += 1;
+      return route.abort('failed');
+    });
+
+    await page.goto('/seances/' + sessionId);
+    await expect(page.getByLabel('Durée réelle (min)')).toBeVisible();
+    await page.evaluate(async (target) => {
+      let userId: string | null = null;
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const raw = localStorage.getItem(localStorage.key(i) ?? '');
+        try {
+          const id = JSON.parse(raw ?? 'null')?.user?.id;
+          if (typeof id === 'string') { userId = id; break; }
+        } catch { /* non-session key */ }
+      }
+      if (!userId) throw new Error('missing_synthetic_session');
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('myrte-local');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('mutations', 'readwrite');
+        tx.objectStore('mutations').put({
+          id: 'synthetic-session-result-reload', userId,
+          kind: 'record_session_result', status: 'pending',
+          payload: { sessionId: target, clientRequestId: '33333333-3333-4333-8333-333333333333' },
+          attemptCount: 0, lastError: undefined,
+          createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }, sessionId);
+
+    try {
+      await page.reload();
+      await expect(page.getByText('Un résultat de cette séance est déjà en attente de synchronisation', { exact: false })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+      expect(writes).toBe(0);
+    } finally {
+      await page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const req = indexedDB.open('myrte-local');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction('mutations', 'readwrite');
+          tx.objectStore('mutations').delete('synthetic-session-result-reload');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      });
+    }
+  });
+
 });
