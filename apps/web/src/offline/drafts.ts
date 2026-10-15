@@ -163,7 +163,11 @@ export async function isDraftRevisionCurrent(
 }
 
 export async function getDraft(id: string, userId: string) {
+  const epoch = privacyEpoch;
   const draft = await localDb.drafts.get(id);
+  // A remote sign-out or account switch may have invalidated the read while
+  // its IndexedDB transaction was in flight. Never return the stale payload.
+  if (epoch !== privacyEpoch) return undefined;
   return draft?.userId === userId ? draft : undefined;
 }
 
