@@ -61,7 +61,7 @@ export function SpontaneousSessionPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || queued) return;
+    if (busy || queued || fallbackInput) return;
 
     const startDate = new Date(startedAt);
     if (!startedAt || !Number.isFinite(startDate.getTime())) {
@@ -165,7 +165,7 @@ export function SpontaneousSessionPage() {
           <p>
             <label>
               Activité{' '}
-              <select name="activityTypeId" required disabled={busy || queued || activities.length === 0}>
+              <select name="activityTypeId" required disabled={busy || queued || Boolean(fallbackInput) || activities.length === 0}>
                 {activities.map((activity) => (
                   <option key={activity.id} value={activity.id}>{activity.label}</option>
                 ))}
