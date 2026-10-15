@@ -150,6 +150,7 @@ export function SpontaneousSessionPage() {
       <p><Link to="/semaine">Retour à ma semaine</Link></p>
 
       {loading ? <p role="status">Chargement des activités…</p> : null}
+      {!loading && activities.length === 0 ? <p>Aucune activité disponible hors ligne. Consultez cette page une fois avec une connexion pour enregistrer votre liste locale.</p> : null}
       {error ? <p role="alert">{error}</p> : null}
 
       {queued ? <p role="status">Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.</p> : null}
