@@ -30,6 +30,7 @@ import {
   isOfflineConflictError,
 } from './retry-policy';
 import { canFinalizeReplay, shouldContinueReplay } from './replay-guard';
+import { isConfirmedOfflineReplay } from './replay-confirmation';
 import { notifyLocalQueueChanged } from './queue-events';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -432,6 +433,17 @@ export async function flushOfflineMutations(
       if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) break;
 
       if (!result.error) {
+        // A transport-level success with null/malformed/unrelated RPC data
+        // does NOT prove the operation was committed. Keep the original
+        // idempotency payload for explicit recovery, without auto-retrying.
+        if (!isConfirmedOfflineReplay(claim, result.data)) {
+          if (!(await finalizeReplay(
+            claim, startedEpoch, 'failed', claim.attemptCount + 1,
+            'offline_mutation_replay_failed',
+          ))) break;
+          failed += 1;
+          continue;
+        }
         if (!(await finalizeReplay(claim, startedEpoch, 'delete'))) break;
         synced += 1;
         continue;
