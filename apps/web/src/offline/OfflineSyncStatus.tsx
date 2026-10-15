@@ -124,6 +124,21 @@ export function OfflineSyncStatus() {
     return () => window.removeEventListener(LOCAL_QUEUE_CHANGED_EVENT, onLocalChange);
   }, [refresh, sync]);
 
+  useEffect(() => {
+    // The warning clock advances even when no React state changes occur.
+    // Recheck on return to the tab, without background timers or telemetry.
+    const onFocus = () => { void refresh(); };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [refresh]);
+
   if (!userId) return null;
   if (online && pending === 0 && attention.length === 0 && expiringSoon === 0 && !syncError) return null;
 
