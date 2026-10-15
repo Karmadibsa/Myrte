@@ -341,25 +341,34 @@ export function WeekPage() {
         <button type="button" onClick={() => moveWeek(-7)}>Semaine précédente</button>{' '}
         <strong>{formatDay(weekStart)} → {formatDay(addDays(weekStart, 6))}</strong>{' '}
         <button type="button" onClick={() => moveWeek(7)}>Semaine suivante</button>{' '}
-        <button type="button" onClick={() => setWeekStart(toIsoDate(mondayOf(new Date())))}>Cette semaine</button>
+        <button type="button" onClick={chooseCurrentWeek}>Cette semaine</button>
       </nav>
 
-      <form ref={formRef} onSubmit={onSubmit} onChange={() => setFallbackInput(null)} aria-busy={submitting}>
+      <form onSubmit={onSubmit} aria-busy={submitting}>
         <h2>Prévoir une séance</h2>
+        <p>Votre formulaire est conservé localement sur cet appareil pendant au maximum sept jours, jusqu'à enregistrement ou déconnexion.</p>
+        {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : null}
+        {draftStatus === 'restored' ? <p role="status">Brouillon de séance récupéré sur cet appareil.</p> : null}
+        {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
+        {draftStatus === 'saved' ? <p role="status">Brouillon de séance enregistré sur cet appareil.</p> : null}
+        {draftStatus === 'unavailable' ? <p role="status">Le brouillon local n’a pas pu être enregistré. Évitez de quitter cette page avant d’avoir enregistré la séance.</p> : null}
         {!loading && activities.length === 0 ? <p>Aucune activité disponible sur cet appareil. Connectez-vous au moins une fois pour récupérer votre liste avant une utilisation hors ligne.</p> : null}
         {!navigator.onLine && activities.length > 0 ? <p>Activités disponibles depuis cet appareil. La saisie restera locale jusqu’à synchronisation.</p> : null}
         {precision === 'week' ? <p>Vous pouvez simplement la placer dans cette semaine. Vous choisirez un jour plus tard, si vous le souhaitez.</p> : null}
-        <p><label>Activité <select name="activityTypeId" required disabled={activities.length === 0}>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}</select></label></p>
-        <p><label>Précision <select value={precision} onChange={(event) => setPrecision(event.target.value as typeof precision)}>
+        <p><label>Activité <select name="activityTypeId" required value={draft.activityTypeId}
+          onChange={(event) => changeDraft({ activityTypeId: event.target.value })}
+          disabled={submitting || activities.length === 0}>{draft.activityTypeId && !activities.some((activity) => activity.id === draft.activityTypeId) ? <option value={draft.activityTypeId}>Activité indisponible — choisissez une autre activité</option> : null}
+          {activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}</select></label></p>
+        <p><label>Précision <select value={precision} disabled={submitting} onChange={(event) => changeDraft({ precision: event.target.value as PlannedFormDraft['precision'] })}>
           <option value="datetime">Jour et heure</option>
           <option value="date">Jour</option>
           <option value="week">À placer dans la semaine</option>
         </select></label></p>
-        {precision !== 'week' ? <p><label>Date <input key={weekStart} name="plannedDate" type="date" defaultValue={weekStart} required /></label></p> : <p>Cette séance restera à placer dans la semaine affichée.</p>}
-        {precision === 'datetime' ? <p><label>Heure <input name="plannedTime" type="time" required /></label></p> : null}
-        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} max={10080} /></label></p>
-        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} /></label></p>
-        <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} /></label></p>
+        {precision !== 'week' ? <p><label>Date <input name="plannedDate" type="date" value={draft.plannedDate} onChange={(event) => changeDraft({ plannedDate: event.target.value })} disabled={submitting} required /></label></p> : <p>Cette séance restera à placer dans la semaine affichée.</p>}
+        {precision === 'datetime' ? <p><label>Heure <input name="plannedTime" type="time" value={draft.plannedTime} onChange={(event) => changeDraft({ plannedTime: event.target.value })} disabled={submitting} required /></label></p> : null}
+        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} max={10080} value={draft.duration} onChange={(event) => changeDraft({ duration: event.target.value })} disabled={submitting} /></label></p>
+        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} value={draft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={submitting} /></label></p>
+        <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} value={draft.intentionNote} onChange={(event) => changeDraft({ intentionNote: event.target.value })} disabled={submitting} /></label></p>
         {queuedMessage ? <p role="status">{queuedMessage}</p> : null}
         {fallbackInput ? <div>
           <p>Cette séance n’a pas été confirmée par le serveur. Pour éviter une nouvelle création involontaire, vous pouvez conserver la tentative d’origine sur cet appareil, avec son identifiant initial.</p>
@@ -368,7 +377,9 @@ export function WeekPage() {
           </button>
         </div> : null}
         {error ? <p role="alert">{error}</p> : null}
-        <button type="submit" disabled={submitting || Boolean(fallbackInput) || activities.length === 0}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
+        <button type="submit" disabled={!draftReady || submitting || Boolean(fallbackInput) || activities.length === 0 || !activities.some((a) => a.id === draft.activityTypeId)}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
+        {' '}
+        <button type="button" disabled={!draftReady || submitting} onClick={() => void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
       </form>
 
       <h2>Semaine</h2>
