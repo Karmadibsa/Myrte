@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { normalizeStoredOfflineError } from './error-codes';
+import { mayReplaceDraft, type DraftWriteOutcome } from './draft-concurrency';
 
 export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review' | 'onboarding' | 'activity_catalog' | 'spontaneous_session' | 'session_edit';
 
@@ -10,6 +11,8 @@ export type LocalDraft = {
   entityId?: string;
   payload: unknown;
   updatedAt: string;
+  /** Unpredictable token for atomic optimistic concurrency between tabs. */
+  revisionToken?: string;
 };
 
 export type OfflineMutationKind = 'create_planned_session' | 'create_spontaneous_session' | 'record_session_result' | 'submit_weekly_review';
@@ -90,6 +93,54 @@ export async function saveDraft(draft: Omit<LocalDraft, 'updatedAt'>) {
   await localDb.transaction('rw', localDb.drafts, async () => {
     if (epoch !== privacyEpoch) return;
     await localDb.drafts.put({ ...draft, updatedAt: new Date().toISOString() });
+  });
+}
+
+/**
+ * Atomic optimistic write: never overwrite a newer draft from another tab.
+ * expectedRevision === null only succeeds if the stored row has no token
+ * (including historical drafts). A revision is returned for the next write.
+ * The payload is never broadcast or stored outside the existing Dexie row.
+ */
+export async function saveDraftGuarded(
+  draft: Omit<LocalDraft, 'updatedAt' | 'revisionToken'>,
+  expectedRevision: string | null,
+): Promise<DraftWriteOutcome> {
+  const epoch = privacyEpoch;
+  return localDb.transaction('rw', localDb.drafts, async () => {
+    if (epoch !== privacyEpoch) return { status: 'privacy_changed' } as const;
+    const current = await localDb.drafts.get(draft.id);
+    if (!mayReplaceDraft(current, draft.userId, expectedRevision)) {
+      return { status: 'conflict' } as const;
+    }
+    if (epoch !== privacyEpoch) return { status: 'privacy_changed' } as const;
+    const revisionToken = crypto.randomUUID();
+    await localDb.drafts.put({
+      ...draft,
+      updatedAt: new Date().toISOString(),
+      revisionToken,
+    });
+    return { status: 'saved', revisionToken } as const;
+  });
+}
+
+/**
+ * Deletes only the revision seen by this tab. This cannot remove a newer
+ * edit just because an older tab finished a server RPC or changed accounts.
+ */
+export async function removeDraftGuarded(
+  id: string,
+  userId: string,
+  expectedRevision: string | null,
+): Promise<'deleted' | 'conflict' | 'privacy_changed'> {
+  const epoch = privacyEpoch;
+  return localDb.transaction('rw', localDb.drafts, async () => {
+    if (epoch !== privacyEpoch) return 'privacy_changed' as const;
+    const current = await localDb.drafts.get(id);
+    if (!mayReplaceDraft(current, userId, expectedRevision)) return 'conflict' as const;
+    if (epoch !== privacyEpoch) return 'privacy_changed' as const;
+    if (current) await localDb.drafts.delete(id);
+    return 'deleted' as const;
   });
 }
 
