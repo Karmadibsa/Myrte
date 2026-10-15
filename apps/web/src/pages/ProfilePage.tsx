@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   getMyPracticeProfile,
   getMyProfile,
@@ -8,6 +8,8 @@ import {
   updateProfileSettings,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../auth/AuthProvider';
+import { getLocalDataRisk } from '../offline/local-data-risk';
 import { publicErrorMessage } from '../lib/user-errors';
 import { detachBrowserPushForSignOut } from '../notifications/push';
 
@@ -29,6 +31,7 @@ type Change = { id:string; field_name:string; old_value:unknown; new_value:unkno
 
 export function ProfilePage() {
   const navigate=useNavigate();
+  const { user } = useAuth();
   const [profile,setProfile]=useState<Profile|null>(null);
   const [practice,setPractice]=useState<PracticeProfile|null>(null);
   const [changes,setChanges]=useState<Change[]>([]);
@@ -83,10 +86,21 @@ export function ProfilePage() {
   }
 
   async function onSignOut(){
-    if(busy)return;
+    if(busy || !user)return;
     setBusy(true);setError(null);setStatus(null);
 
     try{
+      // Signing out purges local data. Make that consequence explicit before
+      // removing the Push subscription or mutating the Auth session.
+      const risk = await getLocalDataRisk(user.id);
+      if (risk.draftCount > 0 || risk.unsyncedCount > 0) {
+        const warning = `Ce navigateur contient ${risk.draftCount} brouillon(s) et ${risk.unsyncedCount} saisie(s) non synchronisée(s). La déconnexion les effacera de cet appareil, même si elles n'ont jamais atteint le serveur. Voulez-vous vraiment vous déconnecter ? Vous pouvez d'abord télécharger vos saisies locales depuis « Mes données ».`;
+        if (!window.confirm(warning)) {
+          setStatus('Déconnexion annulée. Vos saisies locales ont été conservées.');
+          return;
+        }
+      }
+
       const pushCleanup=await detachBrowserPushForSignOut();
       const result=await signOut(supabase);
 
@@ -135,7 +149,8 @@ export function ProfilePage() {
     {changes.length===0?<p>Aucun changement important enregistré.</p>:<ul>{changes.map(change=><li key={change.id}>{new Date(change.changed_at).toLocaleString('fr-FR')} — {change.field_name} modifié</li>)}</ul>}
     <section aria-labelledby="session-title">
       <h2 id="session-title">Session</h2>
-      <p>La déconnexion retire aussi, au mieux des capacités du navigateur, l’abonnement Push de cet appareil avant de fermer la session.</p>
+      <p>La déconnexion efface les brouillons et saisies hors ligne conservés sur cet appareil. Elle retire aussi, au mieux des capacités du navigateur, l’abonnement Push de cet appareil.</p>
+      <p><Link to="/parametres/donnees">Télécharger mes saisies locales avant de me déconnecter</Link></p>
       <button type="button" disabled={busy} onClick={()=>void onSignOut()}>Se déconnecter</button>
     </section>
   </section>;
