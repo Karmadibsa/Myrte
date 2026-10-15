@@ -329,6 +329,11 @@ export function SpontaneousSessionPage() {
     setBusy(true);
     setError(null);
     try {
+      if (!(await isDraftRevisionCurrent(spontaneousFormDraftId(user.id), user.id, draftTokenRef.current))) {
+        setLocalConflict(true);
+        setError('Le brouillon a changé dans un autre onglet. Aucun nouvel envoi n’a été mis en file.');
+        return;
+      }
       await saveUncertainSubmissionLocally(supabase, user.id, {
         kind: 'create_spontaneous_session',
         payload: fallbackInput,
