@@ -14,6 +14,7 @@ Avant cette passe, les écrans affichaient une erreur sans possibilité explicit
 - `WeekPage.tsx`, `SpontaneousSessionPage.tsx`, `SessionPage.tsx`, `WeeklyReviewsPage.tsx` : le bouton **Conserver cette tentative sur cet appareil** propose une sauvegarde locale après une réponse réseau incertaine. L'objet conservé est l'entrée qui a **réellement été transmise**, avec son `clientRequestId` d'origine. La file ne crée pas de nouveau RPC à cette étape.
 - Les boutons de nouvel envoi sont bloqués tant que cette tentative doit être résolue ; modifier volontairement les champs permet de démarrer une autre tentative. Le résultat de séance réutilise désormais la même clé d'idempotence tant que le formulaire n'est pas réinitialisé, puis la renouvelle au changement de séance ou après réussite.
 - `OfflineSyncStatus` se contente de **rafraîchir son affichage** après ajout à la file : il ne rejoue pas immédiatement une requête incertaine. Le replay intervient au prochain événement de reconnexion, au démarrage du composant ou par une action **Synchroniser maintenant**. Tous les replays restent soumis aux contrôles de session, génération de purge, jeton de claim et idempotence serveur existants.
+- `lib/rpc-confirmation.ts` impose la présence d'une **unique ligne** avec identifiant UUID valide avant d'annoncer un succès. Une réponse HTTP 200 mais vide, multiple ou mal formée laisse la tentative initiale disponible pour un secours local. Pour un résultat de séance, l'identifiant retourné doit correspondre à la séance consultée.
 - Une requête déjà validée par Supabase avant la coupure **n'est pas annulée** par la copie locale. Il faut donc confirmer côté serveur le comportement idempotent de chaque RPC (planification, activité spontanée, résultat et bilan), notamment en cas de réponse perdue et reprise tardive.
 
 ## Catalogue des activités utilisable hors ligne
@@ -27,8 +28,10 @@ Avant cette passe, les écrans affichaient une erreur sans possibilité explicit
 ## Tests écrits pour Codex
 
 - `offline/network-fallback.test.ts` : accepter seulement les erreurs de transport, refuser les conflits/permissions.
+- `lib/rpc-confirmation.test.ts` : réponse RPC valide, vide, multiple ou mal formée.
 - `offline/activity-catalog.test.ts` : clés cloisonnées, catalogues invalides et suppression des colonnes privées.
 - `data-export/local.test.ts` : aucune donnée de cache technique dans l'export personnel.
+- `tests/e2e/offline-result-rescue.spec.ts` : réponse de résultat perdue, UUID réutilisé, double envoi bloqué et fixture SQL non modifiée.
 - `tests/e2e/offline-network-rescue.spec.ts` : réponse RPC interrompue pour séance planifiée, activité spontanée et bilan, enregistrement du même `clientRequestId` dans IndexedDB, une seule tentative HTTP avant la reconnexion.
 - `tests/e2e/offline-catalog.spec.ts` : première consultation en ligne, panne de la récupération Supabase au rechargement, choix d'activité depuis le cache et sauvegarde hors ligne.
 - `tests/e2e/offline.spec.ts`, `tests/e2e/session-results.spec.ts`, `tests/e2e/weekly-review.spec.ts` et tests de changement de compte : non-régressions essentielles.
