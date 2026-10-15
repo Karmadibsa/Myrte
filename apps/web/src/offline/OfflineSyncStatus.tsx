@@ -146,8 +146,22 @@ export function OfflineSyncStatus() {
           await retryFailedMutation(userId, item.id);
           await sync();
         }}>Réessayer</button> : null}{' '}
-        <button type="button" onClick={async () => {
-          await discardOfflineMutation(userId, item.id);
+        <button type="button" disabled={syncing} onClick={async () => {
+          const accepted = window.confirm(
+            'Retirer définitivement cette saisie de cet appareil ? '
+            + 'Elle ne pourra pas être récupérée dans Myrte. '
+            + 'Une opération déjà reçue par le serveur ne sera pas annulée. '
+            + 'Vous pouvez d’abord télécharger vos saisies locales dans Mes données.',
+          );
+          if (!accepted) return;
+          try {
+            const removed = await discardOfflineMutation(userId, item.id);
+            if (!removed) {
+              setSyncErrorFor(userId);
+            }
+          } catch {
+            setSyncErrorFor(userId);
+          }
           await refresh();
         }}>Retirer la saisie locale</button>
       </div>)}
