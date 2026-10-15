@@ -281,7 +281,7 @@ export function SessionPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!session || !draft || busy || queued || fallbackInput || draftConflict) return;
+    if (!session || !draft || busy || queued || saved || fallbackInput || draftConflict) return;
     if (draft.status === 'moved') {
       navigate(`/seances/${session.id}/modifier?move=1`);
       return;
@@ -378,6 +378,13 @@ export function SessionPage() {
   if (loading) return <p role="status">Chargement de la séance et du brouillon local…</p>;
   if (error && !session) return <p role="alert">{error}</p>;
   if (!session) return <p role="alert">Séance introuvable.</p>;
+  if (session.result_status && !detail) return <section>
+    <h1>Résultat de séance</h1>
+    <p role="alert">{error ?? 'Le résultat est enregistré, mais son détail n’a pas pu être rechargé.'}</p>
+    <button type="button" disabled={busy || !user} onClick={() => {
+      if (user) void loadSession(session.id, user.id);
+    }}>Réessayer le chargement du résultat</button>
+  </section>;
 
   if(session.result_status&&detail){
     const plannedDistance=distanceLabel(detail.planned_distance_meters);
@@ -454,7 +461,12 @@ export function SessionPage() {
       <p>Le serveur n’a pas confirmé cette tentative. Elle peut déjà avoir été traitée. Conserver localement la même tentative évite un nouvel envoi avec un identifiant différent.</p>
       <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>Conserver cette tentative sur cet appareil</button>
     </div> : null}
-    {saved ? <p role="status">Séance enregistrée.</p> : null}
+    {saved ? <div>
+      <p role="status">Résultat confirmé par le serveur. Le rechargement de la séance est encore nécessaire avant toute nouvelle modification.</p>
+      <button type="button" disabled={busy || !user} onClick={() => {
+        if (user) void loadSession(session.id, user.id);
+      }}>Recharger le résultat enregistré</button>
+    </div> : null}
     {error ? <p role="alert">{error}</p> : null}
 
     {draft ? <form onSubmit={onSubmit} aria-busy={busy}>
@@ -541,7 +553,7 @@ export function SessionPage() {
         <p><small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small></p>
       </> : null}
 
-      <button type="submit" disabled={busy || queued || Boolean(fallbackInput)
+      <button type="submit" disabled={busy || queued || saved || Boolean(fallbackInput)
         || draftConflict || (draft.status === 'completed_adapted' && ![
           draft.changedDuration, draft.changedDistance, draft.changedActivity,
           draft.changedTiming, draft.changedPerceivedIntensity, draft.changedOther,
