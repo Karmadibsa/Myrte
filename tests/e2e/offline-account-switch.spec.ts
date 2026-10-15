@@ -7,6 +7,61 @@ const secondEmail = 'ptest02@myrte.local';
 test.describe('offline privacy across account transitions', () => {
   test.skip(!password || !firstEmail, 'Synthetic local E2E credentials required');
 
+  test('broadcasts a logout purge to an already open second tab', async ({ page, context }) => {
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill(firstEmail!);
+    await page.getByLabel('Mot de passe').fill(password!);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\/connexion$/);
+
+    const otherTab = await context.newPage();
+    await otherTab.goto('/semaine');
+    await expect(otherTab.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
+
+    await otherTab.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('myrte-local');
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('drafts', 'readwrite');
+        tx.objectStore('drafts').put({
+          id: 'synthetic-cross-tab-draft',
+          userId: 'synthetic-first-account',
+          kind: 'planned_session',
+          payload: { marker: 'FAKE-PRIVATE-TEXT-MUST-PURGE' },
+          updatedAt: new Date().toISOString(),
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+      db.close();
+    });
+
+    await page.goto('/profil');
+    await page.getByRole('button', { name: 'Se déconnecter' }).click();
+    await expect(page).toHaveURL(/\/connexion$/);
+
+    await expect.poll(() => otherTab.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('myrte-local');
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+      });
+      const found = await new Promise<unknown>((resolve, reject) => {
+        const tx = db.transaction('drafts', 'readonly');
+        const request = tx.objectStore('drafts').get('synthetic-cross-tab-draft');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return found == null;
+    })).toBe(true);
+    await otherTab.close();
+  });
+
   test('purges prior account drafts and unsent operations before exposing the next account', async ({ page }) => {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(firstEmail!);
