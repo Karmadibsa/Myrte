@@ -22,6 +22,7 @@ type AttentionMutation = {
   recovery: OfflineRecovery;
   canRetry: boolean;
   confirmationMissing: boolean;
+  revision: string;
 };
 
 export function OfflineSyncStatus() {
@@ -44,6 +45,7 @@ export function OfflineSyncStatus() {
   const [serverVerification, setServerVerification] = useState<{
     userId:string;
     mutationId:string;
+    revision:string;
     status:'checking'|'confirmed'|'not_confirmed'|'unavailable';
   } | null>(null);
   const runningUsersRef = useRef(new Set<string>());
@@ -80,6 +82,7 @@ export function OfflineSyncStatus() {
           recovery: getOfflineRecovery(item.kind, item.payload),
           canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError),
           confirmationMissing: item.status === 'failed' && item.lastError === 'rpc_unconfirmed',
+          revision: item.updatedAt,
         })),
       });
     } catch {
@@ -168,27 +171,29 @@ export function OfflineSyncStatus() {
           : <p>Cette saisie n’a pas pu être synchronisée automatiquement.</p>}
         <p><Link to={item.recovery.href}>{item.recovery.actionLabel}</Link></p>
         {item.confirmationMissing ? <div>
-          <button type="button" disabled={!online || syncing || serverVerification?.status === 'checking'}
+          <button type="button" disabled={!online || syncing || (serverVerification?.userId===userId
+            && serverVerification.mutationId===item.id && serverVerification.status==='checking')}
             onClick={async () => {
               if (!userId || visibleUserRef.current !== userId) return;
               const account = userId;
-              setServerVerification({userId:account,mutationId:item.id,status:'checking'});
+              setServerVerification({userId:account,mutationId:item.id,revision:item.revision,status:'checking'});
               try {
                 const outcome = await verifyUnconfirmedOfflineMutation(supabase, account, item.id);
                 if (visibleUserRef.current !== account) return;
                 setServerVerification({
-                  userId:account,mutationId:item.id,
+                  userId:account,mutationId:item.id,revision:item.revision,
                   status:outcome === 'confirmed' ? 'confirmed'
                     : outcome === 'not_confirmed' ? 'not_confirmed' : 'unavailable',
                 });
               } catch {
                 if (visibleUserRef.current === account) {
-                  setServerVerification({userId:account,mutationId:item.id,status:'unavailable'});
+                  setServerVerification({userId:account,mutationId:item.id,revision:item.revision,status:'unavailable'});
                 }
               }
             }}>Vérifier cet enregistrement sur le serveur</button>
           {serverVerification?.userId===userId
             && serverVerification.mutationId===item.id
+            && serverVerification.revision===item.revision
             ? <p role="status">{serverVerification.status==='checking'
               ? 'Vérification de l’enregistrement en cours…'
               : serverVerification.status==='confirmed'
