@@ -197,6 +197,37 @@ export function SpontaneousSessionPage() {
     }
   }
 
+  async function discardUnfinishedDraft() {
+    if (!user?.id || !draftReady || busy || queued) return;
+    if (!window.confirm('Effacer le brouillon de cette activité sur cet appareil ? Cette action ne supprime aucune activité déjà enregistrée sur le serveur.')) return;
+
+    const userId = user.id;
+    completedRef.current = true;
+    draftRevisionRef.current += 1;
+    setBusy(true);
+    try {
+      await writeQueueRef.current.catch(() => {});
+      if (currentUserRef.current !== userId) return;
+      await removeDraft(spontaneousFormDraftId(userId), userId);
+      setFormDraft({
+        clientRequestId: crypto.randomUUID(),
+        activityTypeId: activities[0]?.id ?? '',
+        startedAt: toLocalDateTimeInput(new Date()),
+        duration: '', distance: '', feeling: '',
+      });
+      editedRef.current = false;
+      setDraftStatus(null);
+      setFallbackInput(null);
+      setError(null);
+    } catch {
+      setDraftStatus('unavailable');
+      setError('Impossible de retirer le brouillon local. Vous pouvez réessayer sans perdre cette saisie.');
+    } finally {
+      completedRef.current = false;
+      setBusy(false);
+    }
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draftReady || busy || queued || fallbackInput) return;
@@ -345,6 +376,10 @@ export function SpontaneousSessionPage() {
           {' '}
           <button type="button" disabled={busy || queued || !draftReady} onClick={() => void saveDraftNow()}>
             Enregistrer le brouillon maintenant
+          </button>
+          {' '}
+          <button type="button" disabled={busy || queued || !draftReady} onClick={() => void discardUnfinishedDraft()}>
+            Effacer le brouillon d’activité
           </button>
         </form>
       ) : null}
