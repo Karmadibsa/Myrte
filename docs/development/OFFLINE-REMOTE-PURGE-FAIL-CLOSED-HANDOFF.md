@@ -30,3 +30,7 @@ Un message de purge `BroadcastChannel('myrte-local-purge-v1')` supprimait les do
 - Un nettoyage IndexedDB réussi ne lève pas cette sentinelle après une défaillance ; supprimer les données du site reste l'action de remise à zéro prévue.
 - Tests unitaires préparés dans `offline/privacy-cleanup-lock.test.ts` ; Codex doit ajouter/valider un E2E de rechargement après purge rejetée et vérifier les cas `localStorage` indisponible.
 - Limite : lorsqu'un navigateur interdit aussi le stockage de la sentinelle, le verrou tient pour la page courante, mais sa persistance après rechargement n'est pas garantie. Cette dégradation doit être couverte par la recette navigateur.
+
+## E2E supplémentaire (préparé, non exécuté)
+
+- `tests/e2e/offline-remote-purge-failure.spec.ts` : injection synthétique d'un rejet de transaction IndexedDB pendant la purge annoncée par un autre onglet ; vérification du blocage des routes et de sa persistance après rechargement. Codex doit revoir l'injection navigateur et les sélecteurs sur la base locale.
