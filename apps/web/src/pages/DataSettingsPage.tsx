@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { exportMyData } from '@myrte/database';
+import { useAuth } from '../auth/AuthProvider';
+import { exportMyLocalData } from '../data-export/local';
+import { isValidPersonalExport } from '../data-export/validate';
 import { supabase } from '../lib/supabase';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
 
@@ -9,42 +12,87 @@ function downloadJson(filename: string, payload: unknown) {
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
+  document.body.appendChild(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    // Do not revoke the object URL in the same task as the click: some
+    // browsers still need it to start the download asynchronously.
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
 }
 
 export function DataSettingsPage() {
-  const [busy, setBusy] = useState(false);
+  const { user } = useAuth();
+  const [busy, setBusy] = useState<'server' | 'local' | null>(null);
   const [error, setError] = useState<PublicActionError | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
+  async function isStillSameAccount(userId: string) {
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    return !sessionError && data.session?.user.id === userId;
+  }
+
   async function onExport() {
-    if (busy) return;
-    setBusy(true); setError(null); setStatus(null);
+    if (busy || !user) return;
+    const userId = user.id;
+    setBusy('server');
+    setError(null);
+    setStatus(null);
     try {
+      if (!(await isStillSameAccount(userId))) throw new Error('data_export_account_changed');
       const result = await exportMyData(supabase);
       if (result.error) {
         setError(toPublicActionError(result.error, 'data_export'));
         return;
       }
-      const date = new Date().toISOString().slice(0, 10);
-      downloadJson(`myrte-mes-donnees-${date}.json`, result.data);
-      setStatus('Export JSON généré dans votre navigateur.');
+      if (!(await isStillSameAccount(userId)) || !isValidPersonalExport(result.data, userId)) {
+        throw new Error('data_export_invalid_or_account_changed');
+      }
+      downloadJson(`myrte-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`, result.data);
+      setStatus('Export du compte généré dans votre navigateur.');
     } catch (cause) {
       setError(toPublicActionError(cause, 'data_export'));
     } finally {
-      setBusy(false);
+      setBusy(null);
+    }
+  }
+
+  async function onExportLocal() {
+    if (busy || !user) return;
+    setBusy('local');
+    setError(null);
+    setStatus(null);
+    try {
+      const data = await exportMyLocalData(supabase, user.id);
+      downloadJson(`myrte-brouillons-locaux-${new Date().toISOString().slice(0, 10)}.json`, data);
+      setStatus('Copie des brouillons de cet appareil générée dans votre navigateur. Aucune synchronisation serveur n’est confirmée par cet export.');
+    } catch (cause) {
+      setError(toPublicActionError(cause, 'data_export'));
+    } finally {
+      setBusy(null);
     }
   }
 
   return <section aria-labelledby="data-title">
     <h1 id="data-title">Mes données</h1>
     <p>Myrte conserve notamment votre profil, vos séances, vos bilans, vos tendances, vos réglages de partage, vos interactions sociales et, si vous participez à l’expérimentation, vos informations de suivi d’étude.</p>
-    <h2>Exporter mes données</h2>
-    <p>L’export JSON contient les données rattachées à votre compte. Les secrets techniques de notification Push ne sont pas inclus.</p>
+    <h2>Exporter les données du compte</h2>
+    <p>L’export JSON contient les données disponibles sur le serveur pour votre compte. Il n’inclut pas les secrets techniques Push ni les saisies encore uniquement sur cet appareil.</p>
+    <button type="button" onClick={() => void onExport()} disabled={busy !== null}>
+      {busy === 'server' ? 'Préparation…' : 'Télécharger mon export JSON'}
+    </button>
+
+    <h2>Exporter mes saisies locales</h2>
+    <p>Ce fichier distinct contient vos brouillons et opérations en attente, conservés uniquement sur ce navigateur. Certaines données peuvent ne pas encore être synchronisées. Il n’est ni envoyé au serveur ni partagé automatiquement.</p>
+    <p><strong>Confidentialité :</strong> les deux fichiers téléchargés peuvent contenir vos objectifs, commentaires et informations personnelles. Conservez-les dans un emplacement privé.</p>
+    <button type="button" onClick={() => void onExportLocal()} disabled={busy !== null}>
+      {busy === 'local' ? 'Préparation…' : 'Télécharger mes saisies locales'}
+    </button>
+
     {status ? <p role="status">{status}</p> : null}
     {error ? <p role="alert">{error.message} (Code : {error.code})</p> : null}
-    <button type="button" onClick={() => void onExport()} disabled={busy}>{busy ? 'Préparation…' : 'Télécharger mon export JSON'}</button>
     <h2>Suppression du compte</h2>
     <p>La suppression complète du compte reste volontairement indisponible dans ce WIP tant que la règle de conservation des données de recherche après retrait ou suppression n’est pas juridiquement validée. Elle ne sera pas simulée côté client.</p>
   </section>;
