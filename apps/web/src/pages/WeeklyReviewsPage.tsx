@@ -179,36 +179,37 @@ export function WeeklyReviewsPage() {
     const requestVersion=++requestVersionRef.current;
     const revisionAtStart=editRevisionRef.current;
     try {
-      const result = await getWeeklyReviews(supabase);
-      if (!mountedRef.current || requestVersion!==requestVersionRef.current) return;
-      if (result.error) {
-        setError(publicErrorMessage(result.error, 'weekly_review'));
+      const result=await getWeeklyReviews(supabase);
+      if(!mountedRef.current || requestVersion!==requestVersionRef.current)return;
+      if(result.error){
+        setError(publicErrorMessage(result.error,'weekly_review'));
         return;
       }
-
-      const next=(result.data ?? []) as WeeklyReviewRow[];
+      const next=(result.data??[]) as WeeklyReviewRow[];
       setReviews(next);
-
-      // Never overwrite a week selection or user edits made during this fetch.
-      if (revisionAtStart !== editRevisionRef.current) return;
-      const current=next.find((review)=>review.week_start===selectedWeekRef.current);
-      setReflection(current?.helped_or_complicated_text??'');
-      setWantsChange(current?.wants_change??'unsure');
-    } catch (cause) {
-      if (mountedRef.current && requestVersion===requestVersionRef.current) {
-        setError(publicErrorMessage(cause, 'weekly_review'));
+      // A delayed server response must not overwrite text entered locally.
+      if(revisionAtStart===editRevisionRef.current){
+        await restoreWeek(selectedWeekRef.current,next);
+      }
+    }catch(cause){
+      if(mountedRef.current && requestVersion===requestVersionRef.current){
+        setError(publicErrorMessage(cause,'weekly_review'));
       }
     }
   }
 
-  useEffect(() => {
+  useEffect(()=>{
     mountedRef.current=true;
+    activeUserRef.current=user?.id??null;
+    void restoreWeek(selectedWeekRef.current);
     void refresh();
-    return () => {
+    return()=>{
       mountedRef.current=false;
+      activeUserRef.current=null;
+      draftLoadVersionRef.current+=1;
       requestVersionRef.current+=1;
     };
-  }, []);
+  },[user?.id]);
 
   const selectedReview=useMemo(
     ()=>reviews.find((review)=>review.week_start===selectedWeek)??null,
@@ -216,15 +217,17 @@ export function WeeklyReviewsPage() {
   );
 
   function selectWeek(weekStart:string){
+    if(editedRef.current && user?.id){
+      void persistSnapshot(draftSnapshot(),editRevisionRef.current).catch(()=>{});
+    }
     selectedWeekRef.current=weekStart;
     editRevisionRef.current+=1;
+    editedRef.current=false;
     setSelectedWeek(weekStart);
     setError(null);
     setQueuedMessage(null);
     setFallbackInput(null);
-    const existing=reviews.find((review)=>review.week_start===weekStart);
-    setReflection(existing?.helped_or_complicated_text??'');
-    setWantsChange(existing?.wants_change??'unsure');
+    void restoreWeek(weekStart,reviews);
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
