@@ -154,4 +154,59 @@ test.describe('resuming a planned session edit safely', () => {
     await expect(page.getByRole('button', { name: 'Supprimer cette séance' })).toBeDisabled();
     expect(deletes).toBe(1);
   });
+  test('an unconfirmed update is not submitted again automatically', async ({ page }) => {
+    await login(page);
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: JSON.stringify({
+          id: sessionId, updated_at: firstVersion, origin: 'planned',
+          result_status: null, activity_type_id: activityId,
+          planning_precision: 'date', planned_date: '2026-10-15',
+          planned_time: null, planned_week_start: null,
+          planned_duration_minutes: 40, planned_distance_meters: null,
+          intention_note: 'Intention initiale',
+        }),
+      }));
+    let updates = 0;
+    await page.route((url) => url.pathname.endsWith('/rpc/update_planned_session'), (route) => {
+      updates += 1;
+      return route.abort('failed');
+    });
+    await page.goto('/seances/' + sessionId + '/modifier');
+    await page.getByLabel('Note d’intention').fill('Réponse incertaine');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: 'Actualiser l’état de la séance, sans nouvel envoi' }).click();
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+    expect(updates).toBe(1);
+  });
+
+  test('a 200 update with no saved row does not report a false success', async ({ page }) => {
+    await login(page);
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: JSON.stringify({
+          id: sessionId, updated_at: firstVersion, origin: 'planned',
+          result_status: null, activity_type_id: activityId,
+          planning_precision: 'date', planned_date: '2026-10-15',
+          planned_time: null, planned_week_start: null,
+          planned_duration_minutes: 40, planned_distance_meters: null,
+          intention_note: 'Intention initiale',
+        }),
+      }));
+    await page.route((url) => url.pathname.endsWith('/rpc/update_planned_session'), (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: 'null' }));
+    await page.goto('/seances/' + sessionId + '/modifier');
+    await page.getByLabel('Note d’intention').fill('Réponse vide');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.getByText('Le serveur n’a pas confirmé cette modification', { exact: false })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/seances/${sessionId}/modifier$`));
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+  });
+
 });
