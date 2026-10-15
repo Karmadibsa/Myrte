@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { createPlannedSession, getSystemAndOwnActivityTypes, getWeekSessions } from '@myrte/database';
 import type { CreatePlannedSessionInput } from '@myrte/domain';
@@ -65,6 +65,7 @@ function sessionStatus(session: SessionRow) {
 
 export function WeekPage() {
   const { user } = useAuth();
+  const formRef = useRef<HTMLFormElement | null>(null);
   const [searchParams] = useSearchParams();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
@@ -173,6 +174,8 @@ export function WeekPage() {
       });
       setFallbackInput(null);
       setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
+      formRef.current?.reset();
+      setPrecision('datetime');
       setClientRequestId(crypto.randomUUID());
     } catch (cause) {
       setError(publicErrorMessage(cause, 'session'));
@@ -200,7 +203,7 @@ export function WeekPage() {
         <button type="button" onClick={() => setWeekStart(toIsoDate(mondayOf(new Date())))}>Cette semaine</button>
       </nav>
 
-      <form onSubmit={onSubmit} onChange={() => setFallbackInput(null)} aria-busy={submitting}>
+      <form ref={formRef} onSubmit={onSubmit} onChange={() => setFallbackInput(null)} aria-busy={submitting}>
         <h2>Prévoir une séance</h2>
         {precision === 'week' ? <p>Vous pouvez simplement la placer dans cette semaine. Vous choisirez un jour plus tard, si vous le souhaitez.</p> : null}
         <p><label>Activité <select name="activityTypeId" required disabled={activities.length === 0}>{activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}</select></label></p>
