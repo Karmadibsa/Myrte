@@ -1,16 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { signInSchema } from '@myrte/domain';
 import { signInWithPassword } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 
-type LocationState = { from?: string };
+import { safePostAuthDestination } from '../auth/redirect';
 
-function safeInternalDestination(value: string | undefined) {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/accueil';
-  return value;
-}
+type LocationState = { from?: string };
 
 export function SignInPage() {
   const { user } = useAuth();
@@ -19,7 +16,9 @@ export function SignInPage() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  if (user) return <Navigate to="/accueil" replace />;
+  const locationState = location.state as LocationState | null;
+  const destination = safePostAuthDestination(locationState?.from);
+  if (user) return <Navigate to={destination} replace />;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,8 +37,7 @@ export function SignInPage() {
         setError('Connexion impossible. Vérifiez vos informations.');
         return;
       }
-      const state = location.state as LocationState | null;
-      navigate(safeInternalDestination(state?.from), { replace: true });
+      navigate(destination, { replace: true });
     } catch {
       setError('Connexion impossible pour le moment.');
     } finally {
@@ -58,6 +56,8 @@ export function SignInPage() {
         {error ? <p role="alert">{error}</p> : null}
         <button type="submit" disabled={pending}>{pending ? 'Connexion…' : 'Se connecter'}</button>
       </form>
+      <p><Link to="/inscription" state={{ from: destination }}>Créer un compte</Link></p>
+      <p><Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link></p>
     </section>
   );
 }
