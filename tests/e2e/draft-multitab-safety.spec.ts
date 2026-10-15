@@ -15,6 +15,14 @@ test.describe('cross-tab draft version safety', () => {
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).not.toHaveURL(/\/connexion$/);
 
+    await context.route((url) => url.pathname.endsWith('/rest/v1/activity_types'), (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify([{ id: activityId, label: 'Marche synthétique' }]),
+      }));
+    await context.route((url) => url.pathname.endsWith('/rest/v1/reason_catalog'), (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+
     await context.route((url) => url.pathname.endsWith('/rest/v1/sessions')
       && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
       route.fulfill({
