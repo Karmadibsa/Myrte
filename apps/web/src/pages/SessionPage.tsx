@@ -468,7 +468,7 @@ export function SessionPage() {
           ['changedPerceivedIntensity', 'Intensité ressentie'], ['changedOther', 'Autre'],
         ] as const).map(([key, label]) => <label key={key}>
           <input type="checkbox" checked={draft[key]} onChange={(event) =>
-            editDraft({ [key]: event.target.checked })} /> {label}{' '}
+            editDraft({ ...draft, [key]: event.target.checked })} /> {label}{' '}
         </label>)}
         {draft.changedActivity ? <p><label>Activité réellement pratiquée{' '}
           <select value={draft.actualActivityTypeId} onChange={(event) =>
