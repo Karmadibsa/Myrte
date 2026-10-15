@@ -7,7 +7,7 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
-import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import { clearExpiredLocalData, getDraft, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readWeeklyReviewFormDraft, weeklyReviewFormDraftId, type WeeklyReviewFormDraft } from '../offline/weekly-review-form-draft';
 
 type WeeklyReviewRow = {
@@ -48,11 +48,14 @@ export function WeeklyReviewsPage() {
   const [draftReady,setDraftReady]=useState(false);
   const [draftStatus,setDraftStatus]=useState<'restored'|'saving'|'saved'|'unavailable'|null>(null);
   const [draftConflict,setDraftConflict]=useState(false);
+  const [localConflictedWeeks,setLocalConflictedWeeks]=useState<Set<string>>(()=>new Set());
+  const localConflict=localConflictedWeeks.has(selectedWeek);
   const [clientRequestId,setClientRequestId]=useState(()=>crypto.randomUUID());
   const [baselineUpdatedAt,setBaselineUpdatedAt]=useState<string|null>(null);
   const selectedWeekRef=useRef(selectedWeek);
   const editRevisionRef=useRef(0);
   const weekRevisionRef=useRef(new Map<string,number>());
+  const weekTokenRef=useRef(new Map<string,string|null>());
   const editedRef=useRef(false);
   const draftLoadVersionRef=useRef(0);
   const writeQueueRef=useRef<Promise<void>>(Promise.resolve());
@@ -73,10 +76,20 @@ export function WeeklyReviewsPage() {
     writeQueueRef.current=writeQueueRef.current.catch(()=>{}).then(async()=>{
       if (activeUserRef.current!==userId
         || (weekRevisionRef.current.get(snapshot.weekStart)??revision)!==revision) return;
-      await saveDraft({
+      if (localConflictedWeeks.has(snapshot.weekStart)) return;
+      const outcome=await saveDraftGuarded({
         id:weeklyReviewFormDraftId(userId,snapshot.weekStart),
         userId, kind:'weekly_review', payload:snapshot,
-      });
+      },weekTokenRef.current.get(snapshot.weekStart)??null);
+      if(outcome.status==='saved'){
+        weekTokenRef.current.set(snapshot.weekStart,outcome.revisionToken);
+        return;
+      }
+      if(outcome.status==='conflict'){
+        setLocalConflictedWeeks((current)=>new Set(current).add(snapshot.weekStart));
+        throw new Error('weekly_review_draft_changed_elsewhere');
+      }
+      throw new Error('local_draft_privacy_changed');
     });
     return writeQueueRef.current;
   }
@@ -87,12 +100,14 @@ export function WeeklyReviewsPage() {
     const userId=user?.id;
     setDraftReady(false);
     let recovered:WeeklyReviewFormDraft|null=null;
+    let recoveredToken:string|null=null;
     let storageUnavailable=false;
     try{
       if(userId){
         await clearExpiredLocalData();
         const stored=await getDraft(weeklyReviewFormDraftId(userId,week),userId);
         recovered=readWeeklyReviewFormDraft(stored?.kind==='weekly_review'?stored.payload:null);
+        recoveredToken=stored?.revisionToken??null;
         if(recovered?.weekStart!==week) recovered=null;
       }
     }catch{
@@ -107,6 +122,12 @@ export function WeeklyReviewsPage() {
       return;
     }
 
+    weekTokenRef.current.set(week,recoveredToken);
+    setLocalConflictedWeeks((current)=>{
+      const next=new Set(current);
+      next.delete(week);
+      return next;
+    });
     const existing=serverRows.find((review)=>review.week_start===week);
     if(recovered){
       setReflection(recovered.reflection);
@@ -137,7 +158,7 @@ export function WeeklyReviewsPage() {
   }
 
   useEffect(()=>{
-    if(!draftReady || !user?.id || !editedRef.current)return;
+    if(!draftReady || !user?.id || !editedRef.current || localConflict)return;
     const snapshot=draftSnapshot();
     const revision=editRevisionRef.current;
     const userId=user.id;
@@ -152,10 +173,10 @@ export function WeeklyReviewsPage() {
       );
     },250);
     return()=>{active=false;clearTimeout(timer);};
-  },[draftReady,selectedWeek,reflection,wantsChange,clientRequestId,baselineUpdatedAt,user?.id]);
+  },[draftReady,selectedWeek,reflection,wantsChange,clientRequestId,baselineUpdatedAt,user?.id,localConflict]);
 
   async function saveDraftNow(){
-    if(!draftReady || !user?.id || saving)return;
+    if(!draftReady || !user?.id || saving || localConflict)return;
     const snapshot=draftSnapshot();
     const revision=editRevisionRef.current;
     const userId=user.id;
@@ -176,7 +197,14 @@ export function WeeklyReviewsPage() {
     await writeQueueRef.current.catch(()=>{});
     if(!user?.id)return;
     try{
-      await removeDraft(weeklyReviewFormDraftId(user.id,week),user.id);
+      const result=await removeDraftGuarded(weeklyReviewFormDraftId(user.id,week),user.id,weekTokenRef.current.get(week)??null);
+      if(result==='conflict'){
+        setLocalConflictedWeeks((current)=>new Set(current).add(week));
+        setDraftStatus('unavailable');
+        return;
+      }
+      if(result!=='deleted')throw new Error('local_draft_privacy_changed');
+      weekTokenRef.current.delete(week);
       setDraftStatus(null);
       setDraftConflict(false);
     }catch{
@@ -211,6 +239,8 @@ export function WeeklyReviewsPage() {
   useEffect(()=>{
     mountedRef.current=true;
     activeUserRef.current=user?.id??null;
+    weekTokenRef.current.clear();
+    setLocalConflictedWeeks(new Set());
     void restoreWeek(selectedWeekRef.current);
     void refresh();
     return()=>{
@@ -243,7 +273,7 @@ export function WeeklyReviewsPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(!draftReady||saving||fallbackInput)return;
+    if(!draftReady||saving||fallbackInput||localConflict)return;
 
     // A review identifies a whole ISO week, not an arbitrary calendar date.
     // Parse at local noon to avoid DST and UTC date-shift surprises.
@@ -318,7 +348,7 @@ export function WeeklyReviewsPage() {
   }
 
   async function saveFailedAttemptLocally() {
-    if (!fallbackInput || !user || saving) return;
+    if (!fallbackInput || !user || saving || localConflict) return;
     setSaving(true);
     setError(null);
     try {
@@ -338,7 +368,7 @@ export function WeeklyReviewsPage() {
   }
 
   async function discardCurrentWeekDraft(){
-    if(!user?.id || !draftReady || saving)return;
+    if(!user?.id || !draftReady || saving || localConflict)return;
     if(!window.confirm('Effacer le brouillon de ce bilan sur cet appareil ? Aucun bilan déjà enregistré sur le serveur ne sera supprimé.'))return;
     setSaving(true);
     editRevisionRef.current+=1;
@@ -347,7 +377,14 @@ export function WeeklyReviewsPage() {
     try{
       await writeQueueRef.current.catch(()=>{});
       if(activeUserRef.current!==user.id)return;
-      await removeDraft(weeklyReviewFormDraftId(user.id,selectedWeek),user.id);
+      const result=await removeDraftGuarded(weeklyReviewFormDraftId(user.id,selectedWeek),user.id,weekTokenRef.current.get(selectedWeek)??null);
+      if(result==='conflict'){
+        setLocalConflictedWeeks((current)=>new Set(current).add(selectedWeek));
+        setError('Un autre onglet a enregistré un brouillon plus récent. Il n’a pas été effacé.');
+        return;
+      }
+      if(result!=='deleted')throw new Error('local_draft_privacy_changed');
+      weekTokenRef.current.delete(selectedWeek);
       const row=reviews.find((review)=>review.week_start===selectedWeek);
       setReflection(row?.helped_or_complicated_text??'');
       setWantsChange(row?.wants_change??'unsure');
@@ -374,6 +411,15 @@ export function WeeklyReviewsPage() {
     {draftStatus==='saving'?<p role="status">Enregistrement du brouillon local…</p>:null}
     {draftStatus==='saved'?<p role="status">Brouillon de bilan enregistré sur cet appareil.</p>:null}
     {draftStatus==='unavailable'?<p role="status">La sauvegarde locale du brouillon n’a pas pu être confirmée.</p>:null}
+    {localConflict?<div>
+      <p role="alert">Ce bilan local a été modifié dans un autre onglet. La copie récente est protégée : aucun nouvel envoi ou effacement n’est possible depuis cet onglet.</p>
+      <button type="button" disabled={saving} onClick={()=>{
+        if(!window.confirm('Recharger le brouillon local récent ? Les champs non sauvegardés ici seront abandonnés.'))return;
+        editRevisionRef.current+=1;
+        editedRef.current=false;
+        void restoreWeek(selectedWeekRef.current,reviews);
+      }}>Recharger le brouillon de cette semaine</button>
+    </div>:null}
     {draftConflict?<p role="alert">Le serveur possède une version différente de celle qui a servi à préparer ce brouillon. Vos réponses locales ont été conservées ; vérifiez le bilan avant de le soumettre. Un conflit sera détecté plutôt que de remplacer silencieusement la version du serveur.</p>:null}
     <form onSubmit={onSubmit} aria-busy={saving}>
       <p><label>Semaine du <input
@@ -407,11 +453,11 @@ export function WeeklyReviewsPage() {
         </button>
       </div>:null}
       {error?<p role="alert">{error}</p>:null}
-      <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)}>{saving?'Enregistrement…':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
+      <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)||localConflict}>{saving?'Enregistrement…':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
       {' '}
-      <button type="button" disabled={!draftReady||saving} onClick={()=>void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
+      <button type="button" disabled={!draftReady||saving||localConflict} onClick={()=>void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
       {' '}
-      <button type="button" disabled={!draftReady||saving} onClick={()=>void discardCurrentWeekDraft()}>Effacer le brouillon du bilan</button>
+      <button type="button" disabled={!draftReady||saving||localConflict} onClick={()=>void discardCurrentWeekDraft()}>Effacer le brouillon du bilan</button>
     </form>
     <h2>Bilans enregistrés</h2>
     {reviews.length===0?<p>Aucun bilan enregistré.</p>:<ul>{reviews.map((review)=><li key={review.id}>
