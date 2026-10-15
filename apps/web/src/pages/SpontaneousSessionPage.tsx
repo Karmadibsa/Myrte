@@ -8,7 +8,7 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
-import { clearExpiredLocalData, getDraft, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
+import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readSpontaneousFormDraft, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
@@ -281,12 +281,16 @@ export function SpontaneousSessionPage() {
     setFallbackInput(null);
 
     try {
+      if (!user) {
+        setError('Connexion requise pour enregistrer cette activité.');
+        return;
+      }
+      if (!(await isDraftRevisionCurrent(spontaneousFormDraftId(user.id), user.id, draftTokenRef.current))) {
+        setLocalConflict(true);
+        setError('Le brouillon a changé dans un autre onglet. Aucune activité n’a été envoyée.');
+        return;
+      }
       if (!navigator.onLine) {
-        if (!user) {
-          setError('Connexion requise pour conserver cette activité hors ligne.');
-          return;
-        }
-
         await queueOfflineMutation(user.id, {
           kind: 'create_spontaneous_session',
           payload: input,
