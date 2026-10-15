@@ -8,7 +8,7 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
-import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import { clearExpiredLocalData, getDraft, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readSpontaneousFormDraft, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
@@ -36,17 +36,35 @@ export function SpontaneousSessionPage() {
     feeling: '',
   }));
   const [draftReady, setDraftReady] = useState(false);
+  const [localConflict, setLocalConflict] = useState(false);
   const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
   const editedRef = useRef(false);
   const draftRevisionRef = useRef(0);
   const completedRef = useRef(false);
   const currentUserRef = useRef<string | null>(user?.id ?? null);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const draftTokenRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<CreateSpontaneousSessionInput | null>(null);
+
+  async function persistDraft(snapshot: SpontaneousFormDraft, userId: string) {
+    const outcome = await saveDraftGuarded({
+      id: spontaneousFormDraftId(userId), userId,
+      kind: 'spontaneous_session', payload: snapshot,
+    }, draftTokenRef.current);
+    if (outcome.status === 'saved') {
+      draftTokenRef.current = outcome.revisionToken;
+      return;
+    }
+    if (outcome.status === 'conflict') {
+      setLocalConflict(true);
+      throw new Error('local_draft_concurrent_change');
+    }
+    throw new Error('local_draft_privacy_changed');
+  }
 
   function changeDraft(patch: Partial<SpontaneousFormDraft>) {
     draftRevisionRef.current += 1;
@@ -68,6 +86,8 @@ export function SpontaneousSessionPage() {
     editedRef.current = false;
     draftRevisionRef.current += 1;
     setDraftReady(false);
+    setLocalConflict(false);
+    draftTokenRef.current = null;
     setDraftStatus(null);
     let active = true;
 
@@ -77,6 +97,7 @@ export function SpontaneousSessionPage() {
           await clearExpiredLocalData();
           const stored = await getDraft(spontaneousFormDraftId(userId), userId);
           const restored = readSpontaneousFormDraft(stored?.kind === 'spontaneous_session' ? stored.payload : null);
+          if (active && !editedRef.current) draftTokenRef.current = stored?.revisionToken ?? null;
           if (active && !editedRef.current && restored) {
             setFormDraft(restored);
             setDraftStatus('restored');
@@ -96,7 +117,7 @@ export function SpontaneousSessionPage() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!draftReady || !user?.id || !editedRef.current || completedRef.current || queued) return;
+    if (!draftReady || !user?.id || !editedRef.current || completedRef.current || queued || localConflict) return;
     const userId = user.id;
     let active = true;
     const revision = draftRevisionRef.current;
@@ -104,12 +125,7 @@ export function SpontaneousSessionPage() {
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
         if (completedRef.current || currentUserRef.current !== userId || revision !== draftRevisionRef.current) return;
-        await saveDraft({
-          id: spontaneousFormDraftId(userId),
-          userId,
-          kind: 'spontaneous_session',
-          payload: formDraft,
-        });
+        await persistDraft(formDraft, userId);
       });
       void writeQueueRef.current.then(
         () => { if (active && !completedRef.current && revision === draftRevisionRef.current && currentUserRef.current === userId) setDraftStatus('saved'); },
@@ -120,7 +136,7 @@ export function SpontaneousSessionPage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [draftReady, formDraft, user?.id, queued]);
+  }, [draftReady, formDraft, user?.id, queued, localConflict]);
 
   async function clearFinishedDraft(userId: string | undefined) {
     completedRef.current = true;
@@ -128,7 +144,14 @@ export function SpontaneousSessionPage() {
     await writeQueueRef.current.catch(() => {});
     if (!userId) return;
     try {
-      await removeDraft(spontaneousFormDraftId(userId), userId);
+      const result = await removeDraftGuarded(spontaneousFormDraftId(userId), userId, draftTokenRef.current);
+      if (result === 'conflict') {
+        setLocalConflict(true);
+        setDraftStatus('unavailable');
+        return;
+      }
+      if (result !== 'deleted') throw new Error('local_draft_privacy_changed');
+      draftTokenRef.current = null;
       setDraftStatus(null);
     } catch {
       // The server or offline queue has the result; do not claim that
@@ -174,18 +197,13 @@ export function SpontaneousSessionPage() {
   }, [activities]);
 
   async function saveDraftNow() {
-    if (!user?.id || !draftReady || busy || queued || completedRef.current) return;
+    if (!user?.id || !draftReady || busy || queued || completedRef.current || localConflict) return;
     const userId = user.id;
     const revision = draftRevisionRef.current;
     setDraftStatus('saving');
     writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
       if (completedRef.current || currentUserRef.current !== userId || revision !== draftRevisionRef.current) return;
-      await saveDraft({
-        id: spontaneousFormDraftId(userId),
-        userId,
-        kind: 'spontaneous_session',
-        payload: formDraft,
-      });
+      await persistDraft(formDraft, userId);
     });
     try {
       await writeQueueRef.current;
@@ -198,7 +216,7 @@ export function SpontaneousSessionPage() {
   }
 
   async function discardUnfinishedDraft() {
-    if (!user?.id || !draftReady || busy || queued) return;
+    if (!user?.id || !draftReady || busy || queued || localConflict) return;
     if (!window.confirm('Effacer le brouillon de cette activité sur cet appareil ? Cette action ne supprime aucune activité déjà enregistrée sur le serveur.')) return;
 
     const userId = user.id;
@@ -208,7 +226,14 @@ export function SpontaneousSessionPage() {
     try {
       await writeQueueRef.current.catch(() => {});
       if (currentUserRef.current !== userId) return;
-      await removeDraft(spontaneousFormDraftId(userId), userId);
+      const removed = await removeDraftGuarded(spontaneousFormDraftId(userId), userId, draftTokenRef.current);
+      if (removed === 'conflict') {
+        setLocalConflict(true);
+        setError('Ce brouillon a changé dans un autre onglet. La copie récente n’a pas été supprimée.');
+        return;
+      }
+      if (removed !== 'deleted') throw new Error('local_draft_privacy_changed');
+      draftTokenRef.current = null;
       setFormDraft({
         clientRequestId: crypto.randomUUID(),
         activityTypeId: activities[0]?.id ?? '',
@@ -230,7 +255,7 @@ export function SpontaneousSessionPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draftReady || busy || queued || fallbackInput) return;
+    if (!draftReady || busy || queued || fallbackInput || localConflict) return;
 
     const startDate = new Date(formDraft.startedAt);
     if (!formDraft.startedAt || !Number.isFinite(startDate.getTime())) {
@@ -296,7 +321,7 @@ export function SpontaneousSessionPage() {
   }
 
   async function saveFailedAttemptLocally() {
-    if (!fallbackInput || !user || busy || queued) return;
+    if (!fallbackInput || !user || busy || queued || localConflict) return;
     setBusy(true);
     setError(null);
     try {
@@ -330,6 +355,23 @@ export function SpontaneousSessionPage() {
       {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
       {draftStatus === 'saved' ? <p role="status">Brouillon d’activité enregistré sur cet appareil.</p> : null}
       {draftStatus === 'unavailable' ? <p role="status">La sauvegarde du brouillon local est indisponible. Évitez de quitter cette page avant d’avoir enregistré l’activité.</p> : null}
+      {localConflict ? <div>
+        <p role="alert">Ce brouillon a été modifié dans un autre onglet. Aucune copie plus récente ne sera écrasée depuis cette page.</p>
+        <button type="button" disabled={busy} onClick={() => {
+          if (!user?.id || !window.confirm('Recharger le dernier brouillon local ? Les champs non sauvegardés ici seront perdus.')) return;
+          const userId = user.id;
+          draftRevisionRef.current += 1;
+          editedRef.current = false;
+          void getDraft(spontaneousFormDraftId(userId), userId).then((stored) => {
+            if (currentUserRef.current !== userId) return;
+            const restored = readSpontaneousFormDraft(stored?.kind === 'spontaneous_session' ? stored.payload : null);
+            draftTokenRef.current = stored?.revisionToken ?? null;
+            if (restored) setFormDraft(restored);
+            setLocalConflict(false);
+            setDraftStatus(restored ? 'restored' : null);
+          }).catch(() => setDraftStatus('unavailable'));
+        }}>Recharger le brouillon de cet appareil</button>
+      </div> : null}
 
       {queued ? <p role="status">Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.</p> : null}
       {fallbackInput && !queued ? <div>
@@ -370,15 +412,15 @@ export function SpontaneousSessionPage() {
           <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="duration" value={formDraft.duration} onChange={(event) => changeDraft({ duration: event.target.value })} disabled={busy || queued} /></label></p>
           <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" value={formDraft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={busy || queued} /></label></p>
           <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" value={formDraft.feeling} onChange={(event) => changeDraft({ feeling: event.target.value })} disabled={busy || queued} /></label></p>
-          <button type="submit" disabled={!draftReady || busy || queued || Boolean(fallbackInput) || activities.length === 0}>
+          <button type="submit" disabled={!draftReady || busy || queued || Boolean(fallbackInput) || localConflict || activities.length === 0}>
             {queued ? 'Activité en attente de synchronisation' : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
           </button>
           {' '}
-          <button type="button" disabled={busy || queued || !draftReady} onClick={() => void saveDraftNow()}>
+          <button type="button" disabled={busy || queued || !draftReady || localConflict} onClick={() => void saveDraftNow()}>
             Enregistrer le brouillon maintenant
           </button>
           {' '}
-          <button type="button" disabled={busy || queued || !draftReady} onClick={() => void discardUnfinishedDraft()}>
+          <button type="button" disabled={busy || queued || !draftReady || localConflict} onClick={() => void discardUnfinishedDraft()}>
             Effacer le brouillon d’activité
           </button>
         </form>
