@@ -52,6 +52,25 @@ export const localDb = new MyrteLocalDatabase();
 // a queued transaction sees the changed epoch and does not write.
 let privacyEpoch = 0;
 
+// The payload carries no user ID, draft, credential or other private content.
+// It only asks other tabs of the SAME Myrte origin to invalidate and purge
+// IndexedDB after a sign-out or an account switch.
+const PRIVACY_CHANNEL = 'myrte-local-purge-v1';
+const privacyChannel = typeof window !== 'undefined' && 'BroadcastChannel' in window
+  ? new BroadcastChannel(PRIVACY_CHANNEL)
+  : null;
+
+if (privacyChannel) {
+  privacyChannel.onmessage = (event: MessageEvent<unknown>) => {
+    if (event.data !== 'purge') return;
+    // Remote actions never rebroadcast, avoiding an event storm.
+    void clearAllLocalData(false).catch(() => {
+      // Auth transitions in each tab must independently fail closed if their
+      // own purge fails. No raw private error is logged here.
+    });
+  };
+}
+
 // Read before starting any asynchronous queue action. A logout invalidates
 // queued work even when its IndexedDB transaction has not begun yet.
 export function currentLocalPrivacyEpoch() {
@@ -86,9 +105,16 @@ export async function clearExpiredLocalData(now = new Date()) {
   await localDb.mutations.where('expiresAt').belowOrEqual(now.toISOString()).delete();
 }
 
-export async function clearAllLocalData() {
-  // Synchronously invalidate all draft writes scheduled before this purge.
+export async function clearAllLocalData(announceToOtherTabs = true) {
+  // Synchronously invalidate all draft writes and replay callbacks.
   privacyEpoch += 1;
+  if (announceToOtherTabs) {
+    try {
+      privacyChannel?.postMessage('purge');
+    } catch {
+      // A closed channel cannot prevent local privacy cleanup.
+    }
+  }
   await localDb.transaction('rw', localDb.drafts, localDb.mutations, async () => {
     await localDb.drafts.clear();
     await localDb.mutations.clear();
