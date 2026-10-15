@@ -9,6 +9,9 @@ export function HelpPage(){
     <p>Non. Myrte reste utilisable sans ami. Les relations nécessitent une acceptation et les informations visibles dépendent de vos réglages de partage.</p>
     <h2>Que se passe-t-il hors ligne ?</h2>
     <p>Les saisies compatibles peuvent être conservées temporairement sur cet appareil pendant au maximum 7 jours. Myrte indique explicitement qu’elles ne sont pas encore enregistrées sur le serveur.</p>
+    <h2>Retrouver une modification ou un report commencé</h2>
+    <p>Lorsque vous modifiez une séance prévue, Myrte peut garder les changements en cours sur cet appareil : horaire, activité, mesures et raisons d’un report. Vous pouvez enregistrer ce brouillon immédiatement avant de quitter la page.</p>
+    <p>Si la séance a changé entre-temps sur le serveur, le brouillon reste accessible mais ne peut pas écraser la version récente. Une modification ou suppression dont le résultat réseau est incertain ne sera pas relancée automatiquement. Vérifiez l’état de la séance avant une nouvelle opération, et exportez votre copie locale depuis « Mes données » si besoin.</p>
     <h2>Reprendre un résultat de séance inachevé</h2>
     <p>Si vous commencez à renseigner une séance puis quittez la page, Myrte peut retrouver votre brouillon de durée, de ressenti et d’adaptations sur le même appareil. Vous pouvez aussi l’enregistrer immédiatement depuis la page de résultat.</p>
     <p>Si la séance a été modifiée sur le serveur entre-temps, Myrte conserve votre copie locale mais ne remplace pas automatiquement la nouvelle version. Utilisez « Mes données » pour sauvegarder vos réponses avant de reprendre. Un résultat déjà en attente de synchronisation bloque un nouvel envoi ; actualisez l’état de la séance après synchronisation.</p>
