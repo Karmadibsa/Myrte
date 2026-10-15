@@ -43,6 +43,18 @@ async function localDraft(page: Page) {
 
 test.describe('resuming a planned session edit safely', () => {
   test.skip(!email || !password, 'Synthetic local E2E credentials required');
+  test.beforeEach(async ({ page }) => {
+    // The mocked session uses synthetic IDs, so provide the corresponding
+    // minimal activity catalog rather than relying on unrelated DB seeds.
+    await page.route((url) => url.pathname.endsWith('/rest/v1/activity_types'), (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify([{ id: activityId, label: 'Marche synthétique' }]),
+      }));
+    await page.route((url) => url.pathname.endsWith('/rest/v1/reason_catalog'), (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  });
+
 
   test('restores unsubmitted edits and original server version after reload', async ({ page }) => {
     await login(page);
