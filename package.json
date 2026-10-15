@@ -24,7 +24,7 @@
     "test:e2e:admin": "playwright test --config playwright.admin.config.ts",
     "notifications:serve": "supabase functions serve send-notifications --env-file supabase/functions/.env",
     "e2e:provision": "pnpm --filter @myrte/database e2e:provision",
-    "test:preflight": "node --test scripts/test-e2e-env.mjs packages/database/scripts/local-supabase-url.test.mjs packages/database/scripts/verify-seed-identities.test.mjs packages/database/scripts/validate-active-supabase.test.mjs"
+    "test:preflight": "node --test scripts/test-e2e-env.mjs packages/database/scripts/local-supabase-url.test.mjs packages/database/scripts/verify-seed-identities.test.mjs packages/database/scripts/validate-active-supabase.test.mjs scripts/test-local-restore-guard.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
