@@ -112,6 +112,15 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - `DataSettingsPage.tsx` : compteurs locaux avant export. Tests : `queue-risk.test.ts` et `tests/e2e/offline-data-safety.spec.ts` **écrits, non exécutés**.
 - Passation détaillée : `docs/development/LOCAL-DATA-LOSS-GUARDS.md`. **Arbitrage toujours ouvert :** politique d'une opération non synchronisée après sept jours ; les alertes ne changent pas la conservation, et l'export reste manuel.
 
+## Lot #7/#17 — reprise des séances planifiées (15 octobre 2026)
+
+- `offline/planned-form-draft.ts` : schéma de brouillon partiel, clé utilisateur, précision date/heure, date seule ou semaine souple, identifiant de requête stable.
+- `WeekPage.tsx` : champs contrôlés, reprise après rechargement, sauvegarde différée et immédiate, suppression manuelle confirmée, nettoyage après enregistrement serveur ou insertion locale, contrôle de l'activité toujours autorisée.
+- `SpontaneousSessionPage.tsx` : confirmation avant suppression du brouillon et renforcement des écritures différées par version.
+- `drafts.ts` : suppression de brouillon atomique avec vérification de propriétaire au sein d'une transaction.
+- Tests `offline/planned-form-draft.test.ts`, `tests/e2e/planned-draft-resume.spec.ts`, `tests/e2e/spontaneous-draft-resume.spec.ts` **écrits, non exécutés**.
+- Passation `docs/development/PLANNED-DRAFT-HANDOFF.md`. Conservation existante de sept jours inchangée ; les races multi-onglets et coupures brutales restent à tester par Codex.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
