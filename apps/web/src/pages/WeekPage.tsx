@@ -78,6 +78,7 @@ export function WeekPage() {
   const [draftReady, setDraftReady] = useState(false);
   const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
   const editedRef = useRef(false);
+  const draftRevisionRef = useRef(0);
   const finishedRef = useRef(false);
   const activeUserRef = useRef<string | null>(user?.id ?? null);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -90,6 +91,7 @@ export function WeekPage() {
   const [error, setError] = useState<string | null>(null);
 
   function changeDraft(patch: Partial<PlannedFormDraft>) {
+    draftRevisionRef.current += 1;
     editedRef.current = true;
     setDraft((current) => ({
       ...current,
@@ -107,6 +109,7 @@ export function WeekPage() {
     activeUserRef.current = userId ?? null;
     finishedRef.current = false;
     editedRef.current = false;
+    draftRevisionRef.current += 1;
     setDraftReady(false);
     setDraftStatus(null);
     let active = true;
@@ -137,10 +140,11 @@ export function WeekPage() {
     if (!draftReady || !user?.id || !editedRef.current || finishedRef.current) return;
     const userId = user.id;
     let active = true;
+    const revision = draftRevisionRef.current;
     setDraftStatus('saving');
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-        if (finishedRef.current || activeUserRef.current !== userId) return;
+        if (finishedRef.current || activeUserRef.current !== userId || revision !== draftRevisionRef.current) return;
         await saveDraft({
           id: plannedFormDraftId(userId), userId, kind: 'planned_session', payload: draft,
         });
@@ -156,9 +160,10 @@ export function WeekPage() {
   async function saveDraftNow() {
     if (!user?.id || !draftReady || submitting || finishedRef.current) return;
     const userId = user.id;
+    const revision = draftRevisionRef.current;
     setDraftStatus('saving');
     writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-      if (finishedRef.current || activeUserRef.current !== userId) return;
+      if (finishedRef.current || activeUserRef.current !== userId || revision !== draftRevisionRef.current) return;
       await saveDraft({
         id: plannedFormDraftId(userId), userId, kind: 'planned_session', payload: draft,
       });
@@ -173,6 +178,7 @@ export function WeekPage() {
 
   async function finishDraft(userId: string | undefined) {
     finishedRef.current = true;
+    draftRevisionRef.current += 1;
     await writeQueueRef.current.catch(() => {});
     if (!userId) return;
     try {
@@ -184,6 +190,7 @@ export function WeekPage() {
   }
 
   function resetAfterAcceptance() {
+    draftRevisionRef.current += 1;
     finishedRef.current = false;
     editedRef.current = false;
     const currentWeek = draft.weekStart;
