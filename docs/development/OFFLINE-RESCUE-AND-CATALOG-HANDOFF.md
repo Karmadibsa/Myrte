@@ -25,6 +25,14 @@ Avant cette passe, les écrans affichaient une erreur sans possibilité explicit
 - Le nettoyage local existant à **7 jours** et la purge de déconnexion s'appliquent à ce cache. Une activité supprimée ou masquée entre-temps peut rester proposée tant qu'elle est locale ; la base vérifie son accès lors du replay.
 - Le cache n'est **pas** compté comme brouillon personnel à protéger dans l'alerte de déconnexion, et son contenu dérivé n'est pas inclus dans le fichier d'export des saisies personnelles (`local-data-risk.ts`, `data-export/local.ts`).
 
+## Reprise d'un formulaire spontané avant envoi
+
+- `offline/spontaneous-form-draft.ts` : contrat Zod du formulaire partiel, clé `spontaneous-form:<userId>`, conservation du `clientRequestId` initial.
+- `SpontaneousSessionPage.tsx` : champs contrôlés, restauration du brouillon au rechargement, sauvegarde différée et bouton **Enregistrer le brouillon maintenant**. Les écritures sont ordonnées ; les sauvegardes tardives sont empêchées après prise en charge de la saisie ou changement de compte.
+- Après réponse serveur confirmée, ou après insertion réussie dans la file locale, le brouillon provisoire est supprimé. En cas d'échec d'envoi, les champs demeurent disponibles ; une réponse réseau incertaine offre toujours la sauvegarde locale volontaire de la tentative.
+- Le brouillon reste strictement local, suit le nettoyage **7 jours** et la purge de déconnexion. Il est compté dans le risque de perte de saisies et inclus dans l'export local personnel.
+- **Tests :** `offline/spontaneous-form-draft.test.ts` et `tests/e2e/spontaneous-draft-resume.spec.ts` (sauvegarde immédiate, rechargement, champs et identifiant restaurés, effacement après mise en file). Écrits mais non exécutés.
+
 ## Tests écrits pour Codex
 
 - `offline/network-fallback.test.ts` : accepter seulement les erreurs de transport, refuser les conflits/permissions.
