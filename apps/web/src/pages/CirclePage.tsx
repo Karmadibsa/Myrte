@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   acceptFriendInvite,
   createFriendInvite,
@@ -91,14 +91,9 @@ function inviteTokenFromHash() {
   return new URLSearchParams(window.location.hash.slice(1)).get('invite')?.trim() ?? '';
 }
 
-function clearInviteHash() {
-  if (typeof window === 'undefined' || !window.location.hash) return;
-  const url = new URL(window.location.href);
-  url.hash = '';
-  window.history.replaceState(null, '', `${url.pathname}${url.search}`);
-}
-
 export function CirclePage() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [plannedSessions, setPlannedSessions] = useState<PlannedSocialSession[]>([]);
@@ -165,6 +160,20 @@ export function CirclePage() {
       setError(publicErrorMessage(cause, 'social'));
     }
   }
+
+  // Keep the invitation in the controlled form, but strip the one-time
+  // secret from the visible URL/history as soon as the Circle loads.
+  useEffect(() => {
+    if (!location.hash.startsWith('#')) return;
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.has('invite')) return;
+    const incoming = params.get('invite') ?? '';
+    setInviteToken(incoming);
+    navigate({ pathname: location.pathname, search: location.search, hash: '' }, {
+      replace: true,
+      state: null,
+    });
+  }, [location.hash, location.pathname, location.search, navigate]);
 
   useEffect(() => { void refresh(); }, []);
 
@@ -270,7 +279,7 @@ export function CirclePage() {
     const succeeded = await runAction(() => acceptFriendInvite(supabase, token), 'Invitation acceptée. Vous êtes maintenant amis.');
     if (succeeded) {
       setInviteToken('');
-      clearInviteHash();
+      // The fragment was already removed on entry to the Circle.
     }
   }
 
