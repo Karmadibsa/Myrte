@@ -36,19 +36,29 @@ export function readSessionEditDraft(raw: unknown): SessionEditDraft | null {
 }
 
 export function toUpdateSessionInput(draft: SessionEditDraft, planningChanged: boolean): UpdatePlannedSessionInput {
-  return {
+  const common = {
     sessionId: draft.sessionId,
     expectedUpdatedAt: draft.expectedUpdatedAt,
     activityTypeId: draft.activityTypeId,
-    planningPrecision: draft.planningPrecision,
-    plannedDate: draft.planningPrecision === 'week' ? undefined : draft.plannedDate,
-    plannedTime: draft.planningPrecision === 'datetime' ? draft.plannedTime : undefined,
-    plannedWeekStart: draft.planningPrecision === 'week' ? draft.plannedWeekStart : undefined,
     plannedDurationMinutes: draft.duration === '' ? undefined : Number(draft.duration),
     plannedDistanceMeters: draft.distance === '' ? undefined : Number(draft.distance),
     intentionNote: draft.intentionNote || undefined,
     primaryReasonId: planningChanged && draft.primaryReasonId !== '' ? draft.primaryReasonId : undefined,
     secondaryReasonIds: planningChanged ? draft.secondaryReasonIds : [],
     reasonFreeText: planningChanged ? draft.reasonFreeText || undefined : undefined,
-  } as UpdatePlannedSessionInput;
+  };
+
+  switch (draft.planningPrecision) {
+    case 'week':
+      return { ...common, planningPrecision: 'week', plannedWeekStart: draft.plannedWeekStart };
+    case 'datetime':
+      return {
+        ...common,
+        planningPrecision: 'datetime',
+        plannedDate: draft.plannedDate,
+        plannedTime: draft.plannedTime,
+      };
+    case 'date':
+      return { ...common, planningPrecision: 'date', plannedDate: draft.plannedDate };
+  }
 }
