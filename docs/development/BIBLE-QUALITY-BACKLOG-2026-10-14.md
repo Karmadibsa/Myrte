@@ -73,6 +73,13 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Tests unitaires : `mutations.test.ts` (identité du compte), `retry-policy.test.ts` (absence de SQL/URL/secret fictif). Test Playwright `tests/e2e/offline-account-switch.spec.ts` : purge des brouillons et opérations au changement de session.
 - **Limites à vérifier par Codex :** tests non exécutés ; une requête déjà transmise au serveur avant l'événement Auth ne peut pas être annulée à coup sûr ; synchronisation et purge inter-onglets, perte de connexion pendant une requête, erreur de suppression locale et rechargement du navigateur restent à recetter. La RLS/RPC serveur reste source de vérité.
 
+## Lot #7 bis — réponses réseau tardives / onglets simultanés (15 octobre)
+
+- `mutations.ts` / `replay-guard.ts` : jeton `claimToken` propre à chaque envoi, finalisation conditionnelle et atomique par `userId`, jeton, état `syncing` et génération de purge ; contrôle Auth avant et après les opérations réseau.
+- `drafts.ts` : purge locale notifiée, quand disponible, par `BroadcastChannel` sans données privées ; purges reçues sans rebroadcast et sans bloquer les navigateurs ne supportant pas le canal.
+- `replay-guard.test.ts` et `tests/e2e/offline-account-switch.spec.ts` : cas de requête ancienne, reprise, changement de compte et deuxième onglet **écrits non exécutés**.
+- Passation prioritaire Codex : `docs/development/OFFLINE-RACE-HANDOFF.md`, notamment idempotence serveur, requêtes déjà parties, erreurs IndexedDB et variantes multi-onglets. #7 reste ouverte.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
