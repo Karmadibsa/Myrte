@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
-import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import { clearExpiredLocalData, getDraft, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { isUncertainNetworkFailure } from '../offline/network-fallback';
 import {
   readSessionEditDraft, sessionEditDraftId, toUpdateSessionInput,
@@ -84,6 +84,7 @@ export function SessionEditPage() {
   const [ready, setReady] = useState(false);
   const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
   const [conflict, setConflict] = useState(false);
+  const [localConflict, setLocalConflict] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -96,6 +97,7 @@ export function SessionEditPage() {
   const editedRef = useRef(false);
   const finishedRef = useRef(false);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const draftTokenRef = useRef<string | null>(null);
 
   const changed = Boolean(session && draft && hasPlanningChange(session, draft));
   const busy = loading || submitting || deleting;
@@ -105,6 +107,22 @@ export function SessionEditPage() {
     editedRef.current = true;
     setDraft((previous) => previous ? { ...previous, ...patch } : previous);
     setError(null);
+  }
+
+  async function persistDraft(snapshot: SessionEditDraft, userId: string) {
+    const outcome = await saveDraftGuarded({
+      id: sessionEditDraftId(userId, snapshot.sessionId),
+      userId, kind: 'session_edit', entityId: snapshot.sessionId, payload: snapshot,
+    }, draftTokenRef.current);
+    if (outcome.status === 'saved') {
+      draftTokenRef.current = outcome.revisionToken;
+      return;
+    }
+    if (outcome.status === 'conflict') {
+      setLocalConflict(true);
+      throw new Error('local_draft_concurrent_change');
+    }
+    throw new Error('local_draft_privacy_changed');
   }
 
   async function load(restore = true) {
@@ -145,12 +163,14 @@ export function SessionEditPage() {
       else setReasons((reasonResult.data ?? []) as Reason[]);
 
       let recovered: SessionEditDraft | null = null;
+      let recoveredToken: string | null = null;
       let unavailable = false;
       if (restore) {
         try {
           await clearExpiredLocalData();
           const local = await getDraft(sessionEditDraftId(userId, id), userId);
           recovered = readSessionEditDraft(local?.kind === 'session_edit' ? local.payload : null);
+          recoveredToken = local?.revisionToken ?? null;
           if (recovered?.sessionId !== id) recovered = null;
         } catch {
           unavailable = true;
@@ -159,6 +179,8 @@ export function SessionEditPage() {
       if (version !== loadVersionRef.current || identityRef.current !== key) return;
       if (editVersion !== revisionRef.current) return;
 
+      draftTokenRef.current = recoveredToken;
+      setLocalConflict(false);
       setDraft(recovered ?? formFromSession(row));
       setConflict(Boolean(recovered && recovered.expectedUpdatedAt !== row.updated_at));
       setDraftStatus(unavailable ? 'unavailable' : recovered ? 'restored' : null);
@@ -185,6 +207,8 @@ export function SessionEditPage() {
     setReasons([]);
     setReady(false);
     setConflict(false);
+    setLocalConflict(false);
+    draftTokenRef.current = null;
     setUncertain(false);
     setDraftStatus(null);
     setLoading(true);
@@ -196,7 +220,7 @@ export function SessionEditPage() {
   }, [sessionId, user?.id]);
 
   useEffect(() => {
-    if (!draft || !ready || !user?.id || !editedRef.current || finishedRef.current) return;
+    if (!draft || !ready || !user?.id || !editedRef.current || finishedRef.current || localConflict) return;
     const userId = user.id;
     const key = userId + ':' + draft.sessionId;
     const revision = revisionRef.current;
@@ -205,10 +229,7 @@ export function SessionEditPage() {
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
         if (identityRef.current !== key || finishedRef.current || revision !== revisionRef.current) return;
-        await saveDraft({
-          id: sessionEditDraftId(userId, draft.sessionId),
-          userId, kind: 'session_edit', entityId: draft.sessionId, payload: draft,
-        });
+        await persistDraft(draft, userId);
       });
       void writeQueueRef.current.then(
         () => { if (active && identityRef.current === key && revision === revisionRef.current) setDraftStatus('saved'); },
@@ -216,20 +237,17 @@ export function SessionEditPage() {
       );
     }, 250);
     return () => { active = false; clearTimeout(timer); };
-  }, [draft, ready, user?.id]);
+  }, [draft, ready, user?.id, localConflict]);
 
   async function saveDraftNow() {
-    if (!draft || !user?.id || busy || finishedRef.current) return;
+    if (!draft || !user?.id || busy || finishedRef.current || localConflict) return;
     const userId = user.id;
     const key = userId + ':' + draft.sessionId;
     const revision = revisionRef.current;
     setDraftStatus('saving');
     writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
       if (identityRef.current !== key || finishedRef.current || revision !== revisionRef.current) return;
-      await saveDraft({
-        id: sessionEditDraftId(userId, draft.sessionId),
-        userId, kind: 'session_edit', entityId: draft.sessionId, payload: draft,
-      });
+      await persistDraft(draft, userId);
     });
     try {
       await writeQueueRef.current;
@@ -244,7 +262,14 @@ export function SessionEditPage() {
     revisionRef.current += 1;
     await writeQueueRef.current.catch(() => {});
     try {
-      await removeDraft(sessionEditDraftId(userId, id), userId);
+      const outcome = await removeDraftGuarded(sessionEditDraftId(userId, id), userId, draftTokenRef.current);
+      if (outcome === 'conflict') {
+        setLocalConflict(true);
+        setDraftStatus('unavailable');
+        return;
+      }
+      if (outcome !== 'deleted') throw new Error('local_draft_privacy_changed');
+      draftTokenRef.current = null;
       setDraftStatus(null);
     } catch {
       setDraftStatus('unavailable');
@@ -252,7 +277,7 @@ export function SessionEditPage() {
   }
 
   async function discardDraft() {
-    if (!session || !user || busy || !window.confirm(
+    if (!session || !user || busy || localConflict || !window.confirm(
       'Effacer uniquement le brouillon de modification sur cet appareil ? '
       + 'La séance enregistrée sur le serveur ne sera pas modifiée.',
     )) return;
@@ -282,8 +307,14 @@ export function SessionEditPage() {
       revisionRef.current += 1;
       await writeQueueRef.current.catch(() => {});
       if (identityRef.current !== key) return;
-      await removeDraft(sessionEditDraftId(userId, id), userId);
-
+      const removed = await removeDraftGuarded(sessionEditDraftId(userId, id), userId, draftTokenRef.current);
+      if (removed === 'conflict') {
+        setLocalConflict(true);
+        setError('Ce brouillon a changé dans un autre onglet : il n’a pas été effacé.');
+        return;
+      }
+      if (removed !== 'deleted') throw new Error('local_draft_privacy_changed');
+      draftTokenRef.current = null;
       editedRef.current = false;
       setSession(latest);
       setDraft(formFromSession(latest));
@@ -303,7 +334,7 @@ export function SessionEditPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!session || !draft || !ready || !user || busy || conflict || uncertain) return;
+    if (!session || !draft || !ready || !user || busy || conflict || uncertain || localConflict) return;
     if (session.origin !== 'planned' || session.result_status) return;
 
     if (activities.length === 0 || !activities.some((a) => a.id === draft.activityTypeId)) {
@@ -366,7 +397,7 @@ export function SessionEditPage() {
   }
 
   async function onDelete() {
-    if (!session || !user || busy || uncertain || conflict) return;
+    if (!session || !user || busy || uncertain || conflict || localConflict) return;
     if (!window.confirm('Supprimer cette séance prévue ? Cette action ne peut pas être annulée.')) return;
 
     setDeleting(true);
@@ -429,6 +460,17 @@ export function SessionEditPage() {
     {draftStatus === 'saved' ? <p role="status">Brouillon de modification enregistré sur cet appareil.</p> : null}
     {draftStatus === 'unavailable' ? <p role="status">La sauvegarde du brouillon local n’a pas pu être confirmée.</p> : null}
 
+    {localConflict ? <div>
+      <p role="alert">Ce brouillon a été modifié dans un autre onglet. La version locale la plus récente a été protégée : aucune écriture ou suppression automatique n’a eu lieu.</p>
+      <p>Copiez les champs visibles si nécessaire avant de recharger le brouillon enregistré sur cet appareil.</p>
+      <button type="button" disabled={busy} onClick={() => {
+        if (window.confirm('Charger le brouillon enregistré sur cet appareil ? Les modifications encore visibles ici mais non sauvegardées seront perdues.')) {
+          editedRef.current = false;
+          revisionRef.current += 1;
+          void load();
+        }
+      }}>Recharger le brouillon de cet appareil</button>
+    </div> : null}
     {conflict ? <div>
       <p role="alert">Cette séance a été modifiée sur le serveur depuis votre brouillon. Vos réponses locales sont conservées, mais aucune nouvelle écriture n'est autorisée avec cette ancienne version.</p>
       <p><Link to="/parametres/donnees">Télécharger mes saisies locales</Link> avant de reprendre si nécessaire.</p>
@@ -506,15 +548,15 @@ export function SessionEditPage() {
           onChange={(event) => editDraft({ reasonFreeText: event.target.value })} /></label></p>
         <p><small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small></p>
       </fieldset> : null}
-      <button type="submit" disabled={busy || !ready || conflict || uncertain || activities.length === 0}>
+      <button type="submit" disabled={busy || !ready || conflict || localConflict || uncertain || activities.length === 0}>
         {submitting ? 'Enregistrement…' : 'Enregistrer'}
       </button>
       {' '}
-      <button type="button" disabled={busy || !ready} onClick={() => void saveDraftNow()}>
+      <button type="button" disabled={busy || !ready || localConflict} onClick={() => void saveDraftNow()}>
         Enregistrer le brouillon maintenant
       </button>
       {' '}
-      <button type="button" disabled={busy || !ready} onClick={() => void discardDraft()}>
+      <button type="button" disabled={busy || !ready || localConflict} onClick={() => void discardDraft()}>
         Effacer le brouillon de modification
       </button>
     </form> : null}
@@ -522,7 +564,7 @@ export function SessionEditPage() {
     <hr />
     <h2>Supprimer la séance</h2>
     <p>La suppression concerne uniquement cette séance prévue et nécessite une confirmation explicite.</p>
-    <button type="button" disabled={busy || conflict || uncertain} onClick={() => void onDelete()}>
+    <button type="button" disabled={busy || conflict || localConflict || uncertain} onClick={() => void onDelete()}>
       {deleting ? 'Suppression…' : 'Supprimer cette séance'}
     </button>
   </section>;
