@@ -52,6 +52,7 @@ export function WeeklyReviewsPage() {
   const [baselineUpdatedAt,setBaselineUpdatedAt]=useState<string|null>(null);
   const selectedWeekRef=useRef(selectedWeek);
   const editRevisionRef=useRef(0);
+  const weekRevisionRef=useRef(new Map<string,number>());
   const editedRef=useRef(false);
   const draftLoadVersionRef=useRef(0);
   const writeQueueRef=useRef<Promise<void>>(Promise.resolve());
@@ -70,8 +71,8 @@ export function WeeklyReviewsPage() {
     const userId=user?.id;
     if (!userId) return Promise.resolve();
     writeQueueRef.current=writeQueueRef.current.catch(()=>{}).then(async()=>{
-      if (activeUserRef.current!==userId || (selectedWeekRef.current===snapshot.weekStart
-        && revision!==editRevisionRef.current)) return;
+      if (activeUserRef.current!==userId
+        || (weekRevisionRef.current.get(snapshot.weekStart)??revision)!==revision) return;
       await saveDraft({
         id:weeklyReviewFormDraftId(userId,snapshot.weekStart),
         userId, kind:'weekly_review', payload:snapshot,
@@ -122,6 +123,7 @@ export function WeeklyReviewsPage() {
   function markEdited(){
     editedRef.current=true;
     editRevisionRef.current+=1;
+    weekRevisionRef.current.set(selectedWeekRef.current,editRevisionRef.current);
     if(fallbackInput)setClientRequestId(crypto.randomUUID());
     setFallbackInput(null);
     setQueuedMessage(null);
@@ -162,6 +164,7 @@ export function WeeklyReviewsPage() {
 
   async function finishDraft(week:string){
     editRevisionRef.current+=1;
+    weekRevisionRef.current.set(week,editRevisionRef.current);
     editedRef.current=false;
     await writeQueueRef.current.catch(()=>{});
     if(!user?.id)return;
@@ -222,6 +225,7 @@ export function WeeklyReviewsPage() {
     }
     selectedWeekRef.current=weekStart;
     editRevisionRef.current+=1;
+    weekRevisionRef.current.set(weekStart,editRevisionRef.current);
     editedRef.current=false;
     setSelectedWeek(weekStart);
     setError(null);
@@ -331,6 +335,7 @@ export function WeeklyReviewsPage() {
     if(!window.confirm('Effacer le brouillon de ce bilan sur cet appareil ? Aucun bilan déjà enregistré sur le serveur ne sera supprimé.'))return;
     setSaving(true);
     editRevisionRef.current+=1;
+    weekRevisionRef.current.set(selectedWeek,editRevisionRef.current);
     editedRef.current=false;
     try{
       await writeQueueRef.current.catch(()=>{});
