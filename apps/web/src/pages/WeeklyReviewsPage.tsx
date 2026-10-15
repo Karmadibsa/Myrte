@@ -123,11 +123,6 @@ export function WeeklyReviewsPage() {
     }
 
     weekTokenRef.current.set(week,recoveredToken);
-    setLocalConflictedWeeks((current)=>{
-      const next=new Set(current);
-      next.delete(week);
-      return next;
-    });
     const existing=serverRows.find((review)=>review.week_start===week);
     if(recovered){
       setReflection(recovered.reflection);
@@ -226,7 +221,8 @@ export function WeeklyReviewsPage() {
       const next=(result.data??[]) as WeeklyReviewRow[];
       setReviews(next);
       // A delayed server response must not overwrite text entered locally.
-      if(revisionAtStart===editRevisionRef.current){
+      if(revisionAtStart===editRevisionRef.current
+        && !localConflictedWeeks.has(selectedWeekRef.current)){
         await restoreWeek(selectedWeekRef.current,next);
       }
     }catch(cause){
@@ -417,6 +413,11 @@ export function WeeklyReviewsPage() {
         if(!window.confirm('Recharger le brouillon local récent ? Les champs non sauvegardés ici seront abandonnés.'))return;
         editRevisionRef.current+=1;
         editedRef.current=false;
+        setLocalConflictedWeeks((current)=>{
+          const next=new Set(current);
+          next.delete(selectedWeekRef.current);
+          return next;
+        });
         void restoreWeek(selectedWeekRef.current,reviews);
       }}>Recharger le brouillon de cette semaine</button>
     </div>:null}
