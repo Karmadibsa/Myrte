@@ -239,6 +239,27 @@ export function CirclePage() {
     }
   }
 
+  async function onRefreshInvites() {
+    if (actionLockedRef.current) return;
+    actionLockedRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await getActiveFriendInvites(supabase);
+      if (result.error) {
+        setError(publicErrorMessage(result.error, 'social'));
+        return;
+      }
+      setActiveInvites((result.data ?? []) as typeof activeInvites);
+      setStatusMessage('Liste des invitations actualisée. Les codes déjà émis ne peuvent pas être réaffichés pour des raisons de sécurité.');
+    } catch (cause) {
+      setError(publicErrorMessage(cause, 'social'));
+    } finally {
+      actionLockedRef.current = false;
+      setBusy(false);
+    }
+  }
+
   async function onAcceptInvite(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const token = normalizeFriendInviteToken(inviteToken);
@@ -322,6 +343,8 @@ export function CirclePage() {
         <h2 id="private-invite-title">Invitation privée</h2>
         <p>Le lien/code est privé, à usage unique et expire après 7 jours. Il n’ajoute aucun annuaire public.</p>
         <button type="button" disabled={busy} onClick={() => void onCreateInvite()}>Créer une invitation privée</button>
+        {' '}
+        <button type="button" disabled={busy} onClick={() => void onRefreshInvites()}>Actualiser les invitations</button>
         {newInviteToken ? <div>
           <p><strong>Code temporaire :</strong> <code>{newInviteToken}</code></p>
           <p><strong>Lien :</strong> <code>{`${window.location.origin}/cercle#invite=${encodeURIComponent(newInviteToken)}`}</code></p>
