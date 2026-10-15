@@ -39,6 +39,32 @@ export function isRecordedOfflineMutation(
   }
 }
 
+/**
+ * Verify the exact local operation observed before an asynchronous server
+ * lookup still exists. An identical request recreated under the same key is
+ * a different local record and cannot reuse the previous verification.
+ */
+export function isSameUnconfirmedSnapshot(
+  before: OfflineMutation,
+  after: OfflineMutation | undefined,
+): boolean {
+  return Boolean(after
+    && before.id === after.id
+    && before.userId === after.userId
+    && before.kind === after.kind
+    && before.status === 'failed'
+    && after.status === 'failed'
+    && before.lastError === 'rpc_unconfirmed'
+    && after.lastError === 'rpc_unconfirmed'
+    && before.createdAt === after.createdAt
+    && before.updatedAt === after.updatedAt
+    && before.attemptCount === after.attemptCount
+    && before.dispatchAttempted === after.dispatchAttempted
+    && before.uncertainServerOutcome === after.uncertainServerOutcome
+    && before.claimToken === after.claimToken
+    && JSON.stringify(before.payload) === JSON.stringify(after.payload));
+}
+
 async function readRecordedMutation(client: SupabaseClient, item: OfflineMutation, userId: string) {
   switch (item.kind) {
     case 'create_planned_session': {
@@ -118,10 +144,7 @@ export async function verifyUnconfirmedOfflineMutation(
   // If another tab discarded, retried, changed or purged this operation
   // during the server read, its old answer cannot be applied to the UI.
   const current = await localDb.mutations.get(mutationId);
-  if (epoch !== currentLocalPrivacyEpoch() || !current || current.userId !== userId
-    || current.status !== 'failed' || current.lastError !== 'rpc_unconfirmed'
-    || current.updatedAt !== item.updatedAt
-    || JSON.stringify(current.payload) !== JSON.stringify(item.payload)) {
+  if (epoch !== currentLocalPrivacyEpoch() || !isSameUnconfirmedSnapshot(item, current)) {
     return 'obsolete';
   }
   return isRecordedOfflineMutation(item, serverRow, userId) ? 'confirmed' : 'not_confirmed';
