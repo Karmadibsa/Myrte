@@ -62,6 +62,9 @@ export function isSameUnconfirmedSnapshot(
     && before.dispatchAttempted === after.dispatchAttempted
     && before.uncertainServerOutcome === after.uncertainServerOutcome
     && before.claimToken === after.claimToken
+    // Timestamp resolution may coincide across tabs; the per-mutation opaque
+    // action revision must still match (legacy rows can omit this field).
+    && before.actionRevision === after.actionRevision
     && JSON.stringify(before.payload) === JSON.stringify(after.payload));
 }
 

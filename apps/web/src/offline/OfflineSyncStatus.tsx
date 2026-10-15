@@ -93,7 +93,11 @@ export function OfflineSyncStatus() {
           recovery: getOfflineRecovery(item.kind, item.payload),
           canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError),
           confirmationMissing: item.status === 'failed' && item.lastError === 'rpc_unconfirmed',
-          revision: item.updatedAt,
+          // A later queue revision cannot inherit the visible result of an
+          // earlier asynchronous server check, even with equal timestamps.
+          revision: item.actionRevision ?? [
+            item.createdAt, item.updatedAt, item.attemptCount, item.lastError ?? '',
+          ].join(':'),
           actionSnapshot: {
             kind: item.kind,
             status: item.status,

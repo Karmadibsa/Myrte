@@ -88,6 +88,7 @@ describe('asynchronous reconciliation cannot confirm a replaced local operation'
     dispatchAttempted: true,
     uncertainServerOutcome: true,
     claimToken: undefined,
+    actionRevision: 'original-opaque-revision',
     attemptCount: 1,
     createdAt: '2026-10-15T10:00:00Z',
     updatedAt: '2026-10-15T10:01:00Z',
@@ -102,10 +103,21 @@ describe('asynchronous reconciliation cannot confirm a replaced local operation'
     expect(isSameUnconfirmedSnapshot(original, undefined)).toBe(false);
     expect(isSameUnconfirmedSnapshot(original, { ...original, status: 'pending' })).toBe(false);
     expect(isSameUnconfirmedSnapshot(original, { ...original, attemptCount: 2 })).toBe(false);
+    // Two queue revisions can share a millisecond timestamp. The version token
+    // must reject a confirmation computed for a previous revision anyway.
+    expect(isSameUnconfirmedSnapshot(original, {
+      ...original, actionRevision: 'replaced-opaque-revision',
+    })).toBe(false);
     expect(isSameUnconfirmedSnapshot(original, { ...original, createdAt: '2026-10-15T10:02:00Z' })).toBe(false);
     expect(isSameUnconfirmedSnapshot(original, { ...original, userId: otherUser })).toBe(false);
     expect(isSameUnconfirmedSnapshot(original, {
       ...original, payload: { ...original.payload, clientRequestId: anotherRequest },
     })).toBe(false);
+  });
+
+  it('supports unchanged legacy rows but never treats an upgraded revision as identical', () => {
+    const legacy = { ...original, actionRevision: undefined };
+    expect(isSameUnconfirmedSnapshot(legacy, { ...legacy })).toBe(true);
+    expect(isSameUnconfirmedSnapshot(legacy, { ...legacy, actionRevision: 'new-revision' })).toBe(false);
   });
 });
