@@ -113,6 +113,10 @@ describe('uncertain weekly review replay immutability', () => {
       ...freshOffline,
       kind: 'record_session_result',
     }, 'offline')).toBe(false);
+    expect(canReplacePendingWeeklyReview({
+      ...freshOffline,
+      payload: { weekStart: review.weekStart, clientRequestId: 'invalid-uuid' },
+    }, 'offline')).toBe(false);
   });
 });
 
