@@ -28,6 +28,12 @@ export function safePostAuthDestination(value: unknown): string {
       if (invite) return '/cercle#invite=' + invite;
     }
 
+    // 'mode=souple' is a known, harmless entry option for Myrte's flexible
+    // weekly planning. Do not carry arbitrary query parameters across login.
+    if (path === '/semaine' && parsed.searchParams.get('mode') === 'souple') {
+      return '/semaine?mode=souple';
+    }
+
     // The rest of the destination remains a local route, without secret
     // query params or arbitrary fragments.
     return path;
