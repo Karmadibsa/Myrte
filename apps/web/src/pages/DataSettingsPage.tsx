@@ -112,7 +112,7 @@ export function DataSettingsPage() {
       Cet appareil contient actuellement {localRisk.draftCount} brouillon{localRisk.draftCount > 1 ? 's' : ''}
       {' '}et {localRisk.unsyncedCount} saisie{localRisk.unsyncedCount > 1 ? 's' : ''} non synchronisée{localRisk.unsyncedCount > 1 ? 's' : ''}.
       {localRisk.expiringSoonCount > 0
-        ? ` Attention : ${localRisk.expiringSoonCount} saisie(s) expire(nt) dans les 24 heures.`
+        ? ` Attention : ${localRisk.expiringSoonCount} saisie(s) locale(s) arrivent à expiration dans les 24 heures.`
         : ''}
     </p> : null}
     <p><strong>Confidentialité :</strong> les deux fichiers téléchargés peuvent contenir vos objectifs, commentaires et informations personnelles. Conservez-les dans un emplacement privé.</p>
