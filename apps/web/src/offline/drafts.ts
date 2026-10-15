@@ -99,8 +99,10 @@ export async function getDraft(id: string, userId: string) {
 }
 
 export async function removeDraft(id: string, userId: string) {
-  const draft = await localDb.drafts.get(id);
-  if (draft?.userId === userId) await localDb.drafts.delete(id);
+  await localDb.transaction('rw', localDb.drafts, async () => {
+    const draft = await localDb.drafts.get(id);
+    if (draft?.userId === userId) await localDb.drafts.delete(id);
+  });
 }
 
 export async function clearUserDrafts(userId: string) {
