@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canMigrateLegacyWeeklyReview, canReplacePendingWeeklyReview, isReplayAccountValid, mutationId } from './mutations';
+import { canMigrateLegacyWeeklyReview, canReplacePendingWeeklyReview, isOfflineMutationIdentityCollision, isReplayAccountValid, mutationId } from './mutations';
 
 const review = {
   weekStart: '2026-10-05',
@@ -113,5 +113,20 @@ describe('uncertain weekly review replay immutability', () => {
       ...freshOffline,
       kind: 'record_session_result',
     }, 'offline')).toBe(false);
+  });
+});
+
+describe('safe offline queue collision classification', () => {
+  it('recognizes the internal immutable-request identity error', () => {
+    expect(isOfflineMutationIdentityCollision(
+      new Error('offline_mutation_id_reused_with_different_payload'),
+    )).toBe(true);
+  });
+
+  it('does not confuse network failures, authorization or arbitrary errors with queue collisions', () => {
+    expect(isOfflineMutationIdentityCollision(new Error('network_error'))).toBe(false);
+    expect(isOfflineMutationIdentityCollision(new Error('permission denied'))).toBe(false);
+    expect(isOfflineMutationIdentityCollision({ message: 'offline_mutation_id_reused_with_different_payload' })).toBe(false);
+    expect(isOfflineMutationIdentityCollision(null)).toBe(false);
   });
 });
