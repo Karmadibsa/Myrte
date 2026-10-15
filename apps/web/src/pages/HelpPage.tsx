@@ -9,6 +9,13 @@ export function HelpPage(){
     <p>Non. Myrte reste utilisable sans ami. Les relations nécessitent une acceptation et les informations visibles dépendent de vos réglages de partage.</p>
     <h2>Que se passe-t-il hors ligne ?</h2>
     <p>Les saisies compatibles peuvent être conservées temporairement sur cet appareil pendant au maximum 7 jours. Myrte indique explicitement qu’elles ne sont pas encore enregistrées sur le serveur.</p>
+    <h2>Si la connexion coupe pendant un enregistrement</h2>
+    <p>Une réponse perdue ne signifie pas forcément que le serveur n’a rien reçu. Sur les séances, activités spontanées, résultats et bilans, Myrte peut vous proposer « Conserver cette tentative sur cet appareil ». Cette action est volontaire : elle garde la tentative d’origine avec son identifiant de requête, pour une synchronisation ultérieure sans créer un nouveau dossier de séance par simple double clic.</p>
+    <p>Vous pouvez suivre les saisies en attente dans l’indicateur de synchronisation. Une entrée en conflit demande de revoir les données côté serveur : Myrte ne remplace pas automatiquement une version différente.</p>
+    <h2>Activités accessibles hors ligne</h2>
+    <p>Après une première consultation en ligne, Myrte conserve temporairement sur cet appareil les activités disponibles pour votre compte. Cela permet de noter certaines activités même quand le catalogue du serveur ne répond plus. Les données restent liées au compte et sont supprimées lors de la déconnexion.</p>
+    <h2>Conserver mes saisies avant une déconnexion</h2>
+    <p>Les brouillons et opérations locales ne sont pas des sauvegardes serveur. Vous pouvez télécharger une copie depuis « Mes données » avant de quitter la session. Les saisies encore locales peuvent être supprimées à l’expiration du délai de conservation de sept jours, même sans synchronisation.</p>
     <h2>Notifications</h2>
     <p>La permission du navigateur n’est demandée qu’après une action explicite. Vous pouvez désactiver les catégories et définir une plage de silence.</p>
     <h2>Données et étude</h2>
