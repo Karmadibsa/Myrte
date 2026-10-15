@@ -117,8 +117,10 @@ export function OfflineSyncStatus() {
 
   useEffect(() => {
     const onLocalChange = () => {
+      // A queued request may be the deliberate rescue of an uncertain
+      // server response. Refresh the status but do not replay it immediately:
+      // reconnect and manual synchronization have their own triggers.
       void refresh();
-      if (navigator.onLine) void sync();
     };
     window.addEventListener(LOCAL_QUEUE_CHANGED_EVENT, onLocalChange);
     return () => window.removeEventListener(LOCAL_QUEUE_CHANGED_EVENT, onLocalChange);
