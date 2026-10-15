@@ -28,6 +28,7 @@ Chaque formulaire affiche un message de conflit local et, là où nécessaire, u
 - `apps/web/src/offline/draft-concurrency.test.ts` : première sauvegarde, version exacte, jeton obsolète, séparation par compte, lignes historiques sans jeton et suppression impossible par un ancien onglet.
 - `tests/e2e/draft-multitab-safety.spec.ts` : deux pages sur le même compte et la même séance ; B tente de remplacer le brouillon enregistré par A ; sauvegarde et suppression bloquées ; rechargement volontaire de la version A. Deuxième scénario : propagation de la déconnexion entre onglets.
 - `tests/e2e/session-edit-draft-resume.spec.ts` : données serveur, activité et catalogue de raisons synthétiques cohérents, modification reportée, envoi et suppression sur versions à contrôler.
+- `tests/e2e/weekly-draft-multitab.spec.ts` : deux onglets, conflit sur la semaine courante, mais sauvegarde autorisée sur une autre semaine sans écrire au serveur.
 - Non-régressions requises : `planned-draft-resume.spec.ts`, `spontaneous-draft-resume.spec.ts`, `weekly-review-draft-resume.spec.ts`, `session-result-draft-resume.spec.ts`, `offline-account-switch.spec.ts`, `offline-data-safety.spec.ts`.
 - Codex doit particulièrement vérifier le comportement de **deux sauvegardes réellement concurrentes**, l'absence d'écrasement lors d'une suppression tardive, la transition entre générations de confidentialité, les conflits de semaines différentes et une panne Dexie.
 
