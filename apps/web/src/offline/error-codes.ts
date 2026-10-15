@@ -2,6 +2,7 @@
 export const offlineErrorCodes = [
   'network_error',
   'offline_mutation_replay_failed',
+  'rpc_unconfirmed',
   'invalid_offline_payload',
   'conflict',
 ] as const;
