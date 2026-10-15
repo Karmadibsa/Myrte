@@ -10,6 +10,7 @@ import {
 import type { RecordSessionResultInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
@@ -199,8 +200,8 @@ export function SessionPage() {
         return;
       }
 
-      const savedResult = Array.isArray(result.data) ? result.data[0] : result.data;
-      if (!savedResult || typeof savedResult.id !== 'string') {
+      const savedResult = confirmedRpcRow(result.data);
+      if (!savedResult || savedResult.id !== session.id) {
         setFallbackInput(input);
         setError('Le serveur n’a pas confirmé ce résultat. La tentative d’origine peut être conservée sur cet appareil.');
         return;
