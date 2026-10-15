@@ -101,7 +101,7 @@ test.describe('personal data export', () => {
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Télécharger mes saisies locales' }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/^myrte-brouillons-locaux-\\d{4}-\\d{2}-\\d{2}\\.json$/);
+    expect(download.suggestedFilename()).toMatch(/^myrte-brouillons-locaux-\d{4}-\d{2}-\d{2}\.json$/);
     const downloadPath = await download.path();
     if (!downloadPath) throw new Error('local_export_path_missing');
     const payload = JSON.parse(await readFile(downloadPath, 'utf8'));
