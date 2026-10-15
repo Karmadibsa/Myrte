@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
+import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
 type Activity = { id: string; label: string };
 
@@ -28,6 +29,7 @@ export function SpontaneousSessionPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
+  const [fallbackInput, setFallbackInput] = useState<CreateSpontaneousSessionInput | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -72,6 +74,7 @@ export function SpontaneousSessionPage() {
 
     setBusy(true);
     setError(null);
+    setFallbackInput(null);
 
     try {
       if (!navigator.onLine) {
@@ -90,6 +93,7 @@ export function SpontaneousSessionPage() {
 
       const result = await createSpontaneousSession(supabase, input);
       if (result.error) {
+        if (isUncertainNetworkFailure(result.error)) setFallbackInput(input);
         setError(publicErrorMessage(result.error, 'session'));
         return;
       }
@@ -101,6 +105,25 @@ export function SpontaneousSessionPage() {
       }
 
       navigate(`/seances/${row.id}`, { replace: true });
+    } catch (cause) {
+      if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
+      setError(publicErrorMessage(cause, 'session'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveFailedAttemptLocally() {
+    if (!fallbackInput || !user || busy || queued) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await saveUncertainSubmissionLocally(supabase, user.id, {
+        kind: 'create_spontaneous_session',
+        payload: fallbackInput,
+      });
+      setFallbackInput(null);
+      setQueued(true);
     } catch (cause) {
       setError(publicErrorMessage(cause, 'session'));
     } finally {
@@ -118,9 +141,15 @@ export function SpontaneousSessionPage() {
       {error ? <p role="alert">{error}</p> : null}
 
       {queued ? <p role="status">Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.</p> : null}
+      {fallbackInput && !queued ? <div>
+        <p>Le serveur n’a pas confirmé cette tentative. Elle a peut-être été enregistrée malgré la coupure. Vous pouvez conserver exactement cette tentative sur cet appareil, avec le même identifiant, pour la synchroniser plus tard.</p>
+        <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>
+          Conserver cette tentative sur cet appareil
+        </button>
+      </div> : null}
 
       {!loading ? (
-        <form onSubmit={onSubmit} aria-busy={busy}>
+        <form onSubmit={onSubmit} onChange={() => setFallbackInput(null)} aria-busy={busy}>
           <p>
             <label>
               Activité{' '}
