@@ -369,7 +369,7 @@ export async function flushOfflineMutations(
 
       // A response can arrive after a logout or a stale claim was reclaimed.
       // Never mutate IndexedDB based on this now-obsolete network response.
-      if (startedEpoch !== currentLocalPrivacyEpoch()) break;
+      if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) break;
 
       if (!result.error) {
         if (!(await finalizeReplay(claim, startedEpoch, 'delete'))) break;
@@ -399,6 +399,7 @@ export async function flushOfflineMutations(
       }
       break;
     } catch (error) {
+      if (startedEpoch !== currentLocalPrivacyEpoch()) break;
       const attemptCount = claim.attemptCount + 1;
       const decision = classifyThrownOfflineFailure(error, attemptCount);
       if (!(await finalizeReplay(
@@ -428,8 +429,10 @@ export async function retryFailedMutation(
   userId: string,
   mutationIdValue: string,
 ) {
+  const generation = currentLocalPrivacyEpoch();
   return localDb.transaction('rw', localDb.mutations, async () => {
     const item = await localDb.mutations.get(mutationIdValue);
+    if (generation !== currentLocalPrivacyEpoch()) return false;
     if (
       !item
       || item.userId !== userId
@@ -455,8 +458,10 @@ export async function discardOfflineMutation(
   userId: string,
   mutationIdValue: string,
 ) {
+  const generation = currentLocalPrivacyEpoch();
   return localDb.transaction('rw', localDb.mutations, async () => {
     const item = await localDb.mutations.get(mutationIdValue);
+    if (generation !== currentLocalPrivacyEpoch()) return false;
     // The request may already be in flight; discarding it here would falsely
     // imply that a remote side effect can still be cancelled.
     if (!item || item.userId !== userId || item.status === 'syncing') return false;
