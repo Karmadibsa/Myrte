@@ -53,6 +53,7 @@ export function OfflineSyncStatus() {
   } | null>(null);
   const runningUsersRef = useRef(new Set<string>());
   const verificationVersionRef = useRef(0);
+  const refreshVersionRef = useRef(0);
 
   useEffect(() => {
     // A response started for another account cannot update this account's UI.
@@ -67,6 +68,7 @@ export function OfflineSyncStatus() {
   const syncError = syncErrorFor === userId;
 
   const refresh = useCallback(async () => {
+    const version = ++refreshVersionRef.current;
     if (!userId) {
       if (visibleUserRef.current === null) {
         setQueueState({ userId: null, pending: 0, attention: [], expiringSoon: 0 });
@@ -79,7 +81,8 @@ export function OfflineSyncStatus() {
         getAttentionMutations(userId),
         getLocalDataRisk(userId),
       ]);
-      if (visibleUserRef.current !== userId) return;
+      if (visibleUserRef.current !== userId
+        || version !== refreshVersionRef.current) return;
 
       setQueueState({
         userId,
@@ -105,7 +108,8 @@ export function OfflineSyncStatus() {
         })),
       });
     } catch {
-      if (visibleUserRef.current === userId) setSyncErrorFor(userId);
+      if (visibleUserRef.current === userId
+        && version === refreshVersionRef.current) setSyncErrorFor(userId);
     }
   }, [userId]);
 
