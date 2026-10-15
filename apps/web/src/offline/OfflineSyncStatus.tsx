@@ -13,6 +13,7 @@ import { getLocalDataRisk } from './local-data-risk';
 import { LOCAL_QUEUE_CHANGED_EVENT } from './queue-events';
 import { getOfflineRecovery, type OfflineRecovery } from './recovery';
 import { canRetryOfflineFailure } from './retry-policy';
+import { verifyUnconfirmedOfflineMutation } from './verify-unconfirmed';
 
 type AttentionMutation = {
   id: string;
@@ -40,6 +41,11 @@ export function OfflineSyncStatus() {
   }>({ userId: null, pending: 0, attention: [], expiringSoon: 0 });
   const [syncingFor, setSyncingFor] = useState<string | null>(null);
   const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
+  const [serverVerification, setServerVerification] = useState<{
+    userId:string;
+    mutationId:string;
+    status:'checking'|'confirmed'|'not_confirmed'|'unavailable';
+  } | null>(null);
   const runningUsersRef = useRef(new Set<string>());
 
   const visible = queueState.userId === userId
@@ -161,6 +167,37 @@ export function OfflineSyncStatus() {
           ? <p>Le serveur a répondu, mais Myrte n’a pas pu confirmer que cette saisie a été enregistrée. La copie locale est conservée. Vérifiez l’élément sur le serveur avant de retirer cette copie ; aucun nouvel envoi automatique n’est effectué.</p>
           : <p>Cette saisie n’a pas pu être synchronisée automatiquement.</p>}
         <p><Link to={item.recovery.href}>{item.recovery.actionLabel}</Link></p>
+        {item.confirmationMissing ? <div>
+          <button type="button" disabled={!online || syncing || serverVerification?.status === 'checking'}
+            onClick={async () => {
+              if (!userId || visibleUserRef.current !== userId) return;
+              const account = userId;
+              setServerVerification({userId:account,mutationId:item.id,status:'checking'});
+              try {
+                const outcome = await verifyUnconfirmedOfflineMutation(supabase, account, item.id);
+                if (visibleUserRef.current !== account) return;
+                setServerVerification({
+                  userId:account,mutationId:item.id,
+                  status:outcome === 'confirmed' ? 'confirmed'
+                    : outcome === 'not_confirmed' ? 'not_confirmed' : 'unavailable',
+                });
+              } catch {
+                if (visibleUserRef.current === account) {
+                  setServerVerification({userId:account,mutationId:item.id,status:'unavailable'});
+                }
+              }
+            }}>Vérifier cet enregistrement sur le serveur</button>
+          {serverVerification?.userId===userId
+            && serverVerification.mutationId===item.id
+            ? <p role="status">{serverVerification.status==='checking'
+              ? 'Vérification de l’enregistrement en cours…'
+              : serverVerification.status==='confirmed'
+              ? 'La même tentative est présente sur le serveur. Vous pouvez conserver la copie locale ou choisir de la retirer après confirmation. Aucune donnée n’a été renvoyée.'
+              : serverVerification.status==='not_confirmed'
+              ? 'La même tentative n’a pas pu être confirmée sur le serveur. Cela ne prouve pas qu’elle n’a jamais été enregistrée. Conservez la copie locale et vérifiez les détails avant toute suppression.'
+              : 'La vérification est indisponible ou la session a changé. La copie locale reste conservée.'}</p>
+            : null}
+        </div> : null}
         {item.canRetry ? <button type="button" onClick={async () => {
           await retryFailedMutation(userId, item.id);
           await sync();
@@ -181,6 +218,7 @@ export function OfflineSyncStatus() {
           } catch {
             setSyncErrorFor(userId);
           }
+          setServerVerification((current)=>current?.userId===userId && current.mutationId===item.id ? null : current);
           await refresh();
         }}>Retirer la saisie locale</button>
       </div>)}
