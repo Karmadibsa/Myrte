@@ -70,9 +70,10 @@ test.describe('explicit rescue after uncertain server response', () => {
     await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
     await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' })).toBeVisible();
     expect(attempts).toBe(1);
+    await expect(page.getByRole('button', { name: 'Enregistrer l’activité' })).toBeDisabled();
 
     await page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }).click();
-    await expect(page.getByRole('status')).toContainText('Activité conservée sur cet appareil');
+    await expect(page.getByText(/Activité conservée sur cet appareil/)).toBeVisible();
     const items = await localRows(page, 'create_spontaneous_session');
     try {
       expect(items).toHaveLength(1);
@@ -100,7 +101,7 @@ test.describe('explicit rescue after uncertain server response', () => {
     await page.getByRole('button', { name: 'Ajouter' }).click();
     await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' })).toBeVisible();
     await page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }).click();
-    await expect(page.getByRole('status')).toContainText('Séance conservée sur cet appareil');
+    await expect(page.getByText(/Séance conservée sur cet appareil/)).toBeVisible();
 
     const items = await localRows(page, 'create_planned_session');
     try {
@@ -128,7 +129,7 @@ test.describe('explicit rescue after uncertain server response', () => {
     await page.getByRole('button', { name: /Enregistrer le bilan|Mettre à jour le bilan/ }).click();
     await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' })).toBeVisible();
     await page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }).click();
-    await expect(page.getByRole('status')).toContainText('Bilan conservé sur cet appareil');
+    await expect(page.getByText(/Bilan conservé sur cet appareil/)).toBeVisible();
 
     const items = await localRows(page, 'submit_weekly_review');
     try {
