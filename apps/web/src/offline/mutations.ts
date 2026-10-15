@@ -442,7 +442,7 @@ export async function flushOfflineMutations(
         // A transport-level success with null/malformed/unrelated RPC data
         // does NOT prove the operation was committed. Keep the original
         // idempotency payload for explicit recovery, without auto-retrying.
-        if (!isConfirmedOfflineReplay(claim, result.data)) {
+        if (!isConfirmedOfflineReplay(claim, result.data, userId)) {
           if (!(await finalizeReplay(
             claim, startedEpoch, 'failed', claim.attemptCount + 1,
             'rpc_unconfirmed',
