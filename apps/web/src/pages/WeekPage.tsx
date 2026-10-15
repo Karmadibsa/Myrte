@@ -167,6 +167,12 @@ export function WeekPage() {
         return;
       }
 
+      const created = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (!created || typeof created.id !== 'string') {
+        setFallbackInput(input);
+        setError('Le serveur n’a pas confirmé la création de cette séance. Vous pouvez conserver la tentative initiale sur cet appareil.');
+        return;
+      }
       setQueuedMessage(null);
       formElement.reset();
       setPrecision('datetime');
