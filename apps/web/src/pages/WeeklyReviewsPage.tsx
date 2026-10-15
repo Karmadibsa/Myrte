@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
-import { queueOfflineMutation } from '../offline/mutations';
+import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readWeeklyReviewFormDraft, weeklyReviewFormDraftId, type WeeklyReviewFormDraft } from '../offline/weekly-review-form-draft';
@@ -390,8 +390,13 @@ export function WeeklyReviewsPage() {
       setQueuedMessage(null);
       await refresh();
     }catch(cause){
-      if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
-      setError(publicErrorMessage(cause, 'weekly_review'));
+      if (isOfflineMutationIdentityCollision(cause)) {
+        setError('Un autre bilan de cette semaine est déjà en attente sur cet appareil. La tentative d’origine a été préservée. Vérifiez la synchronisation et sauvegardez vos données locales avant toute nouvelle saisie.');
+        await refreshQueuedReview(selectedWeek);
+      } else {
+        if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
+        setError(publicErrorMessage(cause, 'weekly_review'));
+      }
     }finally{
       setSaving(false);
     }
@@ -418,7 +423,12 @@ export function WeeklyReviewsPage() {
       setClientRequestId(crypto.randomUUID());
       setQueuedMessage('Bilan conservé sur cet appareil. Il sera envoyé au retour de la connexion.');
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'weekly_review'));
+      if (isOfflineMutationIdentityCollision(cause)) {
+        setError('Un bilan différent est déjà en attente pour cette semaine. Myrte ne l’a pas remplacé par la tentative incertaine. Sauvegardez vos saisies locales et vérifiez la synchronisation.');
+        await refreshQueuedReview(selectedWeek);
+      } else {
+        setError(publicErrorMessage(cause, 'weekly_review'));
+      }
     } finally {
       setSaving(false);
     }
