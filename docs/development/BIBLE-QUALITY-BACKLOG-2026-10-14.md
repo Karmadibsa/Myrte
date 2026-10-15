@@ -105,6 +105,13 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Limitations explicites : confirmation d'email ouverte dans un autre onglet, reprise du lien à effectuer si le contexte de navigation est perdu ; pas de quota social ajouté.
 - Passation : `docs/development/PRIVATE-INVITE-AUTH-HANDOFF.md`. Issues #12 et #17 ouvertes avant Codex/Claude.
 
+## Lot #7 — prévention de perte hors ligne (15 octobre)
+
+- `offline/queue-risk.ts` et `offline/local-data-risk.ts` : résumé des saisies non synchronisées, conflits et échéances proches (alerte 24 heures), limité au compte actif.
+- `ProfilePage.tsx` : avertissement avant déconnexion avec possibilité d'annuler et d'exporter les brouillons ; `OfflineSyncStatus.tsx` : alerte d'expiration, actualisation après ajout/retour dans l'onglet et confirmation avant suppression irréversible.
+- `DataSettingsPage.tsx` : compteurs locaux avant export. Tests : `queue-risk.test.ts` et `tests/e2e/offline-data-safety.spec.ts` **écrits, non exécutés**.
+- Passation détaillée : `docs/development/LOCAL-DATA-LOSS-GUARDS.md`. **Arbitrage toujours ouvert :** politique d'une opération non synchronisée après sept jours ; les alertes ne changent pas la conservation, et l'export reste manuel.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
