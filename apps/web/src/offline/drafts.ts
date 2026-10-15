@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { normalizeStoredOfflineError } from './error-codes';
 
 export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review' | 'onboarding';
 
@@ -108,8 +109,23 @@ export async function clearUserDrafts(userId: string) {
 
 export async function clearExpiredLocalData(now = new Date()) {
   const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  await localDb.drafts.where('updatedAt').below(cutoff).delete();
-  await localDb.mutations.where('expiresAt').belowOrEqual(now.toISOString()).delete();
+  await localDb.transaction('rw', localDb.drafts, localDb.mutations, async () => {
+    await localDb.drafts.where('updatedAt').below(cutoff).delete();
+    await localDb.mutations.where('expiresAt').belowOrEqual(now.toISOString()).delete();
+
+    // A previous app version stored arbitrary server messages in lastError.
+    // Remove those messages during normal cleanup, without discarding user
+    // operations or changing their status/retry counters.
+    const legacy = await localDb.mutations
+      .filter((item) => item.lastError !== undefined
+        && normalizeStoredOfflineError(item.lastError) !== item.lastError)
+      .toArray();
+    for (const item of legacy) {
+      await localDb.mutations.update(item.id, {
+        lastError: normalizeStoredOfflineError(item.lastError),
+      });
+    }
+  });
 }
 
 export async function clearAllLocalData(announceToOtherTabs = true) {
