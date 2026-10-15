@@ -230,7 +230,7 @@ export function WeekPage() {
           <option value="date">Jour</option>
           <option value="week">À placer dans la semaine</option>
         </select></label></p>
-        {precision !== 'week' ? <p><label>Date <input name="plannedDate" type="date" defaultValue={weekStart} required /></label></p> : <p>Cette séance restera à placer dans la semaine affichée.</p>}
+        {precision !== 'week' ? <p><label>Date <input key={weekStart} name="plannedDate" type="date" defaultValue={weekStart} required /></label></p> : <p>Cette séance restera à placer dans la semaine affichée.</p>}
         {precision === 'datetime' ? <p><label>Heure <input name="plannedTime" type="time" required /></label></p> : null}
         <p><label>Durée prévue (min) <input name="duration" type="number" min={1} max={10080} /></label></p>
         <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} /></label></p>
