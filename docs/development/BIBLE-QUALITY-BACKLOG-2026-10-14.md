@@ -97,6 +97,14 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Passation : `docs/development/CIRCLE-ANTI-ABUSE-HANDOFF.md`.
 - **Décisions ouvertes :** plafonds/cooldowns éventuels sur invitations, amitiés, encouragements et soutien ; les définir avec le produit avant toute règle serveur. #12 reste ouverte.
 
+## Lot #12/#17 — liens d'invitation privés à travers Auth et onboarding (15 octobre)
+
+- `auth/redirect.ts`, `RequireAuth.tsx`, `SignInPage.tsx`, `SignUpPage.tsx` et les gardes/onboarding : les liens `/cercle#invite=<token>` valides ne sont plus perdus pendant la connexion et la configuration initiale.
+- `CirclePage.tsx` : récupère le code dans le formulaire, supprime le fragment de l'URL visible, laisse l'acceptation **volontaire** et n'enregistre pas le code dans les journaux ou le stockage applicatif.
+- `auth/redirect.test.ts` et `tests/e2e/circle-invite-entry.spec.ts` : tests unitaires et E2E **écrits non exécutés** ; comptes synthétiques et mutation d'onboarding simulée dans l'E2E.
+- Limitations explicites : confirmation d'email ouverte dans un autre onglet, reprise du lien à effectuer si le contexte de navigation est perdu ; pas de quota social ajouté.
+- Passation : `docs/development/PRIVATE-INVITE-AUTH-HANDOFF.md`. Issues #12 et #17 ouvertes avant Codex/Claude.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
