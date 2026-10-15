@@ -14,6 +14,7 @@ La confirmation utilisateur seule ne protège pas contre ce scénario : le bouto
 - `offline/drafts.ts` ajoute `actionRevision?: string` au type de mutation. Le champ est facultatif pour rester compatible avec les anciennes entrées IndexedDB ; **aucune migration Dexie**.
 - `offline/mutations.ts` rafraîchit ce jeton avec un UUID aléatoire lorsque l'opération est créée, modifiée (bilan local), déclarée incertaine, migrée, claimée, finalisée, remise en attente après crash ou réactivée pour un retry.
 - `retryFailedMutation` et `discardOfflineMutation` acceptent un instantané attendu optionnel et comparent sa version **dans la même transaction Dexie** que l'action. Si la version a changé, elles renvoient `false` sans toucher à la ligne.
+- `OfflineSyncStatus.tsx` utilise une génération croissante lors des rafraîchissements de file : une ancienne lecture terminée après une plus récente est ignorée, y compris pour ses erreurs. Les boutons ne se basent donc pas sur un état qui aurait été réaffiché hors ordre.
 - `OfflineSyncStatus.tsx` transmet l'instantané du bouton affiché. En cas de collision, il **ne relance pas** la synchronisation et signale qu'une autre fenêtre a modifié l'entrée. La personne peut actualiser le suivi et choisir à nouveau en connaissance de cause.
 - La diffusion inter-onglets reste un simple signal `changed` sans contenu privé.
 
