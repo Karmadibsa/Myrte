@@ -15,6 +15,7 @@
 - Test pgTAP `0099_friend_invite_input_hardening.test.sql` : NULL, dépassement des sept jours, tokens trop longs, caractères interdits, majuscules, code syntaxiquement correct mais absent, absence de création d'amitié ; vérification de conservation du verrou de relation.
 - `apps/web/src/pages/CirclePage.tsx` : verrou synchrone `useRef` sur les actions sociales, distinct de `busy` (qui ne protège qu'après le rendu React). Le formulaire d'identifiant est réinitialisé de manière fiable après succès.
 - Lorsqu'une requête de création d'invitation est incertaine (réseau/erreur), Myrte **n'affirme pas que le code a été créé**, n'effectue **aucune nouvelle création automatiquement**, et invite à consulter les invitations actives avant de réessayer. Si un code récupérable n'est pas fourni, il n'est pas inventé.
+- Bouton indépendant **Actualiser les invitations** : recharge uniquement les métadonnées des invitations existantes sans demander un nouveau token. Le code d'une ancienne invitation ne peut pas être récupéré ; la personne peut la révoquer avant d'en créer une autre.
 - `apps/web/src/lib/friend-invite.ts` : validation pure et conservatrice côté client ; la validation serveur reste obligatoire et fait autorité.
 - `friend-invite.test.ts` et `tests/e2e/circle-invite-safety.spec.ts` : tests unitaires et Playwright avec **RPC simulés** afin de ne jamais créer d'invitation réelle. Inclut double-clic dans le même tick, réponse réseau incertaine et retour 200 sans code exploitable.
 
