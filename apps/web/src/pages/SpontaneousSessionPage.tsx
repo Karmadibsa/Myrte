@@ -167,6 +167,29 @@ export function SpontaneousSessionPage() {
     ));
   }, [activities]);
 
+  async function saveDraftNow() {
+    if (!user?.id || !draftReady || busy || queued || completedRef.current) return;
+    const userId = user.id;
+    setDraftStatus('saving');
+    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+      if (completedRef.current || currentUserRef.current !== userId) return;
+      await saveDraft({
+        id: spontaneousFormDraftId(userId),
+        userId,
+        kind: 'spontaneous_session',
+        payload: formDraft,
+      });
+    });
+    try {
+      await writeQueueRef.current;
+      if (currentUserRef.current === userId && !completedRef.current) {
+        setDraftStatus('saved');
+      }
+    } catch {
+      if (currentUserRef.current === userId) setDraftStatus('unavailable');
+    }
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || queued || fallbackInput) return;
@@ -257,6 +280,7 @@ export function SpontaneousSessionPage() {
     <section aria-labelledby="spontaneous-title">
       <h1 id="spontaneous-title">Ajouter une activité spontanée</h1>
       <p>Cette activité n’avait pas besoin d’être prévue à l’avance pour compter dans votre suivi.</p>
+      <p>Avant envoi, votre brouillon reste uniquement sur cet appareil, est nettoyé après sept jours et est supprimé après enregistrement ou déconnexion.</p>
       {!navigator.onLine && activities.length > 0 ? <p>Liste des activités retrouvée sur cet appareil ; l’enregistrement reste local tant que la connexion est absente.</p> : null}
       <p><Link to="/semaine">Retour à ma semaine</Link></p>
 
@@ -309,6 +333,10 @@ export function SpontaneousSessionPage() {
           <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" value={formDraft.feeling} onChange={(event) => changeDraft({ feeling: event.target.value })} disabled={busy || queued} /></label></p>
           <button type="submit" disabled={busy || queued || Boolean(fallbackInput) || activities.length === 0}>
             {queued ? 'Activité en attente de synchronisation' : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
+          </button>
+          {' '}
+          <button type="button" disabled={busy || queued || !draftReady} onClick={() => void saveDraftNow()}>
+            Enregistrer le brouillon maintenant
           </button>
         </form>
       ) : null}
