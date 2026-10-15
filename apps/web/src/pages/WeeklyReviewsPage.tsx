@@ -87,6 +87,7 @@ export function WeeklyReviewsPage() {
     const userId=user?.id;
     setDraftReady(false);
     let recovered:WeeklyReviewFormDraft|null=null;
+    let storageUnavailable=false;
     try{
       if(userId){
         await clearExpiredLocalData();
@@ -95,7 +96,7 @@ export function WeeklyReviewsPage() {
         if(recovered?.weekStart!==week) recovered=null;
       }
     }catch{
-      if(mountedRef.current && version===draftLoadVersionRef.current)setDraftStatus('unavailable');
+      storageUnavailable=true;
     }
     if(!mountedRef.current || version!==draftLoadVersionRef.current
       || selectedWeekRef.current!==week || revision!==editRevisionRef.current)return;
@@ -114,7 +115,7 @@ export function WeeklyReviewsPage() {
       setClientRequestId(crypto.randomUUID());
       setBaselineUpdatedAt(existing?.updated_at??null);
       setDraftConflict(false);
-      setDraftStatus(null);
+      setDraftStatus(storageUnavailable?'unavailable':null);
     }
     editedRef.current=false;
     setDraftReady(true);
