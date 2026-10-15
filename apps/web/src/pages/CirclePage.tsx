@@ -88,7 +88,7 @@ type BlockedUser = {
 
 function inviteTokenFromHash() {
   if (typeof window === 'undefined' || !window.location.hash.startsWith('#')) return '';
-  return new URLSearchParams(window.location.hash.slice(1)).get('invite')?.trim() ?? '';
+  return normalizeFriendInviteToken(new URLSearchParams(window.location.hash.slice(1)).get('invite')) ?? '';
 }
 
 export function CirclePage() {
@@ -167,7 +167,7 @@ export function CirclePage() {
     if (!location.hash.startsWith('#')) return;
     const params = new URLSearchParams(location.hash.slice(1));
     if (!params.has('invite')) return;
-    const incoming = params.get('invite') ?? '';
+    const incoming = normalizeFriendInviteToken(params.get('invite')) ?? '';
     setInviteToken(incoming);
     navigate({ pathname: location.pathname, search: location.search, hash: '' }, {
       replace: true,
