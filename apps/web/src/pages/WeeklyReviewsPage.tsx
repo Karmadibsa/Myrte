@@ -375,6 +375,7 @@ export function WeeklyReviewsPage() {
         name="weekStart"
         value={selectedWeek}
         max={maxWeek}
+        disabled={saving}
         onChange={(event)=>selectWeek(event.target.value)}
         required
       /></label></p>
@@ -383,13 +384,14 @@ export function WeeklyReviewsPage() {
         name="reflection"
         rows={4}
         maxLength={2000}
+        disabled={saving}
         value={reflection}
         onChange={(event)=>{markEdited();setReflection(event.target.value);}}
       /></label></p>
       <fieldset><legend>Souhaitez-vous essayer de changer quelque chose ?</legend>
-        <label><input type="radio" name="wantsChange" value="yes" checked={wantsChange==='yes'} onChange={()=>{markEdited();setWantsChange('yes');}} /> Oui</label>{' '}
-        <label><input type="radio" name="wantsChange" value="no" checked={wantsChange==='no'} onChange={()=>{markEdited();setWantsChange('no');}} /> Non</label>{' '}
-        <label><input type="radio" name="wantsChange" value="unsure" checked={wantsChange==='unsure'} onChange={()=>{markEdited();setWantsChange('unsure');}} /> Je ne sais pas encore</label>
+        <label><input type="radio" name="wantsChange" value="yes" checked={wantsChange==='yes'} disabled={saving} onChange={()=>{markEdited();setWantsChange('yes');}} /> Oui</label>{' '}
+        <label><input type="radio" name="wantsChange" value="no" checked={wantsChange==='no'} disabled={saving} onChange={()=>{markEdited();setWantsChange('no');}} /> Non</label>{' '}
+        <label><input type="radio" name="wantsChange" value="unsure" checked={wantsChange==='unsure'} disabled={saving} onChange={()=>{markEdited();setWantsChange('unsure');}} /> Je ne sais pas encore</label>
       </fieldset>
       {queuedMessage?<p role="status">{queuedMessage}</p>:null}
       {fallbackInput?<div>
