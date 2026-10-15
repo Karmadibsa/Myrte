@@ -29,5 +29,5 @@ export async function saveUncertainSubmissionLocally(
   if (error || data.session?.user.id !== userId) {
     throw new Error('offline_fallback_account_changed');
   }
-  await queueOfflineMutation(userId, mutation);
+  await queueOfflineMutation(userId, mutation, { origin: 'uncertain' });
 }
