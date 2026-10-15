@@ -15,7 +15,8 @@ export async function getLocalDataRisk(userId: string): Promise<LocalDataRisk> {
   const [draftCount, rows] = await localDb.transaction(
     'r', localDb.drafts, localDb.mutations,
     async () => Promise.all([
-      localDb.drafts.where('userId').equals(userId).count(),
+      localDb.drafts.where('userId').equals(userId)
+        .filter((item) => item.kind !== 'activity_catalog').count(),
       localDb.mutations.where('userId').equals(userId).toArray(),
     ]),
   );
