@@ -123,7 +123,7 @@ export function WeekPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || fallbackInput) return;
 
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
@@ -243,7 +243,7 @@ export function WeekPage() {
           </button>
         </div> : null}
         {error ? <p role="alert">{error}</p> : null}
-        <button type="submit" disabled={submitting || activities.length === 0}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
+        <button type="submit" disabled={submitting || Boolean(fallbackInput) || activities.length === 0}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
       </form>
 
       <h2>Semaine</h2>
