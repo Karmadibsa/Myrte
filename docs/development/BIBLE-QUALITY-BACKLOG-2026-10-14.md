@@ -89,6 +89,14 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Détails et critères de reprise : `docs/development/DATA-EXPORT-AND-STUDY-HANDOFF.md`.
 - **À arbitrer :** suppression irréversible du compte, statut des données de recherche exportées, conservation/audit ; aucun de ces choix n'a été codé sans validation. #8 reste ouverte.
 
+## Lot #12 — protection anti-abus du Cercle sans quotas arbitraires (15 octobre)
+
+- Migration `0098_friend_invite_input_hardening.sql` : expiration NULL rejetée et tokens d'invitation contrôlés avant hachage, avec maintien des verrouillages et règles de confidentialité.
+- `CirclePage.tsx` : verrou immédiat des actions sociales, validation client des codes, suppression des replays involontaires lors d'un double clic, pas de faux succès si la réponse d'invitation est incertaine.
+- Tests `supabase/tests/0099_friend_invite_input_hardening.test.sql`, `lib/friend-invite.test.ts` et `tests/e2e/circle-invite-safety.spec.ts` **écrits, non exécutés**.
+- Passation : `docs/development/CIRCLE-ANTI-ABUSE-HANDOFF.md`.
+- **Décisions ouvertes :** plafonds/cooldowns éventuels sur invitations, amitiés, encouragements et soutien ; les définir avec le produit avant toute règle serveur. #12 reste ouverte.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
