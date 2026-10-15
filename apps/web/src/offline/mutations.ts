@@ -105,7 +105,7 @@ export function mutationId(kind: OfflineMutationKind, payload: unknown, userId: 
  */
 export function canReplacePendingWeeklyReview(
   existing: Pick<OfflineMutation, 'kind' | 'status' | 'attemptCount'
-    | 'dispatchAttempted' | 'uncertainServerOutcome' | 'lastError'>,
+    | 'dispatchAttempted' | 'uncertainServerOutcome' | 'lastError' | 'payload'>,
   nextOrigin: 'offline' | 'uncertain',
 ): boolean {
   return existing.kind === 'submit_weekly_review'
@@ -114,6 +114,7 @@ export function canReplacePendingWeeklyReview(
     && existing.dispatchAttempted === false
     && existing.uncertainServerOutcome === false
     && !existing.lastError
+    && submitWeeklyReviewInputSchema.safeParse(existing.payload).success
     && nextOrigin === 'offline';
 }
 
