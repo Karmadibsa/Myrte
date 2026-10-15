@@ -209,4 +209,35 @@ test.describe('resuming a planned session edit safely', () => {
     await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
   });
 
+  test('a definitive permission error does not masquerade as uncertain network state', async ({ page }) => {
+    await login(page);
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: JSON.stringify({
+          id: sessionId, updated_at: firstVersion, origin: 'planned',
+          result_status: null, activity_type_id: activityId,
+          planning_precision: 'date', planned_date: '2026-10-15',
+          planned_time: null, planned_week_start: null,
+          planned_duration_minutes: 40, planned_distance_meters: null,
+          intention_note: 'Intention initiale',
+        }),
+      }));
+    await page.route((url) => url.pathname.endsWith('/rpc/update_planned_session'), (route) =>
+      route.fulfill({
+        status: 403, contentType: 'application/json',
+        body: JSON.stringify({ code: '42501', message: 'permission denied' }),
+      }));
+    await page.goto('/seances/' + sessionId + '/modifier');
+    await page.getByLabel('Note d’intention').fill('Vérification des permissions');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeEnabled();
+
+    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
+  });
+
 });
