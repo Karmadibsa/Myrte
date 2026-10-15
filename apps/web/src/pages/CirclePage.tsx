@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
   acceptFriendInvite,
@@ -113,6 +113,8 @@ export function CirclePage() {
   const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState(inviteTokenFromHash);
   const [busy, setBusy] = useState(false);
+  // A state update is not synchronous; prevent double clicks before React renders.
+  const actionLockedRef = useRef(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -171,7 +173,8 @@ export function CirclePage() {
   const supportEligible = useMemo(() => accepted.filter((relationship) => relationship.can_request_support), [accepted]);
 
   async function runAction(action: () => Promise<{ error: { message: string } | null }>, success: string) {
-    if (busy) return false;
+    if (actionLockedRef.current) return false;
+    actionLockedRef.current = true;
     setBusy(true);
     setError(null);
     setStatusMessage(null);
@@ -188,21 +191,24 @@ export function CirclePage() {
       setError(socialErrorMessage(cause));
       return false;
     } finally {
+      actionLockedRef.current = false;
       setBusy(false);
     }
   }
 
   async function onFriendRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const handle = String(form.get('socialHandle') ?? '');
     const succeeded = await runAction(() => requestFriendship(supabase, { socialHandle: handle }), 'Demande envoyée.');
-    if (succeeded) event.currentTarget.reset();
+    if (succeeded) formElement.reset();
   }
 
 
   async function onCreateInvite() {
-    if (busy) return;
+    if (actionLockedRef.current) return;
+    actionLockedRef.current = true;
     setBusy(true);
     setError(null);
     setStatusMessage(null);
@@ -210,17 +216,24 @@ export function CirclePage() {
     try {
       const result = await createFriendInvite(supabase, 168);
       if (result.error) {
-        setError(publicErrorMessage(result.error, 'social'));
+        // A failed transport request can still have created an invite.
+        // Never claim the token was created or silently retry a new create.
+        setError('La création de l’invitation n’a pas pu être confirmée. Consultez vos invitations actives avant une nouvelle tentative. Si une ancienne invitation apparaît sans code, vous pouvez la révoquer.');
         return;
       }
 
       const row = Array.isArray(result.data) ? result.data[0] : result.data;
-      setNewInviteToken(row?.token ?? null);
+      if (typeof row?.token !== 'string' || !/^[0-9a-f]{64}$/.test(row.token)) {
+        setError('Le serveur n’a pas fourni de code utilisable. Consultez vos invitations actives avant d’en créer une nouvelle.');
+        return;
+      }
+      setNewInviteToken(row.token);
       setStatusMessage('Invitation privée créée. Le code n’est affiché qu’ici : partagez-le uniquement avec la personne concernée.');
       await refresh();
-    } catch (cause) {
-      setError(publicErrorMessage(cause, 'social'));
+    } catch {
+      setError('La création de l’invitation n’a pas pu être confirmée. Vérifiez la liste de vos invitations actives avant de recommencer : une requête réseau interrompue peut avoir été traitée par le serveur.');
     } finally {
+      actionLockedRef.current = false;
       setBusy(false);
     }
   }
