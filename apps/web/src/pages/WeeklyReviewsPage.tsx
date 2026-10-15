@@ -7,7 +7,7 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
-import { clearExpiredLocalData, getDraft, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
+import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readWeeklyReviewFormDraft, weeklyReviewFormDraftId, type WeeklyReviewFormDraft } from '../offline/weekly-review-form-draft';
 
 type WeeklyReviewRow = {
@@ -302,6 +302,16 @@ export function WeeklyReviewsPage() {
     setFallbackInput(null);
 
     try{
+      if(!user?.id){
+        setError('Connexion requise pour enregistrer ce bilan.');
+        return;
+      }
+      if(!(await isDraftRevisionCurrent(weeklyReviewFormDraftId(user.id,selectedWeek),user.id,
+        weekTokenRef.current.get(selectedWeek)??null))){
+        setLocalConflictedWeeks((current)=>new Set(current).add(selectedWeek));
+        setError('Le brouillon a changé dans un autre onglet. Ce bilan n’a pas été envoyé.');
+        return;
+      }
       if (!navigator.onLine) {
         if (!user) {
           setError('Connexion requise pour conserver ce bilan hors ligne.');
@@ -348,6 +358,12 @@ export function WeeklyReviewsPage() {
     setSaving(true);
     setError(null);
     try {
+      if(!(await isDraftRevisionCurrent(weeklyReviewFormDraftId(user.id,fallbackInput.weekStart),user.id,
+        weekTokenRef.current.get(fallbackInput.weekStart)??null))){
+        setLocalConflictedWeeks((current)=>new Set(current).add(fallbackInput.weekStart));
+        setError('Le brouillon a changé dans un autre onglet. La tentative n’a pas été placée en file.');
+        return;
+      }
       await saveUncertainSubmissionLocally(supabase, user.id, {
         kind: 'submit_weekly_review',
         payload: fallbackInput,
