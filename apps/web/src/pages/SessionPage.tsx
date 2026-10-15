@@ -1,232 +1,350 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
-  getReasonCatalog,
-  getSession,
-  getSessionDetail,
-  getSystemAndOwnActivityTypes,
-  recordSessionResult,
+  getReasonCatalog, getSession, getSessionDetail,
+  getSystemAndOwnActivityTypes, recordSessionResult,
 } from '@myrte/database';
 import type { RecordSessionResultInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
+import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
 import { queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
+import {
+  initialSessionResultFormDraft, readSessionResultFormDraft,
+  sessionResultFormDraftId, toSessionResultInput, type SessionResultFormDraft,
+} from '../offline/session-result-form-draft';
 
 type SessionRow = {
-  id:string;
-  updated_at:string;
-  origin:string;
-  result_status:string|null;
-  planned_date:string|null;
-  planned_time:string|null;
-  activity_type_id:string;
+  id: string; updated_at: string; origin: string; result_status: string | null;
+  planned_date: string | null; planned_time: string | null; activity_type_id: string;
 };
 
 type SessionDetail = {
-  session_id:string;
-  activity_label:string;
-  planned_activity_label:string;
-  actual_activity_label:string|null;
-  origin:'planned'|'spontaneous';
-  result_status:'completed_as_planned'|'completed_adapted'|'completed_spontaneous'|'cancelled'|null;
-  display_date:string;
-  planned_date:string|null;
-  planned_time:string|null;
-  planned_week_start:string|null;
-  planned_duration_minutes:number|null;
-  planned_distance_meters:number|null;
-  actual_duration_minutes:number|null;
-  actual_distance_meters:number|null;
-  feeling_score:number|null;
-  was_moved:boolean;
-  intention_note:string|null;
-  primary_reason_label:string|null;
-  reason_free_text:string|null;
-  secondary_reason_labels:string[];
-  adaptation_labels:string[];
-  adaptation_other_text:string|null;
-  result_recorded_at:string|null;
+  session_id: string; activity_label: string; planned_activity_label: string;
+  actual_activity_label: string | null; origin: 'planned' | 'spontaneous';
+  result_status: 'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled' | null;
+  display_date: string; planned_date: string | null; planned_time: string | null;
+  planned_week_start: string | null; planned_duration_minutes: number | null;
+  planned_distance_meters: number | null; actual_duration_minutes: number | null;
+  actual_distance_meters: number | null; feeling_score: number | null;
+  was_moved: boolean; intention_note: string | null; primary_reason_label: string | null;
+  reason_free_text: string | null; secondary_reason_labels: string[];
+  adaptation_labels: string[]; adaptation_other_text: string | null;
+  result_recorded_at: string | null;
 };
 
-type Reason = { id:number; key:string; label_fr:string };
-type Activity = { id:string; label:string };
+type Reason = { id: number; key: string; label_fr: string };
+type Activity = { id: string; label: string };
 
-const resultLabels:Record<Exclude<SessionDetail['result_status'],null>,string>={
-  completed_as_planned:'Réalisée comme prévu',
-  completed_adapted:'Réalisée avec adaptation',
-  completed_spontaneous:'Réalisée spontanément',
-  cancelled:'Annulée',
+const resultLabels: Record<Exclude<SessionDetail['result_status'], null>, string> = {
+  completed_as_planned: 'Réalisée comme prévu',
+  completed_adapted: 'Réalisée avec adaptation',
+  completed_spontaneous: 'Réalisée spontanément',
+  cancelled: 'Annulée',
 };
 
-function distanceLabel(meters:number|null){
-  if(meters===null)return null;
-  return `${(meters/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})} km`;
+function distanceLabel(meters: number | null) {
+  if (meters === null) return null;
+  return `${(meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
 }
 
 export function SessionPage() {
   const { user } = useAuth();
   const { sessionId } = useParams();
   const navigate = useNavigate();
-  const [session,setSession]=useState<SessionRow|null>(null);
-  const [detail,setDetail]=useState<SessionDetail|null>(null);
-  const [reasons,setReasons]=useState<Reason[]>([]);
-  const [activities,setActivities]=useState<Activity[]>([]);
-  const [changedActivity,setChangedActivity]=useState(false);
-  const [status,setStatus]=useState<'completed_as_planned'|'completed_adapted'|'moved'|'cancelled'>('completed_as_planned');
-  const [error,setError]=useState<string|null>(null);
-  const [saved,setSaved]=useState(false);
-  const [queued,setQueued]=useState(false);
-  const [fallbackInput,setFallbackInput]=useState<RecordSessionResultInput|null>(null);
-  const [resultRequestId,setResultRequestId]=useState(()=>crypto.randomUUID());
-  const [loading,setLoading]=useState(true);
-  const [busy,setBusy]=useState(false);
+  const [session, setSession] = useState<SessionRow | null>(null);
+  const [detail, setDetail] = useState<SessionDetail | null>(null);
+  const [reasons, setReasons] = useState<Reason[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [draft, setDraft] = useState<SessionResultFormDraft | null>(null);
+  const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
+  const [draftConflict, setDraftConflict] = useState(false);
+  const [hasCompletedSessionDraft, setHasCompletedSessionDraft] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [queued, setQueued] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [fallbackInput, setFallbackInput] = useState<RecordSessionResultInput | null>(null);
 
-  async function load(){
-    if(!sessionId)return;
+  const editedRef = useRef(false);
+  const revisionRef = useRef(0);
+  const loadVersionRef = useRef(0);
+  const currentUserRef = useRef<string | null>(user?.id ?? null);
+  const finishedRef = useRef(false);
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  function editDraft(patch: Partial<SessionResultFormDraft>) {
+    revisionRef.current += 1;
+    editedRef.current = true;
+    setDraft((current) => current ? {
+      ...current, ...patch,
+      // An edited uncertain attempt must never reuse its earlier idempotency
+      // identifier with a different server payload.
+      clientRequestId: fallbackInput ? crypto.randomUUID() : current.clientRequestId,
+    } : current);
+    setFallbackInput(null);
+  }
+
+  async function loadSession(targetId: string, userId: string) {
+    const version = ++loadVersionRef.current;
+    const revisionAtStart = revisionRef.current;
     setLoading(true);
     setError(null);
-    try{
-      const sessionResult=await getSession(supabase,sessionId);
-      if(sessionResult.error){
-        setError(publicErrorMessage(sessionResult.error, 'session'));
+    try {
+      const sessionResponse = await getSession(supabase, targetId);
+      if (version !== loadVersionRef.current || currentUserRef.current !== userId) return;
+      if (sessionResponse.error) {
+        setError(publicErrorMessage(sessionResponse.error, 'session'));
+        return;
+      }
+      const row = sessionResponse.data as SessionRow | null;
+      if (!row || row.id !== targetId) {
+        setError('Séance introuvable ou inaccessible.');
+        setSession(null);
+        return;
+      }
+      setSession(row);
+
+      if (row.result_status) {
+        const response = await getSessionDetail(supabase, targetId);
+        if (version !== loadVersionRef.current || currentUserRef.current !== userId) return;
+        if (response.error) {
+          setError(publicErrorMessage(response.error, 'session'));
+          return;
+        }
+        setDetail((((response.data ?? []) as SessionDetail[])[0]) ?? null);
+        try {
+          const existing = await getDraft(sessionResultFormDraftId(userId, targetId), userId);
+          if (version === loadVersionRef.current) {
+            setHasCompletedSessionDraft(existing?.kind === 'session_result');
+          }
+        } catch {
+          // A server-confirmed result remains authoritative. Never expose
+          // a local draft or raw IndexedDB failure as a server error.
+        }
         return;
       }
 
-      const row=sessionResult.data as SessionRow;
-      setSession(row);
+      setDetail(null);
+      const [reasonResponse, activityResponse] = await Promise.all([
+        getReasonCatalog(supabase), getSystemAndOwnActivityTypes(supabase),
+      ]);
+      if (version !== loadVersionRef.current || currentUserRef.current !== userId) return;
+      if (reasonResponse.error) setError(publicErrorMessage(reasonResponse.error, 'session'));
+      else setReasons((reasonResponse.data ?? []) as Reason[]);
+      if (activityResponse.error) setError(publicErrorMessage(activityResponse.error, 'session'));
+      else setActivities((activityResponse.data ?? []) as Activity[]);
 
-      if(row.result_status){
-        const detailResult=await getSessionDetail(supabase,sessionId);
-        if(detailResult.error){
-          setError(publicErrorMessage(detailResult.error, 'session'));
-          return;
+      try {
+        await clearExpiredLocalData();
+        const local = await getDraft(sessionResultFormDraftId(userId, targetId), userId);
+        const recovered = readSessionResultFormDraft(local?.kind === 'session_result' ? local.payload : null);
+        if (version !== loadVersionRef.current || currentUserRef.current !== userId) return;
+        if (revisionAtStart !== revisionRef.current) return;
+        if (recovered && recovered.sessionId === row.id) {
+          setDraft(recovered);
+          setDraftConflict(recovered.expectedUpdatedAt !== row.updated_at);
+          setDraftStatus('restored');
+        } else {
+          setDraft(initialSessionResultFormDraft(row.id, row.updated_at));
+          setDraftConflict(false);
+          setDraftStatus(null);
         }
-        setDetail((((detailResult.data??[]) as SessionDetail[])[0])??null);
-        setReasons([]);
-        setActivities([]);
-      }else{
-        setDetail(null);
-        const [reasonResult,activityResult]=await Promise.all([
-          getReasonCatalog(supabase),
-          getSystemAndOwnActivityTypes(supabase),
-        ]);
-        if(reasonResult.error)setError(publicErrorMessage(reasonResult.error, 'session'));
-        else setReasons((reasonResult.data??[]) as Reason[]);
-        if(activityResult.error)setError(publicErrorMessage(activityResult.error, 'session'));
-        else setActivities((activityResult.data??[]) as Activity[]);
+      } catch {
+        if (version === loadVersionRef.current && currentUserRef.current === userId) {
+          setDraft(initialSessionResultFormDraft(row.id, row.updated_at));
+          setDraftStatus('unavailable');
+        }
       }
-    }catch(cause){
-      setError(publicErrorMessage(cause, 'session'));
-    }finally{
-      setLoading(false);
+    } catch (cause) {
+      if (version === loadVersionRef.current && currentUserRef.current === userId) {
+        setError(publicErrorMessage(cause, 'session'));
+      }
+    } finally {
+      if (version === loadVersionRef.current && currentUserRef.current === userId) {
+        setLoading(false);
+      }
     }
   }
 
-  useEffect(()=>{
-    setResultRequestId(crypto.randomUUID());
-    setFallbackInput(null);
+  useEffect(() => {
+    const userId = user?.id;
+    currentUserRef.current = userId ?? null;
+    finishedRef.current = false;
+    editedRef.current = false;
+    revisionRef.current += 1;
+    setDraft(null);
+    setDraftConflict(false);
+    setDraftStatus(null);
+    setHasCompletedSessionDraft(false);
     setQueued(false);
-    void load();
-  },[sessionId]);
+    setFallbackInput(null);
+    setSession(null);
+    setDetail(null);
+    setLoading(true);
+    if (sessionId && userId) void loadSession(sessionId, userId);
+    else setLoading(false);
+    return () => {
+      loadVersionRef.current += 1;
+      if (currentUserRef.current === userId) currentUserRef.current = null;
+    };
+  }, [sessionId, user?.id]);
 
-  async function onSubmit(event:React.FormEvent<HTMLFormElement>){
+  useEffect(() => {
+    if (!draft || !user?.id || !editedRef.current || finishedRef.current
+      || draftConflict || queued || session?.result_status) return;
+    const userId = user.id;
+    const version = revisionRef.current;
+    let active = true;
+    setDraftStatus('saving');
+    const timer = setTimeout(() => {
+      writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+        if (finishedRef.current || currentUserRef.current !== userId
+          || revisionRef.current !== version) return;
+        await saveDraft({
+          id: sessionResultFormDraftId(userId, draft.sessionId),
+          userId, kind: 'session_result', entityId: draft.sessionId, payload: draft,
+        });
+      });
+      void writeQueueRef.current.then(
+        () => { if (active && !finishedRef.current && version === revisionRef.current) setDraftStatus('saved'); },
+        () => { if (active && !finishedRef.current && version === revisionRef.current) setDraftStatus('unavailable'); },
+      );
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [draft, user?.id, draftConflict, queued, session?.result_status]);
+
+  async function saveDraftNow() {
+    if (!draft || !user?.id || busy || finishedRef.current || queued) return;
+    const userId = user.id;
+    const version = revisionRef.current;
+    setDraftStatus('saving');
+    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+      if (finishedRef.current || currentUserRef.current !== userId || version !== revisionRef.current) return;
+      await saveDraft({
+        id: sessionResultFormDraftId(userId, draft.sessionId),
+        userId, kind: 'session_result', entityId: draft.sessionId, payload: draft,
+      });
+    });
+    try {
+      await writeQueueRef.current;
+      if (currentUserRef.current === userId && version === revisionRef.current) setDraftStatus('saved');
+    } catch {
+      if (currentUserRef.current === userId && version === revisionRef.current) setDraftStatus('unavailable');
+    }
+  }
+
+  async function finishDraft(userId: string, targetId: string) {
+    finishedRef.current = true;
+    revisionRef.current += 1;
+    await writeQueueRef.current.catch(() => {});
+    try {
+      await removeDraft(sessionResultFormDraftId(userId, targetId), userId);
+      setDraftStatus(null);
+    } catch {
+      setDraftStatus('unavailable');
+    }
+  }
+
+  async function discardDraft() {
+    if (!user || !session || busy || !window.confirm(
+      'Effacer le brouillon de ce résultat sur cet appareil ? '
+      + 'La séance enregistrée sur le serveur et les opérations de synchronisation ne seront pas supprimées.',
+    )) return;
+    const userId = user.id;
+    setBusy(true);
+    finishedRef.current = true;
+    revisionRef.current += 1;
+    try {
+      await writeQueueRef.current.catch(() => {});
+      if (currentUserRef.current !== userId) return;
+      await removeDraft(sessionResultFormDraftId(userId, session.id), userId);
+      setDraft(initialSessionResultFormDraft(session.id, session.updated_at));
+      setDraftConflict(false);
+      setHasCompletedSessionDraft(false);
+      setDraftStatus(null);
+      setFallbackInput(null);
+      setError(null);
+      editedRef.current = false;
+    } catch {
+      setError('Le brouillon n’a pas pu être supprimé. Il reste sur cet appareil.');
+      setDraftStatus('unavailable');
+    } finally {
+      finishedRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(!session||busy||queued||fallbackInput)return;
-
-    if(status==='moved'){
+    if (!session || !draft || busy || queued || fallbackInput || draftConflict) return;
+    if (draft.status === 'moved') {
       navigate(`/seances/${session.id}/modifier?move=1`);
       return;
     }
-
-    const form=new FormData(event.currentTarget);
-    const secondary=form.getAll('secondaryReason').map(Number);
-    if(secondary.length>2){
+    const input = toSessionResultInput(draft);
+    if (input.secondaryReasonIds.length > 2) {
       setError('Choisissez au maximum deux raisons secondaires.');
       return;
     }
-
-    const input:RecordSessionResultInput={
-      sessionId:session.id,
-      expectedUpdatedAt:session.updated_at,
-      clientRequestId:resultRequestId,
-      resultStatus:status,
-      actualStartedAt:undefined,
-      actualDurationMinutes:status==='cancelled'||!form.get('actualDuration')?undefined:Number(form.get('actualDuration')),
-      actualDistanceMeters:status==='cancelled'||!form.get('actualDistance')?undefined:Number(form.get('actualDistance')),
-      actualActivityTypeId:status==='completed_adapted'&&form.get('changedActivity')==='on'&&form.get('actualActivityTypeId')
-        ?String(form.get('actualActivityTypeId'))
-        :undefined,
-      feelingScore:status==='cancelled'||form.get('feeling')===''?undefined:Number(form.get('feeling')),
-      primaryReasonId:form.get('primaryReason')?Number(form.get('primaryReason')):undefined,
-      secondaryReasonIds:secondary,
-      reasonFreeText:String(form.get('reasonFreeText')??'')||undefined,
-      adaptation:status==='completed_adapted'?{
-        changedDuration:form.get('changedDuration')==='on',
-        changedDistance:form.get('changedDistance')==='on',
-        changedActivity:form.get('changedActivity')==='on',
-        changedTiming:form.get('changedTiming')==='on',
-        changedPerceivedIntensity:form.get('changedPerceivedIntensity')==='on',
-        changedOther:form.get('changedOther')==='on',
-        otherText:String(form.get('adaptationOtherText')??'')||undefined,
-      }:undefined,
-    };
-
     setBusy(true);
     setError(null);
     setFallbackInput(null);
-
-    try{
-      if(!navigator.onLine){
-        if(!user){
-          setError('Connexion requise pour conserver ce résultat hors ligne.');
-          return;
-        }
-        await queueOfflineMutation(user.id,{kind:'record_session_result',payload:input});
+    try {
+      if (!user) {
+        setError('Connexion requise pour conserver ce résultat.');
+        return;
+      }
+      if (!navigator.onLine) {
+        await queueOfflineMutation(user.id, { kind: 'record_session_result', payload: input });
+        await finishDraft(user.id, session.id);
         setQueued(true);
         setSaved(false);
         return;
       }
 
-      const result=await recordSessionResult(supabase,input);
-      if(result.error){
-        if(result.error.code==='40001')setError('Cette séance a changé depuis son chargement. Rechargez-la avant de renseigner le résultat.');
-        else {
+      const result = await recordSessionResult(supabase, input);
+      if (result.error) {
+        if (result.error.code === '40001') {
+          setDraftConflict(true);
+          setError('Cette séance a changé sur le serveur. Votre brouillon est conservé ; vérifiez les détails avant une nouvelle saisie.');
+        } else {
           if (isUncertainNetworkFailure(result.error)) setFallbackInput(input);
           setError(publicErrorMessage(result.error, 'session'));
         }
         return;
       }
-
-      const savedResult = confirmedRpcRow(result.data);
-      if (!savedResult || savedResult.id !== session.id) {
+      const confirmed = confirmedRpcRow(result.data);
+      if (!confirmed || confirmed.id !== session.id) {
         setFallbackInput(input);
-        setError('Le serveur n’a pas confirmé ce résultat. La tentative d’origine peut être conservée sur cet appareil.');
+        setError('Le serveur n’a pas confirmé ce résultat. Vous pouvez conserver la tentative initiale sur cet appareil.');
         return;
       }
+      await finishDraft(user.id, session.id);
       setQueued(false);
       setSaved(true);
-      setResultRequestId(crypto.randomUUID());
-      await load();
-    }catch(cause){
+      await loadSession(session.id, user.id);
+    } catch (cause) {
       if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
       setError(publicErrorMessage(cause, 'session'));
-    }finally{
+    } finally {
       setBusy(false);
     }
   }
 
   async function saveFailedAttemptLocally() {
-    if (!fallbackInput || !user || busy) return;
+    if (!fallbackInput || !user || busy || queued || !session) return;
     setBusy(true);
     setError(null);
     try {
       await saveUncertainSubmissionLocally(supabase, user.id, {
-        kind: 'record_session_result',
-        payload: fallbackInput,
+        kind: 'record_session_result', payload: fallbackInput,
       });
+      await finishDraft(user.id, session.id);
       setFallbackInput(null);
       setQueued(true);
       setSaved(false);
@@ -237,9 +355,9 @@ export function SessionPage() {
     }
   }
 
-  if(loading)return <p role="status">Chargement de la séance…</p>;
-  if(error&&!session)return <p role="alert">{error}</p>;
-  if(!session)return <p role="alert">Séance introuvable.</p>;
+  if (loading) return <p role="status">Chargement de la séance et du brouillon local…</p>;
+  if (error && !session) return <p role="alert">{error}</p>;
+  if (!session) return <p role="alert">Séance introuvable.</p>;
 
   if(session.result_status&&detail){
     const plannedDistance=distanceLabel(detail.planned_distance_meters);
@@ -247,6 +365,7 @@ export function SessionPage() {
     return <section aria-labelledby="session-detail-title">
       <h1 id="session-detail-title">{detail.activity_label}</h1>
       {error?<p role="alert">{error}</p>:null}
+      {hasCompletedSessionDraft ? <p>Une ancienne saisie locale existe encore sur cet appareil. <Link to="/parametres/donnees">Exporter mes données locales</Link> pour la conserver avant tout nettoyage.</p> : null}
       <p>{new Date(`${detail.display_date}T12:00:00`).toLocaleDateString('fr-FR')} — {detail.result_status?resultLabels[detail.result_status]:'Résultat non renseigné'}</p>
       {detail.was_moved?<p>Cette séance a été déplacée ou replanifiée avant son résultat.</p>:null}
 
@@ -289,67 +408,131 @@ export function SessionPage() {
     </section>;
   }
 
-  return <section>
-    <h1>Comment s’est passée votre séance ?</h1>
-    <p>{session.planned_date} {session.planned_time??''}</p>
-    {queued?<p role="status">Résultat conservé sur cet appareil. Il sera envoyé au retour de la connexion.</p>:null}
-    {fallbackInput ? <div>
-      <p>Le résultat n’a pas été confirmé par le serveur. Il peut déjà avoir été traité. Vous pouvez sauvegarder localement cette tentative d’origine pour une synchronisation ultérieure, sans créer une nouvelle demande.</p>
-      <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>
-        Conserver cette tentative sur cet appareil
-      </button>
-    </div> : null}
-    {saved?<p role="status">Séance enregistrée.</p>:null}
-    {error?<p role="alert">{error}</p>:null}
+  return <section aria-labelledby="session-result-title">
+    <h1 id="session-result-title">Comment s’est passée votre séance ?</h1>
+    <p>{session.planned_date ?? 'Jour libre'} {session.planned_time ?? ''}</p>
+    <p>Vos réponses en cours restent sur cet appareil pendant au maximum sept jours. Elles sont effacées à la déconnexion ou après enregistrement confirmé.</p>
 
-    <form onSubmit={onSubmit} onChange={() => {
-      if (fallbackInput) {
-        setFallbackInput(null);
-        setResultRequestId(crypto.randomUUID());
-      }
-    }} aria-busy={busy}>
-      <fieldset><legend>Résultat</legend>
-        <label><input type="radio" name="status" value="completed_as_planned" checked={status==='completed_as_planned'} disabled={busy} onChange={()=>setStatus('completed_as_planned')} /> Réalisée comme prévu</label><br/>
-        <label><input type="radio" name="status" value="completed_adapted" checked={status==='completed_adapted'} disabled={busy} onChange={()=>setStatus('completed_adapted')} /> Réalisée avec adaptation</label><br/>
-        <label><input type="radio" name="status" value="moved" checked={status==='moved'} disabled={busy} onChange={()=>setStatus('moved')} /> Déplacée / reportée</label><br/>
-        <label><input type="radio" name="status" value="cancelled" checked={status==='cancelled'} disabled={busy} onChange={()=>setStatus('cancelled')} /> Annulée</label>
+    {draftStatus === 'restored' ? <p role="status">Brouillon de résultat récupéré sur cet appareil.</p> : null}
+    {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
+    {draftStatus === 'saved' ? <p role="status">Brouillon de résultat enregistré sur cet appareil.</p> : null}
+    {draftStatus === 'unavailable' ? <p role="status">La sauvegarde du brouillon local est indisponible. Évitez de quitter cette page avant de l’enregistrer.</p> : null}
+
+    {draftConflict ? <div>
+      <p role="alert">Cette séance a été modifiée sur le serveur depuis la création du brouillon. Les réponses locales sont conservées. Elles ne seront pas envoyées avec une version dépassée.</p>
+      <p>Vous pouvez télécharger une copie des saisies locales dans <Link to="/parametres/donnees">Mes données</Link> avant de reprendre le formulaire.</p>
+      <button type="button" disabled={busy} onClick={() => void discardDraft()}>Abandonner ce brouillon et reprendre la version serveur</button>
+    </div> : null}
+
+    {queued ? <p role="status">Résultat conservé sur cet appareil. Il sera envoyé au retour de la connexion.</p> : null}
+    {fallbackInput ? <div>
+      <p>Le serveur n’a pas confirmé cette tentative. Elle peut déjà avoir été traitée. Conserver localement la même tentative évite un nouvel envoi avec un identifiant différent.</p>
+      <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>Conserver cette tentative sur cet appareil</button>
+    </div> : null}
+    {saved ? <p role="status">Séance enregistrée.</p> : null}
+    {error ? <p role="alert">{error}</p> : null}
+
+    {draft ? <form onSubmit={onSubmit} aria-busy={busy}>
+      <fieldset disabled={busy || queued}>
+        <legend>Résultat</legend>
+        {([
+          ['completed_as_planned', 'Réalisée comme prévu'],
+          ['completed_adapted', 'Réalisée avec adaptation'],
+          ['moved', 'Déplacée / reportée'],
+          ['cancelled', 'Annulée'],
+        ] as const).map(([value, label]) => (
+          <label key={value}>
+            <input type="radio" name="status" value={value} checked={draft.status === value}
+              onChange={() => editDraft({ status: value })} /> {label}{' '}
+          </label>
+        ))}
       </fieldset>
 
-      {status!=='cancelled'&&status!=='moved'?<>
-        <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="actualDuration" disabled={busy}/></label></p>
-        <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="actualDistance" disabled={busy}/></label></p>
-        <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" disabled={busy}/></label></p>
-      </>:null}
+      {draft.status !== 'cancelled' && draft.status !== 'moved' ? <>
+        <p><label>Durée réelle (min) <input type="number" min={1} max={10080}
+          value={draft.actualDuration} disabled={busy || queued}
+          onChange={(event) => editDraft({ actualDuration: event.target.value })} /></label></p>
+        <p><label>Distance réelle (m) <input type="number" min={1} max={10000000}
+          value={draft.actualDistance} disabled={busy || queued}
+          onChange={(event) => editDraft({ actualDistance: event.target.value })} /></label></p>
+        <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5}
+          value={draft.feeling} disabled={busy || queued}
+          onChange={(event) => editDraft({ feeling: event.target.value })} /></label></p>
+      </> : null}
 
-      {status==='completed_adapted'?<fieldset><legend>Qu’avez-vous adapté ?</legend>
-        <label><input type="checkbox" name="changedDuration" disabled={busy}/> Durée</label>{' '}
-        <label><input type="checkbox" name="changedDistance" disabled={busy}/> Distance</label>{' '}
-        <label><input
-          type="checkbox"
-          name="changedActivity"
-          checked={changedActivity}
-          disabled={busy}
-          onChange={(event)=>setChangedActivity(event.target.checked)}
-        /> Activité</label>{' '}
-        <label><input type="checkbox" name="changedTiming" disabled={busy}/> Moment</label>{' '}
-        <label><input type="checkbox" name="changedPerceivedIntensity" disabled={busy}/> Intensité ressentie</label>{' '}
-        <label><input type="checkbox" name="changedOther" disabled={busy}/> Autre</label>
-        {changedActivity?<p><label>Activité réellement pratiquée <select name="actualActivityTypeId" defaultValue="" disabled={busy}>
-          <option value="">Non précisée</option>
-          {activities.map(activity=><option key={activity.id} value={activity.id}>{activity.label}</option>)}
-        </select></label></p>:null}
-        <p><label>Précision facultative <input name="adaptationOtherText" maxLength={280} disabled={busy}/></label></p>
-      </fieldset>:null}
+      {draft.status === 'completed_adapted' ? <fieldset disabled={busy || queued}>
+        <legend>Qu’avez-vous adapté ?</legend>
+        {([
+          ['changedDuration', 'Durée'], ['changedDistance', 'Distance'],
+          ['changedActivity', 'Activité'], ['changedTiming', 'Moment'],
+          ['changedPerceivedIntensity', 'Intensité ressentie'], ['changedOther', 'Autre'],
+        ] as const).map(([key, label]) => <label key={key}>
+          <input type="checkbox" checked={draft[key]} onChange={(event) =>
+            editDraft({ [key]: event.target.checked })} /> {label}{' '}
+        </label>)}
+        {draft.changedActivity ? <p><label>Activité réellement pratiquée{' '}
+          <select value={draft.actualActivityTypeId} onChange={(event) =>
+            editDraft({ actualActivityTypeId: event.target.value })}>
+            <option value="">Non précisée</option>
+            {draft.actualActivityTypeId && !activities.some((a) => a.id === draft.actualActivityTypeId)
+              ? <option value={draft.actualActivityTypeId}>Activité devenue indisponible</option> : null}
+            {activities.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </select>
+        </label></p> : null}
+        <p><label>Précision facultative <input maxLength={280}
+          value={draft.adaptationOtherText} onChange={(event) =>
+            editDraft({ adaptationOtherText: event.target.value })} /></label></p>
+      </fieldset> : null}
 
-      {status!=='completed_as_planned'&&status!=='moved'?<>
-        <p><label>Raison principale <select name="primaryReason" defaultValue="" disabled={busy}><option value="">Aucune</option>{reasons.map(reason=><option key={reason.id} value={reason.id}>{reason.label_fr}</option>)}</select></label></p>
-        <fieldset><legend>Raisons secondaires — maximum 2</legend>{reasons.map(reason=><label key={reason.id} style={{display:'block'}}><input type="checkbox" name="secondaryReason" value={reason.id} disabled={busy}/> {reason.label_fr}</label>)}</fieldset>
-        <p><label>Précision facultative <textarea name="reasonFreeText" rows={2} maxLength={280} disabled={busy}/></label></p>
+      {draft.status !== 'completed_as_planned' && draft.status !== 'moved' ? <>
+        <p><label>Raison principale{' '}
+          <select value={draft.primaryReason} disabled={busy || queued}
+            onChange={(event) => editDraft({ primaryReason: event.target.value })}>
+            <option value="">Aucune</option>
+            {draft.primaryReason && !reasons.some((r) => String(r.id) === draft.primaryReason)
+              ? <option value={draft.primaryReason}>Raison indisponible</option> : null}
+            {reasons.map((r) => <option key={r.id} value={r.id}>{r.label_fr}</option>)}
+          </select>
+        </label></p>
+        <fieldset disabled={busy || queued}>
+          <legend>Raisons secondaires — maximum 2</legend>
+          {reasons.map((reason) => <label key={reason.id} style={{ display: 'block' }}>
+            <input type="checkbox" checked={draft.secondaryReasons.includes(reason.id)}
+              onChange={(event) => {
+                const next = event.target.checked
+                  ? [...draft.secondaryReasons, reason.id]
+                  : draft.secondaryReasons.filter((id) => id !== reason.id);
+                if (next.length > 2) {
+                  setError('Choisissez au maximum deux raisons secondaires.');
+                  return;
+                }
+                editDraft({ secondaryReasons: next });
+              }} /> {reason.label_fr}
+          </label>)}
+        </fieldset>
+        <p><label>Précision facultative <textarea rows={2} maxLength={280}
+          disabled={busy || queued} value={draft.reasonFreeText}
+          onChange={(event) => editDraft({ reasonFreeText: event.target.value })} /></label></p>
         <p><small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small></p>
-      </>:null}
+      </> : null}
 
-      <button type="submit" disabled={busy||queued||Boolean(fallbackInput)}>{queued?'Résultat en attente de synchronisation':busy?'Enregistrement…':status==='moved'?'Choisir le nouveau moment':'Enregistrer'}</button>
+      <button type="submit" disabled={busy || queued || Boolean(fallbackInput)
+        || draftConflict || (draft.status === 'completed_adapted' && ![
+          draft.changedDuration, draft.changedDistance, draft.changedActivity,
+          draft.changedTiming, draft.changedPerceivedIntensity, draft.changedOther,
+        ].some(Boolean))}>
+        {queued ? 'Résultat en attente de synchronisation'
+          : busy ? 'Enregistrement…' : draft.status === 'moved' ? 'Choisir le nouveau moment' : 'Enregistrer'}
+      </button>
+      {' '}
+      <button type="button" disabled={busy || queued} onClick={() => void saveDraftNow()}>
+        Enregistrer le brouillon maintenant
+      </button>
+      {' '}
+      <button type="button" disabled={busy || queued} onClick={() => void discardDraft()}>
+        Effacer le brouillon de résultat
+      </button>
       <p><Link to={`/seances/${session.id}/modifier`}>Modifier les détails de la séance</Link></p>
-    </form>
+    </form> : null}
   </section>;
 }
