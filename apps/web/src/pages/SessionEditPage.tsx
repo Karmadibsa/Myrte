@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
-import { clearExpiredLocalData, getDraft, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
+import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { isUncertainNetworkFailure } from '../offline/network-fallback';
 import {
   readSessionEditDraft, sessionEditDraftId, toUpdateSessionInput,
@@ -363,6 +363,11 @@ export function SessionEditPage() {
     setSubmitting(true);
     setError(null);
     try {
+      if (!(await isDraftRevisionCurrent(sessionEditDraftId(user.id, session.id), user.id, draftTokenRef.current))) {
+        setLocalConflict(true);
+        setError('Le brouillon a changé dans un autre onglet. Aucun enregistrement n’a été envoyé.');
+        return;
+      }
       const result = await updatePlannedSession(supabase, input);
       if (result.error) {
         if (result.error.code === '40001') {
@@ -403,6 +408,11 @@ export function SessionEditPage() {
     setDeleting(true);
     setError(null);
     try {
+      if (!(await isDraftRevisionCurrent(sessionEditDraftId(user.id, session.id), user.id, draftTokenRef.current))) {
+        setLocalConflict(true);
+        setError('Un autre onglet possède un brouillon plus récent. La suppression serveur n’a pas été lancée.');
+        return;
+      }
       const result = await deletePlannedSession(supabase, {
         sessionId: session.id, expectedUpdatedAt: session.updated_at,
       });
