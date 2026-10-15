@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceRemotePrivacyPurge } from './privacy-purge-state';
+import { advanceRemotePrivacyPurge, canAccessLocalPrivacy } from './privacy-purge-state';
 
 describe('cross-tab IndexedDB privacy purge gate', () => {
   const initial = { pending: 0, failed: false };
@@ -25,5 +25,16 @@ describe('cross-tab IndexedDB privacy purge gate', () => {
 
   it('never underflows the counter after a stray completion', () => {
     expect(advanceRemotePrivacyPurge(initial, 'complete')).toEqual(initial);
+  });
+});
+
+
+describe('privacy data access gate', () => {
+  it('allows access only after every remote cleanup completed successfully', () => {
+    expect(canAccessLocalPrivacy({ pending: 0, failed: false }, false)).toBe(true);
+    expect(canAccessLocalPrivacy({ pending: 1, failed: false }, false)).toBe(false);
+    expect(canAccessLocalPrivacy({ pending: 2, failed: false }, false)).toBe(false);
+    expect(canAccessLocalPrivacy({ pending: 0, failed: true }, false)).toBe(false);
+    expect(canAccessLocalPrivacy({ pending: 0, failed: false }, true)).toBe(false);
   });
 });

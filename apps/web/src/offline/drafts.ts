@@ -1,7 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { normalizeStoredOfflineError } from './error-codes';
 import { mayReplaceDraft, type DraftWriteOutcome } from './draft-concurrency';
-import { advanceRemotePrivacyPurge, type RemotePrivacyPurgePhase, type RemotePrivacyPurgeState } from './privacy-purge-state';
+import { advanceRemotePrivacyPurge, canAccessLocalPrivacy, type RemotePrivacyPurgePhase, type RemotePrivacyPurgeState } from './privacy-purge-state';
+import { isPrivacyCleanupLocked } from './privacy-cleanup-lock';
 
 export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review' | 'onboarding' | 'activity_catalog' | 'spontaneous_session' | 'session_edit';
 
@@ -89,6 +90,15 @@ export function getRemotePrivacyPurgeState(): RemotePrivacyPurgeState {
   return remotePrivacyPurgeState;
 }
 
+/** Privacy guard applies to direct IndexedDB reads/writes, not just React UI. */
+export function isLocalPrivacyAvailable(): boolean {
+  return canAccessLocalPrivacy(remotePrivacyPurgeState, isPrivacyCleanupLocked());
+}
+
+export function assertLocalPrivacyAvailable(): void {
+  if (!isLocalPrivacyAvailable()) throw new Error('local_privacy_cleanup_required');
+}
+
 function notifyRemotePrivacyPurge(phase: RemotePrivacyPurgePhase) {
   remotePrivacyPurgeState = advanceRemotePrivacyPurge(remotePrivacyPurgeState, phase);
   if (typeof window !== 'undefined') {
@@ -116,11 +126,16 @@ export function currentLocalPrivacyEpoch() {
 }
 
 export async function saveDraft(draft: Omit<LocalDraft, 'updatedAt'>) {
+  assertLocalPrivacyAvailable();
   const epoch = privacyEpoch;
   await localDb.transaction('rw', localDb.drafts, async () => {
     if (epoch !== privacyEpoch) return;
+    assertLocalPrivacyAvailable();
     await localDb.drafts.put({ ...draft, updatedAt: new Date().toISOString() });
   });
+  if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) {
+    throw new Error('local_privacy_cleanup_required');
+  }
 }
 
 /**
@@ -134,13 +149,14 @@ export async function saveDraftGuarded(
   expectedRevision: string | null,
 ): Promise<DraftWriteOutcome> {
   const epoch = privacyEpoch;
+  if (!isLocalPrivacyAvailable()) return { status: 'privacy_changed' } as const;
   return localDb.transaction('rw', localDb.drafts, async () => {
-    if (epoch !== privacyEpoch) return { status: 'privacy_changed' } as const;
+    if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) return { status: 'privacy_changed' } as const;
     const current = await localDb.drafts.get(draft.id);
     if (!mayReplaceDraft(current, draft.userId, expectedRevision)) {
       return { status: 'conflict' } as const;
     }
-    if (epoch !== privacyEpoch) return { status: 'privacy_changed' } as const;
+    if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) return { status: 'privacy_changed' } as const;
     const revisionToken = crypto.randomUUID();
     await localDb.drafts.put({
       ...draft,
@@ -161,11 +177,12 @@ export async function removeDraftGuarded(
   expectedRevision: string | null,
 ): Promise<'deleted' | 'conflict' | 'privacy_changed'> {
   const epoch = privacyEpoch;
+  if (!isLocalPrivacyAvailable()) return 'privacy_changed' as const;
   return localDb.transaction('rw', localDb.drafts, async () => {
-    if (epoch !== privacyEpoch) return 'privacy_changed' as const;
+    if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) return 'privacy_changed' as const;
     const current = await localDb.drafts.get(id);
     if (!mayReplaceDraft(current, userId, expectedRevision)) return 'conflict' as const;
-    if (epoch !== privacyEpoch) return 'privacy_changed' as const;
+    if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) return 'privacy_changed' as const;
     if (current) await localDb.drafts.delete(id);
     return 'deleted' as const;
   });
@@ -182,36 +199,55 @@ export async function isDraftRevisionCurrent(
   expectedRevision: string | null,
 ): Promise<boolean> {
   const epoch = privacyEpoch;
+  if (!isLocalPrivacyAvailable()) return false;
   return localDb.transaction('r', localDb.drafts, async () => {
-    if (epoch !== privacyEpoch) return false;
+    if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) return false;
     const stored = await localDb.drafts.get(id);
-    return epoch === privacyEpoch && mayReplaceDraft(stored, userId, expectedRevision);
+    return epoch === privacyEpoch && isLocalPrivacyAvailable()
+      && mayReplaceDraft(stored, userId, expectedRevision);
   });
 }
 
 export async function getDraft(id: string, userId: string) {
+  if (!isLocalPrivacyAvailable()) return undefined;
   const epoch = privacyEpoch;
   const draft = await localDb.drafts.get(id);
   // A remote sign-out or account switch may have invalidated the read while
   // its IndexedDB transaction was in flight. Never return the stale payload.
-  if (epoch !== privacyEpoch) return undefined;
+  if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) return undefined;
   return draft?.userId === userId ? draft : undefined;
 }
 
 export async function removeDraft(id: string, userId: string) {
+  assertLocalPrivacyAvailable();
+  const epoch = privacyEpoch;
   await localDb.transaction('rw', localDb.drafts, async () => {
+    if (epoch !== privacyEpoch) return;
+    assertLocalPrivacyAvailable();
     const draft = await localDb.drafts.get(id);
     if (draft?.userId === userId) await localDb.drafts.delete(id);
   });
+  if (epoch !== privacyEpoch) throw new Error('local_privacy_cleanup_required');
 }
 
 export async function clearUserDrafts(userId: string) {
-  await localDb.drafts.where('userId').equals(userId).delete();
+  assertLocalPrivacyAvailable();
+  const epoch = privacyEpoch;
+  await localDb.transaction('rw', localDb.drafts, async () => {
+    if (epoch !== privacyEpoch) return;
+    assertLocalPrivacyAvailable();
+    await localDb.drafts.where('userId').equals(userId).delete();
+  });
+  if (epoch !== privacyEpoch) throw new Error('local_privacy_cleanup_required');
 }
 
 export async function clearExpiredLocalData(now = new Date()) {
+  assertLocalPrivacyAvailable();
+  const epoch = privacyEpoch;
   const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
   await localDb.transaction('rw', localDb.drafts, localDb.mutations, async () => {
+    if (epoch !== privacyEpoch) return;
+    assertLocalPrivacyAvailable();
     await localDb.drafts.where('updatedAt').below(cutoff).delete();
     await localDb.mutations.where('expiresAt').belowOrEqual(now.toISOString()).delete();
 

@@ -15,3 +15,9 @@ export function advanceRemotePrivacyPurge(
     failed: current.failed || phase === 'failed',
   };
 }
+
+/** No caller may read or write private IndexedDB data while a purge is
+ * active, failed or requires explicit browser site-data cleanup. */
+export function canAccessLocalPrivacy(state: RemotePrivacyPurgeState, cleanupLocked: boolean): boolean {
+  return state.pending === 0 && !state.failed && !cleanupLocked;
+}
