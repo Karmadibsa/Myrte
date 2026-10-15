@@ -9,7 +9,7 @@ import { queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readWeeklyReviewFormDraft, weeklyReviewFormDraftId, type WeeklyReviewFormDraft } from '../offline/weekly-review-form-draft';
-import { getUnsettledWeeklyReviewStatus } from '../offline/weekly-review-queue';
+import { getWeeklyReviewQueueState } from '../offline/weekly-review-queue';
 import type { OfflineMutationStatus } from '../offline/drafts';
 
 type WeeklyReviewRow = {
@@ -50,10 +50,12 @@ export function WeeklyReviewsPage() {
   const [draftReady,setDraftReady]=useState(false);
   const [draftStatus,setDraftStatus]=useState<'restored'|'saving'|'saved'|'unavailable'|null>(null);
   const [draftConflict,setDraftConflict]=useState(false);
-  const [queuedReview,setQueuedReview]=useState<{week:string;status:OfflineMutationStatus|'checking'|null}|null>(null);
+  const [queuedReview,setQueuedReview]=useState<{week:string;status:OfflineMutationStatus|'checking'|null;canRevise:boolean}|null>(null);
   const [localConflictedWeeks,setLocalConflictedWeeks]=useState<Set<string>>(()=>new Set());
   const localConflict=localConflictedWeeks.has(selectedWeek);
   const thisWeekQueued=queuedReview?.week===selectedWeek ? queuedReview.status : null;
+  const canReviseQueuedWeek=queuedReview?.week===selectedWeek && queuedReview.canRevise;
+  const queueBlocksSubmit=Boolean(thisWeekQueued) && !canReviseQueuedWeek;
   const [clientRequestId,setClientRequestId]=useState(()=>crypto.randomUUID());
   const [baselineUpdatedAt,setBaselineUpdatedAt]=useState<string|null>(null);
   const selectedWeekRef=useRef(selectedWeek);
@@ -71,19 +73,19 @@ export function WeeklyReviewsPage() {
     const userId=user?.id;
     if(!userId)return;
     if(activeUserRef.current===userId && selectedWeekRef.current===week){
-      setQueuedReview({week,status:'checking'});
+      setQueuedReview({week,status:'checking',canRevise:false});
     }
     try{
-      const status=await getUnsettledWeeklyReviewStatus(userId,week);
+      const queued=await getWeeklyReviewQueueState(userId,week);
       if(activeUserRef.current===userId && selectedWeekRef.current===week){
-        setQueuedReview({week,status});
+        setQueuedReview({week,status:queued?.status??null,canRevise:queued?.canReviseBeforeFirstDispatch??false});
       }
     }catch{
       if(activeUserRef.current===userId && selectedWeekRef.current===week){
         setError('Impossible de vérifier si un bilan de cette semaine est déjà en attente sur cet appareil.');
         // An unverified local state must never be taken as permission
         // to send another submission with a new idempotency key.
-        setQueuedReview({week,status:'failed'});
+        setQueuedReview({week,status:'failed',canRevise:false});
       }
     }
   }
@@ -297,7 +299,7 @@ export function WeeklyReviewsPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(!draftReady||saving||fallbackInput||localConflict||thisWeekQueued)return;
+    if(!draftReady||saving||fallbackInput||localConflict||queueBlocksSubmit)return;
 
     // A review identifies a whole ISO week, not an arbitrary calendar date.
     // Parse at local noon to avoid DST and UTC date-shift surprises.
@@ -342,18 +344,26 @@ export function WeeklyReviewsPage() {
       }
       // A second tab may have queued the same week since our last render.
       // Recheck immediately before either the direct RPC or offline insertion.
-      const existingQueueStatus=await getUnsettledWeeklyReviewStatus(user.id,selectedWeek);
-      if(existingQueueStatus){
-        setQueuedReview({week:selectedWeek,status:existingQueueStatus});
-        setError('Un bilan de cette semaine est déjà en attente sur cet appareil. Vérifiez sa synchronisation avant tout nouvel envoi.');
+      const existingQueue=await getWeeklyReviewQueueState(user.id,selectedWeek);
+      if(existingQueue && !existingQueue.canReviseBeforeFirstDispatch){
+        setQueuedReview({
+          week:selectedWeek,
+          status:existingQueue.status,
+          canRevise:false,
+        });
+        setError('Un bilan de cette semaine a déjà pu être envoyé. Vérifiez sa synchronisation avant une autre tentative.');
         return;
       }
-      if (!navigator.onLine) {
+      // Never create a direct RPC while a never-dispatched review already
+      // exists locally. Update that single queued row atomically instead.
+      if (existingQueue || !navigator.onLine) {
         await queueOfflineMutation(user.id,{kind:'submit_weekly_review',payload:input});
-        setQueuedReview({week:input.weekStart,status:'pending'});
+        setQueuedReview({week:input.weekStart,status:'pending',canRevise:true});
         await finishDraft(input.weekStart);
         setClientRequestId(crypto.randomUUID());
-        setQueuedMessage('Bilan conservé sur cet appareil. Il sera envoyé au retour de la connexion.');
+        setQueuedMessage(existingQueue
+          ? 'Bilan local mis à jour avant sa première synchronisation.'
+          : 'Bilan conservé sur cet appareil. Il sera envoyé au retour de la connexion.');
         return;
       }
 
@@ -375,7 +385,7 @@ export function WeeklyReviewsPage() {
         return;
       }
       await finishDraft(input.weekStart);
-      setQueuedReview({week:input.weekStart,status:null});
+      setQueuedReview({week:input.weekStart,status:null,canRevise:false});
       setClientRequestId(crypto.randomUUID());
       setQueuedMessage(null);
       await refresh();
@@ -402,7 +412,7 @@ export function WeeklyReviewsPage() {
         kind: 'submit_weekly_review',
         payload: fallbackInput,
       });
-      setQueuedReview({week:fallbackInput.weekStart,status:'pending'});
+      setQueuedReview({week:fallbackInput.weekStart,status:'pending',canRevise:false});
       await finishDraft(fallbackInput.weekStart);
       setFallbackInput(null);
       setClientRequestId(crypto.randomUUID());
@@ -475,6 +485,8 @@ export function WeeklyReviewsPage() {
     {thisWeekQueued?<div>
       <p role="status">{thisWeekQueued==='checking'
         ? 'Vérification des bilans déjà conservés sur cet appareil…'
+        : canReviseQueuedWeek
+        ? 'Un bilan de cette semaine est conservé entièrement hors ligne et n’a pas encore été envoyé. Vous pouvez le modifier ; la prochaine sauvegarde remplacera uniquement cette copie locale.'
         : thisWeekQueued==='conflict'||thisWeekQueued==='failed'
         ? 'Un bilan de cette semaine existe déjà sur cet appareil mais sa synchronisation demande votre attention. Aucun nouveau bilan ne sera envoyé.'
         : 'Un bilan de cette semaine est déjà en attente de synchronisation sur cet appareil. Pour éviter un doublon, le nouvel envoi est bloqué.'}</p>
@@ -514,7 +526,7 @@ export function WeeklyReviewsPage() {
         </button>
       </div>:null}
       {error?<p role="alert">{error}</p>:null}
-      <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)||localConflict||Boolean(thisWeekQueued)}>{saving?'Enregistrement…':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
+      <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)||localConflict||queueBlocksSubmit}>{saving?'Enregistrement…':canReviseQueuedWeek?'Mettre à jour le bilan local':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
       {' '}
       <button type="button" disabled={!draftReady||saving||localConflict} onClick={()=>void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
       {' '}
