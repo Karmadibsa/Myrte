@@ -67,7 +67,7 @@ export function SpontaneousSessionPage() {
         try {
           await clearExpiredLocalData();
           const stored = await getDraft(spontaneousFormDraftId(userId), userId);
-          const restored = readSpontaneousFormDraft(stored?.payload);
+          const restored = readSpontaneousFormDraft(stored?.kind === 'spontaneous_session' ? stored.payload : null);
           if (active && !editedRef.current && restored) {
             setFormDraft(restored);
             setDraftStatus('restored');
@@ -97,7 +97,7 @@ export function SpontaneousSessionPage() {
         await saveDraft({
           id: spontaneousFormDraftId(userId),
           userId,
-          kind: 'session_result',
+          kind: 'spontaneous_session',
           payload: formDraft,
         });
       });
