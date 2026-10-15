@@ -49,6 +49,13 @@ export function OfflineSyncStatus() {
     status:'checking'|'confirmed'|'not_confirmed'|'unavailable';
   } | null>(null);
   const runningUsersRef = useRef(new Set<string>());
+  const verificationVersionRef = useRef(0);
+
+  useEffect(() => {
+    // A response started for another account cannot update this account's UI.
+    verificationVersionRef.current += 1;
+    setServerVerification(null);
+  }, [userId]);
 
   const visible = queueState.userId === userId
     ? queueState : { userId, pending: 0, attention: [] as AttentionMutation[], expiringSoon: 0 };
@@ -176,17 +183,20 @@ export function OfflineSyncStatus() {
             onClick={async () => {
               if (!userId || visibleUserRef.current !== userId) return;
               const account = userId;
+              const verificationVersion = ++verificationVersionRef.current;
               setServerVerification({userId:account,mutationId:item.id,revision:item.revision,status:'checking'});
               try {
                 const outcome = await verifyUnconfirmedOfflineMutation(supabase, account, item.id);
-                if (visibleUserRef.current !== account) return;
+                if (visibleUserRef.current !== account
+                  || verificationVersion !== verificationVersionRef.current) return;
                 setServerVerification({
                   userId:account,mutationId:item.id,revision:item.revision,
                   status:outcome === 'confirmed' ? 'confirmed'
                     : outcome === 'not_confirmed' ? 'not_confirmed' : 'unavailable',
                 });
               } catch {
-                if (visibleUserRef.current === account) {
+                if (visibleUserRef.current === account
+                  && verificationVersion === verificationVersionRef.current) {
                   setServerVerification({userId:account,mutationId:item.id,revision:item.revision,status:'unavailable'});
                 }
               }
@@ -223,6 +233,7 @@ export function OfflineSyncStatus() {
           } catch {
             setSyncErrorFor(userId);
           }
+          verificationVersionRef.current += 1;
           setServerVerification((current)=>current?.userId===userId && current.mutationId===item.id ? null : current);
           await refresh();
         }}>Retirer la saisie locale</button>
