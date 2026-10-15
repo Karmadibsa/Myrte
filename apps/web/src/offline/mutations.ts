@@ -247,7 +247,7 @@ export async function queueOfflineMutation(
   });
   if (generation === currentLocalPrivacyEpoch()) notifyLocalQueueChanged();
   return stored;
-}}
+}
 
 export async function getPendingMutationCount(userId: string) {
   await clearExpiredLocalData();
