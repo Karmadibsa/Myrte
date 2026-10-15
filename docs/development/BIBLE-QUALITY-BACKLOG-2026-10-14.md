@@ -80,6 +80,15 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - `replay-guard.test.ts` et `tests/e2e/offline-account-switch.spec.ts` : cas de requête ancienne, reprise, changement de compte et deuxième onglet **écrits non exécutés**.
 - Passation prioritaire Codex : `docs/development/OFFLINE-RACE-HANDOFF.md`, notamment idempotence serveur, requêtes déjà parties, erreurs IndexedDB et variantes multi-onglets. #7 reste ouverte.
 
+## Lot #8 — export personnel et retrait d'étude (15 octobre 2026)
+
+- `data-export/validate.ts` et `DataSettingsPage.tsx` : refus d'un export serveur vide, mal formé ou appartenant à un autre compte ; vérification de session avant et après RPC, téléchargement différant la révocation de l'URL Blob.
+- `data-export/local.ts` : téléchargement distinct des brouillons/mutations du compte connecté conservés dans IndexedDB, avec en-tête `server_sync: not_confirmed` et exclusion des jetons de claim/erreurs techniques brutes.
+- `StudyPage.tsx` : rechargement récupérable et affichage immédiat d'un retrait **confirmé par serveur** malgré un échec de rafraîchissement ultérieur.
+- `data-export/validate.test.ts`, `data-export/local.test.ts`, `tests/e2e/data-export.spec.ts` et `tests/e2e/study-participant.spec.ts` : tests **écrits non exécutés**.
+- Détails et critères de reprise : `docs/development/DATA-EXPORT-AND-STUDY-HANDOFF.md`.
+- **À arbitrer :** suppression irréversible du compte, statut des données de recherche exportées, conservation/audit ; aucun de ces choix n'a été codé sans validation. #8 reste ouverte.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
