@@ -39,28 +39,40 @@ export function StudyPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
     void (async () => {
       try {
         const [contextResult, actionResult] = await Promise.all([
           getMyStudyContext(supabase),
           getMyStudyActions(supabase),
         ]);
-        if (contextResult.error) setError(publicErrorMessage(contextResult.error, 'study'));
-        else setContext(((contextResult.data ?? [])[0] ?? null) as StudyContext | null);
-        if (actionResult.error) setError(publicErrorMessage(actionResult.error, 'study'));
-        else setActions((actionResult.data ?? []) as StudyAction[]);
+        if (!active) return;
+        if (contextResult.error || actionResult.error) {
+          setError(publicErrorMessage(contextResult.error ?? actionResult.error, 'study'));
+          return;
+        }
+        setContext(((contextResult.data ?? [])[0] ?? null) as StudyContext | null);
+        setActions((actionResult.data ?? []) as StudyAction[]);
       } catch (cause) {
-        setError(publicErrorMessage(cause, 'study'));
+        if (active) setError(publicErrorMessage(cause, 'study'));
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     })();
-  }, []);
+    return () => { active = false; };
+  }, [reloadKey]);
 
   if (loading) return <p role="status">Chargement de l’espace Étude…</p>;
-  if (error) return <p role="alert">{error}</p>;
+  if (error && !context) return <section aria-labelledby="study-title">
+    <h1 id="study-title">Étude</h1>
+    <p role="alert">{error}</p>
+    <button type="button" onClick={() => setReloadKey((value) => value + 1)}>Réessayer le chargement de l’étude</button>
+  </section>;
   if (!context) return <section><h1>Étude</h1><p>Ce compte ne participe pas actuellement à l’expérimentation.</p></section>;
 
   async function onWithdraw() {
@@ -80,6 +92,20 @@ export function StudyPage() {
         return;
       }
 
+      const confirmed = Array.isArray(result.data) ? result.data[0] : null;
+      if (!confirmed || typeof confirmed.withdrawn_at !== 'string') {
+        setError('Le serveur n’a pas confirmé le retrait. Rechargez l’espace Étude pour vérifier son état.');
+        return;
+      }
+
+      // The withdrawal RPC is authoritative. Keep its confirmed outcome on
+      // screen even if the subsequent refresh fails or the network drops.
+      setContext((previous) => previous ? { ...previous, withdrawn_at: confirmed.withdrawn_at } : previous);
+      setActions((previous) => previous.map((action) =>
+        action.status === 'upcoming' || action.status === 'available'
+          ? { ...action, status: 'skipped' } : action));
+      setStatus('Votre retrait de l’étude est enregistré. Votre compte Myrte reste actif.');
+
       const [contextResult, actionResult] = await Promise.all([
         getMyStudyContext(supabase),
         getMyStudyActions(supabase),
@@ -96,7 +122,6 @@ export function StudyPage() {
 
       setContext(((contextResult.data ?? [])[0] ?? null) as StudyContext | null);
       setActions((actionResult.data ?? []) as StudyAction[]);
-      setStatus('Votre retrait de l’étude est enregistré. Votre compte Myrte reste actif.');
     } catch (cause) {
       setError(publicErrorMessage(cause, 'study'));
     } finally {
@@ -108,6 +133,10 @@ export function StudyPage() {
   return <section aria-labelledby="study-title">
     <h1 id="study-title">Étude</h1>
     <p>Cet espace est temporaire et séparé des fonctions permanentes de Myrte.</p>
+    {error ? <div>
+      <p role="alert">{error}</p>
+      <button type="button" onClick={() => setReloadKey((value) => value + 1)}>Réessayer le chargement de l’étude</button>
+    </div> : null}
     <dl>
       <dt>Code participant</dt><dd>{context.participant_code}</dd>
       <dt>Version de l’étude</dt><dd>{context.study_version}</dd>
