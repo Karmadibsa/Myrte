@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { clearAllLocalData } from '../offline/drafts';
+import { clearAllLocalData, getRemotePrivacyPurgeState, LOCAL_PRIVACY_PURGE_EVENT } from '../offline/drafts';
 
 type AuthState = {
   loading: boolean;
@@ -28,6 +28,19 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const version = ++transitionId;
       const nextUserId = session?.user.id ?? null;
       currentUserId = nextUserId;
+
+      // Another tab can request IndexedDB deletion without a corresponding
+      // Supabase Auth event. Never show any account during that deletion.
+      const remotePurge = getRemotePrivacyPurgeState();
+      if (remotePurge.failed) {
+        cleanupFailed = true;
+        setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
+        return;
+      }
+      if (remotePurge.pending > 0) {
+        setState({ loading: true, session: null, user: null, privacyCleanupFailed: false });
+        return;
+      }
 
       if (mustClean || cleanupFailed) {
         cleanupPending = true;
@@ -82,6 +95,41 @@ export function AuthProvider({ children }: PropsWithChildren) {
       );
     }
 
+    function onRemotePrivacyPurge() {
+      const purge = getRemotePrivacyPurgeState();
+      // Invalidate any pre-purge Auth or cleanup response before it can
+      // re-enable protected routes.
+      const version = ++transitionId;
+      if (purge.failed) {
+        cleanupFailed = true;
+        setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
+        return;
+      }
+      setState({ loading: true, session: null, user: null, privacyCleanupFailed: false });
+      if (purge.pending > 0) return;
+
+      // The remote deletion completed. Recheck Auth rather than restoring
+      // a session object captured before another tab switched accounts.
+      void supabase.auth.getSession().then(({ data, error }) => {
+        if (!active || version !== transitionId) return;
+        if (error) {
+          cleanupFailed = true;
+          setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
+          return;
+        }
+        publishSession(data.session, false);
+      }).catch(() => {
+        if (!active || version !== transitionId) return;
+        cleanupFailed = true;
+        setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
+      });
+    }
+
+    window.addEventListener(LOCAL_PRIVACY_PURGE_EVENT, onRemotePrivacyPurge);
+    if (getRemotePrivacyPurgeState().pending > 0 || getRemotePrivacyPurgeState().failed) {
+      onRemotePrivacyPurge();
+    }
+
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       authEventSeen = true;
@@ -110,6 +158,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
     return () => {
       active = false;
+      window.removeEventListener(LOCAL_PRIVACY_PURGE_EVENT, onRemotePrivacyPurge);
       data.subscription.unsubscribe();
     };
   }, []);

@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { normalizeStoredOfflineError } from './error-codes';
 import { mayReplaceDraft, type DraftWriteOutcome } from './draft-concurrency';
+import { advanceRemotePrivacyPurge, type RemotePrivacyPurgePhase, type RemotePrivacyPurgeState } from './privacy-purge-state';
 
 export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review' | 'onboarding' | 'activity_catalog' | 'spontaneous_session' | 'session_edit';
 
@@ -77,14 +78,34 @@ const privacyChannel = (() => {
   }
 })();
 
+/**
+ * AuthProvider observes only this fixed event and state; no account ID,
+ * free text, error message or operation content crosses the channel.
+ */
+export const LOCAL_PRIVACY_PURGE_EVENT = 'myrte:remote-privacy-purge';
+let remotePrivacyPurgeState: RemotePrivacyPurgeState = { pending: 0, failed: false };
+
+export function getRemotePrivacyPurgeState(): RemotePrivacyPurgeState {
+  return remotePrivacyPurgeState;
+}
+
+function notifyRemotePrivacyPurge(phase: RemotePrivacyPurgePhase) {
+  remotePrivacyPurgeState = advanceRemotePrivacyPurge(remotePrivacyPurgeState, phase);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(LOCAL_PRIVACY_PURGE_EVENT));
+  }
+}
+
 if (privacyChannel) {
   privacyChannel.onmessage = (event: MessageEvent<unknown>) => {
     if (event.data !== 'purge') return;
-    // Remote actions never rebroadcast, avoiding an event storm.
-    void clearAllLocalData(false).catch(() => {
-      // Auth transitions in each tab must independently fail closed if their
-      // own purge fails. No raw private error is logged here.
-    });
+    // Suspend another tab before attempting deletion. Never rebroadcast the
+    // received signal; an IndexedDB failure must block the recipient's UI.
+    notifyRemotePrivacyPurge('start');
+    void clearAllLocalData(false).then(
+      () => notifyRemotePrivacyPurge('complete'),
+      () => notifyRemotePrivacyPurge('failed'),
+    );
   };
 }
 
