@@ -127,7 +127,7 @@ export function SessionPage() {
 
   async function onSubmit(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(!session||busy)return;
+    if(!session||busy||queued)return;
 
     if(status==='moved'){
       navigate(`/seances/${session.id}/modifier?move=1`);
@@ -329,7 +329,7 @@ export function SessionPage() {
         <p><small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small></p>
       </>:null}
 
-      <button type="submit" disabled={busy}>{busy?'Enregistrement…':status==='moved'?'Choisir le nouveau moment':'Enregistrer'}</button>
+      <button type="submit" disabled={busy||queued}>{queued?'Résultat en attente de synchronisation':busy?'Enregistrement…':status==='moved'?'Choisir le nouveau moment':'Enregistrer'}</button>
       <p><Link to={`/seances/${session.id}/modifier`}>Modifier les détails de la séance</Link></p>
     </form>
   </section>;
