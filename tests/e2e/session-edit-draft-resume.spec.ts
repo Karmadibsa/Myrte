@@ -240,4 +240,29 @@ test.describe('resuming a planned session edit safely', () => {
     await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
   });
 
+  test('a 200 delete without the expected UUID never claims the session was removed', async ({ page }) => {
+    await login(page);
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: JSON.stringify({
+          id: sessionId, updated_at: firstVersion, origin: 'planned',
+          result_status: null, activity_type_id: activityId,
+          planning_precision: 'date', planned_date: '2026-10-15',
+          planned_time: null, planned_week_start: null,
+          planned_duration_minutes: 40, planned_distance_meters: null,
+          intention_note: null,
+        }),
+      }));
+    await page.route((url) => url.pathname.endsWith('/rpc/delete_planned_session'), (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: 'null' }));
+    await page.goto('/seances/' + sessionId + '/modifier');
+    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    await page.getByRole('button', { name: 'Supprimer cette séance' }).click();
+    await expect(page.getByText('La suppression n’a pas reçu de confirmation exploitable', { exact: false })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/seances/${sessionId}/modifier$`));
+    await expect(page.getByRole('button', { name: 'Supprimer cette séance' })).toBeDisabled();
+  });
+
 });
