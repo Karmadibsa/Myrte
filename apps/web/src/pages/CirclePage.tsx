@@ -25,6 +25,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { socialErrorMessage } from '../lib/social-errors';
+import { normalizeFriendInviteToken } from '../lib/friend-invite';
 
 type Relationship = {
   friendship_id: string;
@@ -240,7 +241,11 @@ export function CirclePage() {
 
   async function onAcceptInvite(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const token = inviteToken.trim();
+    const token = normalizeFriendInviteToken(inviteToken);
+    if (!token) {
+      setError('Ce code d’invitation ne semble pas valide. Vérifiez le code reçu et réessayez.');
+      return;
+    }
     const succeeded = await runAction(() => acceptFriendInvite(supabase, token), 'Invitation acceptée. Vous êtes maintenant amis.');
     if (succeeded) {
       setInviteToken('');
@@ -326,7 +331,7 @@ export function CirclePage() {
           <button type="button" disabled={busy} onClick={() => void runAction(() => revokeFriendInvite(supabase, invite.id), 'Invitation révoquée.')}>Révoquer</button>
         </li>)}</ul> : null}
         <form onSubmit={onAcceptInvite}>
-          <label>Code d’invitation <input name="inviteToken" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} required minLength={32} /></label>{' '}
+          <label>Code d’invitation <input name="inviteToken" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} required minLength={64} maxLength={64} pattern="[0-9a-f]{64}" /></label>{' '}
           <button type="submit" disabled={busy}>Accepter l’invitation</button>
         </form>
       </section>
