@@ -195,7 +195,10 @@ export function WeekPage() {
     finishedRef.current = false;
     editedRef.current = false;
     const currentWeek = draft.weekStart;
-    setDraft(defaultPlannedFormDraft(currentWeek));
+    setDraft({
+      ...defaultPlannedFormDraft(currentWeek),
+      activityTypeId: activities[0]?.id ?? '',
+    });
   }
 
   useEffect(() => {
