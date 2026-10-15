@@ -14,6 +14,7 @@ import { LOCAL_QUEUE_CHANGED_EVENT } from './queue-events';
 import { getOfflineRecovery, type OfflineRecovery } from './recovery';
 import { canRetryOfflineFailure } from './retry-policy';
 import { verifyUnconfirmedOfflineMutation } from './verify-unconfirmed';
+import type { QueueActionSnapshot } from './queue-action-guard';
 
 type AttentionMutation = {
   id: string;
@@ -23,6 +24,7 @@ type AttentionMutation = {
   canRetry: boolean;
   confirmationMissing: boolean;
   revision: string;
+  actionSnapshot: QueueActionSnapshot;
 };
 
 export function OfflineSyncStatus() {
@@ -42,6 +44,7 @@ export function OfflineSyncStatus() {
   }>({ userId: null, pending: 0, attention: [], expiringSoon: 0 });
   const [syncingFor, setSyncingFor] = useState<string | null>(null);
   const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
+  const [staleActionFor, setStaleActionFor] = useState<string | null>(null);
   const [serverVerification, setServerVerification] = useState<{
     userId:string;
     mutationId:string;
@@ -90,6 +93,15 @@ export function OfflineSyncStatus() {
           canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError),
           confirmationMissing: item.status === 'failed' && item.lastError === 'rpc_unconfirmed',
           revision: item.updatedAt,
+          actionSnapshot: {
+            kind: item.kind,
+            status: item.status,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+            attemptCount: item.attemptCount,
+            lastError: item.lastError,
+            actionRevision: item.actionRevision,
+          },
         })),
       });
     } catch {
@@ -170,6 +182,7 @@ export function OfflineSyncStatus() {
     {attention.length > 0 ? <div>
       <p role="alert">{attention.length} saisie{attention.length > 1 ? 's demandent' : ' demande'} votre attention.</p>
       {attention.map((item) => <div key={item.id}>
+        {staleActionFor===item.id ? <p role="alert">Cette saisie a changé dans un autre onglet. Aucun réessai ni retrait n’a été effectué. Actualisez son état avant d’agir.</p> : null}
         <p><strong>{item.recovery.label}</strong></p>
         {item.status === 'conflict'
           ? <p>Le serveur contient déjà un état incompatible avec cette saisie locale. Myrte n’a rien écrasé. Rouvrez l’élément pour vérifier l’état actuel avant de retirer la copie locale.</p>
@@ -214,8 +227,18 @@ export function OfflineSyncStatus() {
             : null}
         </div> : null}
         {item.canRetry ? <button type="button" onClick={async () => {
-          await retryFailedMutation(userId, item.id);
-          await sync();
+          try {
+            const retried = await retryFailedMutation(userId, item.id, item.actionSnapshot);
+            if (!retried) {
+              setStaleActionFor(item.id);
+              await refresh();
+              return;
+            }
+            setStaleActionFor(null);
+            await sync();
+          } catch {
+            setSyncErrorFor(userId);
+          }
         }}>Réessayer</button> : null}{' '}
         <button type="button" disabled={syncing} onClick={async () => {
           const accepted = window.confirm(
@@ -226,9 +249,11 @@ export function OfflineSyncStatus() {
           );
           if (!accepted) return;
           try {
-            const removed = await discardOfflineMutation(userId, item.id);
+            const removed = await discardOfflineMutation(userId, item.id, item.actionSnapshot);
             if (!removed) {
-              setSyncErrorFor(userId);
+              setStaleActionFor(item.id);
+            } else {
+              setStaleActionFor(null);
             }
           } catch {
             setSyncErrorFor(userId);
