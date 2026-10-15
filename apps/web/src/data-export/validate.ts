@@ -9,7 +9,7 @@ export function isValidPersonalExport(value: unknown, expectedUserId: string): v
   const payload = value as Record<string, unknown>;
   if (payload.export_version !== 'myrte-user-export-v4') return false;
   if (typeof payload.generated_at !== 'string'
-    || !/^\\d{4}-\\d{2}-\\d{2}T/.test(payload.generated_at)
+    || !/^\d{4}-\d{2}-\d{2}T/.test(payload.generated_at)
     || !Number.isFinite(Date.parse(payload.generated_at))) return false;
   if (!payload.profile || typeof payload.profile !== 'object' || Array.isArray(payload.profile)) return false;
   if (!expectedUserId || (payload.profile as Record<string, unknown>).user_id !== expectedUserId) return false;
