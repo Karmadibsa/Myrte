@@ -6,7 +6,6 @@ import {
   discardOfflineMutation,
   flushOfflineMutations,
   getAttentionMutations,
-  getPendingMutationCount,
   retryFailedMutation,
 } from './mutations';
 import type { OfflineMutationKind, OfflineMutationStatus } from './drafts';
@@ -57,8 +56,7 @@ export function OfflineSyncStatus() {
     }
 
     try {
-      const [nextPending, nextAttention, risk] = await Promise.all([
-        getPendingMutationCount(userId),
+      const [nextAttention, risk] = await Promise.all([
         getAttentionMutations(userId),
         getLocalDataRisk(userId),
       ]);
@@ -66,7 +64,7 @@ export function OfflineSyncStatus() {
 
       setQueueState({
         userId,
-        pending: nextPending,
+        pending: risk.unsyncedCount - risk.conflictCount,
         expiringSoon: risk.expiringSoonCount,
         attention: nextAttention.map((item) => ({
           id: item.id,
