@@ -14,6 +14,7 @@ La préparation d'une séance ne doit pas être perdue lorsque la personne quitt
 - Les écritures en attente passent par une file locale ordonnée et vérifient la **révision** et l'identité du compte. Les écritures anciennes ou invalidées à la déconnexion sont ignorées ; la même précaution a été reportée sur `SpontaneousSessionPage.tsx`.
 - `drafts.ts` : `removeDraft` vérifie le propriétaire et supprime la ligne dans **une unique transaction IndexedDB**.
 - **Effacer le brouillon de séance** demande confirmation, puis efface uniquement le brouillon du formulaire, jamais une séance déjà enregistrée ni une opération de synchronisation.
+- Le même retrait volontaire existe désormais pour le brouillon **d'activité spontanée** ; les champs sont réinitialisés uniquement après confirmation et effacement local effectif.
 - Lorsqu'une activité mémorisée dans le brouillon a disparu du catalogue courant, elle est signalée comme **indisponible** et l'enregistrement est bloqué jusqu'à un nouveau choix explicite, sans substitution silencieuse.
 - La durée de rétention locale existante (7 jours), la suppression à la déconnexion et l'export local restent inchangés. Le brouillon contient potentiellement du texte personnel et est comptabilisé comme tel dans les protections déjà développées.
 
@@ -21,6 +22,7 @@ La préparation d'une séance ne doit pas être perdue lorsque la personne quitt
 
 1. `apps/web/src/offline/planned-form-draft.test.ts` : restauration de la semaine, des trois précisions, champ partiel, identifiant et validation stricte des valeurs.
 2. `tests/e2e/planned-draft-resume.spec.ts` : sauvegarde manuelle, rechargement, conservation du `clientRequestId`, mise en file hors ligne et suppression du brouillon provisoire ; confirmation et annulation d'une suppression manuelle.
+   - `tests/e2e/spontaneous-draft-resume.spec.ts` : confirmation et annulation de suppression du brouillon spontané.
 3. `apps/web/src/offline/spontaneous-form-draft.test.ts` et `tests/e2e/spontaneous-draft-resume.spec.ts` : protéger le formulaire spontané après l'ajout du garde de révision.
 4. Non-régressions `tests/e2e/offline-network-rescue.spec.ts`, `tests/e2e/offline-data-safety.spec.ts` et `tests/e2e/session-lifecycle.spec.ts`.
 5. Vérifier en conditions réelles avec **plusieurs onglets du même compte**, changements rapides de semaine, saisie pendant une réponse réseau lente, profil changé, stockage bloqué ou quota IndexedDB saturé, et navigation pendant la temporisation de 250 ms.
