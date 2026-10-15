@@ -21,6 +21,8 @@ export type OfflineMutation = {
   payload: unknown;
   status: OfflineMutationStatus;
   attemptCount: number;
+  /** Random per-claim token to reject late responses after a stale reclaim. */
+  claimToken?: string;
   lastError?: string;
   createdAt: string;
   updatedAt: string;
