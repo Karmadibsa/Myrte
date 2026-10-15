@@ -121,6 +121,13 @@ Une issue n'est fermée que si **tous** les critères d'acceptation sont démont
 - Tests `offline/planned-form-draft.test.ts`, `tests/e2e/planned-draft-resume.spec.ts`, `tests/e2e/spontaneous-draft-resume.spec.ts` **écrits, non exécutés**.
 - Passation `docs/development/PLANNED-DRAFT-HANDOFF.md`. Conservation existante de sept jours inchangée ; les races multi-onglets et coupures brutales restent à tester par Codex.
 
+## Lot #7/#17 — reprise des bilans hebdomadaires (15 octobre 2026)
+
+- `offline/weekly-review-form-draft.ts` : brouillons locaux indépendants par compte/semaine, texte et choix personnels, `clientRequestId` et version serveur attendue.
+- `WeeklyReviewsPage.tsx` : sauvegarde différée et immédiate, restauration sur retour/rechargement/changement de semaine, prévention de l'écrasement par une réponse réseau tardive, avertissement de version différente sur le serveur et suppression locale confirmée.
+- Tests `offline/weekly-review-form-draft.test.ts` et `tests/e2e/weekly-review-draft-resume.spec.ts` **écrits non exécutés**.
+- Passation `docs/development/WEEKLY-REVIEW-DRAFT-HANDOFF.md`. Les conflits serveur, races multi-onglets, conservation existante et limites IndexedDB requièrent encore la revue Codex.
+
 ## Règles de confidentialité pour les preuves
 
 Aucun secret, `.env`, clé, token, cookie, dump réel ou donnée réelle de participant ne doit être versé dans les issues, journaux partagés ou passations aux IA. Utiliser des identifiants synthétiques et expurger les diagnostics. Ne jamais lancer de reset sur une base non locale.
