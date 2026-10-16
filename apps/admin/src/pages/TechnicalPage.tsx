@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   getAdminNotificationHealth,
   getAdminRecentTechnicalEvents,
   getAdminTechnicalSummary,
+  getAdminAssuranceLevel,
+  getMyAdminRoles,
   resolveAdminTechnicalEvent,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
+import { useAuth } from '../auth/AuthProvider';
+import { isCurrentAdminRequestScope, mayConsumeSensitiveAdminResult, type AdminRequestScope } from '../auth/admin-request-scope';
 
 type Summary = {
   unresolved_error_count: number;
@@ -45,6 +49,11 @@ function formatAge(seconds: number) {
 }
 
 export function TechnicalPage() {
+  const { user, session } = useAuth();
+  const mountedRef = useRef(false);
+  const resolvingLockRef = useRef(false);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   const [summary, setSummary] = useState<Summary | null>(null);
   const [notificationHealth, setNotificationHealth] = useState<NotificationHealth | null>(null);
   const [events,setEvents]=useState<TechnicalEvent[]>([]);
@@ -77,20 +86,67 @@ export function TechnicalPage() {
   }
 
   useEffect(() => {
+    mountedRef.current = true;
     void refresh();
+    return () => { mountedRef.current = false; };
   }, []);
 
-  async function resolveEvent(eventId:string){
-    if(resolvingId)return;
-    setResolvingId(eventId);setError(null);
-    try{
-      const result=await resolveAdminTechnicalEvent(supabase,eventId);
-      if(result.error){setError(publicErrorMessage(result.error, 'administration'));return;}
+  async function matchesCurrentAuth(scope: AdminRequestScope): Promise<boolean> {
+    if (!mountedRef.current || !isCurrentAdminRequestScope(scope, sessionRef.current)) {
+      return false;
+    }
+    try {
+      const { data, error: authError } = await supabase.auth.getSession();
+      return !authError && mayConsumeSensitiveAdminResult(
+        scope, sessionRef.current, data.session, mountedRef.current,
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  async function resolveEvent(eventId: string) {
+    if (resolvingLockRef.current || !user || !session) return;
+    const scope: AdminRequestScope = {
+      userId: user.id,
+      accessToken: session.access_token,
+    };
+    resolvingLockRef.current = true;
+    setResolvingId(eventId);
+    setError(null);
+    try {
+      if (!(await matchesCurrentAuth(scope))) return;
+
+      // Recheck AAL2 and the technical role after an awaited boundary.
+      // The button being visible before logout is not an authorization.
+      const assurance = await getAdminAssuranceLevel(supabase);
+      if (!(await matchesCurrentAuth(scope))) return;
+      if (assurance.error || assurance.data?.currentLevel !== 'aal2') {
+        setError('Impossible de confirmer le niveau de sécurité requis.');
+        return;
+      }
+
+      const roles = await getMyAdminRoles(supabase);
+      if (!(await matchesCurrentAuth(scope))) return;
+      if (roles.error || !roles.roles.includes('technical_admin')) {
+        setError('Impossible de confirmer les droits techniques requis.');
+        return;
+      }
+
+      const result = await resolveAdminTechnicalEvent(supabase, eventId);
+      if (!(await matchesCurrentAuth(scope))) return;
+      if (result.error) {
+        setError(publicErrorMessage(result.error, 'administration'));
+        return;
+      }
       await refresh();
-    }catch(cause){
-      setError(publicErrorMessage(cause, 'administration'));
-    }finally{
-      setResolvingId(null);
+    } catch (cause) {
+      if (mountedRef.current && isCurrentAdminRequestScope(scope, sessionRef.current)) {
+        setError(publicErrorMessage(cause, 'administration'));
+      }
+    } finally {
+      resolvingLockRef.current = false;
+      if (mountedRef.current) setResolvingId(null);
     }
   }
 
