@@ -7,10 +7,12 @@ import {
   clearExpiredLocalData,
   getDraft,
   isDraftRevisionCurrent,
+  isLocalPrivacyAvailable,
   removeDraftGuarded,
   saveDraftGuarded,
 } from '../offline/drafts';
 import { supabase } from '../lib/supabase';
+import { LOCAL_QUEUE_CHANGED_EVENT } from '../offline/queue-events';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
 import {
   emptyOnboardingDraft,
@@ -50,6 +52,7 @@ export function OnboardingPage() {
   // A concurrent edit must block submission synchronously, even before React
   // renders its conflict banner after an asynchronous IndexedDB rejection.
   const localConflictRef = useRef(false);
+  const conflictCheckVersionRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -61,6 +64,7 @@ export function OnboardingPage() {
     setLocalConflict(false);
     localConflictRef.current = false;
     draftTokenRef.current = null;
+    conflictCheckVersionRef.current += 1;
 
     if (!userId) return () => { active = false; };
 
@@ -83,6 +87,7 @@ export function OnboardingPage() {
 
     return () => {
       active = false;
+      conflictCheckVersionRef.current += 1;
       // Prevent a queued local write from reviving the previous account's
       // draft when Auth changes or the form unmounts.
       if (currentUserRef.current === userId) currentUserRef.current = null;
@@ -140,6 +145,50 @@ export function OnboardingPage() {
       clearTimeout(timer);
     };
   }, [draft, draftReady, userId, localConflict]);
+
+  useEffect(() => {
+    if (!userId || !draftReady) return;
+    let active = true;
+    const account = userId;
+
+    const checkRemoteRevision = () => {
+      if (completedRef.current || localConflictRef.current) return;
+      const version = ++conflictCheckVersionRef.current;
+      void (async () => {
+        // Same-tab saves emit this event before the form receives its new
+        // revision token. Join that save to avoid treating it as a conflict.
+        await writeQueueRef.current.catch(() => {});
+        if (!active || version !== conflictCheckVersionRef.current
+          || currentUserRef.current !== account || completedRef.current
+          || localConflictRef.current) return;
+        try {
+          const current = await isDraftRevisionCurrent(
+            onboardingDraftId(account), account, draftTokenRef.current,
+          );
+          if (!active || version !== conflictCheckVersionRef.current
+            || currentUserRef.current !== account || completedRef.current) return;
+          if (!current) {
+            localConflictRef.current = true;
+            setLocalConflict(true);
+            setDraftStatus(null);
+          }
+        } catch {
+          // No assertion of a conflict when IndexedDB is unavailable.
+          if (active && version === conflictCheckVersionRef.current
+            && currentUserRef.current === account) setDraftStatus('unavailable');
+        }
+      })();
+    };
+
+    window.addEventListener(LOCAL_QUEUE_CHANGED_EVENT, checkRemoteRevision);
+    window.addEventListener('focus', checkRemoteRevision);
+    return () => {
+      active = false;
+      conflictCheckVersionRef.current += 1;
+      window.removeEventListener(LOCAL_QUEUE_CHANGED_EVENT, checkRemoteRevision);
+      window.removeEventListener('focus', checkRemoteRevision);
+    };
+  }, [userId, draftReady]);
 
   useEffect(() => {
     let active = true;
@@ -278,8 +327,13 @@ export function OnboardingPage() {
           return;
         }
       }
-      if (currentUserRef.current !== userId || localConflictRef.current) return;
+      // Local persistence may be unavailable in private browsing, but a
+      // sign-out privacy purge/lock is never an acceptable fallback path.
+      if (currentUserRef.current !== userId || localConflictRef.current
+        || !isLocalPrivacyAvailable()) return;
       const result = await completeOnboarding(supabase, parsed.data);
+      if (currentUserRef.current !== userId || !isLocalPrivacyAvailable()
+        || localConflictRef.current) return;
       if (result.error) {
         setError(toPublicActionError(result.error, 'onboarding'));
         return;
@@ -318,14 +372,15 @@ export function OnboardingPage() {
       'Recharger le dernier brouillon de cet appareil ? Les champs non enregistrés dans cet onglet seront perdus.',
     )) return;
     const ownerId = userId;
+    const checkVersion = ++conflictCheckVersionRef.current;
     if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
     saveVersionRef.current += 1;
     editedRef.current = false;
     await writeQueueRef.current.catch(() => {});
-    if (currentUserRef.current !== ownerId) return;
+    if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current) return;
     try {
       const stored = await getDraft(onboardingDraftId(ownerId), ownerId);
-      if (currentUserRef.current !== ownerId) return;
+      if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current) return;
       const recovered = readOnboardingDraft(stored?.kind === 'onboarding' ? stored.payload : null);
       if (stored && !recovered) {
         setError({ code: 'validation', message: 'Le brouillon enregistré est illisible. Aucune saisie n’a été remplacée.' });
