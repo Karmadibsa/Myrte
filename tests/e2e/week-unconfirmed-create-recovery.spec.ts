@@ -26,4 +26,36 @@ test.describe('week summary recovery', () => {
     await expect(page.getByText('Aucune séance prévue ou réalisée cette semaine.')).toBeVisible();
     expect(reads).toBe(2);
   });
+  test('restores a potentially sent request without issuing it twice', async ({ page }) => {
+    const activityId = 'e1111111-1111-4111-8111-111111111111';
+    await page.route(url => url.pathname.endsWith('/rest/v1/activity_types'), route =>
+      route.fulfill({ status: 200, contentType: 'application/json',
+        body: JSON.stringify([{ id: activityId, label: 'Marche synthétique' }]),
+      }));
+    await page.route(url => url.pathname.endsWith('/rpc/get_week_sessions'), route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    let dispatches = 0;
+    await page.route(url => url.pathname.endsWith('/rpc/create_planned_session'), route => {
+      dispatches += 1;
+      return route.abort('failed');
+    });
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill(email!);
+    await page.getByLabel('Mot de passe').fill(password!);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await page.goto('/semaine?mode=souple');
+    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await page.getByLabel('Note d’intention').fill('E2E - requête incertaine');
+    await page.getByRole('button', { name: 'Ajouter' }).click();
+    await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }))
+      .toBeVisible();
+    expect(dispatches).toBe(1);
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }))
+      .toBeVisible();
+    expect(dispatches).toBe(1);
+  });
+
 });
