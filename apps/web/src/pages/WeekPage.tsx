@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { createPlannedSession, findOwnSessionReceipt, getSystemAndOwnActivityTypes, getWeekSessions } from '@myrte/database';
+import { createPlannedSession, findOwnSessionReceipt, getMyProfile, getSystemAndOwnActivityTypes, getWeekSessions } from '@myrte/database';
 import type { CreatePlannedSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -13,6 +13,7 @@ import { defaultPlannedFormDraft, plannedDraftToCreateInput, plannedFormDraftId,
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 import { requireWeekSessions, visibleWeekRead, type WeekReadState, type WeekSessionRow } from '../week/week-read-state';
+import { spontaneousSessionDate } from '../week/week-date';
 
 type Activity = { id: string; label: string };
 type SessionRow = WeekSessionRow;
@@ -89,7 +90,7 @@ function AccountWeekPage() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [weekRead, setWeekRead] = useState<WeekReadState>({
     ownerId: null, authSession: null, weekStart: null,
-    phase: 'loading', rows: [], error: null,
+    phase: 'loading', rows: [], timezone: null, error: null,
   });
   // This is derived at render time, before effects from a changed week or
   // refreshed auth session can clear an old result.
@@ -298,12 +299,13 @@ function AccountWeekPage() {
       phase: WeekReadState['phase'],
       rows: SessionRow[] = [],
       error: string | null = null,
+      timezone: string | null = null,
     ) => {
       if (!mountedRef.current || version !== refreshRevisionRef.current
         || activeUserRef.current !== owner) return;
       setWeekRead({
         ownerId: owner, authSession: startedSession, weekStart: targetWeek,
-        phase, rows, error,
+        phase, rows, timezone, error,
       });
     };
 
@@ -327,9 +329,10 @@ function AccountWeekPage() {
         setWeekStatus('error', [], 'La session a changé. Réessayez le chargement.');
         return;
       }
-      const [activityResult, sessionResult] = await Promise.all([
+      const [activityResult, sessionResult, profileResult] = await Promise.all([
         getSystemAndOwnActivityTypes(supabase),
         getWeekSessions(supabase, targetWeek),
+        getMyProfile(supabase),
       ]);
       if (!(await stillOriginalSession())) {
         setWeekStatus('error', [], 'La session a changé. Réessayez le chargement.');
@@ -345,12 +348,22 @@ function AccountWeekPage() {
         void cacheActivityCatalog(owner, available).catch(() => {});
       }
 
-      if (sessionResult.error) {
-        setWeekStatus('error', [], publicErrorMessage(sessionResult.error, 'session'));
+      if (sessionResult.error || profileResult.error) {
+        setWeekStatus('error', [], publicErrorMessage(
+          sessionResult.error ?? profileResult.error, 'session',
+        ));
       } else {
+        // SQL uses COALESCE(profiles.timezone, 'Europe/Paris').
+        // A null profile has the same server fallback; invalid IANA zones
+        // cannot silently shift a spontaneous session to another calendar day.
+        const timezone = profileResult.data?.timezone ?? 'Europe/Paris';
+        if (typeof timezone !== 'string'
+          || !spontaneousSessionDate('2026-01-01T12:00:00Z', timezone)) {
+          throw new Error('week_profile_timezone_unconfirmed');
+        }
         // RETURNS SETOF sessions. Null is not proof of an empty week.
         const rows = requireWeekSessions(sessionResult.data);
-        setWeekStatus('ready', rows);
+        setWeekStatus('ready', rows, null, timezone);
       }
     } catch (cause) {
       setWeekStatus('error', [], publicErrorMessage(cause, 'session'));
@@ -680,7 +693,9 @@ function AccountWeekPage() {
         const daySessions = sessions.filter((session) => {
           if (session.planning_precision === 'week') return false;
           if (session.origin === 'planned') return session.planned_date === day;
-          return session.actual_started_at?.slice(0, 10) === day;
+          return session.actual_started_at !== null
+            && currentWeek.timezone !== null
+            && spontaneousSessionDate(session.actual_started_at, currentWeek.timezone) === day;
         });
         return <section key={day} aria-labelledby={`day-${day}`}>
           <h3 id={`day-${day}`}>{formatDay(day)}</h3>
