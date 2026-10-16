@@ -1,40 +1,69 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { getMyProfile } from '@myrte/database';
+import { useAuth } from './AuthProvider';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { postAuthDestinationFromLocation, safePostAuthDestination } from './redirect';
 
 type OnboardingState = 'loading' | 'pending' | 'complete' | 'error';
 
+type ScopedOnboardingState = {
+  userId: string | null;
+  phase: OnboardingState;
+  error: string | null;
+};
+
+/** Scope a cached gate answer to the account it was read for. */
+export function currentOnboardingGateState(
+  stored: ScopedOnboardingState,
+  userId: string | null,
+): ScopedOnboardingState {
+  return userId && stored.userId === userId
+    ? stored
+    : { userId, phase: 'loading', error: null };
+}
+
 function useOnboardingState() {
-  const [state, setState] = useState<OnboardingState>('loading');
-  const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [stored, setStored] = useState<ScopedOnboardingState>({
+    userId: null, phase: 'loading', error: null,
+  });
   const [attempt, setAttempt] = useState(0);
+  const { phase: state, error } = currentOnboardingGateState(stored, userId);
 
   useEffect(() => {
     let active = true;
-    setState('loading');
-    setError(null);
+    if (!userId) return () => { active = false; };
+    setStored({ userId, phase: 'loading', error: null });
 
     void getMyProfile(supabase).then((result) => {
       if (!active) return;
       if (result.error) {
-        setError(publicErrorMessage(result.error, 'onboarding'));
-        setState('error');
+        setStored({
+          userId, phase: 'error',
+          error: publicErrorMessage(result.error, 'onboarding'),
+        });
         return;
       }
 
       const profile = result.data as { onboarding_completed_at?: string | null } | null;
-      setState(profile?.onboarding_completed_at ? 'complete' : 'pending');
+      setStored({
+        userId,
+        phase: profile?.onboarding_completed_at ? 'complete' : 'pending',
+        error: null,
+      });
     }).catch((cause) => {
       if (!active) return;
-      setError(publicErrorMessage(cause, 'onboarding'));
-      setState('error');
+      setStored({
+        userId, phase: 'error',
+        error: publicErrorMessage(cause, 'onboarding'),
+      });
     });
 
     return () => { active = false; };
-  }, [attempt]);
+  }, [attempt, userId]);
 
   return { state, error, retry: () => setAttempt((previous) => previous + 1) };
 }
