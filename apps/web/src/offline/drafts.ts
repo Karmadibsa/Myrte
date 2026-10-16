@@ -4,6 +4,7 @@ import { isDraftOperationResultCurrent, mayReplaceDraft, type DraftWriteOutcome 
 import { advanceRemotePrivacyPurge, canAccessLocalPrivacy, type RemotePrivacyPurgePhase, type RemotePrivacyPurgeState } from './privacy-purge-state';
 import { isPrivacyCleanupLocked, persistPrivacyCleanupLock } from './privacy-cleanup-lock';
 import { notifyLocalQueueChanged } from './queue-events';
+import { announcePrivacyPurge, isRemotePrivacyPurgePulse } from './privacy-purge-signal';
 import { quarantineUncertainReplay, requiresLegacyFailedNetworkReview, requiresUncertainReplayReview } from './uncertain-replay';
 
 /** Seven days after the last update. The deletion policy is unchanged. */
@@ -114,19 +115,31 @@ function notifyRemotePrivacyPurge(phase: RemotePrivacyPurgePhase) {
   }
 }
 
+function receiveRemotePrivacyPurge() {
+  // Suspend another tab before attempting deletion. Never rebroadcast the
+  // received signal; an IndexedDB failure must block the recipient's UI.
+  notifyRemotePrivacyPurge('start');
+  // The remote request is best effort: a failure is durable and never
+  // silently treated as a successful sign-out by another tab.
+  void clearAllLocalData(false).then(
+    () => notifyRemotePrivacyPurge('complete'),
+    () => notifyRemotePrivacyPurge('failed'),
+  );
+}
+
 if (privacyChannel) {
   privacyChannel.onmessage = (event: MessageEvent<unknown>) => {
-    if (event.data !== 'purge') return;
-    // Suspend another tab before attempting deletion. Never rebroadcast the
-    // received signal; an IndexedDB failure must block the recipient's UI.
-    notifyRemotePrivacyPurge('start');
-    // The remote request is best effort: a failure is durable and never
-    // silently treated as a successful sign-out by another tab.
-    void clearAllLocalData(false).then(
-      () => notifyRemotePrivacyPurge('complete'),
-      () => notifyRemotePrivacyPurge('failed'),
-    );
+    if (event.data === 'purge') receiveRemotePrivacyPurge();
   };
+}
+
+// Fallback for environments where BroadcastChannel is unavailable or throws.
+// StorageEvent fires in OTHER same-origin tabs, not in the writer. Its value
+// is a random pulse with no user, health or authentication information.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (isRemotePrivacyPurgePulse(event)) receiveRemotePrivacyPurge();
+  });
 }
 
 // Read before starting any asynchronous queue action. A logout invalidates
@@ -313,11 +326,17 @@ export async function clearAllLocalData(announceToOtherTabs = true) {
   // Synchronously invalidate all draft writes and replay callbacks.
   privacyEpoch += 1;
   if (announceToOtherTabs) {
-    try {
-      privacyChannel?.postMessage('purge');
-    } catch {
-      // A closed channel cannot prevent local privacy cleanup.
+    let storage: Storage | null = null;
+    if (typeof window !== 'undefined') {
+      try {
+        storage = window.localStorage;
+      } catch {
+        // Blocked localStorage cannot prevent local privacy cleanup.
+      }
     }
+    // Prefer BroadcastChannel, but cover browsers that only offer StorageEvent.
+    // Generate a random pulse only for fallback; never persist user data.
+    announcePrivacyPurge(privacyChannel, storage, () => crypto.randomUUID());
   }
   await localDb.transaction('rw', localDb.drafts, localDb.mutations, async () => {
     await localDb.drafts.clear();
