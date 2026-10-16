@@ -40,3 +40,7 @@ Lorsque le navigateur annonçait un échec réseau alors que le serveur pouvait 
 ## E2E migration de l'ancien stockage (préparé)
 
 `tests/e2e/offline-uncertain-legacy-migration.spec.ts` insère une ligne synthétique héritée en `pending + uncertainServerOutcome=true`, déclenche la synchronisation et contrôle qu'**aucun RPC d'écriture n'est émis**. La ligne doit être reclassée en `failed/rpc_unconfirmed`, son identifiant préservé et la vérification serveur proposée. La fixture est détruite en fin de scénario. Tests non exécutés.
+
+## Ajustement des tests de parcours
+
+Les assertions Playwright des trois sauvegardes de réponses réseau perdues ont été mises à jour vers le **nouveau message de vérification nécessaire**. Chaque scénario simule aussi un événement de reconnexion et vérifie que le nombre de RPC métier reste inchangé, avec l'action de vérification serveur disponible. Le test de résultat contrôle maintenant le code `rpc_unconfirmed`. Ces tests sont uniquement préparés : Codex devra les exécuter et ajuster les éventuelles courses de rendu.

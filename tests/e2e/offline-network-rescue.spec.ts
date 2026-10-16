@@ -87,7 +87,7 @@ test.describe('explicit rescue after uncertain server response', () => {
     await expect(page.getByRole('button', { name: 'Enregistrer l’activité' })).toBeDisabled();
 
     await page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }).click();
-    await expect(page.getByText(/Activité conservée sur cet appareil/)).toBeVisible();
+    await expect(page.getByText(/Tentative conservée sur cet appareil/)).toBeVisible();
     const items = await localRows(page, 'create_spontaneous_session');
     try {
       expect(items).toHaveLength(1);
@@ -99,6 +99,8 @@ test.describe('explicit rescue after uncertain server response', () => {
         uncertainServerOutcome: true,
         dispatchAttempted: true,
       }));
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      await expect(page.getByRole('button', { name: 'Vérifier cet enregistrement sur le serveur' })).toBeVisible();
       expect(attempts).toBe(1);
     } finally {
       await discardTestRows(page, items.map((item) => item.id));
@@ -120,7 +122,7 @@ test.describe('explicit rescue after uncertain server response', () => {
     await page.getByRole('button', { name: 'Ajouter' }).click();
     await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' })).toBeVisible();
     await page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }).click();
-    await expect(page.getByText(/Séance conservée sur cet appareil/)).toBeVisible();
+    await expect(page.getByText(/Tentative conservée sur cet appareil/)).toBeVisible();
 
     const items = await localRows(page, 'create_planned_session');
     try {
@@ -133,13 +135,15 @@ test.describe('explicit rescue after uncertain server response', () => {
         uncertainServerOutcome: true,
         dispatchAttempted: true,
       }));
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      await expect(page.getByRole('button', { name: 'Vérifier cet enregistrement sur le serveur' })).toBeVisible();
       expect(attempts).toBe(1);
     } finally {
       await discardTestRows(page, items.map((item) => item.id));
     }
   });
 
-  test('a weekly review preserves the exact attempted request and remains editable', async ({ page }) => {
+  test('an uncertain weekly review preserves its request and cannot be auto-resubmitted', async ({ page }) => {
     let attempts = 0;
     let firstRequestId: string | undefined;
     await page.route((url) => url.pathname.endsWith('/rpc/submit_weekly_review'), async (route) => {
@@ -153,7 +157,7 @@ test.describe('explicit rescue after uncertain server response', () => {
     await page.getByRole('button', { name: /Enregistrer le bilan|Mettre à jour le bilan/ }).click();
     await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' })).toBeVisible();
     await page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }).click();
-    await expect(page.getByText(/Bilan conservé sur cet appareil/)).toBeVisible();
+    await expect(page.getByText(/Tentative de bilan conservée/)).toBeVisible();
 
     const items = await localRows(page, 'submit_weekly_review');
     try {
@@ -166,6 +170,8 @@ test.describe('explicit rescue after uncertain server response', () => {
         uncertainServerOutcome: true,
         dispatchAttempted: true,
       }));
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      await expect(page.getByRole('button', { name: 'Vérifier cet enregistrement sur le serveur' })).toBeVisible();
       expect(attempts).toBe(1);
     } finally {
       await discardTestRows(page, items.map((item) => item.id));

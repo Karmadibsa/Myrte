@@ -76,6 +76,10 @@ test.describe('manual rescue of an unconfirmed result', () => {
       expect(queued[0].payload.clientRequestId).toBe(sentRequestId);
       expect(queued[0].payload.actualDurationMinutes).toBe(29);
       expect(queued[0].status).toBe('failed');
+      expect(queued[0]).toEqual(expect.objectContaining({
+        lastError: 'rpc_unconfirmed',
+        uncertainServerOutcome: true,
+      }));
       expect(sentCount).toBe(1);
     } finally {
       await page.evaluate(async (ids) => {
