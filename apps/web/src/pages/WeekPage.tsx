@@ -408,15 +408,19 @@ function AccountWeekPage() {
   async function discardUnfinishedDraft() {
     if (!user?.id || !draftReady || submitting || localConflict || createLockRef.current
       || fallbackInput || draft.potentiallySent) return;
-    if (!window.confirm('Effacer le brouillon de cette séance sur cet appareil ? Cette action est définitive et ne supprime aucune séance déjà enregistrée sur le serveur.')) return;
-
     const userId = user.id;
+    const token = authSession?.access_token;
+    if (!token || !window.confirm(
+      'Effacer le brouillon de cette séance sur cet appareil ? Cette action est définitive et ne supprime aucune séance déjà enregistrée sur le serveur.',
+    )) return;
+    // A native dialog can stay open while another tab rotates Auth.
+    if (!(await sameSession(userId, token))) return;
     finishedRef.current = true;
     draftRevisionRef.current += 1;
     setSubmitting(true);
     try {
       await writeQueueRef.current.catch(() => {});
-      if (activeUserRef.current !== userId) return;
+      if (!(await sameSession(userId, token))) return;
       const removed = await removeDraftGuarded(plannedFormDraftId(userId), userId, draftTokenRef.current);
       if (removed === 'conflict') {
         setLocalConflict(true);
@@ -424,6 +428,7 @@ function AccountWeekPage() {
         return;
       }
       if (removed !== 'deleted') throw new Error('local_draft_privacy_changed');
+      if (!(await sameSession(userId, token))) return;
       draftTokenRef.current = null;
       setFallbackInput(null);
       setQueuedMessage(null);
@@ -431,8 +436,9 @@ function AccountWeekPage() {
       setDraftStatus(null);
       resetAfterAcceptance();
     } catch {
+      setLocalConflict(true);
       setDraftStatus('unavailable');
-      setError('Impossible d’effacer le brouillon local. Vous pouvez réessayer sans perdre la saisie.');
+      setError('La suppression locale ne peut pas être vérifiée. Le brouillon reste bloqué jusqu’à une relecture sûre.');
     } finally {
       finishedRef.current = false;
       setSubmitting(false);
