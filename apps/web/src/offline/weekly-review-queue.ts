@@ -1,6 +1,7 @@
 import type { OfflineMutation, OfflineMutationStatus } from './drafts';
 import { readOwnedLocalQueue } from './queue-read';
 import { canReplacePendingWeeklyReview } from './mutations';
+import { snapshotQueueAction, type QueueActionSnapshot } from './queue-action-guard';
 
 /**
  * An unsettled review blocks a second submit for the same account and week.
@@ -40,6 +41,8 @@ export async function getUnsettledWeeklyReviewStatus(
 export type WeeklyReviewQueueState = {
   status: OfflineMutationStatus;
   canReviseBeforeFirstDispatch: boolean;
+  /** The exact queue revision read during the preflight (no private payload). */
+  actionSnapshot: QueueActionSnapshot | null;
 };
 
 export function pendingWeeklyReviewState(
@@ -60,6 +63,7 @@ export function pendingWeeklyReviewState(
     status: matches[0].status,
     canReviseBeforeFirstDispatch: matches.length === 1
       && canReplacePendingWeeklyReview(matches[0], 'offline'),
+    actionSnapshot: matches.length === 1 ? snapshotQueueAction(matches[0]) : null,
   };
 }
 
