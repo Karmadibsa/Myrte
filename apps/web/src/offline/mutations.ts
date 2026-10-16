@@ -160,6 +160,15 @@ export function prepareLegacyWeeklyReviewMigration(
   expected: QueueActionSnapshot | null | undefined,
   replacementRevision: string,
 ): OfflineMutation {
+  // Migration must not relabel another week, a corrupt legacy payload, or an
+  // unrelated operation just because it occupied the historic date-only key.
+  const parsed = legacy.kind === 'submit_weekly_review'
+    ? submitWeeklyReviewInputSchema.safeParse(legacy.payload) : null;
+  if (!legacy.userId || !parsed?.success
+    || legacy.id !== `submit_weekly_review:${parsed.data.weekStart}`
+    || newId !== `submit_weekly_review:${legacy.userId}:${parsed.data.weekStart}`) {
+    throw new Error('offline_mutation_id_reused_with_different_payload');
+  }
   if (origin === 'offline' && expected !== undefined
     && (expected === null
       || !isCurrentQueueAction(legacy, legacy.userId, legacy.id, expected))) {
