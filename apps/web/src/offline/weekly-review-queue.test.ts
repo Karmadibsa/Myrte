@@ -66,6 +66,15 @@ describe('editable versus frozen unsynced review', () => {
   it('permits editing the one review that has never left this device', () => {
     expect(pendingWeeklyReviewState([queued], queued.userId, '2026-10-12')).toEqual({
       status: 'pending', canReviseBeforeFirstDispatch: true,
+      actionSnapshot: {
+        kind: queued.kind,
+        status: queued.status,
+        createdAt: queued.createdAt,
+        updatedAt: queued.updatedAt,
+        attemptCount: queued.attemptCount,
+        lastError: undefined,
+        actionRevision: undefined,
+      },
     });
   });
 
@@ -79,6 +88,18 @@ describe('editable versus frozen unsynced review', () => {
     expect(pendingWeeklyReviewState([
       { ...queued, dispatchAttempted: undefined },
     ], queued.userId, '2026-10-12')?.canReviseBeforeFirstDispatch).toBe(false);
+  });
+
+  it('uses a fresh opaque revision and exposes no private review text', () => {
+    const row = {
+      ...queued,
+      actionRevision: 'revision-from-transaction',
+      payload: { ...queued.payload, helpedOrComplicatedText: 'PRIVATE SYNTHETIC NOTE' },
+    };
+    const state = pendingWeeklyReviewState([row], queued.userId, '2026-10-12');
+    expect(state?.actionSnapshot?.actionRevision).toBe('revision-from-transaction');
+    expect(JSON.stringify(state)).not.toContain('PRIVATE SYNTHETIC NOTE');
+    expect(JSON.stringify(state)).not.toContain(queued.userId);
   });
 
   it('never permits editing if multiple old queue identities represent the same week', () => {
