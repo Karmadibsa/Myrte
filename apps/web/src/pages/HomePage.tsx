@@ -75,7 +75,11 @@ export function HomePage() {
       ) : null}
 
       {!loading && !data ? (
-        <p>Le résumé n’est pas disponible pour le moment. Les autres rubriques restent accessibles depuis la navigation.</p>
+        <>
+          <p>Le résumé n’est pas disponible pour le moment. Les autres rubriques restent accessibles depuis la navigation.</p>
+          <p>Vous pouvez toujours commencer par une action libre. Les informations de suivi n’ont pas été chargées ; ces raccourcis ne prétendent pas qu’une activité est absente ou terminée.</p>
+          <FlexibleStartLinks />
+        </>
       ) : null}
 
       {data ? (
