@@ -1,8 +1,10 @@
-import { useEffect,useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getSessionHistory } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { useAuth } from '../auth/AuthProvider';
+import { visibleAccountState } from '../lib/account-state';
 
 type Row={
   session_id:string;
@@ -24,34 +26,62 @@ const resultLabels:Record<Row['result_status'],string>={
   cancelled:'Annulée',
 };
 
+type HistoryState = {
+  userId: string | null;
+  rows: Row[] | null;
+  error: string | null;
+  loading: boolean;
+};
+
 export function HistoryPage(){
-  const [rows,setRows]=useState<Row[]>([]);
-  const [loading,setLoading]=useState(true);
-  const [error,setError]=useState<string|null>(null);
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [stored, setStored] = useState<HistoryState>({
+    userId: null, rows: null, error: null, loading: true,
+  });
+  const [attempt, setAttempt] = useState(0);
+  // Hide the previous account's history immediately, before useEffect runs.
+  const { rows, loading, error } = visibleAccountState(stored, userId, {
+    userId, rows: null, error: null, loading: true,
+  });
 
   useEffect(()=>{
-    let cancelled=false;
+    let active=true;
+    if (!userId) return () => { active = false; };
+    setStored({ userId, rows: null, error: null, loading: true });
     void (async()=>{
       try{
         const result=await getSessionHistory(supabase,50);
-        if(cancelled)return;
-        if(result.error)setError(publicErrorMessage(result.error, 'history'));
-        else setRows((result.data??[]) as Row[]);
+        if(!active)return;
+        if(result.error){
+          setStored({
+            userId, rows: null, loading: false,
+            error: publicErrorMessage(result.error, 'history'),
+          });
+        }else{
+          setStored({ userId, rows: (result.data??[]) as Row[], error: null, loading: false });
+        }
       }catch(cause){
-        if(!cancelled)setError(publicErrorMessage(cause, 'history'));
-      }finally{
-        if(!cancelled)setLoading(false);
+        if(active)setStored({
+          userId, rows: null, loading: false,
+          error: publicErrorMessage(cause, 'history'),
+        });
       }
     })();
-    return()=>{cancelled=true;};
-  },[]);
+    return()=>{active=false;};
+  },[userId,attempt]);
 
   return <section>
     <h1>Historique</h1>
     <p>Les séances à venir restent dans la semaine. Cet historique contient uniquement les séances déjà renseignées.</p>
     {loading?<p role="status">Chargement de l’historique…</p>:null}
-    {error?<p role="alert">{error}</p>:null}
-    {!loading&&rows.length===0?<p>Aucune séance enregistrée.</p>:<ul>{rows.map(row=><li key={row.session_id}>
+    {error?<div>
+      <p role="alert">{error}</p>
+      <p>L’historique n’a pas pu être vérifié. Cela ne signifie pas qu’aucune séance n’existe.</p>
+      <button type="button" onClick={() => setAttempt((previous) => previous + 1)}>Réessayer le chargement</button>
+    </div>:null}
+    {!loading&&!error&&rows?.length===0?<p>Aucune séance enregistrée.</p>:null}
+    {!loading&&!error&&rows&&rows.length>0?<ul>{rows.map(row=><li key={row.session_id}>
       <p><strong>{row.activity_label}</strong> — {new Date(`${row.display_date}T12:00:00`).toLocaleDateString('fr-FR')} — {resultLabels[row.result_status]}</p>
       {row.was_moved?<p>Cette séance a été déplacée ou replanifiée.</p>:null}
       {row.duration_minutes||row.distance_meters?<p>
@@ -62,6 +92,6 @@ export function HistoryPage(){
       {row.feeling_score!==null?<p>Ressenti après séance : {row.feeling_score}</p>:null}
       {row.reason_labels.length>0?<p>Raisons renseignées : {row.reason_labels.join(', ')}</p>:null}
       <Link to={`/seances/${row.session_id}`}>Voir la séance</Link>
-    </li>)}</ul>}
+    </li>)}</ul>:null}
   </section>;
 }
