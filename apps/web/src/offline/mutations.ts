@@ -291,13 +291,26 @@ export async function queueOfflineMutation(
         if (!canMigrateLegacyWeeklyReview(legacy.status, Boolean(alreadyScoped))) {
           throw new Error('offline_mutation_id_reused_with_different_payload');
         }
+        const provedNeverDispatched = canReplacePendingWeeklyReview(legacy, 'offline')
+          && legacy.claimToken === undefined;
+        // A strict prior queue preflight may have offered the legacy row.
+        // Preserve its revision when it is provably untouched; otherwise
+        // advance it and quarantine possible prior dispatch as before.
+        if (origin === 'offline' && options.expectedWeeklyReview !== undefined
+          && (options.expectedWeeklyReview === null
+            || !isCurrentQueueAction(
+              legacy, userId, legacyId, options.expectedWeeklyReview,
+            ))) {
+          throw new Error('offline_mutation_id_reused_with_different_payload');
+        }
         await localDb.mutations.delete(legacyId);
         await localDb.mutations.add({
           ...legacy, id,
-          // Older rows cannot prove whether the request was dispatched.
-          // Conservatively preserve their exact original payload.
-          dispatchAttempted: true,
-          actionRevision: crypto.randomUUID(),
+          // A genuinely offline row with explicit false/false flags must
+          // remain sendable. Unknown or possibly sent legacy rows stay frozen.
+          dispatchAttempted: provedNeverDispatched ? false : true,
+          actionRevision: provedNeverDispatched
+            ? legacy.actionRevision : crypto.randomUUID(),
         });
       }
     }
