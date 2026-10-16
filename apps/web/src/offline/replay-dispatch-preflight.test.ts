@@ -80,11 +80,40 @@ describe('pre-dispatch validation of persisted queue data', () => {
       expect(isDispatchableQueuedMutation({ ...row, payload: null })).toBe(false);
       expect(isDispatchableQueuedMutation({ ...row, payload: {} })).toBe(false);
       expect(isDispatchableQueuedMutation({ ...row, id: 'unrelated-queue-key' })).toBe(false);
-      expect(isDispatchableQueuedMutation({
-        ...row, payload: { ...(row.payload as Record<string, unknown>),
-          clientRequestId: '44444444-4444-4444-8444-444444444444' },
-      })).toBe(false);
+      // Creation/result queue IDs are UUID-derived. Weekly reviews are
+      // intentionally keyed by OWNER + WEEK, so a UUID-only change does
+      // not change their queue identity (other write guards govern edits).
+      if (row.kind !== 'submit_weekly_review') {
+        expect(isDispatchableQueuedMutation({
+          ...row, payload: { ...(row.payload as Record<string, unknown>),
+            clientRequestId: '44444444-4444-4444-8444-444444444444' },
+        })).toBe(false);
+      }
     }
+  });
+
+  it('uses the week rather than request UUID to identify a weekly review', () => {
+    expect(isDispatchableQueuedMutation({
+      ...review,
+      payload: {
+        ...(review.payload as Record<string, unknown>),
+        clientRequestId: '44444444-4444-4444-8444-444444444444',
+      },
+    })).toBe(true);
+    expect(isDispatchableQueuedMutation({
+      ...review,
+      payload: {
+        ...(review.payload as Record<string, unknown>),
+        weekStart: '2026-10-05',
+      },
+    })).toBe(false);
+    expect(isDispatchableQueuedMutation({
+      ...review, id: `submit_weekly_review:${week}`,
+      payload: {
+        ...(review.payload as Record<string, unknown>),
+        weekStart: '2026-10-05',
+      },
+    })).toBe(false);
   });
 
   it('refuses legacy uncertain or already claimed work rather than replaying it', () => {
