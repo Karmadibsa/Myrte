@@ -17,11 +17,17 @@ import type { OfflineMutation } from './drafts';
  */
 export function isDispatchableQueuedMutation(
   row: Pick<OfflineMutation, 'id' | 'userId' | 'kind' | 'payload' | 'status'
-    | 'dispatchAttempted' | 'uncertainServerOutcome'>,
+    | 'dispatchAttempted' | 'uncertainServerOutcome' | 'attemptCount'
+    | 'lastError' | 'claimToken'>,
 ): boolean {
+  // A legacy row with one missing flag is NOT evidence of never having
+  // reached the server. A pending row with an old claim/error/history is
+  // similarly ambiguous and must be retained for explicit recovery.
   if (!row.id || !row.userId || row.status !== 'pending'
     || row.dispatchAttempted !== false
-    || row.uncertainServerOutcome === true) return false;
+    || row.uncertainServerOutcome !== false
+    || row.attemptCount !== 0 || row.lastError !== undefined
+    || row.claimToken !== undefined) return false;
 
   switch (row.kind) {
     case 'create_planned_session': {
