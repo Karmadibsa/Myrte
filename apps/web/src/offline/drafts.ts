@@ -4,6 +4,7 @@ import { isDraftOperationResultCurrent, mayReplaceDraft, type DraftWriteOutcome 
 import { advanceRemotePrivacyPurge, canAccessLocalPrivacy, type RemotePrivacyPurgePhase, type RemotePrivacyPurgeState } from './privacy-purge-state';
 import { isPrivacyCleanupLocked, persistPrivacyCleanupLock } from './privacy-cleanup-lock';
 import { notifyLocalQueueChanged } from './queue-events';
+import { quarantineUncertainReplay, requiresLegacyFailedNetworkReview, requiresUncertainReplayReview } from './uncertain-replay';
 
 /** Seven days after the last update. The deletion policy is unchanged. */
 export const LOCAL_DRAFT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -290,7 +291,20 @@ export async function clearExpiredLocalData(now = new Date()) {
         lastError: normalizeStoredOfflineError(item.lastError),
       });
     }
-    return removedDrafts > 0 || removedMutations > 0;
+    // Historical builds could leave a possibly-dispatched request pending,
+    // or expose a failed network write as manually retriable. Quarantine
+    // before showing the queue, including on offline-only page loads.
+    const uncertain = await localDb.mutations
+      .filter((item) => requiresUncertainReplayReview(item)
+        || requiresLegacyFailedNetworkReview(item))
+      .toArray();
+    for (const item of uncertain) {
+      await localDb.mutations.update(item.id, quarantineUncertainReplay(
+        item, now.toISOString(), crypto.randomUUID(),
+      ));
+    }
+    return removedDrafts > 0 || removedMutations > 0
+      || legacy.length > 0 || uncertain.length > 0;
   });
   if (removed && epoch === privacyEpoch && isLocalPrivacyAvailable()) notifyLocalQueueChanged();
 }

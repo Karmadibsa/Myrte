@@ -44,3 +44,12 @@ Lorsque le navigateur annonçait un échec réseau alors que le serveur pouvait 
 ## Ajustement des tests de parcours
 
 Les assertions Playwright des trois sauvegardes de réponses réseau perdues ont été mises à jour vers le **nouveau message de vérification nécessaire**. Chaque scénario simule aussi un événement de reconnexion et vérifie que le nombre de RPC métier reste inchangé, avec l'action de vérification serveur disponible. Le test de résultat contrôle maintenant le code `rpc_unconfirmed`. Ces tests sont uniquement préparés : Codex devra les exécuter et ajuster les éventuelles courses de rendu.
+
+
+## Envois réellement lancés — reprise prudente
+
+Une erreur réseau survenue **après le départ du RPC de synchronisation** est maintenant classée `failed/rpc_unconfirmed` et non plus en file `pending`. Le moteur conserve la charge utile, la clé d'idempotence et l'échéance initiale ; seule une vérification en lecture seule peut confirmer sa présence sur le serveur. Une réponse serveur de validation, d'autorisation ou de conflit reste traitée séparément. Le réessai manuel n'est proposé que si `dispatchAttempted === false` prouve que le RPC n'a jamais quitté le navigateur.
+
+Le nettoyage normal d'IndexedDB effectue aussi une migration transactionnelle et non destructive : les anciennes lignes `pending` déjà réclamées, `pending/network_error` et `failed/network_error` potentiellement expédiées sont converties en `failed/rpc_unconfirmed` avant le rendu des avertissements, y compris sans connexion. Le changement est notifié aux autres onglets sans transmettre de payload. La date de suppression existante à 7 jours n'est pas prolongée.
+
+Codex doit particulièrement vérifier les variantes historiques de `dispatchAttempted` (true/false/absent), la normalisation des anciens messages, l'absence d'un deuxième RPC lors d'une reconnexion et la lecture concurrente entre onglets. Tests préparés mais non exécutés.
