@@ -44,9 +44,19 @@ export function getOfflineRecovery(
     };
   }
 
+  if (kind === 'create_planned_session') {
+    return {
+      label: 'Création de séance',
+      href: '/semaine',
+      actionLabel: 'Rouvrir la semaine',
+    };
+  }
+
+  // Stored rows may originate from an older, incompatible release. Never
+  // label an unknown operation as a valid creation or invent a target route.
   return {
-    label: 'Création de séance',
-    href: '/semaine',
-    actionLabel: 'Rouvrir la semaine',
+    label: 'Saisie locale non reconnue',
+    href: '/parametres/donnees',
+    actionLabel: 'Exporter les saisies locales',
   };
 }
