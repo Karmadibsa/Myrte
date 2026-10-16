@@ -75,6 +75,14 @@ function hasPlanningChange(session: SessionRow, draft: SessionEditDraft): boolea
 export function SessionEditPage() {
   const { user } = useAuth();
   const { sessionId } = useParams();
+  // The editor owns private draft and session data. Force an immediate
+  // remount when the account or the URL's session changes.
+  return <ScopedSessionEditPage key={`${user?.id ?? 'anonymous'}:${sessionId ?? 'none'}`} />;
+}
+
+function ScopedSessionEditPage() {
+  const { user } = useAuth();
+  const { sessionId } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [session, setSession] = useState<SessionRow | null>(null);
@@ -98,6 +106,17 @@ export function SessionEditPage() {
   const finishedRef = useRef(false);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const draftTokenRef = useRef<string | null>(null);
+  const mutationLockRef = useRef(false);
+
+  function sameEditor(owner: string, id: string) {
+    return identityRef.current === owner + ':' + id;
+  }
+
+  async function sameServerAccount(owner: string, id: string) {
+    if (!sameEditor(owner, id)) return false;
+    const { data, error: authError } = await supabase.auth.getSession();
+    return !authError && data.session?.user.id === owner && sameEditor(owner, id);
+  }
 
   const changed = Boolean(session && draft && hasPlanningChange(session, draft));
   const busy = loading || submitting || deleting;
@@ -334,7 +353,8 @@ export function SessionEditPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!session || !draft || !ready || !user || busy || conflict || uncertain || localConflict) return;
+    if (!session || !draft || !ready || !user || busy || conflict || uncertain || localConflict
+      || mutationLockRef.current) return;
     if (session.origin !== 'planned' || session.result_status) return;
 
     if (activities.length === 0 || !activities.some((a) => a.id === draft.activityTypeId)) {
@@ -360,15 +380,24 @@ export function SessionEditPage() {
       return;
     }
 
+    const owner = user.id;
+    const id = session.id;
+    mutationLockRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
-      if (!(await isDraftRevisionCurrent(sessionEditDraftId(user.id, session.id), user.id, draftTokenRef.current))) {
-        setLocalConflict(true);
-        setError('Le brouillon a changé dans un autre onglet. Aucun enregistrement n’a été envoyé.');
+      if (!(await sameServerAccount(owner, id))) return;
+      if (!(await isDraftRevisionCurrent(sessionEditDraftId(owner, id), owner, draftTokenRef.current))) {
+        if (sameEditor(owner, id)) {
+          setLocalConflict(true);
+          setError('Le brouillon a changé dans un autre onglet. Aucun enregistrement n’a été envoyé.');
+        }
         return;
       }
+      // The IndexedDB check may have yielded while Auth was switching.
+      if (!(await sameServerAccount(owner, id))) return;
       const result = await updatePlannedSession(supabase, input);
+      if (!sameEditor(owner, id)) return;
       if (result.error) {
         if (result.error.code === '40001') {
           setConflict(true);
@@ -387,9 +416,11 @@ export function SessionEditPage() {
         setError('Le serveur n’a pas confirmé cette modification. Aucun nouvel envoi ne sera effectué automatiquement.');
         return;
       }
-      await finishDraft(user.id, session.id);
-      navigate(`/seances/${session.id}`, { replace: true });
+      await finishDraft(owner, id);
+      if (!sameEditor(owner, id)) return;
+      navigate(`/seances/${id}`, { replace: true });
     } catch (cause) {
+      if (!sameEditor(owner, id)) return;
       if (isUncertainNetworkFailure(cause)) {
         setUncertain(true);
         setError('La réponse du serveur est incertaine. Vérifiez l’état de la séance avant de réessayer.');
@@ -397,25 +428,33 @@ export function SessionEditPage() {
         setError(publicErrorMessage(cause, 'session'));
       }
     } finally {
-      setSubmitting(false);
+      mutationLockRef.current = false;
+      if (sameEditor(owner, id)) setSubmitting(false);
     }
   }
 
   async function onDelete() {
-    if (!session || !user || busy || uncertain || conflict || localConflict) return;
+    if (!session || !user || busy || uncertain || conflict || localConflict || mutationLockRef.current) return;
     if (!window.confirm('Supprimer cette séance prévue ? Cette action ne peut pas être annulée.')) return;
-
+    const owner = user.id;
+    const id = session.id;
+    mutationLockRef.current = true;
     setDeleting(true);
     setError(null);
     try {
-      if (!(await isDraftRevisionCurrent(sessionEditDraftId(user.id, session.id), user.id, draftTokenRef.current))) {
-        setLocalConflict(true);
-        setError('Un autre onglet possède un brouillon plus récent. La suppression serveur n’a pas été lancée.');
+      if (!(await sameServerAccount(owner, id))) return;
+      if (!(await isDraftRevisionCurrent(sessionEditDraftId(owner, id), owner, draftTokenRef.current))) {
+        if (sameEditor(owner, id)) {
+          setLocalConflict(true);
+          setError('Un autre onglet possède un brouillon plus récent. La suppression serveur n’a pas été lancée.');
+        }
         return;
       }
+      if (!(await sameServerAccount(owner, id))) return;
       const result = await deletePlannedSession(supabase, {
-        sessionId: session.id, expectedUpdatedAt: session.updated_at,
+        sessionId: id, expectedUpdatedAt: session.updated_at,
       });
+      if (!sameEditor(owner, id)) return;
       if (result.error) {
         if (result.error.code === '40001') {
           setConflict(true);
@@ -433,9 +472,11 @@ export function SessionEditPage() {
         setError('La suppression n’a pas reçu de confirmation exploitable du serveur. Vérifiez la liste des séances.');
         return;
       }
-      await finishDraft(user.id, session.id);
+      await finishDraft(owner, id);
+      if (!sameEditor(owner, id)) return;
       navigate('/semaine', { replace: true });
     } catch (cause) {
+      if (!sameEditor(owner, id)) return;
       if (isUncertainNetworkFailure(cause)) {
         setUncertain(true);
         setError('Une coupure empêche de confirmer la suppression. Ne relancez pas cette action sans vérifier les séances.');
@@ -443,7 +484,8 @@ export function SessionEditPage() {
         setError(publicErrorMessage(cause, 'session'));
       }
     } finally {
-      setDeleting(false);
+      mutationLockRef.current = false;
+      if (sameEditor(owner, id)) setDeleting(false);
     }
   }
 
@@ -452,6 +494,9 @@ export function SessionEditPage() {
     <h1>Modification de séance</h1>
     <p role="alert">{error}</p>
     <button type="button" onClick={() => void load()}>Réessayer le chargement</button>
+    <p>Si la dernière opération était une suppression non confirmée, une séance
+      introuvable ou inaccessible ne prouve pas à elle seule qu’elle a été supprimée.</p>
+    <p><Link to="/semaine">Retour à mes séances sans nouvel envoi</Link></p>
   </section>;
   if (!session) return <p role="alert">Séance introuvable.</p>;
   if (session.origin !== 'planned' || session.result_status) {
@@ -491,6 +536,12 @@ export function SessionEditPage() {
       <button type="button" disabled={busy} onClick={() => void load()}>
         Actualiser l’état de la séance, sans nouvel envoi
       </button>
+      {' '}
+      <button type="button" disabled={busy || localConflict} onClick={() => void discardDraft()}>
+        Abandonner cette tentative et reprendre la version serveur
+      </button>
+      <p><small>Abandonner vérifie d’abord la séance sur le serveur et demande votre confirmation.
+        Cela n’envoie aucune nouvelle modification.</small></p>
     </div> : null}
 
     {error ? <p role="alert">{error}</p> : null}
