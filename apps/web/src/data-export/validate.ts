@@ -14,9 +14,28 @@ export function isValidPersonalExport(value: unknown, expectedUserId: string): v
   if (!payload.profile || typeof payload.profile !== 'object' || Array.isArray(payload.profile)) return false;
   if (!expectedUserId || (payload.profile as Record<string, unknown>).user_id !== expectedUserId) return false;
   if (!payload.practice_profile || typeof payload.practice_profile !== 'object'
-    || Array.isArray(payload.practice_profile)) return false;
-  // Essential collections must be present even when the user has zero rows.
-  for (const key of ['sessions', 'weekly_reviews', 'trends', 'friendships', 'blocked_users']) {
+    || Array.isArray(payload.practice_profile)
+    || (payload.practice_profile as Record<string, unknown>).user_id !== expectedUserId) {
+    return false;
+  }
+  // The v4 SQL export includes full rows for owner-bound collections.
+  // A server bug, stale session or unexpected envelope must not publish
+  // another user's personal records in a downloadable archive.
+  const ownedCollections = [
+    'practice_profile_changes', 'activity_preferences', 'sessions',
+    'session_planning_events', 'weekly_reviews', 'weekly_adjustments', 'trends',
+  ] as const;
+  for (const key of ownedCollections) {
+    const rows = payload[key];
+    if (!Array.isArray(rows) || !rows.every((row: unknown) =>
+      Boolean(row) && typeof row === 'object' && !Array.isArray(row)
+      && (row as Record<string, unknown>).user_id === expectedUserId)) {
+      return false;
+    }
+  }
+  // Social peer records have deliberately minimized fields and MUST NOT
+  // be rejected simply because they do not expose their source's user_id.
+  for (const key of ['friendships', 'blocked_users']) {
     if (!Array.isArray(payload[key])) return false;
   }
   return true;
