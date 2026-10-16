@@ -16,6 +16,7 @@ import { requireWeekSessions, visibleWeekRead, type WeekReadState, type WeekSess
 import { spontaneousSessionDate } from '../week/week-date';
 import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
+import { getPendingCreationRequestStatus } from '../offline/creation-queue';
 
 type Activity = { id: string; label: string };
 type SessionRow = WeekSessionRow;
@@ -483,6 +484,24 @@ function AccountWeekPage() {
         return;
       }
       if (!(await sameSession(owner, token))) return;
+      // A previous offline save may have reached the queue before its draft
+      // cleanup failed. In that case the queue, not this form, owns the UUID.
+      let existingCreation;
+      try {
+        existingCreation = await getPendingCreationRequestStatus(
+          owner, 'create_planned_session', input.clientRequestId,
+        );
+      } catch {
+        setLocalConflict(true);
+        setError('Impossible de vérifier la file locale. Aucun nouvel envoi de cette séance n’a été lancé.');
+        return;
+      }
+      if (!(await sameSession(owner, token))) return;
+      if (existingCreation !== null) {
+        setLocalConflict(true);
+        setError('Cette tentative existe déjà dans le suivi de synchronisation. Vérifiez-la avant un nouvel envoi.');
+        return;
+      }
       if (!navigator.onLine) {
         await queueOfflineMutation(owner, { kind: 'create_planned_session', payload: input });
         if (!(await sameSession(owner, token))) return;
