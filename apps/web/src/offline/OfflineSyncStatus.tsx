@@ -257,6 +257,7 @@ export function OfflineSyncStatus() {
         {item.canRetry ? <button type="button" onClick={async () => {
           try {
             const retried = await retryFailedMutation(userId, item.id, item.actionSnapshot);
+            if (visibleUserRef.current !== userId) return;
             if (!retried) {
               setStaleActionFor({ userId, mutationId: item.id });
               setLocalActionErrorFor(null);
@@ -280,6 +281,7 @@ export function OfflineSyncStatus() {
           if (!accepted) return;
           try {
             const removed = await discardOfflineMutation(userId, item.id, item.actionSnapshot);
+            if (visibleUserRef.current !== userId) return;
             if (!removed) {
               setStaleActionFor({ userId, mutationId: item.id });
             } else {
