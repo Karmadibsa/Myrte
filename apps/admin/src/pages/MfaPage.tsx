@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { Navigate, useNavigate } from 'react-router';
 import {
   enrollTotpFactor,
@@ -11,7 +12,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
 import { useAuth } from '../auth/AuthProvider';
 import { safeMfaQrCodeSrc } from '../auth/mfa-qr';
-import { isCurrentMfaPageScope, nextMfaPageScope, type MfaPageScope } from '../auth/mfa-page-scope';
+import { isCurrentMfaPageScope, isSameMfaPreparationSession, nextMfaPageScope, type MfaPageScope } from '../auth/mfa-page-scope';
 
 type Enrollment = {
   factorId: string;
@@ -42,10 +43,10 @@ export function MfaPage() {
   if (!isCurrentMfaPageScope(scope, user.id, session)) {
     return <p role="status">Préparation du deuxième facteur…</p>;
   }
-  return <AccountMfaPage key={scope.revision} userId={user.id} />;
+  return <AccountMfaPage key={scope.revision} userId={user.id} authSession={session} />;
 }
 
-function AccountMfaPage({ userId }: { userId: string }) {
+function AccountMfaPage({ userId, authSession }: { userId: string; authSession: Session }) {
   const navigate = useNavigate();
   const mountedRef = useRef(false);
   const [retryVersion, setRetryVersion] = useState(0);
@@ -63,10 +64,26 @@ function AccountMfaPage({ userId }: { userId: string }) {
     setState({ kind: 'loading' });
     setError(null);
 
+    // A former instance must not unenroll a factor or create an enrollment
+    // using another account's refreshed Supabase authentication context.
+    const requireOriginalSession = async () => {
+      if (cancelled) return false;
+      const current = await supabase.auth.getSession();
+      if (cancelled) return false;
+      if (current.error || !isSameMfaPreparationSession(
+        userId, authSession.access_token, current.data.session,
+      )) {
+        setError('La session a changé. Reconnectez-vous avant de poursuivre.');
+        setState({ kind: 'error' });
+        return false;
+      }
+      return true;
+    };
+
     void (async () => {
       try {
         const aal = await getAdminAssuranceLevel(supabase);
-        if (cancelled) return;
+        if (cancelled || !(await requireOriginalSession())) return;
 
         if (aal.error || !aal.data) {
           setError('Impossible de vérifier le niveau d’authentification actuel.');
@@ -80,7 +97,7 @@ function AccountMfaPage({ userId }: { userId: string }) {
         }
 
         const factors = await listMfaFactors(supabase);
-        if (cancelled) return;
+        if (cancelled || !(await requireOriginalSession())) return;
 
         if (factors.error || !factors.data) {
           setState({ kind: 'error' });
@@ -100,8 +117,9 @@ function AccountMfaPage({ userId }: { userId: string }) {
         ) ?? [];
 
         for (const factor of abandonedTotp) {
+          if (!(await requireOriginalSession())) return;
           const cleanup = await unenrollMfaFactor(supabase, factor.id);
-          if (cancelled) return;
+          if (cancelled || !(await requireOriginalSession())) return;
           if (cleanup.error) {
             setError('Un ancien enrôlement MFA incomplet n’a pas pu être nettoyé.');
             setState({ kind: 'error' });
@@ -109,14 +127,13 @@ function AccountMfaPage({ userId }: { userId: string }) {
           }
         }
 
+        if (!(await requireOriginalSession())) return;
         const enrollment = await enrollTotpFactor(supabase);
 
-        if (cancelled) {
-          if (!enrollment.error && enrollment.data?.id) {
-            void unenrollMfaFactor(supabase, enrollment.data.id);
-          }
-          return;
-        }
+        // Never run a compensating unenroll under a possibly switched user.
+        // An incomplete enrollment is cleaned on the next authenticated MFA
+        // visit, after checking the original account and session first.
+        if (cancelled || !(await requireOriginalSession())) return;
 
         if (enrollment.error || !enrollment.data?.totp) {
           setState({ kind: 'error' });
@@ -141,7 +158,7 @@ function AccountMfaPage({ userId }: { userId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [navigate, retryVersion, userId]);
+  }, [authSession, navigate, retryVersion, userId]);
   if (state.kind === 'loading') return <p role="status">Préparation du deuxième facteur…</p>;
   if (state.kind === 'error') return <section>
     <h1>Authentification renforcée</h1>
@@ -176,6 +193,15 @@ function AccountMfaPage({ userId }: { userId: string }) {
 
     setPending(true);
     try {
+      const before = await supabase.auth.getSession();
+      if (!mountedRef.current) return;
+      if (before.error || !isSameMfaPreparationSession(
+        userId, authSession.access_token, before.data.session,
+      )) {
+        setError('La session a changé. Reconnectez-vous avant de vérifier le code.');
+        setState({ kind: 'error' });
+        return;
+      }
       const verified = await verifyTotpFactor(supabase, factorId, code);
 
       if (!mountedRef.current) return;
