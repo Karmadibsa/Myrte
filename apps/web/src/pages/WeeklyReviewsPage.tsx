@@ -216,7 +216,8 @@ function AccountWeeklyReviewsPage() {
       );
     },250);
     return()=>{active=false;clearTimeout(timer);};
-  },[draftReady,selectedWeek,reflection,wantsChange,clientRequestId,baselineUpdatedAt,user?.id,localConflict]);
+  },[draftReady,selectedWeek,reflection,wantsChange,clientRequestId,baselineUpdatedAt,
+    potentiallySent,user?.id,localConflict]);
 
   async function saveDraftNow(){
     if(!draftReady || !user?.id || saving || localConflict)return;
@@ -470,7 +471,9 @@ function AccountWeeklyReviewsPage() {
   }
 
   async function saveFailedAttemptLocally() {
-    if (!fallbackInput || !user || saving || localConflict || thisWeekQueued) return;
+    if (!fallbackInput || !user || saving || localConflict || thisWeekQueued
+      || submitLockRef.current) return;
+    submitLockRef.current=true;
     setSaving(true);
     setError(null);
     try {
@@ -487,6 +490,7 @@ function AccountWeeklyReviewsPage() {
       setQueuedReview({week:fallbackInput.weekStart,status:'failed',canRevise:false});
       await finishDraft(fallbackInput.weekStart);
       setFallbackInput(null);
+      setPotentiallySent(false);
       setClientRequestId(crypto.randomUUID());
       setQueuedMessage('Tentative de bilan conservée. Vérifiez son enregistrement dans le suivi de synchronisation : aucun second envoi automatique ne sera effectué.');
     } catch (cause) {
@@ -497,6 +501,7 @@ function AccountWeeklyReviewsPage() {
         setError(publicErrorMessage(cause, 'weekly_review'));
       }
     } finally {
+      submitLockRef.current=false;
       setSaving(false);
     }
   }
