@@ -7,7 +7,7 @@ import {
 import { updatePlannedSessionSchema } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
-import { confirmedRpcRow } from '../lib/rpc-confirmation';
+import { confirmedSessionEdit } from '../session/session-edit-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { isUncertainNetworkFailure } from '../offline/network-fallback';
@@ -81,7 +81,7 @@ export function SessionEditPage() {
 }
 
 function ScopedSessionEditPage() {
-  const { user } = useAuth();
+  const { user, session: authSession } = useAuth();
   const { sessionId } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -100,6 +100,8 @@ function ScopedSessionEditPage() {
   const [error, setError] = useState<string | null>(null);
 
   const identityRef = useRef<string | null>(null);
+  const authSessionRef = useRef(authSession);
+  authSessionRef.current = authSession;
   const loadVersionRef = useRef(0);
   const revisionRef = useRef(0);
   const editedRef = useRef(false);
@@ -115,10 +117,18 @@ function ScopedSessionEditPage() {
     return identityRef.current === owner + ':' + id;
   }
 
-  async function sameServerAccount(owner: string, id: string) {
-    if (!sameEditor(owner, id)) return false;
-    const { data, error: authError } = await supabase.auth.getSession();
-    return !authError && data.session?.user.id === owner && sameEditor(owner, id);
+  async function sameServerAccount(owner: string, id: string, token: string) {
+    if (!token || !sameEditor(owner, id)
+      || authSessionRef.current?.access_token !== token) return false;
+    try {
+      const { data, error: authError } = await supabase.auth.getSession();
+      return !authError && data.session?.user.id === owner
+        && data.session.access_token === token
+        && authSessionRef.current?.access_token === token
+        && sameEditor(owner, id);
+    } catch {
+      return false;
+    }
   }
 
   const changed = Boolean(session && draft && hasPlanningChange(session, draft));
@@ -417,12 +427,14 @@ function ScopedSessionEditPage() {
 
     const owner = user.id;
     const id = session.id;
+    const token = authSession?.access_token;
+    if (!token) return;
     mutationLockRef.current = true;
     remoteMutationPendingRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
-      if (!(await sameServerAccount(owner, id))) return;
+      if (!(await sameServerAccount(owner, id, token))) return;
       // Persist the in-flight marker BEFORE the RPC so a process crash, lost
       // response or immediate reload cannot turn this into a fresh submission.
       const prepared = { ...draft, uncertainOperation: 'update' as const };
@@ -437,9 +449,9 @@ function ScopedSessionEditPage() {
         return;
       }
       // The IndexedDB check may have yielded while Auth was switching.
-      if (!(await sameServerAccount(owner, id))) return;
+      if (!(await sameServerAccount(owner, id, token))) return;
       const result = await updatePlannedSession(supabase, input);
-      if (!sameEditor(owner, id)) return;
+      if (!(await sameServerAccount(owner, id, token))) return;
       if (result.error) {
         if (!isUncertainNetworkFailure(result.error)) {
           if (!(await releaseDefinitivelyRejectedIntent(draft, owner))) {
@@ -462,8 +474,7 @@ function ScopedSessionEditPage() {
         }
         return;
       }
-      const savedRow = confirmedRpcRow(result.data);
-      if (!savedRow || savedRow.id !== session.id) {
+      if (!confirmedSessionEdit(result.data, owner, input)) {
         setUncertain(true);
         setError('Le serveur n’a pas confirmé cette modification. Aucun nouvel envoi ne sera effectué automatiquement.');
         return;
@@ -494,15 +505,18 @@ function ScopedSessionEditPage() {
   async function onDelete() {
     if (!session || !draft || !ready || !user || busy || uncertain || conflict || localConflict
       || mutationLockRef.current) return;
-    if (!window.confirm('Supprimer cette séance prévue ? Cette action ne peut pas être annulée.')) return;
     const owner = user.id;
     const id = session.id;
+    const token = authSession?.access_token;
+    if (!token || !window.confirm('Supprimer cette séance prévue ? Cette action ne peut pas être annulée.')) return;
+    // A blocking native dialog can outlive the original JWT and account.
+    if (!(await sameServerAccount(owner, id, token))) return;
     mutationLockRef.current = true;
     remoteMutationPendingRef.current = true;
     setDeleting(true);
     setError(null);
     try {
-      if (!(await sameServerAccount(owner, id))) return;
+      if (!(await sameServerAccount(owner, id, token))) return;
       const prepared = { ...draft, uncertainOperation: 'delete' as const };
       if (!(await preserveLatestDraft(prepared, owner))) return;
       if (!sameEditor(owner, id)) return;
@@ -514,11 +528,11 @@ function ScopedSessionEditPage() {
         }
         return;
       }
-      if (!(await sameServerAccount(owner, id))) return;
+      if (!(await sameServerAccount(owner, id, token))) return;
       const result = await deletePlannedSession(supabase, {
         sessionId: id, expectedUpdatedAt: session.updated_at,
       });
-      if (!sameEditor(owner, id)) return;
+      if (!(await sameServerAccount(owner, id, token))) return;
       if (result.error) {
         if (!isUncertainNetworkFailure(result.error)) {
           if (!(await releaseDefinitivelyRejectedIntent(draft, owner))) {
