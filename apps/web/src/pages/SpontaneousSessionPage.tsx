@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { createSpontaneousSession, getSystemAndOwnActivityTypes } from '@myrte/database';
+import { createSpontaneousSession, findOwnSessionReceipt, getSystemAndOwnActivityTypes } from '@myrte/database';
 import type { CreateSpontaneousSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -57,6 +57,7 @@ function AccountSpontaneousSessionPage() {
   const [queued, setQueued] = useState(false);
   const [needsServerVerification, setNeedsServerVerification] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<CreateSpontaneousSessionInput | null>(null);
+  const [receiptStatus, setReceiptStatus] = useState<string | null>(null);
 
   async function persistDraft(snapshot: SpontaneousFormDraft, userId: string) {
     const outcome = await saveDraftGuarded({
@@ -88,6 +89,7 @@ function AccountSpontaneousSessionPage() {
       potentiallySent: false,
     }));
     setFallbackInput(null);
+    setReceiptStatus(null);
   }
 
   useEffect(() => {
@@ -404,6 +406,38 @@ function AccountSpontaneousSessionPage() {
     }
   }
 
+  async function verifyOriginalReceipt() {
+    if (!fallbackInput || !user?.id || busy || queued || requestLockRef.current) return;
+    const owner = user.id;
+    const originalRequestId = fallbackInput.clientRequestId;
+    requestLockRef.current = true;
+    setBusy(true);
+    setReceiptStatus(null);
+    try {
+      const result = await findOwnSessionReceipt(supabase, owner, originalRequestId, 'spontaneous');
+      if (currentUserRef.current !== owner) return;
+      if (result.error) {
+        setReceiptStatus('Vérification serveur indisponible. La tentative initiale reste protégée.');
+        return;
+      }
+      const receipt = confirmedRpcRow(result.data);
+      if (!receipt) {
+        setReceiptStatus('Cette vérification ne retrouve pas encore l’activité. Cela ne prouve pas que l’envoi a échoué : aucun nouvel envoi n’a été effectué.');
+        return;
+      }
+      await clearFinishedDraft(owner);
+      if (currentUserRef.current !== owner) return;
+      navigate(`/seances/${receipt.id}`, { replace: true });
+    } catch {
+      if (currentUserRef.current === owner) {
+        setReceiptStatus('Vérification impossible pour le moment. Le brouillon d’origine reste conservé.');
+      }
+    } finally {
+      requestLockRef.current = false;
+      if (currentUserRef.current === owner) setBusy(false);
+    }
+  }
+
   async function saveFailedAttemptLocally() {
     if (!fallbackInput || !user || busy || queued || localConflict || requestLockRef.current) return;
     const owner = user.id;
@@ -473,6 +507,11 @@ function AccountSpontaneousSessionPage() {
         : 'Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.'}</p> : null}
       {fallbackInput && !queued ? <div>
         <p role="status">Cette tentative est protégée contre les modifications ou l’effacement jusqu’à sa conservation locale.</p>
+        {receiptStatus ? <p role="status">{receiptStatus}</p> : null}
+        <button type="button" disabled={busy || localConflict}
+          onClick={() => void verifyOriginalReceipt()}>
+          Vérifier sur le serveur, sans nouvel envoi
+        </button>
         <p>Le serveur n’a pas confirmé cette tentative. Elle a peut-être été enregistrée malgré la coupure. Vous pouvez conserver exactement cette tentative sur cet appareil, avec le même identifiant, pour vérifier sa présence sur le serveur avant de décider quoi faire. Aucun second envoi automatique ne sera déclenché.</p>
         <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>
           Conserver cette tentative sur cet appareil
