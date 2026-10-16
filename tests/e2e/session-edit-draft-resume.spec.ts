@@ -277,4 +277,85 @@ test.describe('resuming a planned session edit safely', () => {
     await expect(page.getByRole('button', { name: 'Supprimer cette séance' })).toBeDisabled();
   });
 
+  test('lets the user abandon an uncertain update only after a read-only server check', async ({ page }) => {
+    await login(page);
+    let reads = 0;
+    let writes = 0;
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, route => {
+      reads += 1;
+      return route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: JSON.stringify({
+          id: sessionId, updated_at: firstVersion, origin: 'planned',
+          result_status: null, activity_type_id: activityId,
+          planning_precision: 'date', planned_date: '2026-10-15',
+          planned_time: null, planned_week_start: null,
+          planned_duration_minutes: 40, planned_distance_meters: null,
+          intention_note: 'Version confirmée sur le serveur',
+        }),
+      });
+    });
+    await page.route((url) => url.pathname.endsWith('/rpc/update_planned_session'), route => {
+      writes += 1;
+      return route.abort('failed');
+    });
+    await page.goto('/seances/' + sessionId + '/modifier');
+    await page.getByLabel('Note d’intention').fill('Modification de résultat incertain');
+    await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
+    await expect(page.getByText('Brouillon de modification enregistré sur cet appareil.')).toBeVisible();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+
+    await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+    expect(writes).toBe(1);
+
+    // Reading the server never authorizes a second write automatically.
+    await page.getByRole('button', { name: 'Actualiser l’état de la séance, sans nouvel envoi' }).click();
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+    expect(writes).toBe(1);
+
+    // The user may explicitly discard only their local copy after another
+    // current-server read and a visible confirmation dialog.
+    page.once('dialog', async dialog => { await dialog.accept(); });
+    await page.getByRole('button', { name: 'Abandonner cette tentative et reprendre la version serveur' }).click();
+    await expect(page.getByLabel('Note d’intention')).toHaveValue('Version confirmée sur le serveur');
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeEnabled();
+    await expect.poll(localDraft.bind(null, page)).toBeNull();
+    expect(writes).toBe(1);
+    expect(reads).toBeGreaterThanOrEqual(3);
+  });
+
+  test('an uncertain deletion with inaccessible server row gives a safe way back', async ({ page }) => {
+    await login(page);
+    let present = true;
+    let deletes = 0;
+    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
+      && url.searchParams.get('id') === 'eq.' + sessionId, route =>
+      route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json',
+        body: present ? JSON.stringify({
+          id: sessionId, updated_at: firstVersion, origin: 'planned',
+          result_status: null, activity_type_id: activityId,
+          planning_precision: 'date', planned_date: '2026-10-15',
+          planned_time: null, planned_week_start: null,
+          planned_duration_minutes: null, planned_distance_meters: null,
+          intention_note: null,
+        }) : 'null',
+      }));
+    await page.route((url) => url.pathname.endsWith('/rpc/delete_planned_session'), route => {
+      deletes += 1;
+      return route.abort('failed');
+    });
+    await page.goto('/seances/' + sessionId + '/modifier');
+    page.once('dialog', async dialog => { await dialog.accept(); });
+    await page.getByRole('button', { name: 'Supprimer cette séance' }).click();
+    await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toBeVisible();
+    present = false;
+    await page.getByRole('button', { name: 'Actualiser l’état de la séance, sans nouvel envoi' }).click();
+    await expect(page.getByRole('link', { name: 'Retour à mes séances sans nouvel envoi' })).toBeVisible();
+    await expect(page.getByText(/ne prouve pas à elle seule qu’elle a été supprimée/)).toBeVisible();
+    expect(deletes).toBe(1);
+  });
+
 });
