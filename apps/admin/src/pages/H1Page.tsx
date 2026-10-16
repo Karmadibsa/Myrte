@@ -3,6 +3,7 @@ import { getAdminH1WeeklyMetrics } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import { requireAdminRows } from '../auth/admin-read-payload';
+import { mondayForH1Date } from './h1-week-start';
 
 type Row = {
   participant_code: string;
@@ -25,7 +26,7 @@ function currentMonday() {
 export function H1Page() {
   const [weekStart, setWeekStart] = useState(currentMonday);
   const load = useCallback(async (): Promise<Row[]> => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
+    if (!weekStart || mondayForH1Date(weekStart) !== weekStart) {
       throw new Error('admin_week_start_required');
     }
     const result = await getAdminH1WeeklyMetrics(supabase, weekStart);
@@ -40,7 +41,7 @@ export function H1Page() {
   return <section>
     <h1>H1 — prévu / réel / ajustements</h1>
     <label>Semaine commençant le lundi <input type="date" value={weekStart}
-      onChange={(event) => setWeekStart(event.target.value)} /></label>
+      onChange={(event) => setWeekStart(mondayForH1Date(event.target.value) ?? '')} /></label>
     {phase === 'loading' ? <p role="status">Chargement…</p> : null}
     {phase === 'error' ? <div>
       <p role="alert">{error ?? 'Impossible de charger les données de la semaine.'}</p>
