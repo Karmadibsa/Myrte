@@ -589,12 +589,14 @@ export async function flushOfflineMutations(
 }
 
 export async function retryFailedMutation(
-  userId: string,
+  client: SupabaseClient,
+  scope: ReplayAuthScope,
   mutationIdValue: string,
   expected: QueueActionSnapshot,
 ) {
   const generation = currentLocalPrivacyEpoch();
-  if (!isLocalPrivacyAvailable()) return false;
+  if (!(await hasMatchingReplaySession(client, scope, generation))) return false;
+  const userId = scope.ownerId;
   const retried = await localDb.transaction('rw', localDb.mutations, async () => {
     const item = await localDb.mutations.get(mutationIdValue);
     if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
@@ -624,12 +626,14 @@ export async function retryFailedMutation(
 }
 
 export async function discardOfflineMutation(
-  userId: string,
+  client: SupabaseClient,
+  scope: ReplayAuthScope,
   mutationIdValue: string,
   expected: QueueActionSnapshot,
 ) {
   const generation = currentLocalPrivacyEpoch();
-  if (!isLocalPrivacyAvailable()) return false;
+  if (!(await hasMatchingReplaySession(client, scope, generation))) return false;
+  const userId = scope.ownerId;
   const discarded = await localDb.transaction('rw', localDb.mutations, async () => {
     const item = await localDb.mutations.get(mutationIdValue);
     if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
