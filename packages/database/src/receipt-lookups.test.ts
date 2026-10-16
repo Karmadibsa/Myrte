@@ -39,7 +39,7 @@ describe('read-only request receipt lookups', () => {
     const result = await findOwnSessionReceipt(fake.client, owner, requestId, 'spontaneous');
     expect(result.error).toBeNull();
     expect(fake.from).toHaveBeenCalledWith('sessions');
-    expect(fake.builder.select).toHaveBeenCalledWith('id,origin,client_request_id');
+    expect(fake.builder.select).toHaveBeenCalledWith('id,user_id,origin,client_request_id');
     expect(fake.filters).toEqual([
       ['user_id', owner],
       ['client_request_id', requestId],
