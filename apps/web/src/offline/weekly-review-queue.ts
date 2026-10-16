@@ -1,4 +1,5 @@
-import { currentLocalPrivacyEpoch, localDb, type OfflineMutation, type OfflineMutationStatus } from './drafts';
+import type { OfflineMutation, OfflineMutationStatus } from './drafts';
+import { readOwnedLocalQueue } from './queue-read';
 import { canReplacePendingWeeklyReview } from './mutations';
 
 /**
@@ -27,9 +28,7 @@ export async function getUnsettledWeeklyReviewStatus(
   if (!userId || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
     throw new Error('weekly_review_queue_invalid_identity');
   }
-  const epoch = currentLocalPrivacyEpoch();
-  const rows = await localDb.mutations.where('userId').equals(userId).toArray();
-  if (epoch !== currentLocalPrivacyEpoch()) throw new Error('weekly_review_queue_privacy_changed');
+  const rows = await readOwnedLocalQueue(userId);
   return pendingWeeklyReviewStatus(rows, userId, weekStart);
 }
 
@@ -71,8 +70,6 @@ export async function getWeeklyReviewQueueState(
   if (!userId || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
     throw new Error('weekly_review_queue_invalid_identity');
   }
-  const epoch = currentLocalPrivacyEpoch();
-  const rows = await localDb.mutations.where('userId').equals(userId).toArray();
-  if (epoch !== currentLocalPrivacyEpoch()) throw new Error('weekly_review_queue_privacy_changed');
+  const rows = await readOwnedLocalQueue(userId);
   return pendingWeeklyReviewState(rows, userId, weekStart);
 }

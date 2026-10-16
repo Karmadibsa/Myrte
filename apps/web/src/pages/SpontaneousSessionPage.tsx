@@ -88,6 +88,8 @@ export function SpontaneousSessionPage() {
     draftRevisionRef.current += 1;
     setDraftReady(false);
     setLocalConflict(false);
+    setQueued(false);
+    setNeedsServerVerification(false);
     draftTokenRef.current = null;
     setDraftStatus(null);
     let active = true;

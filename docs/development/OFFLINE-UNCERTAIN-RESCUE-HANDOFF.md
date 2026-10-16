@@ -32,3 +32,7 @@ Lorsque le navigateur annonçait un échec réseau alors que le serveur pouvait 
 - `SpontaneousSessionPage` distingue l'activité créée entièrement hors ligne (`queued=true`, attente normale) de la tentative HTTP incertaine (vérification serveur, pas de nouvel envoi). Le libellé du bouton inactif reflète la distinction.
 - `SessionPage` place la saisie volontairement conservée dans l'état `failed` déjà géré par son parcours d'attention, et non `pending`.
 - Les E2E `offline-network-rescue.spec.ts` (3 tentatives) et `offline-result-rescue.spec.ts` attendent `failed` et l'absence de second envoi automatique après une réponse réseau interrompue. Codex doit les exécuter ; les vrais envois créés hors ligne restent `pending` dans leurs tests distincts.
+
+## Lectures Dexie cloisonnées et changement de compte
+
+`getUnsettledSessionResultStatus`, `getUnsettledWeeklyReviewStatus` et `getWeeklyReviewQueueState` passent désormais par `readOwnedLocalQueue` : contrôle du verrou de purge **avant** lecture IndexedDB et de la génération / disponibilité de confidentialité **après** résolution de la promesse. Aucune information de statut n'est renvoyée à un formulaire si une purge est intervenue ou si le stockage est verrouillé. `SpontaneousSessionPage` remet également son indicateur de vérification serveur à zéro lorsque l'identité utilisateur change. Tests unitaires écrits `queue-read.test.ts`, non exécutés.

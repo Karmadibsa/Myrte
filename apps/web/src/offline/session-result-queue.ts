@@ -1,5 +1,5 @@
 import type { OfflineMutation, OfflineMutationStatus } from './drafts';
-import { currentLocalPrivacyEpoch, localDb } from './drafts';
+import { readOwnedLocalQueue } from './queue-read';
 
 /**
  * Only the status leaves this helper; no notes, user IDs or replay tokens.
@@ -27,8 +27,6 @@ export async function getUnsettledSessionResultStatus(
   sessionId: string,
 ): Promise<OfflineMutationStatus | null> {
   if (!userId || !sessionId) throw new Error('session_result_queue_requires_identity');
-  const epoch = currentLocalPrivacyEpoch();
-  const rows = await localDb.mutations.where('userId').equals(userId).toArray();
-  if (epoch !== currentLocalPrivacyEpoch()) throw new Error('session_result_queue_privacy_changed');
+  const rows = await readOwnedLocalQueue(userId);
   return pendingSessionResultStatus(rows, userId, sessionId);
 }
