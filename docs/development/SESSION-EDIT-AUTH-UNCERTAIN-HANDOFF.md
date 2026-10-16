@@ -29,3 +29,7 @@ Une erreur serveur explicitement reçue et **non liée au transport** efface le 
 ## Tests de conservation du verrou
 
 `tests/e2e/session-edit-draft-resume.spec.ts` vérifie maintenant que `uncertainOperation` survit au rechargement après un échec d'update **et** de delete, sans deuxième appel réseau. Une réponse 403 explicitement reçue doit effacer le marqueur durable et laisser la modification à nouveau accessible. Revue Codex requise : exécuter ces E2E et contrôler les races entre les sauvegardes différées et le RPC.
+
+## Sérialisation pendant le RPC
+
+Une sauvegarde automatique déclenchée par une ancienne saisie est suspendue pendant une mutation distante, y compris dans le callback de son timer. Les sauvegardes avant envoi et l'acquittement des refus certains continuent de passer par la file Dexie séquentielle. Cela empêche un vieux snapshot sans `uncertainOperation` de remplacer le marqueur de sécurité avant la réponse serveur. Codex vérifiera cette propriété avec horloges simulées et deux onglets, sans lancer automatiquement une seconde requête métier.

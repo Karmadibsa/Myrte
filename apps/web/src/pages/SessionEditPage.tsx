@@ -107,6 +107,9 @@ function ScopedSessionEditPage() {
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const draftTokenRef = useRef<string | null>(null);
   const mutationLockRef = useRef(false);
+  // A queued/debounced autosave must never overwrite the write-ahead
+  // uncertain marker while a remote mutation is in flight.
+  const remoteMutationPendingRef = useRef(false);
 
   function sameEditor(owner: string, id: string) {
     return identityRef.current === owner + ':' + id;
@@ -269,7 +272,8 @@ function ScopedSessionEditPage() {
   }, [sessionId, user?.id]);
 
   useEffect(() => {
-    if (!draft || !ready || !user?.id || !editedRef.current || finishedRef.current || localConflict) return;
+    if (!draft || !ready || !user?.id || !editedRef.current || finishedRef.current
+      || localConflict || remoteMutationPendingRef.current) return;
     const userId = user.id;
     const key = userId + ':' + draft.sessionId;
     const revision = revisionRef.current;
@@ -277,7 +281,8 @@ function ScopedSessionEditPage() {
     setDraftStatus('saving');
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-        if (identityRef.current !== key || finishedRef.current || revision !== revisionRef.current) return;
+        if (identityRef.current !== key || finishedRef.current || revision !== revisionRef.current
+          || remoteMutationPendingRef.current) return;
         await persistDraft(draft, userId);
       });
       void writeQueueRef.current.then(
@@ -413,6 +418,7 @@ function ScopedSessionEditPage() {
     const owner = user.id;
     const id = session.id;
     mutationLockRef.current = true;
+    remoteMutationPendingRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
@@ -479,6 +485,7 @@ function ScopedSessionEditPage() {
         setError(publicErrorMessage(cause, 'session'));
       }
     } finally {
+      remoteMutationPendingRef.current = false;
       mutationLockRef.current = false;
       if (sameEditor(owner, id)) setSubmitting(false);
     }
@@ -491,6 +498,7 @@ function ScopedSessionEditPage() {
     const owner = user.id;
     const id = session.id;
     mutationLockRef.current = true;
+    remoteMutationPendingRef.current = true;
     setDeleting(true);
     setError(null);
     try {
@@ -550,6 +558,7 @@ function ScopedSessionEditPage() {
         setError(publicErrorMessage(cause, 'session'));
       }
     } finally {
+      remoteMutationPendingRef.current = false;
       mutationLockRef.current = false;
       if (sameEditor(owner, id)) setDeleting(false);
     }
