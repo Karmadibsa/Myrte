@@ -44,6 +44,7 @@ export function OfflineSyncStatus() {
   const [syncingFor, setSyncingFor] = useState<string | null>(null);
   const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
   const [localReadErrorFor, setLocalReadErrorFor] = useState<string | null>(null);
+  const [localActionErrorFor, setLocalActionErrorFor] = useState<string | null>(null);
   const [staleActionFor, setStaleActionFor] = useState<string | null>(null);
   const [serverVerification, setServerVerification] = useState<{
     userId:string;
@@ -67,6 +68,7 @@ export function OfflineSyncStatus() {
   const syncing = syncingFor === userId;
   const syncError = syncErrorFor === userId;
   const localReadError = localReadErrorFor === userId;
+  const localActionError = localActionErrorFor === userId;
 
   const refresh = useCallback(async () => {
     const version = ++refreshVersionRef.current;
@@ -179,10 +181,11 @@ export function OfflineSyncStatus() {
   }, [refresh]);
 
   if (!userId) return null;
-  if (online && pending === 0 && attention.length === 0 && expiringSoon === 0 && !syncError && !localReadError) return null;
+  if (online && pending === 0 && attention.length === 0 && expiringSoon === 0 && !syncError && !localReadError && !localActionError) return null;
 
   return <aside aria-live="polite" aria-label="État de synchronisation">
     {localReadError ? <p role="alert">Impossible de lire les saisies conservées sur cet appareil. Les informations affichées peuvent être anciennes. Aucun nouvel envoi n’est nécessaire pour réessayer cette lecture.</p> : null}
+    {localActionError ? <p role="alert">L’action demandée sur cette saisie locale a échoué. Rien n’a été confirmé comme modifié. Vérifiez la saisie avant de réessayer.</p> : null}
     {syncError ? <p role="alert">La synchronisation avec le serveur a échoué. Les saisies locales sont conservées. Réessayez lorsque la connexion fonctionne.</p> : null}
     {!online ? <p>Hors ligne. Les saisies compatibles restent sur cet appareil au maximum 7 jours, puis peuvent être supprimées même sans synchronisation.</p> : null}
     {expiringSoon > 0 ? <p role="alert">
@@ -247,13 +250,15 @@ export function OfflineSyncStatus() {
             const retried = await retryFailedMutation(userId, item.id, item.actionSnapshot);
             if (!retried) {
               setStaleActionFor(item.id);
+              setLocalActionErrorFor(null);
               await refresh();
               return;
             }
             setStaleActionFor(null);
+            setLocalActionErrorFor(null);
             await sync();
           } catch {
-            if (visibleUserRef.current === userId) setLocalReadErrorFor(userId);
+            if (visibleUserRef.current === userId) setLocalActionErrorFor(userId);
           }
         }}>Réessayer</button> : null}{' '}
         <button type="button" disabled={syncing} onClick={async () => {
@@ -271,8 +276,9 @@ export function OfflineSyncStatus() {
             } else {
               setStaleActionFor(null);
             }
+            setLocalActionErrorFor(null);
           } catch {
-            if (visibleUserRef.current === userId) setLocalReadErrorFor(userId);
+            if (visibleUserRef.current === userId) setLocalActionErrorFor(userId);
           }
           verificationVersionRef.current += 1;
           setServerVerification((current)=>current?.userId===userId && current.mutationId===item.id ? null : current);

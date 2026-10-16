@@ -23,3 +23,9 @@
 5. Vérifier les boutons sous mode hors ligne, panne IndexedDB permanente, changement de compte et suppression locale concurrente.
 
 **Non fait :** exécution de tests, refonte DA, nouvelles migrations, merge `main`, déploiement.
+
+## Complément : échec d'action locale distinct
+
+- `localActionErrorFor` préserve un échec du bouton **Réessayer** ou **Retirer la saisie locale** même si le rafraîchissement IndexedDB qui suit est réussi. Auparavant ce rafraîchissement pouvait masquer l'échec sans confirmer l'action.
+- L'alerte d'action n'est acquittée qu'après une nouvelle action réussie ou un refus explicite d'une entrée devenue obsolète. Elle reste propre au compte affiché.
+- Codex : reproduire une transaction Dexie rejetée pour une opération `failed` synthétique, vérifier que son état ne change pas et que l'erreur reste visible après `refresh` ; ne pas confondre refus de révision (stale action) et erreur de stockage.
