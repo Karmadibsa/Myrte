@@ -50,7 +50,7 @@ test.describe('manual rescue of an unconfirmed result', () => {
     expect(sentCount).toBe(1);
 
     await page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }).click();
-    await expect(page.getByText(/Résultat conservé sur cet appareil/)).toBeVisible();
+    await expect(page.getByText(/sa synchronisation demande votre attention/)).toBeVisible();
 
     const queued = await page.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -75,7 +75,7 @@ test.describe('manual rescue of an unconfirmed result', () => {
       expect(queued).toHaveLength(1);
       expect(queued[0].payload.clientRequestId).toBe(sentRequestId);
       expect(queued[0].payload.actualDurationMinutes).toBe(29);
-      expect(queued[0].status).toBe('pending');
+      expect(queued[0].status).toBe('failed');
       expect(sentCount).toBe(1);
     } finally {
       await page.evaluate(async (ids) => {

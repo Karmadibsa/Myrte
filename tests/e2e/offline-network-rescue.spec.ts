@@ -93,7 +93,12 @@ test.describe('explicit rescue after uncertain server response', () => {
       expect(items).toHaveLength(1);
       expect(items[0].payload.clientRequestId).toBe(firstRequestId);
       expect(items[0].payload.actualDurationMinutes).toBe(24);
-      expect(items[0].status).toBe('pending');
+      expect(items[0].status).toBe('failed');
+      expect(items[0]).toEqual(expect.objectContaining({
+        lastError: 'rpc_unconfirmed',
+        uncertainServerOutcome: true,
+        dispatchAttempted: true,
+      }));
       expect(attempts).toBe(1);
     } finally {
       await discardTestRows(page, items.map((item) => item.id));
@@ -122,7 +127,12 @@ test.describe('explicit rescue after uncertain server response', () => {
       expect(items).toHaveLength(1);
       expect(items[0].payload.clientRequestId).toBe(firstRequestId);
       expect(items[0].payload.intentionNote).toBe('E2E — essai de sauvegarde locale');
-      expect(items[0].status).toBe('pending');
+      expect(items[0].status).toBe('failed');
+      expect(items[0]).toEqual(expect.objectContaining({
+        lastError: 'rpc_unconfirmed',
+        uncertainServerOutcome: true,
+        dispatchAttempted: true,
+      }));
       expect(attempts).toBe(1);
     } finally {
       await discardTestRows(page, items.map((item) => item.id));
@@ -150,7 +160,12 @@ test.describe('explicit rescue after uncertain server response', () => {
       expect(items).toHaveLength(1);
       expect(items[0].payload.clientRequestId).toBe(firstRequestId);
       expect(items[0].payload.helpedOrComplicatedText).toBe('E2E — bilan perdu puis retrouvé');
-      expect(items[0].status).toBe('pending');
+      expect(items[0].status).toBe('failed');
+      expect(items[0]).toEqual(expect.objectContaining({
+        lastError: 'rpc_unconfirmed',
+        uncertainServerOutcome: true,
+        dispatchAttempted: true,
+      }));
       expect(attempts).toBe(1);
     } finally {
       await discardTestRows(page, items.map((item) => item.id));

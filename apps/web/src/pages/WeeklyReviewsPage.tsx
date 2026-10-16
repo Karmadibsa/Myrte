@@ -417,11 +417,11 @@ export function WeeklyReviewsPage() {
         kind: 'submit_weekly_review',
         payload: fallbackInput,
       });
-      setQueuedReview({week:fallbackInput.weekStart,status:'pending',canRevise:false});
+      setQueuedReview({week:fallbackInput.weekStart,status:'failed',canRevise:false});
       await finishDraft(fallbackInput.weekStart);
       setFallbackInput(null);
       setClientRequestId(crypto.randomUUID());
-      setQueuedMessage('Bilan conservé sur cet appareil. Il sera envoyé au retour de la connexion.');
+      setQueuedMessage('Tentative de bilan conservée. Vérifiez son enregistrement dans le suivi de synchronisation : aucun second envoi automatique ne sera effectué.');
     } catch (cause) {
       if (isOfflineMutationIdentityCollision(cause)) {
         setError('Un bilan différent est déjà en attente pour cette semaine. Myrte ne l’a pas remplacé par la tentative incertaine. Sauvegardez vos saisies locales et vérifiez la synchronisation.');

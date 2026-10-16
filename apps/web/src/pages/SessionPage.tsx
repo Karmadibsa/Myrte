@@ -419,7 +419,7 @@ export function SessionPage() {
       });
       await finishDraft(user.id, session.id);
       setFallbackInput(null);
-      setQueueStatus('pending');
+      setQueueStatus('failed');
       setQueued(true);
       setSaved(false);
     } catch (cause) {
@@ -531,7 +531,7 @@ export function SessionPage() {
       }}>Actualiser l’état de cette séance</button>
     </div> : null}
     {fallbackInput ? <div>
-      <p>Le serveur n’a pas confirmé cette tentative. Elle peut déjà avoir été traitée. Conserver localement la même tentative évite un nouvel envoi avec un identifiant différent.</p>
+      <p>Le serveur n’a pas confirmé cette tentative. Elle peut déjà avoir été traitée. Conserver localement la même tentative permet de vérifier ce que le serveur a reçu, sans nouvel envoi automatique.</p>
       <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>Conserver cette tentative sur cet appareil</button>
     </div> : null}
     {saved ? <div>

@@ -48,6 +48,7 @@ export function SpontaneousSessionPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
+  const [needsServerVerification, setNeedsServerVerification] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<CreateSpontaneousSessionInput | null>(null);
 
   async function persistDraft(snapshot: SpontaneousFormDraft, userId: string) {
@@ -296,6 +297,7 @@ export function SpontaneousSessionPage() {
           payload: input,
         });
         await clearFinishedDraft(user.id);
+        setNeedsServerVerification(false);
         setQueued(true);
         return;
       }
@@ -340,6 +342,7 @@ export function SpontaneousSessionPage() {
       });
       await clearFinishedDraft(user.id);
       setFallbackInput(null);
+      setNeedsServerVerification(true);
       setQueued(true);
     } catch (cause) {
       setError(publicErrorMessage(cause, 'session'));
@@ -382,9 +385,11 @@ export function SpontaneousSessionPage() {
         }}>Recharger le brouillon de cet appareil</button>
       </div> : null}
 
-      {queued ? <p role="status">Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.</p> : null}
+      {queued ? <p role="status">{needsServerVerification
+        ? 'Tentative conservée sur cet appareil. Vérifiez sa présence sur le serveur dans le suivi de synchronisation : aucun nouvel envoi automatique ne sera effectué.'
+        : 'Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.'}</p> : null}
       {fallbackInput && !queued ? <div>
-        <p>Le serveur n’a pas confirmé cette tentative. Elle a peut-être été enregistrée malgré la coupure. Vous pouvez conserver exactement cette tentative sur cet appareil, avec le même identifiant, pour la synchroniser plus tard.</p>
+        <p>Le serveur n’a pas confirmé cette tentative. Elle a peut-être été enregistrée malgré la coupure. Vous pouvez conserver exactement cette tentative sur cet appareil, avec le même identifiant, pour vérifier sa présence sur le serveur avant de décider quoi faire. Aucun second envoi automatique ne sera déclenché.</p>
         <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>
           Conserver cette tentative sur cet appareil
         </button>
@@ -422,7 +427,7 @@ export function SpontaneousSessionPage() {
           <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" value={formDraft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={busy || queued} /></label></p>
           <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" value={formDraft.feeling} onChange={(event) => changeDraft({ feeling: event.target.value })} disabled={busy || queued} /></label></p>
           <button type="submit" disabled={!draftReady || busy || queued || Boolean(fallbackInput) || localConflict || activities.length === 0}>
-            {queued ? 'Activité en attente de synchronisation' : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
+            {queued ? (needsServerVerification ? 'Activité à vérifier sur le serveur' : 'Activité en attente de synchronisation') : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
           </button>
           {' '}
           <button type="button" disabled={busy || queued || !draftReady || localConflict} onClick={() => void saveDraftNow()}>

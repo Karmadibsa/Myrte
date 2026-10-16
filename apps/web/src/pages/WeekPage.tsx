@@ -395,7 +395,7 @@ export function WeekPage() {
       });
       await finishDraft(user.id);
       setFallbackInput(null);
-      setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
+      setQueuedMessage('Tentative conservée sur cet appareil. Vérifiez sa présence sur le serveur dans le suivi de synchronisation : aucun nouvel envoi automatique ne sera effectué.');
       resetAfterAcceptance();
     } catch (cause) {
       setError(publicErrorMessage(cause, 'session'));

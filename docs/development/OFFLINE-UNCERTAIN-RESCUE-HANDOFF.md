@@ -25,3 +25,10 @@ Lorsque le navigateur annonçait un échec réseau alors que le serveur pouvait 
 6. Comparer RPC SQL/idempotence/RLS du schéma réellement déployé : un contrôle serveur négatif n'autorise jamais à dire « pas enregistré ».
 
 **Aucun test n'a été exécuté. Pas de CI, migration, déploiement ni merge de `main`.**
+
+## Alignement des quatre écrans et scénarios synthétiques
+
+- `WeekPage` et `WeeklyReviewsPage` annoncent désormais une **vérification nécessaire**, et non une synchronisation programmée, uniquement lorsque l'envoi a déjà été tenté.
+- `SpontaneousSessionPage` distingue l'activité créée entièrement hors ligne (`queued=true`, attente normale) de la tentative HTTP incertaine (vérification serveur, pas de nouvel envoi). Le libellé du bouton inactif reflète la distinction.
+- `SessionPage` place la saisie volontairement conservée dans l'état `failed` déjà géré par son parcours d'attention, et non `pending`.
+- Les E2E `offline-network-rescue.spec.ts` (3 tentatives) et `offline-result-rescue.spec.ts` attendent `failed` et l'absence de second envoi automatique après une réponse réseau interrompue. Codex doit les exécuter ; les vrais envois créés hors ligne restent `pending` dans leurs tests distincts.
