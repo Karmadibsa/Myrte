@@ -34,3 +34,9 @@ Un message de purge `BroadcastChannel('myrte-local-purge-v1')` supprimait les do
 ## E2E supplémentaire (préparé, non exécuté)
 
 - `tests/e2e/offline-remote-purge-failure.spec.ts` : injection synthétique d'un rejet de transaction IndexedDB pendant la purge annoncée par un autre onglet ; vérification du blocage des routes et de sa persistance après rechargement. Codex doit revoir l'injection navigateur et les sélecteurs sur la base locale.
+
+## Complément : verrou posé par le moteur Dexie
+
+- Si une purge reçue d'un autre onglet échoue, `drafts.ts` persiste maintenant lui-même la sentinelle `privacy-cleanup-required` **avant** la notification des composants. Cela évite de dépendre de la présence d'un `AuthProvider` monté pour conserver le blocage après un rafraîchissement.
+- L'échec demeure bloquant pour les opérations IndexedDB et la session, même lorsque le composant d'authentification a été temporairement démonté.
+- Codex : vérifier l'ordre des événements `BroadcastChannel`, `storage` et `LOCAL_PRIVACY_PURGE_EVENT`, avec un cas de composant démonté/rechargé. La sentinelle ne transporte aucune donnée utilisateur.

@@ -2,7 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import { normalizeStoredOfflineError } from './error-codes';
 import { mayReplaceDraft, type DraftWriteOutcome } from './draft-concurrency';
 import { advanceRemotePrivacyPurge, canAccessLocalPrivacy, type RemotePrivacyPurgePhase, type RemotePrivacyPurgeState } from './privacy-purge-state';
-import { isPrivacyCleanupLocked } from './privacy-cleanup-lock';
+import { isPrivacyCleanupLocked, persistPrivacyCleanupLock } from './privacy-cleanup-lock';
 
 export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review' | 'onboarding' | 'activity_catalog' | 'spontaneous_session' | 'session_edit';
 
@@ -100,6 +100,9 @@ export function assertLocalPrivacyAvailable(): void {
 }
 
 function notifyRemotePrivacyPurge(phase: RemotePrivacyPurgePhase) {
+  // The provider may be unmounted (navigation, Suspense, fatal render).
+  // Persist the failure here, before dispatching the UI notification.
+  if (phase === 'failed') persistPrivacyCleanupLock();
   remotePrivacyPurgeState = advanceRemotePrivacyPurge(remotePrivacyPurgeState, phase);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(LOCAL_PRIVACY_PURGE_EVENT));
@@ -112,6 +115,8 @@ if (privacyChannel) {
     // Suspend another tab before attempting deletion. Never rebroadcast the
     // received signal; an IndexedDB failure must block the recipient's UI.
     notifyRemotePrivacyPurge('start');
+    // The remote request is best effort: a failure is durable and never
+    // silently treated as a successful sign-out by another tab.
     void clearAllLocalData(false).then(
       () => notifyRemotePrivacyPurge('complete'),
       () => notifyRemotePrivacyPurge('failed'),
