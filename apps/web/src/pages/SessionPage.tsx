@@ -335,7 +335,7 @@ function AccountSessionPage() {
     }
   }
 
-  async function finishDraft(userId: string, targetId: string) {
+  async function finishDraft(userId: string, targetId: string): Promise<boolean> {
     finishedRef.current = true;
     revisionRef.current += 1;
     await writeQueueRef.current.catch(() => {});
@@ -344,13 +344,16 @@ function AccountSessionPage() {
       if (result === 'conflict') {
         setLocalConflict(true);
         setDraftStatus('unavailable');
-        return;
+        return false;
       }
       if (result !== 'deleted') throw new Error('local_draft_privacy_changed');
       draftTokenRef.current = null;
       setDraftStatus(null);
+      return true;
     } catch {
+      setLocalConflict(true);
       setDraftStatus('unavailable');
+      return false;
     }
   }
 
@@ -456,7 +459,10 @@ function AccountSessionPage() {
       if (!navigator.onLine) {
         await queueOfflineMutation(owner, { kind: 'record_session_result', payload: input });
         if (!(await sameSession(owner, token))) return;
-        await finishDraft(owner, session.id);
+        if (!(await finishDraft(owner, session.id))) {
+        setError('Le résultat a été conservé ou accepté, mais son brouillon local reste incertain. Aucun nouveau résultat ne peut être envoyé.');
+        return;
+      }
         setQueueStatus('pending');
         setQueued(true);
         setSaved(false);
@@ -511,7 +517,10 @@ function AccountSessionPage() {
         return;
       }
 
-      await finishDraft(owner, session.id);
+      if (!(await finishDraft(owner, session.id))) {
+        setError('Le résultat a été conservé ou accepté, mais son brouillon local reste incertain. Aucun nouveau résultat ne peut être envoyé.');
+        return;
+      }
       if (!(await sameSession(owner, token))) return;
       setFallbackInput(null);
       setQueued(false);
@@ -557,7 +566,10 @@ function AccountSessionPage() {
         setReceiptStatus('Cette lecture ne confirme pas encore la tentative initiale. Cela ne prouve pas un échec : aucun nouvel envoi n’a été effectué.');
         return;
       }
-      await finishDraft(owner, original.sessionId);
+      if (!(await finishDraft(owner, original.sessionId))) {
+        setReceiptStatus('Résultat retrouvé sur le serveur, mais impossible de nettoyer le brouillon local : il reste protégé.');
+        return;
+      }
       if (!(await sameSession(owner, token))) return;
       setFallbackInput(null);
       setSaved(true);
@@ -593,7 +605,10 @@ function AccountSessionPage() {
         kind: 'record_session_result', payload: fallbackInput,
       });
       if (!(await sameSession(owner, token))) return;
-      await finishDraft(owner, session.id);
+      if (!(await finishDraft(owner, session.id))) {
+        setError('Le résultat a été conservé ou accepté, mais son brouillon local reste incertain. Aucun nouveau résultat ne peut être envoyé.');
+        return;
+      }
       setFallbackInput(null);
       setQueueStatus('failed');
       setQueued(true);
