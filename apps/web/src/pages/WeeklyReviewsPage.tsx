@@ -7,6 +7,7 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
+import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readWeeklyReviewFormDraft, weeklyReviewDraftToInput, weeklyReviewFormDraftId, type WeeklyReviewFormDraft } from '../offline/weekly-review-form-draft';
 import { getWeeklyReviewQueueState } from '../offline/weekly-review-queue';
@@ -455,7 +456,7 @@ function AccountWeeklyReviewsPage() {
         return;
       }
 
-      if (!confirmedRpcRow(result.data)) {
+      if (!isConfirmedOfflineReplay({ kind: 'submit_weekly_review', payload: input }, result.data, owner)) {
         setFallbackInput(input);
         setError('Le serveur n’a pas confirmé ce bilan. Vous pouvez conserver la tentative d’origine sur cet appareil.');
         return;
