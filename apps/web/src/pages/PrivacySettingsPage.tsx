@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { getSharingPresets, setSharingPreset, type SharingAudience, type SharingPermissionKey } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { visibleAccountState } from '../lib/account-state';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
-import { resolvedSharingPermission, type SharingPreset } from '../privacy/sharing-preset';
+import { requireSharingPresets, resolvedSharingPermission, type SharingPreset } from '../privacy/sharing-preset';
 
 const permissions: Array<{ key: SharingPermissionKey; label: string; description: string }> = [
   { key: 'completed_activity', label: 'Activité réalisée', description: 'Voir qu’une séance a été réalisée.' },
@@ -36,12 +37,33 @@ function initialView(userId: string | null): PrivacyView {
 }
 
 export function PrivacySettingsPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
+  return <ScopedPrivacySettingsPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+}
+
+function ScopedPrivacySettingsPage() {
+  const { user, session: authSession } = useAuth();
   const userId = user?.id ?? null;
   const [stored, setStored] = useState<PrivacyView>(() => initialView(null));
   const [reload, setReload] = useState(0);
   const lifecycleRef = useRef(0);
   const actionLockRef = useRef(false);
+  const authRef = useRef(authSession);
+  authRef.current = authSession;
+
+  async function samePrivacySession(owner: string, token: string): Promise<boolean> {
+    if (!owner || !token || userId !== owner
+      || authRef.current?.access_token !== token) return false;
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      return !error && userId === owner
+        && authRef.current?.access_token === token
+        && data.session?.user.id === owner
+        && data.session.access_token === token;
+    } catch {
+      return false;
+    }
+  }
   const { presets, loading, busyKey, error, status } =
     visibleAccountState(stored, userId, initialView(userId));
 
@@ -51,28 +73,29 @@ export function PrivacySettingsPage() {
       ? change(previous) : previous);
   }
 
-  async function refresh(owner: string, lifecycle: number) {
+  async function refresh(owner: string, lifecycle: number): Promise<SharingPreset[] | null> {
+    const token = authSession?.access_token;
     commit(owner, lifecycle, previous => ({
       ...previous, loading: true, error: null, status: null,
     }));
+    if (!token || !(await samePrivacySession(owner, token))) return null;
     try {
       const result = await getSharingPresets(supabase);
-      if (result.error) {
-        commit(owner, lifecycle, previous => ({
-          ...previous, presets: null, loading: false,
-          error: publicErrorMessage(result.error, 'privacy'),
-        }));
-        return;
-      }
+      if (!(await samePrivacySession(owner, token))
+        || lifecycleRef.current !== lifecycle) return null;
+      if (result.error) throw result.error;
+      const verified = requireSharingPresets(result.data);
       commit(owner, lifecycle, previous => ({
-        ...previous, presets: (result.data ?? []) as SharingPreset[],
+        ...previous, presets: verified,
         loading: false, error: null,
       }));
+      return verified;
     } catch (cause) {
       commit(owner, lifecycle, previous => ({
         ...previous, presets: null, loading: false,
         error: publicErrorMessage(cause, 'privacy'),
       }));
+      return null;
     }
   }
 
@@ -96,8 +119,11 @@ export function PrivacySettingsPage() {
       ...previous, busyKey: key, status: null, error: null,
     }));
     try {
+      const token = authSession?.access_token;
+      if (!token || !(await samePrivacySession(owner, token))) return;
       const result = await setSharingPreset(supabase, audience, permissionKey, allowed);
-      if (lifecycleRef.current !== lifecycle) return;
+      if (lifecycleRef.current !== lifecycle
+        || !(await samePrivacySession(owner, token))) return;
       if (result.error) {
         // A lost response may have been applied by the server; never
         // assume the original value or send a second blind write.
@@ -109,7 +135,15 @@ export function PrivacySettingsPage() {
         }));
         return;
       }
-      await refresh(owner, lifecycle);
+      const verified = await refresh(owner, lifecycle);
+      if (!verified || lifecycleRef.current !== lifecycle) return;
+      if (resolvedSharingPermission(verified, audience, permissionKey) !== allowed) {
+        commit(owner, lifecycle, previous => ({
+          ...previous,
+          error: 'Le serveur ne confirme pas encore la valeur demandée. Vérifiez le réglage avant un nouvel essai.',
+        }));
+        return;
+      }
       commit(owner, lifecycle, previous => ({
         ...previous, status: 'Réglage enregistré.',
       }));
