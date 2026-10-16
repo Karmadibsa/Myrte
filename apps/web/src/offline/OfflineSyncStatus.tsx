@@ -25,6 +25,7 @@ type AttentionMutation = {
   recovery: OfflineRecovery;
   canRetry: boolean;
   confirmationMissing: boolean;
+  payloadUnreadable: boolean;
   revision: string;
   actionSnapshot: QueueActionSnapshot;
 };
@@ -124,6 +125,7 @@ export function OfflineSyncStatus() {
           recovery: getOfflineRecovery(item.kind, item.payload),
           canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError, item.dispatchAttempted, item.uncertainServerOutcome),
           confirmationMissing: item.status === 'failed' && item.lastError === 'rpc_unconfirmed',
+          payloadUnreadable: item.status === 'failed' && item.lastError === 'invalid_offline_payload',
           // A later queue revision cannot inherit the visible result of an
           // earlier asynchronous server check, even with equal timestamps.
           revision: item.actionRevision ?? [
@@ -257,6 +259,8 @@ export function OfflineSyncStatus() {
           ? <p>Le serveur contient déjà un état incompatible avec cette saisie locale. Myrte n’a rien écrasé. Rouvrez l’élément pour vérifier l’état actuel avant de retirer la copie locale.</p>
           : item.confirmationMissing
           ? <p>Myrte n’a pas pu confirmer que cette saisie a été enregistrée. La réponse a pu être perdue ou l’application fermée pendant l’envoi. La copie locale est conservée. Vérifiez l’élément sur le serveur avant tout retrait ; aucun nouvel envoi automatique n’est effectué.</p>
+          : item.payloadUnreadable
+          ? <p>Cette ancienne saisie locale ne peut pas être relue de manière fiable. Aucun nouvel envoi n’a été déclenché. Conservez ou exportez sa copie locale avant d’envisager un retrait.</p>
           : <p>Cette saisie n’a pas pu être synchronisée automatiquement.</p>}
         <p><Link to={item.recovery.href}>{item.recovery.actionLabel}</Link></p>
         {item.confirmationMissing ? <div>
