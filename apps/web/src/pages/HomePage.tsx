@@ -1,25 +1,17 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getHomeSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
-import { useAuth } from '../auth/AuthProvider';
-import { currentHomeLoadState, type HomeLoadState } from '../home/load-state';
+import { usePrivateRead } from '../lib/usePrivateRead';
+import { requireHomeSummary, type HomeSummary } from '../home/summary-contract';
 
-type HomeSummary = {
-  today: string;
-  planned_next: Array<{ id: string; planned_date: string | null; planned_time: string | null; planned_week_start: string | null }>;
-  pending_results: Array<{ id: string; planned_date: string | null; planned_time: string | null }>;
-  weekly_review_completed: boolean;
-  latest_new_trend: null | {
-    id: string;
-    title: string;
-    statement: string;
-    numerator: number | null;
-    denominator: number | null;
-  };
-  study_actions: Array<{ id: string; action_type: string; due_at: string | null; status: string }>;
-};
+async function loadHome(): Promise<HomeSummary> {
+  const result = await getHomeSummary(supabase);
+  if (result.error) throw result.error;
+  return requireHomeSummary(result.data);
+}
+
+const homeError = (cause: unknown) => publicErrorMessage(cause, 'home');
 
 function FlexibleStartLinks() {
   return (
@@ -33,39 +25,10 @@ function FlexibleStartLinks() {
 }
 
 export function HomePage() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
-  const [state, setState] = useState<HomeLoadState<HomeSummary>>({
-    userId: null, data: null, error: null, loading: true,
-  });
-  const [attempt, setAttempt] = useState(0);
-  // A new account must never inherit the previous account's private summary
-  // for even one React render while its own asynchronous request is starting.
-  const { data, error, loading } = currentHomeLoadState(state, userId);
+  const { data, error, phase, retry } = usePrivateRead(loadHome, homeError);
+  const loading = phase === 'loading';
 
-  useEffect(() => {
-    let active = true;
-    if (!userId) return () => { active = false; };
-    setState({ userId, data: null, error: null, loading: true });
-
-    void (async () => {
-      let next: HomeLoadState<HomeSummary>;
-      try {
-        const result = await getHomeSummary(supabase);
-        next = result.error || !result.data
-          ? {
-            userId, data: null,
-            error: publicErrorMessage(result.error ?? new Error('home_summary_unavailable'), 'home'),
-            loading: false,
-          }
-          : { userId, data: result.data as HomeSummary, error: null, loading: false };
-      } catch (cause) {
-        next = { userId, data: null, error: publicErrorMessage(cause, 'home'), loading: false };
-      }
-      if (active) setState(next);
-    })();
-
-    return () => { active = false; };
+  return () => { active = false; };
   }, [attempt, userId]);
 
   return (
@@ -75,7 +38,7 @@ export function HomePage() {
       {error ? (
         <div>
           <p role="alert">{error}</p>
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <button type="button" onClick={retry}>
             Réessayer le chargement
           </button>
         </div>
