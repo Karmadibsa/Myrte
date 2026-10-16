@@ -48,4 +48,14 @@ describe('offline recovery targets', () => {
   it('routes planned-session attention back to the week', () => {
     expect(getOfflineRecovery('create_planned_session', {}).href).toBe('/semaine');
   });
+
+  it('does not mislabel an unrecognized older queue kind as a planned session', () => {
+    const route = getOfflineRecovery(
+      'deprecated_unknown_kind' as Parameters<typeof getOfflineRecovery>[0],
+      { privateFreeText: 'synthetic secret' },
+    );
+    expect(route.href).toBe('/parametres/donnees');
+    expect(route.label).toBe('Saisie locale non reconnue');
+    expect(JSON.stringify(route)).not.toContain('synthetic secret');
+  });
 });
