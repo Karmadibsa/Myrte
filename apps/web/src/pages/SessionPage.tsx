@@ -457,7 +457,7 @@ function AccountSessionPage() {
       if (!(await sameSession(owner, token))) return;
 
       if (!navigator.onLine) {
-        await queueOfflineMutation(owner, { kind: 'record_session_result', payload: input });
+        await queueOfflineMutation(supabase, { ownerId: owner, accessToken: token }, { kind: 'record_session_result', payload: input });
         if (!(await sameSession(owner, token))) return;
         if (!(await finishDraft(owner, session.id))) {
         setError('Le résultat a été conservé ou accepté, mais son brouillon local reste incertain. Aucun nouveau résultat ne peut être envoyé.');
@@ -603,7 +603,7 @@ function AccountSessionPage() {
       if (!(await sameSession(owner, token))) return;
       await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'record_session_result', payload: fallbackInput,
-      });
+      }, token);
       if (!(await sameSession(owner, token))) return;
       if (!(await finishDraft(owner, session.id))) {
         setError('Le résultat a été conservé ou accepté, mais son brouillon local reste incertain. Aucun nouveau résultat ne peut être envoyé.');
