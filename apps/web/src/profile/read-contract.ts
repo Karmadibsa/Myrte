@@ -82,7 +82,9 @@ export function confirmedProfileSettings(
   practice: MyrtePracticeProfile,
 ): boolean {
   return profile.display_name === input.displayName.trim()
-    && profile.social_handle === (input.socialHandle?.trim().toLowerCase() || null)
+    // SQL update_profile_settings stores trim(handle), without lowercasing.
+    // A casing difference must not manufacture a false save failure.
+    && profile.social_handle === (input.socialHandle?.trim() || null)
     && profile.timezone === input.timezone
     && profile.review_day_of_week === (input.reviewDayOfWeek ?? null)
     && (profile.review_time_local?.slice(0, 5) ?? null) === (input.reviewTimeLocal ?? null)
