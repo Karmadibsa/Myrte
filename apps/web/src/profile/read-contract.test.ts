@@ -9,7 +9,7 @@ const owner = '11111111-1111-4111-8111-111111111111';
 const profile = {
   user_id: owner,
   display_name: 'Alex',
-  social_handle: 'alex-dev',
+  social_handle: 'Alex-Dev',
   timezone: 'Europe/Paris',
   review_day_of_week: 7,
   review_time_local: '18:00:00',
@@ -50,6 +50,16 @@ describe('private profile server projections', () => {
       expect(() => requireOwnPracticeProfile(data, owner))
         .toThrow('practice_profile_read_unconfirmed');
     }
+  });
+
+  it('respects the SQL case-preserving handle normalization', () => {
+    expect(confirmedProfileSettings(input, profile, practice)).toBe(true);
+    expect(confirmedProfileSettings(input, {
+      ...profile, social_handle: 'alex-dev',
+    }, practice)).toBe(false);
+    expect(confirmedProfileSettings({
+      ...input, socialHandle: '  Alex-Dev  ',
+    }, profile, practice)).toBe(true);
   });
 
   it('only confirms the exact reread values after a profile update', () => {
