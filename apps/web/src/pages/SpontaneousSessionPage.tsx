@@ -7,6 +7,7 @@ import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, cachedActivityCatalogSchema, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
@@ -26,8 +27,8 @@ function toLocalDateTimeInput(date: Date) {
 }
 
 export function SpontaneousSessionPage() {
-  const { user } = useAuth();
-  return <AccountSpontaneousSessionPage key={user?.id ?? 'signed-out'} />;
+  const { user, session } = useAuth();
+  return <AccountSpontaneousSessionPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
 }
 
 function AccountSpontaneousSessionPage() {
