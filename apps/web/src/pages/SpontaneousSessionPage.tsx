@@ -5,7 +5,7 @@ import type { CreateSpontaneousSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
-import { confirmedOwnSessionReceipt, confirmedOwnWeeklyReviewReceipt } from '../lib/read-only-receipt';
+import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
