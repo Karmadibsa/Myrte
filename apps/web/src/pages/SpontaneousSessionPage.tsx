@@ -373,8 +373,9 @@ function AccountSpontaneousSessionPage() {
           kind: 'create_spontaneous_session',
           payload: input,
         });
-        if (currentUserRef.current !== owner) return;
+        if (!(await sameSession(owner, token))) return;
         await clearFinishedDraft(owner);
+        if (!(await sameSession(owner, token))) return;
         setNeedsServerVerification(false);
         setQueued(true);
         return;
@@ -428,7 +429,7 @@ function AccountSpontaneousSessionPage() {
       }
 
       await clearFinishedDraft(owner);
-      if (currentUserRef.current !== owner) return;
+      if (!(await sameSession(owner, token))) return;
       navigate(`/seances/${row.id}`, { replace: true });
     } catch (cause) {
       if (currentUserRef.current !== owner) return;
@@ -464,7 +465,7 @@ function AccountSpontaneousSessionPage() {
         return;
       }
       await clearFinishedDraft(owner);
-      if (currentUserRef.current !== owner) return;
+      if (!(await sameSession(owner, token))) return;
       navigate(`/seances/${receipt.id}`, { replace: true });
     } catch {
       if (currentUserRef.current === owner) {
