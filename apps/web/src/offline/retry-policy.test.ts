@@ -76,14 +76,17 @@ describe('offline retry policy', () => {
     expect(pending.lastError).toBe('network_error');
     expect(pending.lastError).not.toContain(secret);
     expect(canRetryOfflineFailure(pending.lastError)).toBe(false);
-    expect(canRetryOfflineFailure(pending.lastError, false)).toBe(true);
+    expect(canRetryOfflineFailure(pending.lastError, false)).toBe(false);
+    expect(canRetryOfflineFailure(pending.lastError, false, false)).toBe(true);
   });
 
   it('only offers manual retry for transport failures', () => {
     expect(canRetryOfflineFailure('Failed to fetch')).toBe(false);
     expect(canRetryOfflineFailure('network unavailable', true)).toBe(false);
-    expect(canRetryOfflineFailure('network unavailable', false)).toBe(true);
+    expect(canRetryOfflineFailure('network unavailable', false)).toBe(false);
     expect(canRetryOfflineFailure('network unavailable', false, true)).toBe(false);
+    // A legacy row without uncertainty metadata cannot prove non-dispatch.
+    expect(canRetryOfflineFailure('network unavailable', false, undefined)).toBe(false);
     expect(canRetryOfflineFailure('network unavailable', false, false)).toBe(true);
     expect(canRetryOfflineFailure('invalid_offline_payload')).toBe(false);
     expect(canRetryOfflineFailure('permission denied')).toBe(false);
