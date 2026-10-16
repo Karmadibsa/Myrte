@@ -115,15 +115,29 @@ function notifyRemotePrivacyPurge(phase: RemotePrivacyPurgePhase) {
   }
 }
 
+let remotePurgeInFlight = false;
+
 function receiveRemotePrivacyPurge() {
+  // Both BroadcastChannel and StorageEvent may announce the SAME cleanup.
+  // Sharing one in-flight purge avoids overlapping IndexedDB transactions and
+  // mismatched pending/complete events. Later independent purges still work.
+  if (remotePurgeInFlight) return;
+  remotePurgeInFlight = true;
+
   // Suspend another tab before attempting deletion. Never rebroadcast the
   // received signal; an IndexedDB failure must block the recipient's UI.
   notifyRemotePrivacyPurge('start');
   // The remote request is best effort: a failure is durable and never
   // silently treated as a successful sign-out by another tab.
   void clearAllLocalData(false).then(
-    () => notifyRemotePrivacyPurge('complete'),
-    () => notifyRemotePrivacyPurge('failed'),
+    () => {
+      remotePurgeInFlight = false;
+      notifyRemotePrivacyPurge('complete');
+    },
+    () => {
+      remotePurgeInFlight = false;
+      notifyRemotePrivacyPurge('failed');
+    },
   );
 }
 
@@ -133,8 +147,9 @@ if (privacyChannel) {
   };
 }
 
-// Fallback for environments where BroadcastChannel is unavailable or throws.
-// StorageEvent fires in OTHER same-origin tabs, not in the writer. Its value
+// The second transport also covers a sender with BroadcastChannel enabled
+// whose receiving tab has it disabled. StorageEvent fires in OTHER same-origin
+// tabs, not in the writer. Its value
 // is a random pulse with no user, health or authentication information.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
@@ -334,8 +349,8 @@ export async function clearAllLocalData(announceToOtherTabs = true) {
         // Blocked localStorage cannot prevent local privacy cleanup.
       }
     }
-    // Prefer BroadcastChannel, but cover browsers that only offer StorageEvent.
-    // Generate a random pulse only for fallback; never persist user data.
+    // Notify via BOTH mechanisms: another tab may support only one of them.
+    // Never persist user data; the storage pulse is only a random UUID.
     announcePrivacyPurge(privacyChannel, storage, () => crypto.randomUUID());
   }
   await localDb.transaction('rw', localDb.drafts, localDb.mutations, async () => {
