@@ -40,7 +40,8 @@ export function OfflineSyncStatus() {
     pending: number;
     attention: AttentionMutation[];
     expiringSoon: number;
-  }>({ userId: null, pending: 0, attention: [], expiringSoon: 0 });
+    expiringDraftCount: number;
+  }>({ userId: null, pending: 0, attention: [], expiringSoon: 0, expiringDraftCount: 0 });
   const [syncingFor, setSyncingFor] = useState<string | null>(null);
   const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
   const [localReadErrorFor, setLocalReadErrorFor] = useState<string | null>(null);
@@ -63,8 +64,8 @@ export function OfflineSyncStatus() {
   }, [userId]);
 
   const visible = queueState.userId === userId
-    ? queueState : { userId, pending: 0, attention: [] as AttentionMutation[], expiringSoon: 0 };
-  const { pending, attention, expiringSoon } = visible;
+    ? queueState : { userId, pending: 0, attention: [] as AttentionMutation[], expiringSoon: 0, expiringDraftCount: 0 };
+  const { pending, attention, expiringSoon, expiringDraftCount } = visible;
   const syncing = syncingFor === userId;
   const syncError = syncErrorFor === userId;
   const localReadError = localReadErrorFor === userId;
@@ -74,7 +75,7 @@ export function OfflineSyncStatus() {
     const version = ++refreshVersionRef.current;
     if (!userId) {
       if (visibleUserRef.current === null) {
-        setQueueState({ userId: null, pending: 0, attention: [], expiringSoon: 0 });
+        setQueueState({ userId: null, pending: 0, attention: [], expiringSoon: 0, expiringDraftCount: 0 });
       }
       return;
     }
@@ -91,6 +92,7 @@ export function OfflineSyncStatus() {
         userId,
         pending: snapshot.unsyncedCount - snapshot.conflictCount,
         expiringSoon: snapshot.expiringSoonCount,
+        expiringDraftCount: snapshot.expiringDraftCount,
         attention: snapshot.attention.map((item) => ({
           id: item.id,
           kind: item.kind,
@@ -181,13 +183,16 @@ export function OfflineSyncStatus() {
   }, [refresh]);
 
   if (!userId) return null;
-  if (online && pending === 0 && attention.length === 0 && expiringSoon === 0 && !syncError && !localReadError && !localActionError) return null;
+  if (online && pending === 0 && attention.length === 0 && expiringSoon === 0 && expiringDraftCount === 0 && !syncError && !localReadError && !localActionError) return null;
 
   return <aside aria-live="polite" aria-label="État de synchronisation">
     {localReadError ? <p role="alert">Impossible de lire les saisies conservées sur cet appareil. Les informations affichées peuvent être anciennes. Aucun nouvel envoi n’est nécessaire pour réessayer cette lecture.</p> : null}
     {localActionError ? <p role="alert">L’action demandée sur cette saisie locale a échoué. Rien n’a été confirmé comme modifié. Vérifiez la saisie avant de réessayer.</p> : null}
     {syncError ? <p role="alert">La synchronisation avec le serveur a échoué. Les saisies locales sont conservées. Réessayez lorsque la connexion fonctionne.</p> : null}
     {!online ? <p>Hors ligne. Les saisies compatibles restent sur cet appareil au maximum 7 jours, puis peuvent être supprimées même sans synchronisation.</p> : null}
+    {expiringDraftCount > 0 ? <p role="alert">
+      Attention : {expiringDraftCount} brouillon{expiringDraftCount > 1 ? 's' : ''} personnel{expiringDraftCount > 1 ? 's' : ''} arrive{expiringDraftCount > 1 ? 'nt' : ''} à expiration dans les 24 heures. <Link to="/parametres/donnees">Télécharger une copie locale</Link> avant son effacement.
+    </p> : null}
     {expiringSoon > 0 ? <p role="alert">
       Attention : {expiringSoon} saisie{expiringSoon > 1 ? 's' : ''} non synchronisée{expiringSoon > 1 ? 's' : ''} arrive{expiringSoon > 1 ? 'nt' : ''} à expiration dans les 24 heures. <Link to="/parametres/donnees">Télécharger une copie locale</Link> avant son effacement.
     </p> : null}

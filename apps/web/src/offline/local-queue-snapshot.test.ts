@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OfflineMutation } from './drafts';
-import { summarizeLocalQueueSnapshot } from './local-data-risk';
+import { countExpiringPersonalDrafts, summarizeLocalQueueSnapshot } from './local-data-risk';
 
 const now = new Date('2026-10-15T10:00:00.000Z');
 
@@ -65,6 +65,38 @@ describe('offline queue single-read snapshot', () => {
       expiringSoonCount: 0,
       earliestExpiry: null,
       attention: [],
+      expiringDraftCount: 0,
     });
+  });
+});
+
+describe('approaching expiration of personal local drafts', () => {
+  const drafts = [
+    { userId: 'a', kind: 'planned_session' as const, updatedAt: '2026-10-09T09:00:00.000Z' },
+    { userId: 'a', kind: 'weekly_review' as const, updatedAt: '2026-10-15T09:00:00.000Z' },
+    { userId: 'other', kind: 'session_result' as const, updatedAt: '2026-10-09T08:00:00.000Z' },
+    { userId: 'a', kind: 'activity_catalog' as const, updatedAt: '2026-10-09T07:00:00.000Z' },
+    { userId: 'a', kind: 'planned_session' as const, updatedAt: 'invalid-date' },
+  ];
+
+  it('warns 24 hours before expiry without including other accounts or cache records', () => {
+    expect(countExpiringPersonalDrafts(drafts, 'a', now)).toBe(1);
+    expect(countExpiringPersonalDrafts(drafts, 'other', now)).toBe(1);
+    expect(countExpiringPersonalDrafts(drafts, 'missing', now)).toBe(0);
+  });
+
+  it('keeps draft and queue expiry summaries separate without exposing private data', () => {
+    const summary = summarizeLocalQueueSnapshot([], 'a', now, drafts);
+    expect(summary.expiringDraftCount).toBe(1);
+    expect(summary.expiringSoonCount).toBe(0);
+    expect(summary.unsyncedCount).toBe(0);
+    expect(JSON.stringify(summary)).not.toContain('updatedAt');
+    expect(JSON.stringify(summary)).not.toContain('2026-10-09');
+  });
+
+  it('does not warn on an already expired draft, which cleanup handles separately', () => {
+    expect(countExpiringPersonalDrafts([
+      { userId: 'a', kind: 'session_result', updatedAt: '2026-10-01T10:00:00.000Z' },
+    ], 'a', now)).toBe(0);
   });
 });

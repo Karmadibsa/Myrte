@@ -1,5 +1,5 @@
-import { clearExpiredLocalData, currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, type OfflineMutation } from './drafts';
-import { summarizeLocalQueueRisk, type LocalQueueRisk } from './queue-risk';
+import { clearExpiredLocalData, currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, type LocalDraft, type OfflineMutation } from './drafts';
+import { OFFLINE_EXPIRY_WARNING_MS, summarizeLocalQueueRisk, type LocalQueueRisk } from './queue-risk';
 
 export type LocalDataRisk = LocalQueueRisk & { draftCount: number };
 
@@ -33,18 +33,41 @@ export async function getLocalDataRisk(userId: string): Promise<LocalDataRisk> {
  */
 export type LocalQueueSnapshot = LocalQueueRisk & {
   attention: OfflineMutation[];
+  expiringDraftCount: number;
 };
+
+// Keep this equal to the deletion threshold in drafts.ts.
+// This is only a warning, not a change to the seven-day retention policy.
+export const LOCAL_DRAFT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Warning-only draft summary: never include payloads, IDs or user text. */
+export function countExpiringPersonalDrafts(
+  drafts: Pick<LocalDraft, 'userId' | 'kind' | 'updatedAt'>[],
+  userId: string,
+  now = new Date(),
+): number {
+  const current = now.getTime();
+  return drafts.filter((draft) => {
+    if (draft.userId !== userId || draft.kind === 'activity_catalog') return false;
+    const updated = Date.parse(draft.updatedAt);
+    if (!Number.isFinite(updated)) return false;
+    const expiry = updated + LOCAL_DRAFT_RETENTION_MS;
+    return expiry > current && expiry <= current + OFFLINE_EXPIRY_WARNING_MS;
+  }).length;
+}
 
 export function summarizeLocalQueueSnapshot(
   rows: OfflineMutation[],
   userId: string,
   now = new Date(),
+  drafts: Pick<LocalDraft, 'userId' | 'kind' | 'updatedAt'>[] = [],
 ): LocalQueueSnapshot {
   // A future caller must not accidentally leak another account's operations.
   const owned = rows.filter((row) => row.userId === userId);
   return {
     ...summarizeLocalQueueRisk(owned, now),
     attention: owned.filter((row) => row.status === 'failed' || row.status === 'conflict'),
+    expiringDraftCount: countExpiringPersonalDrafts(drafts, userId, now),
   };
 }
 
@@ -60,12 +83,15 @@ export async function getLocalQueueSnapshot(userId: string): Promise<LocalQueueS
   if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     throw new Error('local_queue_snapshot_session_changed');
   }
-  const rows = await localDb.transaction(
-    'r', localDb.mutations,
-    () => localDb.mutations.where('userId').equals(userId).toArray(),
+  const [rows, drafts] = await localDb.transaction(
+    'r', localDb.mutations, localDb.drafts,
+    async () => Promise.all([
+      localDb.mutations.where('userId').equals(userId).toArray(),
+      localDb.drafts.where('userId').equals(userId).toArray(),
+    ]),
   );
   if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     throw new Error('local_queue_snapshot_session_changed');
   }
-  return summarizeLocalQueueSnapshot(rows, userId);
+  return summarizeLocalQueueSnapshot(rows, userId, new Date(), drafts);
 }
