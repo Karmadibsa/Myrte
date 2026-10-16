@@ -38,8 +38,17 @@ function currentMonday() {
 
 export function WeeklyReviewsPage() {
   const { user } = useAuth();
+  // Reviews, free text and selected drafts are private to this account.
+  return <AccountWeeklyReviewsPage key={user?.id ?? 'signed-out'} />;
+}
+
+function AccountWeeklyReviewsPage() {
+  const { user } = useAuth();
   const maxWeek=currentMonday();
   const [reviews, setReviews] = useState<WeeklyReviewRow[]>([]);
+  const [reviewsVerified, setReviewsVerified] = useState(false);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
   const [selectedWeek, setSelectedWeek] = useState(maxWeek);
   const [reflection, setReflection] = useState('');
   const [wantsChange, setWantsChange] = useState<'yes' | 'no' | 'unsure'>('unsure');
@@ -240,24 +249,37 @@ export function WeeklyReviewsPage() {
   async function refresh() {
     const requestVersion=++requestVersionRef.current;
     const revisionAtStart=editRevisionRef.current;
+    const owner=activeUserRef.current;
+    if(!owner)return;
+    setReviewsLoading(true);
+    setReviewsVerified(false);
+    setReviewsError(null);
     try {
       const result=await getWeeklyReviews(supabase);
-      if(!mountedRef.current || requestVersion!==requestVersionRef.current)return;
+      if(!mountedRef.current || requestVersion!==requestVersionRef.current
+        || activeUserRef.current!==owner)return;
       if(result.error){
-        setError(publicErrorMessage(result.error,'weekly_review'));
+        setReviews([]);
+        setReviewsError(publicErrorMessage(result.error,'weekly_review'));
         return;
       }
       const next=(result.data??[]) as WeeklyReviewRow[];
       setReviews(next);
+      setReviewsVerified(true);
       // A delayed server response must not overwrite text entered locally.
       if(revisionAtStart===editRevisionRef.current
         && !localConflictedWeeks.has(selectedWeekRef.current)){
         await restoreWeek(selectedWeekRef.current,next);
       }
     }catch(cause){
-      if(mountedRef.current && requestVersion===requestVersionRef.current){
-        setError(publicErrorMessage(cause,'weekly_review'));
+      if(mountedRef.current && requestVersion===requestVersionRef.current
+        && activeUserRef.current===owner){
+        setReviews([]);
+        setReviewsError(publicErrorMessage(cause,'weekly_review'));
       }
+    }finally{
+      if(mountedRef.current && requestVersion===requestVersionRef.current
+        && activeUserRef.current===owner)setReviewsLoading(false);
     }
   }
 
@@ -300,6 +322,10 @@ export function WeeklyReviewsPage() {
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if(!draftReady||saving||fallbackInput||localConflict||queueBlocksSubmit)return;
+    if(!reviewsVerified && navigator.onLine){
+      setError('Impossible de vérifier les bilans déjà enregistrés. Rechargez la liste avant un envoi en ligne.');
+      return;
+    }
 
     // A review identifies a whole ISO week, not an arbitrary calendar date.
     // Parse at local noon to avoid DST and UTC date-shift surprises.
@@ -545,10 +571,17 @@ export function WeeklyReviewsPage() {
       <button type="button" disabled={!draftReady||saving||localConflict} onClick={()=>void discardCurrentWeekDraft()}>Effacer le brouillon du bilan</button>
     </form>
     <h2>Bilans enregistrés</h2>
-    {reviews.length===0?<p>Aucun bilan enregistré.</p>:<ul>{reviews.map((review)=><li key={review.id}>
+    {reviewsLoading?<p role="status">Chargement des bilans enregistrés…</p>:null}
+    {!reviewsLoading&&reviewsError?<div>
+      <p role="alert">{reviewsError}</p>
+      <p>Les bilans enregistrés n’ont pas pu être vérifiés. Cela ne signifie pas qu’il n’y en a aucun.</p>
+      <button type="button" disabled={saving} onClick={()=>void refresh()}>Réessayer le chargement des bilans</button>
+    </div>:null}
+    {!reviewsLoading&&reviewsVerified&&reviews.length===0?<p>Aucun bilan enregistré.</p>:null}
+    {!reviewsLoading&&reviewsVerified&&reviews.length>0?<ul>{reviews.map((review)=><li key={review.id}>
       <button type="button" disabled={saving} onClick={()=>selectWeek(review.week_start)}>
         {review.week_start} — {review.wants_change}
       </button>
-    </li>)}</ul>}
+    </li>)}</ul>:null}
   </section>;
 }
