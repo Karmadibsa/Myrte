@@ -18,6 +18,7 @@
 | `/mot-de-passe-oublie` | Demande de récupération | Publique |
 | `/nouveau-mot-de-passe` | Nouveau mot de passe | Publique ; opération Auth à autoriser côté Supabase |
 | `/aide` | Aide fonctionnelle | Publique **dans le routeur**, même si le lien de navigation est montré seulement après Auth |
+| `*` (adresse Web inconnue) | Message neutre « Page introuvable », liens Accueil/Aide | Dans `Shell`, sans donnée privée ni erreur développeur ; les destinations normales conservent leurs gardes |
 | `/onboarding` | Première configuration | Auth obligatoire, profil `pending` ; redirection si déjà terminé |
 | `/accueil` | Actions utiles/résumé | Auth et onboarding terminé |
 | `/semaine` | Séances prévues, mode souple | Auth et onboarding terminé |
@@ -59,6 +60,7 @@
 | `/exports` | Exports de recherche | AAL2 + `researcher_admin` ; permissions RPC/exports à recetter |
 | `/technique` | Surface technique | AAL2 + `technical_admin` |
 | `/parametres` | Paramètres admin | AAL2 + **au moins un rôle admin**, sans gate de rôle supplémentaire |
+| `*` (adresse Admin inconnue) | Message neutre « Page introuvable », retour vers l'accueil | **Sous** `AdminAal2Gate` : Auth, AAL2 et rôle admin d'abord |
 
 **Règles du garde admin :**
 
@@ -86,7 +88,7 @@
 
 1. Construire un test d'accès direct pour **chaque famille** Web/Admin, avec et sans Auth et pour profils `pending`/`complete`, AAL1/AAL2, rôles `researcher_admin`/`technical_admin`/aucun.
 2. Tester un identifiant de séance/relation/participant non autorisé et un export interdit : **refus serveur** démontré, pas seulement redirection visuelle.
-3. Vérifier liens de retour sans open redirect, jeton privé de cercle, rafraîchissement de page, compte changé pendant un chargement, fermeture d'onglet et 404 si route inconnue.
+3. Vérifier liens de retour sans open redirect, jeton privé de cercle, rafraîchissement de page, compte changé pendant un chargement, fermeture d'onglet et routes inconnues : `tests/e2e/unknown-route.spec.ts` et `tests/e2e-admin/admin-unknown-route.spec.ts` préparés **sans exécution**. Les 404 Web sont publics et génériques ; les 404 Admin restent derrière AAL2 et les rôles.
 4. Mapper par écran les SELECT et RPC effectifs, puis vérifier GRANT/RLS/politiques SQL correspondants dans la base générée (ne pas déduire les permissions serveur de cette matrice de routes).
 5. Documenter code SHA, commandes, comptes **synthétiques** et verdicts ; laisser toute gate non exécutée ouverte.
 
