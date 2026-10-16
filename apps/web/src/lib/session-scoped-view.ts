@@ -17,3 +17,17 @@ export function visibleSessionView<T extends {
     ? stored
     : emptyState;
 }
+
+/**
+ * Async status flags (sync spinner, local-read error, manual-action error)
+ * must obey the same Auth-instance boundary as sensitive queue snapshots.
+ * A same-UID JWT refresh must hide the previous flag before effect cleanup.
+ */
+export function hasVisibleSessionFlag(
+  flag: { userId: string; authSession: object } | null,
+  userId: string | null,
+  session: object | null,
+): boolean {
+  return Boolean(flag && userId && session
+    && flag.userId === userId && flag.authSession === session);
+}
