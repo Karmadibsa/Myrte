@@ -255,23 +255,26 @@ function AccountWeekPage() {
     }
   }
 
-  async function finishDraft(userId: string | undefined) {
+  async function finishDraft(userId: string | undefined): Promise<boolean> {
     finishedRef.current = true;
     draftRevisionRef.current += 1;
     await writeQueueRef.current.catch(() => {});
-    if (!userId) return;
+    if (!userId) return false;
     try {
       const result = await removeDraftGuarded(plannedFormDraftId(userId), userId, draftTokenRef.current);
       if (result === 'conflict') {
         setLocalConflict(true);
         setDraftStatus('unavailable');
-        return;
+        return false;
       }
       if (result !== 'deleted') throw new Error('local_draft_privacy_changed');
       draftTokenRef.current = null;
       setDraftStatus(null);
+      return true;
     } catch {
+      setLocalConflict(true);
       setDraftStatus('unavailable');
+      return false;
     }
   }
 
@@ -477,7 +480,10 @@ function AccountWeekPage() {
       if (!navigator.onLine) {
         await queueOfflineMutation(owner, { kind: 'create_planned_session', payload: input });
         if (!(await sameSession(owner, token))) return;
-        await finishDraft(owner);
+        if (!(await finishDraft(owner))) {
+          setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
+          return;
+        }
         setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
         resetAfterAcceptance();
         return;
@@ -528,7 +534,10 @@ function AccountWeekPage() {
         return;
       }
 
-      await finishDraft(owner);
+      if (!(await finishDraft(owner))) {
+          setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
+          return;
+        }
       if (!(await sameSession(owner, token))) return;
       setQueuedMessage(null);
       resetAfterAcceptance();
@@ -570,7 +579,10 @@ function AccountWeekPage() {
         setReceiptStatus('Cette lecture ne retrouve pas encore la séance. Cela ne confirme pas un échec : aucun nouvel envoi n’a été effectué.');
         return;
       }
-      await finishDraft(owner);
+      if (!(await finishDraft(owner))) {
+          setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
+          return;
+        }
       if (!(await sameSession(owner, token))) return;
       setFallbackInput(null);
       resetAfterAcceptance();
@@ -605,7 +617,10 @@ function AccountWeekPage() {
         kind: 'create_planned_session', payload: fallbackInput,
       });
       if (!(await sameSession(owner, token))) return;
-      await finishDraft(owner);
+      if (!(await finishDraft(owner))) {
+          setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
+          return;
+        }
       setFallbackInput(null);
       setQueuedMessage('Tentative conservée sur cet appareil. Vérifiez sa présence sur le serveur dans le suivi de synchronisation : aucun nouvel envoi automatique ne sera effectué.');
       resetAfterAcceptance();
