@@ -396,7 +396,11 @@ function AccountWeeklyReviewsPage() {
         return;
       }
       if (existingQueue || !navigator.onLine) {
-        await queueOfflineMutation(owner, { kind: 'submit_weekly_review', payload: input });
+        await queueOfflineMutation(
+          owner,
+          { kind: 'submit_weekly_review', payload: input },
+          { expectedWeeklyReview: existingQueue?.actionSnapshot ?? null },
+        );
         if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart) return;
         setQueuedReview({ week: input.weekStart, status: 'pending', canRevise: true });
         await finishDraft(input.weekStart);
