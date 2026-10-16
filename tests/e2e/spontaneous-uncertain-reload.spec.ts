@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
 const activityId = 'e3333333-3333-4333-8333-333333333333';
-const marker = 'E2E_SYNTHETIC_UNCERTAIN_SPONTANEOUS';
+const testDrafts = new WeakMap<Page, string>();
 
 async function signIn(page: Page) {
   await page.goto('/connexion');
@@ -52,9 +52,10 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
   });
 
   test.afterEach(async ({ page }) => {
-    if (page.isClosed()) return;
+    const requestId = testDrafts.get(page);
+    if (page.isClosed() || !requestId) return;
     // Only the synthetic test draft, never a blanket IndexedDB purge.
-    await page.evaluate(async () => {
+    await page.evaluate(async (expectedId) => {
       const req = indexedDB.open('myrte-local');
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         req.onsuccess = () => resolve(req.result);
@@ -67,16 +68,15 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
           const query = rows.getAll();
           query.onsuccess = () => {
             for (const row of query.result) {
-              if (row.kind === 'spontaneous_session' && row.payload?.duration === '31') {
-                rows.delete(row.id);
-              }
+              if (row.kind === 'spontaneous_session'
+                && row.payload?.clientRequestId === expectedId) rows.delete(row.id);
             }
           };
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
       } finally { db.close(); }
-    }).catch(() => {});
+    }, requestId).catch(() => {});
   });
 
   test('never automatically creates twice after a network response is lost', async ({ page }) => {
@@ -89,6 +89,10 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
     await page.goto('/seances/spontanee');
     await expect(page.getByLabel('Activité')).toBeEnabled();
     await page.getByLabel('Durée réelle (min)').fill('31');
+    await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
+    const initial = await readDraft(page);
+    expect(initial?.payload.clientRequestId).toBeTruthy();
+    testDrafts.set(page, initial!.payload.clientRequestId);
     await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
     await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }))
       .toBeVisible();
@@ -118,6 +122,10 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
     await page.goto('/seances/spontanee');
     await expect(page.getByLabel('Activité')).toBeEnabled();
     await page.getByLabel('Durée réelle (min)').fill('31');
+    await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
+    const initial = await readDraft(page);
+    expect(initial?.payload.clientRequestId).toBeTruthy();
+    testDrafts.set(page, initial!.payload.clientRequestId);
     await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
     await expect(page.getByRole('button', { name: 'Enregistrer l’activité' })).toBeEnabled();
     expect((await readDraft(page))?.payload.potentiallySent).not.toBe(true);
