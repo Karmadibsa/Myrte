@@ -591,7 +591,7 @@ export async function flushOfflineMutations(
 export async function retryFailedMutation(
   userId: string,
   mutationIdValue: string,
-  expected?: QueueActionSnapshot,
+  expected: QueueActionSnapshot,
 ) {
   const generation = currentLocalPrivacyEpoch();
   if (!isLocalPrivacyAvailable()) return false;
@@ -602,7 +602,7 @@ export async function retryFailedMutation(
       !item
       || item.userId !== userId
       || item.status !== 'failed'
-      || (expected && !isCurrentQueueAction(item, userId, mutationIdValue, expected))
+      || !isCurrentQueueAction(item, userId, mutationIdValue, expected)
       || !canRetryOfflineFailure(item.lastError, item.dispatchAttempted, item.uncertainServerOutcome)
     ) {
       return false;
@@ -626,7 +626,7 @@ export async function retryFailedMutation(
 export async function discardOfflineMutation(
   userId: string,
   mutationIdValue: string,
-  expected?: QueueActionSnapshot,
+  expected: QueueActionSnapshot,
 ) {
   const generation = currentLocalPrivacyEpoch();
   if (!isLocalPrivacyAvailable()) return false;
@@ -636,7 +636,7 @@ export async function discardOfflineMutation(
     // The request may already be in flight; discarding it here would falsely
     // imply that a remote side effect can still be cancelled.
     if (!item || item.userId !== userId || item.status === 'syncing'
-      || (expected && !isCurrentQueueAction(item, userId, mutationIdValue, expected))) return false;
+      || !isCurrentQueueAction(item, userId, mutationIdValue, expected)) return false;
     await localDb.mutations.delete(item.id);
     return true;
   });
