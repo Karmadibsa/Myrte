@@ -29,3 +29,9 @@ Le panneau de synchronisation signalait uniquement les **mutations** en attente,
 - Après validation d'une transaction Dexie, les sauvegardes/suppressions de brouillons personnels, et le nettoyage effectif des éléments expirés, émettent un signal fixe `changed` déjà utilisé par le panneau hors ligne. Les payloads, notes, IDs de compte et identifiants des brouillons ne sont **jamais** diffusés. Le cache technique `activity_catalog` ne déclenche pas de signal de sauvegarde.
 - Un brouillon prolongé par une nouvelle saisie n'est donc plus affiché comme expirant dès que sa sauvegarde est réellement terminée ; les autres onglets rechargent leur propre résumé depuis IndexedDB.
 - Codex : contrôler l'absence de boucle infinie lorsqu'un nettoyage supprime un élément et déclenche un nouveau `refresh`; vérifier le volume de signaux lors des sauvegardes différées ; simuler édition puis expiration, avec deux onglets.
+
+## E2E navigateur préparé
+
+- `tests/e2e/offline-draft-expiry-warning.spec.ts` insère **uniquement** un brouillon synthétique, daté de six jours et une heure ; l'alerte « brouillon personnel » et le lien export doivent apparaître.
+- La fixture réécrit ensuite ce même brouillon avec un `updatedAt` courant : l'alerte doit disparaître après événement local, sans RPC métier. La fixture est retirée dans `finally`.
+- Codex devra exécuter ce scénario sur la base locale, confirmer les sélecteurs, vérifier la déconnexion et la propagation BroadcastChannel sur un second onglet.
