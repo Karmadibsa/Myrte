@@ -46,7 +46,10 @@ export function OfflineSyncStatus() {
   const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
   const [localReadErrorFor, setLocalReadErrorFor] = useState<string | null>(null);
   const [localActionErrorFor, setLocalActionErrorFor] = useState<string | null>(null);
-  const [staleActionFor, setStaleActionFor] = useState<string | null>(null);
+  const [staleActionFor, setStaleActionFor] = useState<{
+    userId: string;
+    mutationId: string;
+  } | null>(null);
   const [serverVerification, setServerVerification] = useState<{
     userId:string;
     mutationId:string;
@@ -61,6 +64,7 @@ export function OfflineSyncStatus() {
     // A response started for another account cannot update this account's UI.
     verificationVersionRef.current += 1;
     setServerVerification(null);
+    setStaleActionFor(null);
   }, [userId]);
 
   const visible = queueState.userId === userId
@@ -200,7 +204,7 @@ export function OfflineSyncStatus() {
     {attention.length > 0 ? <div>
       <p role="alert">{attention.length} saisie{attention.length > 1 ? 's demandent' : ' demande'} votre attention.</p>
       {attention.map((item) => <div key={item.id}>
-        {staleActionFor===item.id ? <div>
+        {staleActionFor?.userId === userId && staleActionFor.mutationId === item.id ? <div>
           <p role="alert">Cette saisie a changé dans un autre onglet. Aucun réessai ni retrait n’a été effectué.</p>
           <button type="button" onClick={() => {
             setStaleActionFor(null);
@@ -254,7 +258,7 @@ export function OfflineSyncStatus() {
           try {
             const retried = await retryFailedMutation(userId, item.id, item.actionSnapshot);
             if (!retried) {
-              setStaleActionFor(item.id);
+              setStaleActionFor({ userId, mutationId: item.id });
               setLocalActionErrorFor(null);
               await refresh();
               return;
@@ -277,7 +281,7 @@ export function OfflineSyncStatus() {
           try {
             const removed = await discardOfflineMutation(userId, item.id, item.actionSnapshot);
             if (!removed) {
-              setStaleActionFor(item.id);
+              setStaleActionFor({ userId, mutationId: item.id });
             } else {
               setStaleActionFor(null);
             }
