@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getSharingPresets, setSharingPreset, type SharingAudience, type SharingPermissionKey } from '@myrte/database';
+import { useAuth } from '../auth/AuthProvider';
+import { visibleAccountState } from '../lib/account-state';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { resolvedSharingPermission, type SharingPreset } from '../privacy/sharing-preset';
 
 const permissions: Array<{ key: SharingPermissionKey; label: string; description: string }> = [
   { key: 'completed_activity', label: 'Activité réalisée', description: 'Voir qu’une séance a été réalisée.' },
@@ -17,66 +20,141 @@ const permissions: Array<{ key: SharingPermissionKey; label: string; description
   { key: 'reasons', label: 'Raisons d’écart', description: 'Voir les raisons structurées que vous autorisez à partager.' },
 ];
 
-type Preset = { audience: SharingAudience; permission_key: SharingPermissionKey; allowed: boolean };
+type PrivacyView = {
+  userId: string | null;
+  presets: SharingPreset[] | null;
+  loading: boolean;
+  busyKey: string | null;
+  error: string | null;
+  status: string | null;
+};
+
+function initialView(userId: string | null): PrivacyView {
+  return {
+    userId, presets: null, loading: true, busyKey: null, error: null, status: null,
+  };
+}
 
 export function PrivacySettingsPage() {
-  const [presets, setPresets] = useState<Preset[]>([]);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [stored, setStored] = useState<PrivacyView>(() => initialView(null));
+  const [reload, setReload] = useState(0);
+  const lifecycleRef = useRef(0);
+  const actionLockRef = useRef(false);
+  const { presets, loading, busyKey, error, status } =
+    visibleAccountState(stored, userId, initialView(userId));
 
-  async function refresh() {
+  function commit(owner: string, lifecycle: number, change: (previous: PrivacyView) => PrivacyView) {
+    if (lifecycleRef.current !== lifecycle) return;
+    setStored(previous => lifecycleRef.current === lifecycle && previous.userId === owner
+      ? change(previous) : previous);
+  }
+
+  async function refresh(owner: string, lifecycle: number) {
+    commit(owner, lifecycle, previous => ({
+      ...previous, loading: true, error: null, status: null,
+    }));
     try {
       const result = await getSharingPresets(supabase);
-      if (result.error) setError(publicErrorMessage(result.error, 'privacy'));
-      else setPresets((result.data ?? []) as Preset[]);
-    } catch (cause) {
-      setError(publicErrorMessage(cause, 'privacy'));
-    }
-  }
-  useEffect(() => { void refresh(); }, []);
-
-  const values = useMemo(() => new Map(presets.map((preset) => [`${preset.audience}:${preset.permission_key}`, preset.allowed])), [presets]);
-
-  async function toggle(audience: SharingAudience, permissionKey: SharingPermissionKey, allowed: boolean) {
-    const key = `${audience}:${permissionKey}`;
-    setBusyKey(key);
-    setError(null);
-    setStatus(null);
-
-    try {
-      const result = await setSharingPreset(supabase, audience, permissionKey, allowed);
       if (result.error) {
-        setError(publicErrorMessage(result.error, 'privacy'));
+        commit(owner, lifecycle, previous => ({
+          ...previous, presets: null, loading: false,
+          error: publicErrorMessage(result.error, 'privacy'),
+        }));
         return;
       }
-      setStatus('Réglage enregistré.');
-      await refresh();
+      commit(owner, lifecycle, previous => ({
+        ...previous, presets: (result.data ?? []) as SharingPreset[],
+        loading: false, error: null,
+      }));
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'privacy'));
+      commit(owner, lifecycle, previous => ({
+        ...previous, presets: null, loading: false,
+        error: publicErrorMessage(cause, 'privacy'),
+      }));
+    }
+  }
+
+  useEffect(() => {
+    const lifecycle = ++lifecycleRef.current;
+    actionLockRef.current = false;
+    setStored(initialView(userId));
+    if (userId) void refresh(userId, lifecycle);
+    return () => {
+      if (lifecycleRef.current === lifecycle) ++lifecycleRef.current;
+    };
+  }, [userId, reload]);
+
+  async function toggle(audience: SharingAudience, permissionKey: SharingPermissionKey, allowed: boolean) {
+    if (!userId || loading || !presets || busyKey || actionLockRef.current) return;
+    const owner = userId;
+    const lifecycle = lifecycleRef.current;
+    const key = `${audience}:${permissionKey}`;
+    actionLockRef.current = true;
+    commit(owner, lifecycle, previous => ({
+      ...previous, busyKey: key, status: null, error: null,
+    }));
+    try {
+      const result = await setSharingPreset(supabase, audience, permissionKey, allowed);
+      if (lifecycleRef.current !== lifecycle) return;
+      if (result.error) {
+        // A lost response may have been applied by the server; never
+        // assume the original value or send a second blind write.
+        await refresh(owner, lifecycle);
+        commit(owner, lifecycle, previous => ({
+          ...previous,
+          error: publicErrorMessage(result.error, 'privacy')
+            + ' Vérifiez les valeurs actualisées avant un nouvel essai.',
+        }));
+        return;
+      }
+      await refresh(owner, lifecycle);
+      commit(owner, lifecycle, previous => ({
+        ...previous, status: 'Réglage enregistré.',
+      }));
+    } catch (cause) {
+      await refresh(owner, lifecycle);
+      commit(owner, lifecycle, previous => ({
+        ...previous, error: publicErrorMessage(cause, 'privacy')
+          + ' Vérifiez les valeurs actualisées avant un nouvel essai.',
+      }));
     } finally {
-      setBusyKey(null);
+      if (lifecycleRef.current === lifecycle) actionLockRef.current = false;
+      commit(owner, lifecycle, previous => ({ ...previous, busyKey: null }));
     }
   }
 
   return <section aria-labelledby="privacy-title">
     <h1 id="privacy-title">Confidentialité et partage</h1>
-    <p>Par défaut, une information non autorisée reste privée. Les réglages ci-dessous définissent les valeurs générales ; des exceptions peuvent ensuite être définies personne par personne depuis le Cercle.</p>
+    <p>Une information sans permission reste privée. Les réglages ci-dessous sont les valeurs générales ; vous pouvez aussi définir des exceptions depuis le Cercle.</p>
+    <p>Une règle « Amis proches » explicite peut être plus restrictive ou plus permissive que la règle « Amis ». Sans règle spécifique, les amis proches héritent du réglage « Amis ».</p>
+    {loading ? <p role="status">Chargement de vos réglages de partage…</p> : null}
     {status ? <p role="status">{status}</p> : null}
-    {error ? <p role="alert">{error}</p> : null}
+    {error ? <div>
+      <p role="alert">{error}</p>
+      <p>Les permissions n’ont pas pu être vérifiées. Les cases ci-dessous restent indisponibles jusqu’à un chargement réussi.</p>
+      <button type="button" disabled={busyKey !== null}
+        onClick={() => setReload(previous => previous + 1)}>Réessayer le chargement</button>
+    </div> : null}
     <table>
       <caption>Partage par défaut</caption>
       <thead><tr><th scope="col">Information</th><th scope="col">Amis</th><th scope="col">Amis proches</th></tr></thead>
-      <tbody>{permissions.map((permission) => {
-        const friend = values.get(`friend:${permission.key}`) ?? false;
-        const close = values.get(`close_friend:${permission.key}`) ?? false;
+      <tbody>{permissions.map(permission => {
+        const friend = presets ? resolvedSharingPermission(presets, 'friend', permission.key) : false;
+        const close = presets ? resolvedSharingPermission(presets, 'close_friend', permission.key) : false;
+        const unavailable = loading || !presets || Boolean(error) || busyKey !== null;
         return <tr key={permission.key}>
-          <th scope="row"><strong>{permission.label}</strong><br/><small>{permission.description}</small></th>
-          <td><input aria-label={`${permission.label} — Amis`} type="checkbox" checked={friend} disabled={busyKey !== null} onChange={(event) => void toggle('friend', permission.key, event.target.checked)} /></td>
-          <td><input aria-label={`${permission.label} — Amis proches`} type="checkbox" checked={close} disabled={busyKey !== null || friend} onChange={(event) => void toggle('close_friend', permission.key, event.target.checked)} /></td>
+          <th scope="row"><strong>{permission.label}</strong><small>{' — '}{permission.description}</small></th>
+          <td><input aria-label={`${permission.label} — Amis`} type="checkbox"
+            checked={friend} disabled={unavailable}
+            onChange={event => void toggle('friend', permission.key, event.target.checked)} /></td>
+          <td><input aria-label={`${permission.label} — Amis proches`} type="checkbox"
+            checked={close} disabled={unavailable}
+            onChange={event => void toggle('close_friend', permission.key, event.target.checked)} /></td>
         </tr>;
       })}</tbody>
     </table>
-    <p><small>Lorsqu’une information est visible aux Amis, elle l’est aussi au niveau général pour les Amis proches. Une exception individuelle peut toutefois être plus restrictive.</small></p>
+    <p><small>Ces cases représentent les autorisations effectives par catégorie, hors exceptions individuelles. Aucun changement n’est appliqué avant la confirmation du serveur.</small></p>
   </section>;
 }
