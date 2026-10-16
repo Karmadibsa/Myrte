@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { getAdminH1WeeklyMetrics } from '@myrte/database';
 import { supabase } from '../lib/supabase';
-import { publicErrorMessage } from '@myrte/domain';
-import { currentAdminWeekResult, type AdminWeekResult } from './admin-week-result';
+import { useAdminRead } from '../auth/useAdminRead';
 import { requireAdminRows } from '../auth/admin-read-payload';
 
 type Row = {
@@ -25,59 +24,40 @@ function currentMonday() {
 
 export function H1Page() {
   const [weekStart, setWeekStart] = useState(currentMonday);
-  const [result, setResult] = useState<AdminWeekResult<Row>>({
-    weekStart: null, phase: 'loading', rows: [], error: null,
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    setResult({ weekStart, phase: 'loading', rows: [], error: null });
-    void (async () => {
-      try {
-        const response = await getAdminH1WeeklyMetrics(supabase, weekStart);
-        if (cancelled) return;
-        if (response.error) {
-          setResult({
-            weekStart, phase: 'error', rows: [],
-            error: publicErrorMessage(response.error, 'administration'),
-          });
-          return;
-        }
-        setResult({
-          weekStart, phase: 'ready',
-          rows: requireAdminRows<Row>(response.data), error: null,
-        });
-      } catch (cause) {
-        if (!cancelled) setResult({
-          weekStart, phase: 'error', rows: [],
-          error: publicErrorMessage(cause, 'administration'),
-        });
-      }
-    })();
-    return () => { cancelled = true; };
+  const load = useCallback(async (): Promise<Row[]> => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
+      throw new Error('admin_week_start_required');
+    }
+    const result = await getAdminH1WeeklyMetrics(supabase, weekStart);
+    if (result.error) throw result.error;
+    return requireAdminRows<Row>(result.data);
   }, [weekStart]);
 
-  // useEffect runs after the first render for a changed date. Never show last
-  // week's participant-level statistics under the newly selected week.
-  const current = currentAdminWeekResult(weekStart, result);
+  // The query key is checked synchronously during render. An old week's rows
+  // never appear below a newly selected date, including before useEffect runs.
+  const { phase, data, error, retry } = useAdminRead(load, `h1:${weekStart}`);
 
   return <section>
     <h1>H1 — prévu / réel / ajustements</h1>
     <label>Semaine commençant le lundi <input type="date" value={weekStart}
       onChange={(event) => setWeekStart(event.target.value)} /></label>
-    {current.error ? <p role="alert">{current.error}</p> : null}
-    {current.phase === 'loading' ? <p role="status">Chargement…</p> : null}
-    {current.phase === 'ready'
+    {phase === 'loading' ? <p role="status">Chargement…</p> : null}
+    {phase === 'error' ? <div>
+      <p role="alert">{error ?? 'Impossible de charger les données de la semaine.'}</p>
+      <button type="button" onClick={retry}>Réessayer</button>
+    </div> : null}
+    {phase === 'ready' && data?.length === 0
+      ? <p>Aucune donnée pour cette semaine.</p> : null}
+    {phase === 'ready' && data && data.length > 0
       ? <table><thead><tr>
         <th>Participant</th><th>Prévues</th><th>Comme prévu</th><th>Adaptées</th>
         <th>Annulées</th><th>Spontanées</th><th>Reports</th><th>Bilan</th>
-      </tr></thead><tbody>{current.rows.map((row) => <tr key={row.participant_code}>
+      </tr></thead><tbody>{data.map((row) => <tr key={row.participant_code}>
         <td>{row.participant_code}</td><td>{row.planned_count}</td>
         <td>{row.completed_as_planned_count}</td><td>{row.completed_adapted_count}</td>
         <td>{row.cancelled_count}</td><td>{row.spontaneous_count}</td>
         <td>{row.rescheduled_events_count}</td>
         <td>{row.weekly_review_completed ? 'Oui' : 'Non'}</td>
-      </tr>)}</tbody></table>
-      : null}
+      </tr>)}</tbody></table> : null}
   </section>;
 }
