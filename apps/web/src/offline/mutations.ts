@@ -36,7 +36,7 @@ import { isCurrentQueueAction, mayWriteExpectedWeeklyReview, type QueueActionSna
 import { notifyLocalQueueChanged } from './queue-events';
 import { interruptedReplayReviewUpdate } from './interrupted-replay';
 import { quarantineUncertainReplay, requiresUncertainReplayReview } from './uncertain-replay';
-import { uncertainFallbackAction } from './uncertain-fallback-state';
+import { canAcknowledgeExistingOfflineRequest, uncertainFallbackAction } from './uncertain-fallback-state';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const STALE_SYNC_MS = 30 * 60 * 1000;
@@ -289,6 +289,11 @@ export async function queueOfflineMutation(
             await localDb.mutations.put(protectedRow);
             return protectedRow;
           }
+        }
+        if (!canAcknowledgeExistingOfflineRequest(existing)) {
+          // An identical payload alone does not mean the operation is still
+          // unsent: the original may have been claimed, failed or conflicted.
+          throw new Error('offline_mutation_id_reused_with_different_payload');
         }
         return existing;
       }
