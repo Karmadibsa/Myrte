@@ -5,25 +5,10 @@ import { isCurrentPrivateSession, type PrivateSessionScope } from '../lib/privat
 import { visibleSessionView } from '../lib/session-scoped-view';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { requireStudyRead, confirmedStudyWithdrawal, type StudyParticipantContext, type StudyActionRow } from '../study/read-contract';
 
-type StudyContext = {
-  participant_code: string;
-  study_version: string;
-  app_version_at_entry: string;
-  enrolled_at: string;
-  consent_verified_at: string | null;
-  research_data_allowed: boolean;
-  withdrawn_at: string | null;
-  study_completed_at: string | null;
-};
-type StudyAction = {
-  action_id: string;
-  action_type: string;
-  due_at: string | null;
-  status: 'upcoming' | 'available' | 'completed' | 'skipped';
-  external_url: string | null;
-  completed_at: string | null;
-};
+type StudyContext = StudyParticipantContext;
+type StudyAction = StudyActionRow;
 
 function safeStudyExternalUrl(value: string | null) {
   if (!value) return null;
@@ -123,11 +108,9 @@ export function StudyPage() {
           }));
           return;
         }
+        const confirmed = requireStudyRead(contextResult.data, actionResult.data);
         commit(userId, lifecycle, previous => ({
-          ...previous,
-          context: ((contextResult.data ?? [])[0] ?? null) as StudyContext | null,
-          actions: (actionResult.data ?? []) as StudyAction[],
-          error: null, loading: false,
+          ...previous, ...confirmed, error: null, loading: false,
         }));
       } catch (cause) {
         if (active) commit(userId, lifecycle, previous => ({
@@ -171,8 +154,8 @@ export function StudyPage() {
         return;
       }
 
-      const confirmed = Array.isArray(result.data) ? result.data[0] : null;
-      if (!confirmed || typeof confirmed.withdrawn_at !== 'string') {
+      const withdrawnAt = confirmedStudyWithdrawal(result.data);
+      if (!withdrawnAt) {
         commit(owner, lifecycle, previous => ({
           ...previous,
           error: 'Le serveur n’a pas confirmé le retrait. Rechargez l’espace Étude pour vérifier son état.',
@@ -184,7 +167,7 @@ export function StudyPage() {
       commit(owner, lifecycle, previous => ({
         ...previous,
         context: previous.context
-          ? { ...previous.context, withdrawn_at: confirmed.withdrawn_at } : previous.context,
+          ? { ...previous.context, withdrawn_at: withdrawnAt } : previous.context,
         actions: previous.actions.map(action =>
           action.status === 'upcoming' || action.status === 'available'
             ? { ...action, status: 'skipped' } : action),
@@ -203,10 +186,9 @@ export function StudyPage() {
         }));
         return;
       }
+      const confirmedSnapshot = requireStudyRead(contextResult.data, actionResult.data);
       commit(owner, lifecycle, previous => ({
-        ...previous,
-        context: ((contextResult.data ?? [])[0] ?? null) as StudyContext | null,
-        actions: (actionResult.data ?? []) as StudyAction[],
+        ...previous, ...confirmedSnapshot,
       }));
     } catch (cause) {
       commit(owner, lifecycle, previous => ({
