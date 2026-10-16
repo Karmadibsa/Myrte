@@ -12,6 +12,7 @@ import { requireCompletedSessionDetail, type SessionDetail } from '../session/se
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
+import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { queueOfflineMutation } from '../offline/mutations';
 import { getUnsettledSessionResultStatus } from '../offline/session-result-queue';
@@ -215,12 +216,14 @@ function AccountSessionPage() {
         setQueueStatus(unsettled);
         setQueued(unsettled !== null);
         const local = await getDraft(sessionResultFormDraftId(userId, targetId), userId);
-        const recovered = readSessionResultFormDraft(local?.kind === 'session_result' ? local.payload : null);
+        const inspected = inspectLocalDraft(local, 'session_result',
+          readSessionResultFormDraft, (draft) => draft.sessionId === row.id);
         if (version !== loadVersionRef.current || currentUserRef.current !== userId) return;
         if (revisionAtStart !== revisionRef.current) return;
         draftTokenRef.current = local?.revisionToken ?? null;
-        setLocalConflict(false);
-        if (recovered && recovered.sessionId === row.id) {
+        setLocalConflict(inspected.status === 'unreadable');
+        if (inspected.status === 'restored') {
+          const recovered = inspected.draft;
           setDraft(recovered);
           setDraftConflict(recovered.expectedUpdatedAt !== row.updated_at);
           if (recovered.potentiallySent) {
@@ -234,9 +237,14 @@ function AccountSessionPage() {
           }
           setDraftStatus('restored');
         } else {
+          // Show a safe placeholder but prevent replacing an unreadable
+          // IndexedDB record: it might contain a previously sent request.
           setDraft(initialSessionResultFormDraft(row.id, row.updated_at));
           setDraftConflict(false);
-          setDraftStatus(null);
+          setDraftStatus(inspected.status === 'unreadable' ? 'unavailable' : null);
+          if (inspected.status === 'unreadable') {
+            setError('Un brouillon local existe mais ne peut pas être vérifié. Il reste protégé ; exportez vos données locales avant toute réparation.');
+          }
         }
       } catch {
         if (version === loadVersionRef.current && currentUserRef.current === userId) {
