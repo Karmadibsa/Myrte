@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCurrentQueueAction, type QueueActionSnapshot } from './queue-action-guard';
+import { isCurrentQueueAction, mayWriteExpectedWeeklyReview, snapshotQueueAction, type QueueActionSnapshot } from './queue-action-guard';
 
 const shown: QueueActionSnapshot = {
   kind: 'submit_weekly_review',
@@ -58,5 +58,53 @@ describe('guard destructive queue actions from a stale tab', () => {
     expect(isCurrentQueueAction({ ...legacy, actionRevision: 'upgraded' },
       'account-a', current.id,
       { ...shown, actionRevision: undefined })).toBe(false);
+  });
+});
+
+describe('weekly offline queue compare-and-swap', () => {
+  it('creates a review only if the week was still empty at commit', () => {
+    expect(mayWriteExpectedWeeklyReview(undefined, null, 'account-a', current.id)).toBe(true);
+    expect(mayWriteExpectedWeeklyReview(current, null, 'account-a', current.id)).toBe(false);
+    expect(mayWriteExpectedWeeklyReview(undefined, null, '', current.id)).toBe(false);
+    expect(mayWriteExpectedWeeklyReview(undefined, null, 'account-a', '')).toBe(false);
+  });
+
+  it('replaces only the exact row observed before the edit', () => {
+    expect(mayWriteExpectedWeeklyReview(current, shown, 'account-a', current.id)).toBe(true);
+    expect(mayWriteExpectedWeeklyReview(undefined, shown, 'account-a', current.id)).toBe(false);
+    expect(mayWriteExpectedWeeklyReview(current, shown, 'account-b', current.id)).toBe(false);
+    expect(mayWriteExpectedWeeklyReview(current, shown, 'account-a', 'another-id')).toBe(false);
+  });
+
+  it('rejects another tab updating the same row within the same millisecond', () => {
+    expect(mayWriteExpectedWeeklyReview({
+      ...current, actionRevision: 'other-revision',
+    }, shown, 'account-a', current.id)).toBe(false);
+    expect(mayWriteExpectedWeeklyReview({
+      ...current, status: 'syncing',
+    }, shown, 'account-a', current.id)).toBe(false);
+    expect(mayWriteExpectedWeeklyReview({
+      ...current, attemptCount: 2,
+    }, shown, 'account-a', current.id)).toBe(false);
+  });
+
+  it('keeps legacy no-token entries guarded by the remaining revision fields', () => {
+    const legacy = { ...current, actionRevision: undefined };
+    const expected = snapshotQueueAction(legacy);
+    expect(mayWriteExpectedWeeklyReview(legacy, expected, 'account-a', current.id)).toBe(true);
+    expect(mayWriteExpectedWeeklyReview({
+      ...legacy, updatedAt: '2026-10-15T11:00:01.000Z',
+    }, expected, 'account-a', current.id)).toBe(false);
+    expect(mayWriteExpectedWeeklyReview({
+      ...legacy, actionRevision: 'upgraded',
+    }, expected, 'account-a', current.id)).toBe(false);
+  });
+
+  it('a queue snapshot never contains user IDs or private payload text', () => {
+    const snapshot = snapshotQueueAction(current);
+    expect(snapshot).toEqual(shown);
+    expect('payload' in snapshot).toBe(false);
+    expect('userId' in snapshot).toBe(false);
+    expect(JSON.stringify(snapshot)).not.toContain('weekStart');
   });
 });
