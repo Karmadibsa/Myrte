@@ -9,7 +9,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
-import { defaultPlannedFormDraft, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
+import { defaultPlannedFormDraft, plannedDraftToCreateInput, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
 type Activity = { id: string; label: string };
@@ -94,6 +94,7 @@ function AccountWeekPage() {
   const refreshRevisionRef = useRef(0);
   const mountedRef = useRef(true);
   const createLockRef = useRef(false);
+  const remoteCreatePendingRef = useRef(false);
   const currentUserId = user?.id ?? null;
   const [activities, setActivities] = useState<Activity[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
@@ -128,7 +129,8 @@ function AccountWeekPage() {
       ...patch,
       // A modified request after an uncertain server response is a new
       // explicit intention, not a replay with a mismatched payload.
-      clientRequestId: fallbackInput ? crypto.randomUUID() : current.clientRequestId,
+      clientRequestId: fallbackInput || current.potentiallySent ? crypto.randomUUID() : current.clientRequestId,
+      potentiallySent: false,
     }));
     setFallbackInput(null);
     setQueuedMessage(null);
@@ -154,6 +156,11 @@ function AccountWeekPage() {
           if (active && !editedRef.current) draftTokenRef.current = stored?.revisionToken ?? null;
           if (active && !editedRef.current && restored) {
             setDraft(restored);
+            if (restored.potentiallySent) {
+              // No implicit RPC replay after refresh, even with the same
+              // idempotency key. Offer read-only verification first.
+              setFallbackInput(plannedDraftToCreateInput(restored));
+            }
             setDraftStatus('restored');
           }
         } catch {
@@ -170,14 +177,16 @@ function AccountWeekPage() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!draftReady || !user?.id || !editedRef.current || finishedRef.current || localConflict) return;
+    if (!draftReady || !user?.id || !editedRef.current || finishedRef.current
+      || localConflict || remoteCreatePendingRef.current) return;
     const userId = user.id;
     let active = true;
     const revision = draftRevisionRef.current;
     setDraftStatus('saving');
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-        if (finishedRef.current || activeUserRef.current !== userId || revision !== draftRevisionRef.current) return;
+        if (finishedRef.current || activeUserRef.current !== userId || revision !== draftRevisionRef.current
+          || remoteCreatePendingRef.current) return;
         await persistDraft(draft, userId);
       });
       void writeQueueRef.current.then(
@@ -187,6 +196,24 @@ function AccountWeekPage() {
     }, 250);
     return () => { active = false; clearTimeout(timer); };
   }, [draftReady, draft, user?.id, localConflict]);
+
+  async function persistBeforeCreate(snapshot: PlannedFormDraft, owner: string) {
+    const version = draftRevisionRef.current;
+    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+      if (activeUserRef.current !== owner || finishedRef.current
+        || draftRevisionRef.current !== version) return;
+      await persistDraft(snapshot, owner);
+    });
+    await writeQueueRef.current;
+    return activeUserRef.current === owner && draftRevisionRef.current === version;
+  }
+
+  async function sameSession(owner: string) {
+    if (activeUserRef.current !== owner || !mountedRef.current) return false;
+    const { data, error: authError } = await supabase.auth.getSession();
+    return activeUserRef.current === owner && mountedRef.current
+      && !authError && data.session?.user.id === owner;
+  }
 
   async function saveDraftNow() {
     if (!user?.id || !draftReady || submitting || finishedRef.current || localConflict) return;
@@ -344,7 +371,7 @@ function AccountWeekPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draftReady || submitting || fallbackInput || localConflict) return;
+    if (!draftReady || submitting || fallbackInput || localConflict || createLockRef.current) return;
     if (!user) {
       setError('Reconnectez-vous pour enregistrer cette séance.');
       return;
@@ -354,38 +381,55 @@ function AccountWeekPage() {
       return;
     }
 
-    const input: CreatePlannedSessionInput = {
-      activityTypeId: draft.activityTypeId,
-      clientRequestId: draft.clientRequestId,
-      planningPrecision: draft.precision,
-      plannedDate: draft.precision === 'week' ? undefined : draft.plannedDate,
-      plannedTime: draft.precision === 'datetime' ? draft.plannedTime : undefined,
-      plannedWeekStart: draft.precision === 'week' ? draft.weekStart : undefined,
-      plannedDurationMinutes: draft.duration === '' ? undefined : Number(draft.duration),
-      plannedDistanceMeters: draft.distance === '' ? undefined : Number(draft.distance),
-      intentionNote: draft.intentionNote || undefined,
-    };
+    const input: CreatePlannedSessionInput = plannedDraftToCreateInput(draft);
 
+    const owner = user.id;
+    createLockRef.current = true;
+    remoteCreatePendingRef.current = true;
     setSubmitting(true);
     setError(null);
     setFallbackInput(null);
     try {
-      if (!(await isDraftRevisionCurrent(plannedFormDraftId(user.id), user.id, draftTokenRef.current))) {
+      if (!(await sameSession(owner))) return;
+      // Queue the current edited values before any possible server mutation.
+      // Offline submissions also need their latest local snapshot.
+      if (!(await persistBeforeCreate(draft, owner))) return;
+      if (!(await isDraftRevisionCurrent(plannedFormDraftId(owner), owner, draftTokenRef.current))) {
         setLocalConflict(true);
         setError('Le brouillon a changé dans un autre onglet. La séance n’a pas été envoyée.');
         return;
       }
+      if (!(await sameSession(owner))) return;
       if (!navigator.onLine) {
-        await queueOfflineMutation(user.id, { kind: 'create_planned_session', payload: input });
-        await finishDraft(user.id);
+        await queueOfflineMutation(owner, { kind: 'create_planned_session', payload: input });
+        if (activeUserRef.current !== owner) return;
+        await finishDraft(owner);
         setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
         resetAfterAcceptance();
         return;
       }
 
+      // Durable write-ahead guard: a response lost after dispatch cannot
+      // turn this back into an apparently unsent form after a reload.
+      const guarded = { ...draft, potentiallySent: true };
+      if (!(await persistBeforeCreate(guarded, owner))) return;
+      if (!(await sameSession(owner))) return;
+      setDraft(guarded);
       const result = await createPlannedSession(supabase, input);
+      if (activeUserRef.current !== owner || !mountedRef.current) return;
       if (result.error) {
-        if (isUncertainNetworkFailure(result.error)) setFallbackInput(input);
+        if (isUncertainNetworkFailure(result.error)) {
+          setFallbackInput(input);
+        } else {
+          // An explicit non-transport rejection means the RPC was not
+          // applied. Only a successful local acknowledgement may unlock.
+          if (!(await persistBeforeCreate(draft, owner))) {
+            setFallbackInput(input);
+            setError('Impossible de lever le verrou local après le refus du serveur. Vérifiez la séance avant tout nouvel envoi.');
+            return;
+          }
+          setDraft(draft);
+        }
         setError(publicErrorMessage(result.error, 'session'));
         return;
       }
@@ -396,20 +440,27 @@ function AccountWeekPage() {
         return;
       }
 
-      await finishDraft(user.id);
+      await finishDraft(owner);
+      if (activeUserRef.current !== owner) return;
       setQueuedMessage(null);
       resetAfterAcceptance();
       await refresh(draft.weekStart);
     } catch (cause) {
-      if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
-      setError(publicErrorMessage(cause, 'session'));
+      if (activeUserRef.current === owner) {
+        if (isUncertainNetworkFailure(cause) || draftTokenRef.current !== null) setFallbackInput(input);
+        setError(publicErrorMessage(cause, 'session'));
+      }
     } finally {
-      setSubmitting(false);
+      remoteCreatePendingRef.current = false;
+      createLockRef.current = false;
+      if (activeUserRef.current === owner) setSubmitting(false);
     }
   }
 
   async function saveFailedAttemptLocally() {
-    if (!fallbackInput || !user || submitting || localConflict) return;
+    if (!fallbackInput || !user || submitting || localConflict || createLockRef.current) return;
+    const owner = user.id;
+    createLockRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
@@ -418,17 +469,20 @@ function AccountWeekPage() {
         setError('Le brouillon a changé dans un autre onglet. Aucun nouvel envoi n’a été placé en file.');
         return;
       }
-      await saveUncertainSubmissionLocally(supabase, user.id, {
+      if (!(await sameSession(owner))) return;
+      await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'create_planned_session', payload: fallbackInput,
       });
-      await finishDraft(user.id);
+      if (activeUserRef.current !== owner) return;
+      await finishDraft(owner);
       setFallbackInput(null);
       setQueuedMessage('Tentative conservée sur cet appareil. Vérifiez sa présence sur le serveur dans le suivi de synchronisation : aucun nouvel envoi automatique ne sera effectué.');
       resetAfterAcceptance();
     } catch (cause) {
       setError(publicErrorMessage(cause, 'session'));
     } finally {
-      setSubmitting(false);
+      createLockRef.current = false;
+      if (activeUserRef.current === owner) setSubmitting(false);
     }
   }
 

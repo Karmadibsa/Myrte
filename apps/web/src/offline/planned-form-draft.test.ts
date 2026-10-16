@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   plannedFormDraftId,
   plannedFormDraftSchema,
+  plannedDraftToCreateInput,
   readPlannedFormDraft,
 } from './planned-form-draft';
 
@@ -38,6 +39,16 @@ describe('resumable planned session form', () => {
       intentionNote: 'Soir si possible',
     };
     expect(readPlannedFormDraft(timed)).toEqual(timed);
+  });
+
+  it('retains a possibly sent request ID across reload, without sending the marker in an RPC', () => {
+    const snapshot = { ...sample, potentiallySent: true };
+    expect(readPlannedFormDraft(snapshot)).toEqual(snapshot);
+    const input = plannedDraftToCreateInput(snapshot);
+    expect(input.clientRequestId).toBe(sample.clientRequestId);
+    expect(input.plannedWeekStart).toBe(sample.weekStart);
+    expect(input).not.toHaveProperty('potentiallySent');
+    expect(readPlannedFormDraft({ ...sample, potentiallySent: 'yes' })).toBeNull();
   });
 
   it('allows partially typed fields before submission', () => {

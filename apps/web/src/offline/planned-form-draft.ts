@@ -14,9 +14,26 @@ export const plannedFormDraftSchema = z.object({
   duration: positiveInput,
   distance: positiveInput,
   intentionNote: z.string().max(500),
+  // Persisted before a potentially successful network RPC, to prevent a
+  // reload from silently repeating the same uncertain creation.
+  potentiallySent: z.boolean().optional(),
 });
 
 export type PlannedFormDraft = z.infer<typeof plannedFormDraftSchema>;
+
+export function plannedDraftToCreateInput(draft: PlannedFormDraft) {
+  return {
+    activityTypeId: draft.activityTypeId,
+    clientRequestId: draft.clientRequestId,
+    planningPrecision: draft.precision,
+    plannedDate: draft.precision === 'week' ? undefined : draft.plannedDate,
+    plannedTime: draft.precision === 'datetime' ? draft.plannedTime : undefined,
+    plannedWeekStart: draft.precision === 'week' ? draft.weekStart : undefined,
+    plannedDurationMinutes: draft.duration === '' ? undefined : Number(draft.duration),
+    plannedDistanceMeters: draft.distance === '' ? undefined : Number(draft.distance),
+    intentionNote: draft.intentionNote || undefined,
+  };
+}
 
 export function plannedFormDraftId(userId: string): string {
   if (!userId) throw new Error('planned_draft_requires_user');
