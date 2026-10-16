@@ -23,7 +23,7 @@ test.describe('read-only recovery of uncertain spontaneous session', () => {
     let creates = 0;
     let reads = 0;
     let originalRequestId: string | null = null;
-    let available = false;
+    let receiptMode: 'none' | 'wrong-account' | 'matching' = 'none';
     await page.route(url => url.pathname.endsWith('/rpc/create_spontaneous_session_idempotent'), route => {
       creates += 1;
       const body = route.request().postDataJSON() as { p_client_request_id: string };
@@ -41,11 +41,13 @@ test.describe('read-only recovery of uncertain spontaneous session', () => {
       expect(ownerFilter).toMatch(/^eq\.[0-9a-f-]{36}$/i);
       return route.fulfill({
         status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: available
-          ? JSON.stringify({
-            id: receiptSessionId, user_id: ownerFilter?.slice(3),
-            origin: 'spontaneous', client_request_id: originalRequestId,
-          }) : 'null',
+        body: receiptMode === 'none' ? 'null' : JSON.stringify({
+          id: receiptSessionId,
+          user_id: receiptMode === 'matching'
+            ? ownerFilter?.slice(3) : '11111111-1111-4111-8111-111111111111',
+          origin: 'spontaneous',
+          client_request_id: originalRequestId,
+        }),
       });
     });
 
@@ -65,10 +67,19 @@ test.describe('read-only recovery of uncertain spontaneous session', () => {
     expect(creates).toBe(1);
     expect(reads).toBe(1);
 
-    available = true;
+    receiptMode = 'wrong-account';
     await verify.click();
-    await expect(page).toHaveURL(new RegExp('/seances/' + receiptSessionId + '$'));
+    await expect(page.getByText(/Cette vérification ne retrouve pas encore l’activité/)).toBeVisible();
     expect(creates).toBe(1);
     expect(reads).toBe(2);
+
+    receiptMode = 'matching';
+    await verify.click();
+    await expect(page).toHaveURL(new RegExp('/seances/' + receiptSessionId + '
+  });
+});
+));
+    expect(creates).toBe(1);
+    expect(reads).toBe(3);
   });
 });
