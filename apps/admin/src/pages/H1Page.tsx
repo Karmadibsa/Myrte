@@ -3,6 +3,7 @@ import { getAdminH1WeeklyMetrics } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
 import { currentAdminWeekResult, type AdminWeekResult } from './admin-week-result';
+import { requireAdminRows } from '../auth/admin-read-payload';
 
 type Row = {
   participant_code: string;
@@ -44,7 +45,7 @@ export function H1Page() {
         }
         setResult({
           weekStart, phase: 'ready',
-          rows: (response.data ?? []) as Row[], error: null,
+          rows: requireAdminRows<Row>(response.data), error: null,
         });
       } catch (cause) {
         if (!cancelled) setResult({
