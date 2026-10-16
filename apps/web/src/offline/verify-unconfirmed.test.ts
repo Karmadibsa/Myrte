@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isRecordedOfflineMutation, isSameUnconfirmedSnapshot } from './verify-unconfirmed';
+import { isCurrentPrivateSession } from '../lib/private-read-state';
 
 const userId='11111111-1111-4111-8111-111111111111';
 const otherUser='22222222-2222-4222-8222-222222222222';
@@ -119,5 +120,26 @@ describe('asynchronous reconciliation cannot confirm a replaced local operation'
     const legacy = { ...original, actionRevision: undefined };
     expect(isSameUnconfirmedSnapshot(legacy, { ...legacy })).toBe(true);
     expect(isSameUnconfirmedSnapshot(legacy, { ...legacy, actionRevision: 'new-revision' })).toBe(false);
+  });
+});
+
+describe('read-only reconciliation auth scope', () => {
+  const sessionA = { user: { id: userId }, access_token: 'synthetic-auth-a' };
+  const sessionB = { user: { id: userId }, access_token: 'synthetic-auth-b' };
+  const scope = { ownerId: userId, accessToken: sessionA.access_token };
+
+  it('preserves evidence only while the exact account AND JWT remain active', () => {
+    expect(isCurrentPrivateSession(scope, sessionA)).toBe(true);
+    expect(isCurrentPrivateSession(scope, sessionB)).toBe(false);
+    expect(isCurrentPrivateSession(scope, {
+      user: { id: otherUser }, access_token: sessionA.access_token,
+    })).toBe(false);
+    expect(isCurrentPrivateSession(scope, null)).toBe(false);
+  });
+
+  it('does not inherit a previous confirmation after same-user logout/login', () => {
+    const reauthenticated = { ...sessionA, access_token: 'new-login-token' };
+    expect(reauthenticated.user.id).toBe(sessionA.user.id);
+    expect(isCurrentPrivateSession(scope, reauthenticated)).toBe(false);
   });
 });
