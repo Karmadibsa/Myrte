@@ -11,6 +11,7 @@ import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/acti
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readSpontaneousFormDraft, spontaneousDraftToCreateInput, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
+import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 
 type Activity = { id: string; label: string };
 
@@ -386,7 +387,7 @@ function AccountSpontaneousSessionPage() {
       }
 
       const row = confirmedRpcRow(result.data);
-      if (!row) {
+      if (!row || !isConfirmedOfflineReplay({ kind: 'create_spontaneous_session', payload: input }, result.data, owner)) {
         setFallbackInput(input);
         setError('Le serveur n’a pas confirmé la création de cette activité. Conservez la tentative initiale si la réponse reste incertaine.');
         return;
