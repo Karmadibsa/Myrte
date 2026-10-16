@@ -310,7 +310,14 @@ export function OnboardingPage() {
         // timer was cancelled on submit: without this write a quick submit
         // followed by a network error could silently lose the latest edits.
         try {
-          await persistDraft(draft, userId);
+          // Include submit-triggered saves in the same queue as autosave.
+          // The same-tab invalidation observer joins this queue before
+          // comparing revisions, so it cannot mistake our own successful
+          // write for a modification from another tab.
+          writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(
+            () => persistDraft(draft, userId),
+          );
+          await writeQueueRef.current;
         } catch {
           if (localConflictRef.current) {
             setError({ code: 'validation', message: 'Un autre onglet a modifié ce brouillon. Aucune configuration n’a été envoyée.' });
