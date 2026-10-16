@@ -55,7 +55,7 @@ describe('read-only request receipt lookups', () => {
     );
     expect(result.data).toBeNull();
     expect(fake.from).toHaveBeenCalledWith('weekly_reviews');
-    expect(fake.builder.select).toHaveBeenCalledWith('id,week_start,last_client_request_id');
+    expect(fake.builder.select).toHaveBeenCalledWith('id,user_id,week_start,last_client_request_id');
     expect(fake.filters).toEqual([
       ['user_id', owner],
       ['week_start', '2026-10-12'],
