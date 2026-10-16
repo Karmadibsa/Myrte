@@ -29,7 +29,10 @@ export async function findOwnWeeklyReviewReceipt(
 ) {
   if (!userId || !clientRequestId || !weekStart) throw new Error('review_receipt_requires_identity');
   const before = await client.auth.getSession();
-  if (before.error || before.data.session?.user.id !== userId) throw new Error('review_receipt_account_changed');
+  const initialSession = before.data.session;
+  if (before.error || !initialSession || initialSession.user.id !== userId
+    || !initialSession.access_token) throw new Error('review_receipt_account_changed');
+  const initialToken = initialSession.access_token;
   const receipt = await client.from('weekly_reviews')
     .select('id,user_id,week_start,last_client_request_id')
     .eq('user_id', userId)
@@ -37,6 +40,10 @@ export async function findOwnWeeklyReviewReceipt(
     .eq('last_client_request_id', clientRequestId)
     .maybeSingle();
   const after = await client.auth.getSession();
-  if (after.error || after.data.session?.user.id !== userId) throw new Error('review_receipt_account_changed');
+  const finalSession = after.data.session;
+  if (after.error || !finalSession || finalSession.user.id !== userId
+    || finalSession.access_token !== initialToken) {
+    throw new Error('review_receipt_account_changed');
+  }
   return receipt;
 }
