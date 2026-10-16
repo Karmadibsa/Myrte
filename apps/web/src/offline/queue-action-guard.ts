@@ -9,6 +9,22 @@ export type QueueActionSnapshot = Pick<OfflineMutation,
   | 'lastError' | 'actionRevision'
 >;
 
+/**
+ * Capture the exact revision seen during a read-only queue preflight.
+ * The token and metadata contain no user-entered text.
+ */
+export function snapshotQueueAction(row: QueueActionSnapshot): QueueActionSnapshot {
+  return {
+    kind: row.kind,
+    status: row.status,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    attemptCount: row.attemptCount,
+    lastError: row.lastError,
+    actionRevision: row.actionRevision,
+  };
+}
+
 export function isCurrentQueueAction(
   current: OfflineMutation | undefined,
   userId: string,
