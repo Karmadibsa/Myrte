@@ -266,26 +266,29 @@ function AccountWeeklyReviewsPage() {
     }
   }
 
-  async function finishDraft(week:string,owner:string,token:string){
-    if (!(await sameReviewSession(owner,token)))return;
+  async function finishDraft(week:string,owner:string,token:string):Promise<boolean>{
+    if (!(await sameReviewSession(owner,token)))return false;
     editRevisionRef.current+=1;
     weekRevisionRef.current.set(week,editRevisionRef.current);
     editedRef.current=false;
     await writeQueueRef.current.catch(()=>{});
-    if (!(await sameReviewSession(owner,token)))return;
+    if (!(await sameReviewSession(owner,token)))return false;
     try{
       const result=await removeDraftGuarded(weeklyReviewFormDraftId(owner,week),owner,weekTokenRef.current.get(week)??null);
       if(result==='conflict'){
         setLocalConflictedWeeks((current)=>new Set(current).add(week));
         setDraftStatus('unavailable');
-        return;
+        return false;
       }
       if(result!=='deleted')throw new Error('local_draft_privacy_changed');
       weekTokenRef.current.delete(week);
       setDraftStatus(null);
       setDraftConflict(false);
+      return true;
     }catch{
+      setLocalConflictedWeeks((current)=>new Set(current).add(week));
       setDraftStatus('unavailable');
+      return false;
     }
   }
 
@@ -434,7 +437,10 @@ function AccountWeeklyReviewsPage() {
         if (!(await sameReviewSession(owner, token))
           || selectedWeekRef.current !== input.weekStart) return;
         setQueuedReview({ week: input.weekStart, status: 'pending', canRevise: true });
-        await finishDraft(input.weekStart,owner,token);
+        if (!(await finishDraft(input.weekStart,owner,token))) {
+          setError('Ce bilan a été conservé ou accepté, mais sa suppression locale n’est pas confirmée. Le formulaire reste protégé.');
+          return;
+        }
         if (!(await sameReviewSession(owner, token))) return;
         setClientRequestId(crypto.randomUUID());
         setQueuedMessage(existingQueue
@@ -493,7 +499,10 @@ function AccountWeeklyReviewsPage() {
         setError('Le serveur n’a pas confirmé ce bilan. Vous pouvez conserver la tentative d’origine sur cet appareil.');
         return;
       }
-      await finishDraft(input.weekStart,owner,token);
+      if (!(await finishDraft(input.weekStart,owner,token))) {
+          setError('Ce bilan a été conservé ou accepté, mais sa suppression locale n’est pas confirmée. Le formulaire reste protégé.');
+          return;
+        }
       if (!(await sameReviewSession(owner, token))) return;
       setPotentiallySent(false);
       setQueuedReview({ week: input.weekStart, status: null, canRevise: false });
@@ -541,7 +550,10 @@ function AccountWeeklyReviewsPage() {
         setReceiptStatus('Le serveur ne confirme pas encore ce bilan. Une réponse vide ne prouve pas un échec ; aucun nouvel envoi n’a été effectué.');
         return;
       }
-      await finishDraft(original.weekStart,owner,token);
+      if (!(await finishDraft(original.weekStart,owner,token))) {
+        setError('La tentative est peut-être déjà confirmée ou conservée, mais son brouillon local n’a pas pu être nettoyé.');
+        return;
+      }
       if (!(await sameReviewSession(owner,token)))return;
       setPotentiallySent(false);
       setFallbackInput(null);
@@ -582,7 +594,10 @@ function AccountWeeklyReviewsPage() {
       });
       if (!(await sameReviewSession(owner,token)))return;
       setQueuedReview({week:original.weekStart,status:'failed',canRevise:false});
-      await finishDraft(original.weekStart,owner,token);
+      if (!(await finishDraft(original.weekStart,owner,token))) {
+        setError('La tentative est peut-être déjà confirmée ou conservée, mais son brouillon local n’a pas pu être nettoyé.');
+        return;
+      }
       if (!(await sameReviewSession(owner,token)))return;
       setFallbackInput(null);
       setPotentiallySent(false);
