@@ -141,7 +141,11 @@ function AccountSpontaneousSessionPage() {
             setDraftStatus('restored');
           }
         } catch {
-          if (active) setDraftStatus('unavailable');
+          if (active) {
+            // The previous request may still exist locally but be unreadable.
+            setLocalConflict(true);
+            setDraftStatus('unavailable');
+          }
         } finally {
           if (active) setDraftReady(true);
         }
