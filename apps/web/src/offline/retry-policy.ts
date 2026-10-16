@@ -61,7 +61,12 @@ export function isOfflineConflictError(error: { code?: string; message: string }
 }
 
 /** Retry only when the request is known not to have been dispatched. */
-export function canRetryOfflineFailure(lastError?: string, dispatchAttempted?: boolean) {
+export function canRetryOfflineFailure(
+  lastError?: string,
+  dispatchAttempted?: boolean,
+  uncertainServerOutcome?: boolean,
+) {
   return dispatchAttempted === false
+    && uncertainServerOutcome !== true
     && Boolean(lastError && isRetriableTransportError(lastError));
 }

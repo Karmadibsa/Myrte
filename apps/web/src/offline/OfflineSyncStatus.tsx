@@ -98,7 +98,7 @@ export function OfflineSyncStatus() {
           kind: item.kind,
           status: item.status as AttentionMutation['status'],
           recovery: getOfflineRecovery(item.kind, item.payload),
-          canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError, item.dispatchAttempted),
+          canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError, item.dispatchAttempted, item.uncertainServerOutcome),
           confirmationMissing: item.status === 'failed' && item.lastError === 'rpc_unconfirmed',
           // A later queue revision cannot inherit the visible result of an
           // earlier asynchronous server check, even with equal timestamps.

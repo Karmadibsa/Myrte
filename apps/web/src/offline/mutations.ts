@@ -564,7 +564,7 @@ export async function retryFailedMutation(
       || item.userId !== userId
       || item.status !== 'failed'
       || (expected && !isCurrentQueueAction(item, userId, mutationIdValue, expected))
-      || !canRetryOfflineFailure(item.lastError, item.dispatchAttempted)
+      || !canRetryOfflineFailure(item.lastError, item.dispatchAttempted, item.uncertainServerOutcome)
     ) {
       return false;
     }

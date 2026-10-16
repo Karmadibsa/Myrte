@@ -83,6 +83,8 @@ describe('offline retry policy', () => {
     expect(canRetryOfflineFailure('Failed to fetch')).toBe(false);
     expect(canRetryOfflineFailure('network unavailable', true)).toBe(false);
     expect(canRetryOfflineFailure('network unavailable', false)).toBe(true);
+    expect(canRetryOfflineFailure('network unavailable', false, true)).toBe(false);
+    expect(canRetryOfflineFailure('network unavailable', false, false)).toBe(true);
     expect(canRetryOfflineFailure('invalid_offline_payload')).toBe(false);
     expect(canRetryOfflineFailure('permission denied')).toBe(false);
     expect(canRetryOfflineFailure()).toBe(false);
