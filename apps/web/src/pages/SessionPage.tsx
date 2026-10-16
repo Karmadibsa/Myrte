@@ -11,6 +11,7 @@ import { confirmedOwnSessionResultReceipt } from '../lib/session-result-receipt'
 import { requireCompletedSessionDetail, type SessionDetail } from '../session/session-detail-contract';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 import { useAuth } from '../auth/AuthProvider';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { queueOfflineMutation } from '../offline/mutations';
 import { getUnsettledSessionResultStatus } from '../offline/session-result-queue';
@@ -43,11 +44,11 @@ function distanceLabel(meters: number | null) {
 }
 
 export function SessionPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { sessionId } = useParams();
-  // React Router can preserve an instance across /seances/A -> /seances/B.
-  // Remount immediately so A's private form never renders below B's URL.
-  return <AccountSessionPage key={`${user?.id ?? 'signed-out'}:${sessionId ?? 'missing'}`} />;
+  // Remount on account, route or JWT/session change before old private form
+  // data can render under the new auth context. Key contains no JWT.
+  return <AccountSessionPage key={`${user?.id ?? 'signed-out'}:${sessionId ?? 'missing'}:${authSessionInstanceKey(session)}`} />;
 }
 
 function AccountSessionPage() {
