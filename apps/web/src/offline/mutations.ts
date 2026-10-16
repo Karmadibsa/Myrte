@@ -211,7 +211,11 @@ async function finalizeReplay(
 export async function queueOfflineMutation(
   userId: string,
   mutation: QueueableMutation,
-  options: { origin?: 'offline' | 'uncertain' } = {},
+  options: {
+    origin?: 'offline' | 'uncertain';
+    /** Null means no entry existed during the weekly preflight. */
+    expectedWeeklyReview?: QueueActionSnapshot | null;
+  } = {},
 ) {
   const generation = currentLocalPrivacyEpoch();
   if (!userId) throw new Error('offline_mutation_requires_user');
@@ -252,6 +256,19 @@ export async function queueOfflineMutation(
       }
     }
     const existing = await localDb.mutations.get(id);
+    // A second tab can replace a queued weekly review between the form's
+    // preflight and this transaction. Validate the exact version *inside*
+    // the IndexedDB transaction, not just before entering this function.
+    if (origin === 'offline' && normalized.kind === 'submit_weekly_review'
+      && options.expectedWeeklyReview !== undefined) {
+      const expected = options.expectedWeeklyReview;
+      const currentMatches = expected === null
+        ? !existing
+        : isCurrentQueueAction(existing, userId, id, expected);
+      if (!currentMatches) {
+        throw new Error('offline_mutation_id_reused_with_different_payload');
+      }
+    }
     if (existing) {
       if (existing.userId !== userId || existing.kind !== normalized.kind) {
         throw new Error('offline_mutation_id_reused_with_different_payload');
@@ -283,7 +300,9 @@ export async function queueOfflineMutation(
 
       // Weekly reviews are deliberately keyed by week: before syncing, the
       // user may revise that week's pending offline draft.
-      if (canReplacePendingWeeklyReview(existing, origin)) {
+      if (canReplacePendingWeeklyReview(existing, origin)
+        && options.expectedWeeklyReview !== undefined
+        && options.expectedWeeklyReview !== null) {
         const updated: OfflineMutation = {
           ...existing,
           payload: normalized.payload,
