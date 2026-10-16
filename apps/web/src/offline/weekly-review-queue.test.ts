@@ -24,13 +24,31 @@ describe('review queue ownership and duplicate protection', () => {
     }
   });
 
-  it('never inspects or accepts an unrelated kind or malformed private payload', () => {
+  it('ignores a different account, another valid week or unrelated kind', () => {
     expect(pendingWeeklyReviewStatus([
       { ...base, kind: 'record_session_result' },
-      { ...base, payload: null },
-      { ...base, payload: { weekStart: 'another-week' } },
+      { ...base, payload: { weekStart: '2026-10-05' } },
       { ...base, userId: 'synthetic-user-two' },
     ], userId, weekStart)).toBeNull();
+  });
+
+  it('refuses to treat malformed OWNED weekly queue records as an empty week', () => {
+    for (const payload of [null, [], {}, 'bad-payload',
+      { weekStart: 'another-week' }, { weekStart: 42 }]) {
+      expect(() => pendingWeeklyReviewStatus([
+        { ...base, payload },
+      ], userId, weekStart)).toThrow('weekly_review_queue_unreadable');
+    }
+  });
+
+  it('blocks if a malformed row exists alongside a valid different or same week', () => {
+    expect(() => pendingWeeklyReviewStatus([
+      { ...base, payload: null },
+      base,
+    ], userId, weekStart)).toThrow('weekly_review_queue_unreadable');
+    expect(() => pendingWeeklyReviewStatus([
+      { ...base, updatedAt: 'invalid-date' },
+    ], userId, weekStart)).toThrow('weekly_review_queue_unreadable');
   });
 
   it('returns the most recently updated matching pending review', () => {
@@ -100,6 +118,15 @@ describe('editable versus frozen unsynced review', () => {
     expect(state?.actionSnapshot?.actionRevision).toBe('revision-from-transaction');
     expect(JSON.stringify(state)).not.toContain('PRIVATE SYNTHETIC NOTE');
     expect(JSON.stringify(state)).not.toContain(queued.userId);
+  });
+
+  it('never allows a weekly edit while another owned week has an unreadable identity', () => {
+    expect(() => pendingWeeklyReviewState([
+      queued, { ...queued, id: 'legacy-unknown-week', payload: null },
+    ], queued.userId, weekStart)).toThrow('weekly_review_queue_unreadable');
+    expect(() => pendingWeeklyReviewState([
+      { ...queued, updatedAt: 'not-a-timestamp' },
+    ], queued.userId, weekStart)).toThrow('weekly_review_queue_unreadable');
   });
 
   it('never permits editing if multiple old queue identities represent the same week', () => {
