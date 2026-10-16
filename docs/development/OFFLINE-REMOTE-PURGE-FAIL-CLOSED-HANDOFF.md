@@ -40,3 +40,9 @@ Un message de purge `BroadcastChannel('myrte-local-purge-v1')` supprimait les do
 - Si une purge reçue d'un autre onglet échoue, `drafts.ts` persiste maintenant lui-même la sentinelle `privacy-cleanup-required` **avant** la notification des composants. Cela évite de dépendre de la présence d'un `AuthProvider` monté pour conserver le blocage après un rafraîchissement.
 - L'échec demeure bloquant pour les opérations IndexedDB et la session, même lorsque le composant d'authentification a été temporairement démonté.
 - Codex : vérifier l'ordre des événements `BroadcastChannel`, `storage` et `LOCAL_PRIVACY_PURGE_EVENT`, avec un cas de composant démonté/rechargé. La sentinelle ne transporte aucune donnée utilisateur.
+
+## Distinction erreur Auth temporaire / échec réel de purge
+
+- Après une purge IndexedDB inter-onglets **réussie**, un `auth.getSession()` rejeté ou un objet `error` suspend les routes protégées et laisse une session **non authentifiée**. Cette erreur réseau/stockage de session ne crée pas la sentinelle durable indiquant à tort un échec de suppression IndexedDB.
+- La sentinelle persistante et le blocage complet restent réservés à une **purge effectivement rejetée** (ou à un verrou déjà posé). Si le compte est différent lors d'une nouvelle vérification valide, une nouvelle purge est demandée avant publication.
+- Codex : simuler `getSession()` rejeté **après purge réussie**, vérifier l'absence de blocage durable et l'absence de réapparition d'anciennes routes ; distinguer de `clearAllLocalData()` rejeté, qui doit persister le verrou. Vérifier les événements de connexion concurrents.

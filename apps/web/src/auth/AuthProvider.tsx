@@ -37,6 +37,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setState({ loading: false, session: null, user: null, privacyCleanupFailed: true });
     }
 
+    function suspendUnverifiedRemoteSession() {
+      // IndexedDB was successfully purged, but Auth could not be verified.
+      // Do not restore stale routes, and do not claim the cleanup failed:
+      // a transient Auth lookup error does not justify a durable site lock.
+      if (getRemotePrivacyPurgeState().failed || isPrivacyCleanupLocked()) {
+        failClosed();
+        return;
+      }
+      setState({ loading: false, session: null, user: null, privacyCleanupFailed: false });
+    }
+
     function publishSession(session: Session | null, mustClean: boolean) {
       const version = ++transitionId;
       const nextUserId = session?.user.id ?? null;
@@ -121,13 +132,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
       void supabase.auth.getSession().then(({ data, error }) => {
         if (!active || version !== transitionId) return;
         if (error) {
-          failClosed();
+          suspendUnverifiedRemoteSession();
           return;
         }
-        publishSession(data.session, false);
+        // React to the currently observed account, not a session captured
+        // before the cross-tab purge began. If it changed, clean again before
+        // showing any private route.
+        const switchedAccount = currentUserId !== null
+          && data.session?.user.id !== currentUserId;
+        publishSession(data.session, switchedAccount);
       }).catch(() => {
         if (!active || version !== transitionId) return;
-        failClosed();
+        suspendUnverifiedRemoteSession();
       });
     }
 
