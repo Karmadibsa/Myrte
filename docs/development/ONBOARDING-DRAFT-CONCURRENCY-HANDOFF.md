@@ -1,0 +1,23 @@
+# MYRTE — Brouillon d'onboarding protégé entre plusieurs onglets
+
+**16 octobre 2026 — implémenté sur `dev`, tests écrits non exécutés.**
+
+## Risque et règle
+
+La première configuration enregistrait jusque-là le brouillon avec `saveDraft`, sans jeton de révision. Deux onglets ouverts sur le même compte pouvaient ainsi s'écraser mutuellement les réponses sur la motivation, l'objectif et le rythme hebdomadaire.
+
+Le formulaire utilise désormais `saveDraftGuarded` et `removeDraftGuarded`, avec un `revisionToken` opaque propre à chaque sauvegarde. L'ancienne copie sans jeton reste lisible mais est mise à niveau à la première sauvegarde. En cas de modification depuis un autre onglet, les écritures et la finalisation du profil sont bloquées sur l'onglet périmé. L'utilisateur peut choisir de recharger le dernier brouillon local, après avertissement explicite sur ses modifications non sauvegardées.
+
+Avant `completeOnboarding`, l'application rejoint les sauvegardes en cours et vérifie que la version locale n'a pas changé. La vérification se refait après la résolution d'une sauvegarde asynchrone, avec verrou immédiat en mémoire pour ne pas attendre le prochain rendu React. Après réussite serveur, l'effacement de la copie locale reste conditionné au même jeton : une copie plus récente créée dans un autre onglet n'est pas supprimée.
+
+La dégradation prévue quand IndexedDB est totalement indisponible est conservée : la personne peut achever l'onboarding en ligne, avec indication que le brouillon n'est pas sauvegardé. Ce cas doit être explicitement vérifié à la gate.
+
+## Recette Codex
+
+- `tests/e2e/onboarding-draft-multitab.spec.ts` : deux onglets avec un profil serveur synthétique `onboarding_completed_at=null`, conflit sur les modifications, blocage des boutons, rechargement volontaire, puis inversion des onglets. Aucun RPC de complétion ne doit partir.
+- `tests/e2e/onboarding.spec.ts` : la sauvegarde/reprise existante, le rythme réaliste et les liens de première action continuent de fonctionner.
+- Tester les courses sous React StrictMode, les anciennes écritures planifiées dans `setTimeout`, le changement de compte, la fermeture d'onglet en pleine sauvegarde, le refus IndexedDB et une nouvelle modification après échec d'enregistrement serveur.
+- Tester un compte disposant d'un ancien brouillon sans jeton de révision, et le cas où un second onglet modifie le brouillon pendant que `completeOnboarding` répond.
+- Vérifier que le navigateur et les cookies sont synthétiques et qu'aucune réponse réelle d'onboarding n'est envoyée par les fixtures. Les mots libres restent limités à IndexedDB et ne sont jamais propagés via BroadcastChannel.
+
+**Non fait :** compilation, tests exécutés, audit Codex, refonte DA, merge vers `main`, déploiement.
