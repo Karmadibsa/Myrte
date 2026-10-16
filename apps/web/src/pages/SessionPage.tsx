@@ -7,7 +7,8 @@ import {
 import { recordSessionResultSchema, type RecordSessionResultInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
-import { confirmedRpcRow } from '../lib/rpc-confirmation';
+import { confirmedOwnSessionResultReceipt } from '../lib/session-result-receipt';
+import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { queueOfflineMutation } from '../offline/mutations';
@@ -56,6 +57,14 @@ function distanceLabel(meters: number | null) {
 export function SessionPage() {
   const { user } = useAuth();
   const { sessionId } = useParams();
+  // React Router can preserve an instance across /seances/A -> /seances/B.
+  // Remount immediately so A's private form never renders below B's URL.
+  return <AccountSessionPage key={`${user?.id ?? 'signed-out'}:${sessionId ?? 'missing'}`} />;
+}
+
+function AccountSessionPage() {
+  const { user, session: authSession } = useAuth();
+  const { sessionId } = useParams();
   const navigate = useNavigate();
   const [session, setSession] = useState<SessionRow | null>(null);
   const [detail, setDetail] = useState<SessionDetail | null>(null);
@@ -81,17 +90,51 @@ export function SessionPage() {
   const finishedRef = useRef(false);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const draftTokenRef = useRef<string | null>(null);
+  const submitLockRef = useRef(false);
+  const remoteDispatchRef = useRef(false);
+  const authSessionRef = useRef(authSession);
+  authSessionRef.current = authSession;
+  const [receiptStatus, setReceiptStatus] = useState<string | null>(null);
+
+  async function sameSession(owner: string, token: string) {
+    if (currentUserRef.current !== owner
+      || authSessionRef.current?.access_token !== token) return false;
+    try {
+      const current = await supabase.auth.getSession();
+      return currentUserRef.current === owner
+        && authSessionRef.current?.access_token === token
+        && !current.error && current.data.session?.user.id === owner
+        && current.data.session.access_token === token;
+    } catch {
+      return false;
+    }
+  }
+
+  async function persistBeforeSubmit(snapshot: SessionResultFormDraft, owner: string) {
+    const revision = revisionRef.current;
+    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+      if (finishedRef.current || currentUserRef.current !== owner
+        || revisionRef.current !== revision) return;
+      await persistDraft(snapshot, owner);
+    });
+    await writeQueueRef.current;
+    return !finishedRef.current && currentUserRef.current === owner
+      && revisionRef.current === revision;
+  }
+
 
   function editDraft(patch: Partial<SessionResultFormDraft>) {
+    if (submitLockRef.current || remoteDispatchRef.current
+      || fallbackInput || draft?.potentiallySent) return;
     revisionRef.current += 1;
     editedRef.current = true;
     setDraft((current) => current ? {
       ...current, ...patch,
       // An edited uncertain attempt must never reuse its earlier idempotency
       // identifier with a different server payload.
-      clientRequestId: fallbackInput ? crypto.randomUUID() : current.clientRequestId,
+      clientRequestId: current.clientRequestId,
     } : current);
-    setFallbackInput(null);
+    setReceiptStatus(null);
   }
 
   async function persistDraft(snapshot: SessionResultFormDraft, userId: string) {
@@ -178,6 +221,15 @@ export function SessionPage() {
         if (recovered && recovered.sessionId === row.id) {
           setDraft(recovered);
           setDraftConflict(recovered.expectedUpdatedAt !== row.updated_at);
+          if (recovered.potentiallySent) {
+            // A previous RPC may have committed before the browser closed.
+            // Never clear the saved key or silently resubmit after re-entry.
+            try {
+              setFallbackInput(toSessionResultInput(recovered));
+            } catch {
+              setError('Une tentative ancienne nécessite une vérification manuelle. Le brouillon reste protégé.');
+            }
+          }
           setDraftStatus('restored');
         } else {
           setDraft(initialSessionResultFormDraft(row.id, row.updated_at));
@@ -216,6 +268,7 @@ export function SessionPage() {
     setQueued(false);
     setQueueStatus(null);
     setFallbackInput(null);
+    setReceiptStatus(null);
     setSession(null);
     setDetail(null);
     setLoading(true);
@@ -229,7 +282,8 @@ export function SessionPage() {
 
   useEffect(() => {
     if (!draft || !user?.id || !editedRef.current || finishedRef.current
-      || draftConflict || localConflict || queued || session?.result_status) return;
+      || draftConflict || localConflict || queued || session?.result_status
+      || remoteDispatchRef.current || draft.potentiallySent || fallbackInput) return;
     const userId = user.id;
     const version = revisionRef.current;
     let active = true;
@@ -237,7 +291,7 @@ export function SessionPage() {
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
         if (finishedRef.current || currentUserRef.current !== userId
-          || revisionRef.current !== version) return;
+          || revisionRef.current !== version || remoteDispatchRef.current) return;
         await persistDraft(draft, userId);
       });
       void writeQueueRef.current.then(
@@ -249,7 +303,8 @@ export function SessionPage() {
   }, [draft, user?.id, draftConflict, localConflict, queued, session?.result_status]);
 
   async function saveDraftNow() {
-    if (!draft || !user?.id || busy || finishedRef.current || queued || localConflict) return;
+    if (!draft || !user?.id || busy || finishedRef.current || queued || localConflict
+      || fallbackInput || draft.potentiallySent || submitLockRef.current) return;
     const userId = user.id;
     const version = revisionRef.current;
     setDraftStatus('saving');
@@ -285,7 +340,9 @@ export function SessionPage() {
   }
 
   async function discardDraft() {
-    if (!user || !session || busy || localConflict || !window.confirm(
+    if (!user || !session || busy || localConflict || submitLockRef.current
+      || (!session.result_status && (fallbackInput || draft?.potentiallySent))
+      || !window.confirm(
       'Effacer le brouillon de ce résultat sur cet appareil ? '
       + 'La séance enregistrée sur le serveur et les opérations de synchronisation ne seront pas supprimées.',
     )) return;
