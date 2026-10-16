@@ -36,6 +36,7 @@ import { isCurrentQueueAction, mayWriteExpectedWeeklyReview, type QueueActionSna
 import { notifyLocalQueueChanged } from './queue-events';
 import { interruptedReplayReviewUpdate } from './interrupted-replay';
 import { quarantineUncertainReplay, requiresUncertainReplayReview } from './uncertain-replay';
+import { uncertainFallbackAction } from './uncertain-fallback-state';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const STALE_SYNC_MS = 30 * 60 * 1000;
@@ -273,23 +274,21 @@ export async function queueOfflineMutation(
       if (payloadUnchanged) {
         // A request already attempted online must not become an automatic
         // replay just because the user elected to preserve the lost response.
-        if (origin === 'uncertain' && existing.status === 'pending') {
-          const protectedRow: OfflineMutation = {
-            ...existing,
-            ...quarantineUncertainReplay(existing, now.toISOString(), crypto.randomUUID()),
-          };
-          await localDb.mutations.put(protectedRow);
-          return protectedRow;
-        }
-        if (origin === 'uncertain' && existing.uncertainServerOutcome !== true) {
-          const protectedRow: OfflineMutation = {
-            ...existing,
-            uncertainServerOutcome: true,
-            dispatchAttempted: true,
-            actionRevision: crypto.randomUUID(),
-          };
-          await localDb.mutations.put(protectedRow);
-          return protectedRow;
+        if (origin === 'uncertain') {
+          const action = uncertainFallbackAction(existing);
+          if (action === 'collision') {
+            // A claim in flight must remain owned by its original replay;
+            // a conflict must not be disguised as a recoverable lost reply.
+            throw new Error('offline_mutation_id_reused_with_different_payload');
+          }
+          if (action === 'quarantine') {
+            const protectedRow: OfflineMutation = {
+              ...existing,
+              ...quarantineUncertainReplay(existing, now.toISOString(), crypto.randomUUID()),
+            };
+            await localDb.mutations.put(protectedRow);
+            return protectedRow;
+          }
         }
         return existing;
       }
