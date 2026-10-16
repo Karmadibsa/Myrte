@@ -44,3 +44,23 @@ export function replayFinalizationFlags(
       ? true : previous.uncertainServerOutcome,
   };
 }
+
+/**
+ * A queued request belongs to the JWT under which this particular flush
+ * started, not just the Supabase user. A refreshed token for the same UID
+ * cannot authorize finalizing the old RPC result.
+ *
+ * Do not persist, expose or log accessToken in IndexedDB or React state.
+ */
+export type ReplayAuthScope = { ownerId: string; accessToken: string };
+
+export function isCurrentReplayAuthSession(
+  scope: ReplayAuthScope,
+  session: { user?: { id?: string }; access_token?: string } | null | undefined,
+): boolean {
+  return Boolean(
+    scope.ownerId && scope.accessToken
+    && session && session.user?.id === scope.ownerId
+    && session.access_token === scope.accessToken,
+  );
+}
