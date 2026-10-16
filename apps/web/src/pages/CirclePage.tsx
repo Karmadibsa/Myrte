@@ -26,6 +26,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { socialErrorMessage } from '../lib/social-errors';
 import { normalizeFriendInviteToken } from '../lib/friend-invite';
+import { useAuth } from '../auth/AuthProvider';
 
 type Relationship = {
   friendship_id: string;
@@ -92,6 +93,14 @@ function inviteTokenFromHash() {
 }
 
 export function CirclePage() {
+  const { user } = useAuth();
+  // React remounts the entire private Circle state immediately for a
+  // different Auth identity; no old invitations, requests or feed can flash.
+  if (!user) return <p role="status">Connexion au Cercle…</p>;
+  return <AccountCircle key={user.id} userId={user.id} />;
+}
+
+function AccountCircle({ userId }: { userId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [relationships, setRelationships] = useState<Relationship[]>([]);
@@ -109,12 +118,18 @@ export function CirclePage() {
   const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState(inviteTokenFromHash);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const activeRef = useRef(false);
+  const refreshVersionRef = useRef(0);
   // A state update is not synchronous; prevent double clicks before React renders.
   const actionLockedRef = useRef(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function refresh() {
+  async function refresh(): Promise<boolean> {
+    const version = ++refreshVersionRef.current;
+    if (!activeRef.current) return false;
+    setLoading(true);
     setError(null);
     try {
       const [
@@ -138,26 +153,34 @@ export function CirclePage() {
         getActiveFriendInvites(supabase),
         getMyBlockedUsers(supabase),
       ]);
-      if (relationshipResult.error) setError(publicErrorMessage(relationshipResult.error, 'social'));
-      else setRelationships((relationshipResult.data ?? []) as Relationship[]);
-      if (activityResult.error) setError(publicErrorMessage(activityResult.error, 'social'));
-      else setActivity((activityResult.data ?? []) as Activity[]);
-      if (plannedResult.error) setError(publicErrorMessage(plannedResult.error, 'social'));
-      else setPlannedSessions((plannedResult.data ?? []) as PlannedSocialSession[]);
-      if (reactionResult.error) setError(publicErrorMessage(reactionResult.error, 'social'));
-      else setReactions((reactionResult.data ?? []) as Reaction[]);
-      if (supportResult.error) setError(publicErrorMessage(supportResult.error, 'social'));
-      else setSupportInbox((supportResult.data ?? []) as SupportInbox[]);
-      if (sentSupportResult.error) setError(publicErrorMessage(sentSupportResult.error, 'social'));
-      else setSentSupportRequests((sentSupportResult.data ?? []) as SentSupportRequest[]);
-      if (encouragementResult.error) setError(publicErrorMessage(encouragementResult.error, 'social'));
-      else setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
-      if (invitesResult.error) setError(publicErrorMessage(invitesResult.error, 'social'));
-      else setActiveInvites((invitesResult.data ?? []) as typeof activeInvites);
-      if (blockedResult.error) setError(publicErrorMessage(blockedResult.error, 'social'));
-      else setBlockedUsers((blockedResult.data ?? []) as BlockedUser[]);
+      if (!activeRef.current || version !== refreshVersionRef.current) return false;
+      const failed = [
+        relationshipResult, activityResult, plannedResult, reactionResult,
+        supportResult, sentSupportResult, encouragementResult, invitesResult,
+        blockedResult,
+      ].find(result => result.error);
+      if (failed?.error) {
+        setError(publicErrorMessage(failed.error, 'social'));
+        return false;
+      }
+      // Never mix newly loaded records from B with partial/stale records
+      // from A. A failed projection blocks the complete private dashboard.
+      setRelationships((relationshipResult.data ?? []) as Relationship[]);
+      setActivity((activityResult.data ?? []) as Activity[]);
+      setPlannedSessions((plannedResult.data ?? []) as PlannedSocialSession[]);
+      setReactions((reactionResult.data ?? []) as Reaction[]);
+      setSupportInbox((supportResult.data ?? []) as SupportInbox[]);
+      setSentSupportRequests((sentSupportResult.data ?? []) as SentSupportRequest[]);
+      setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
+      setActiveInvites((invitesResult.data ?? []) as typeof activeInvites);
+      setBlockedUsers((blockedResult.data ?? []) as BlockedUser[]);
+      return true;
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'social'));
+      if (activeRef.current && version === refreshVersionRef.current)
+        setError(publicErrorMessage(cause, 'social'));
+      return false;
+    } finally {
+      if (activeRef.current && version === refreshVersionRef.current) setLoading(false);
     }
   }
 
@@ -175,7 +198,14 @@ export function CirclePage() {
     });
   }, [location.hash, location.pathname, location.search, navigate]);
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {
+    activeRef.current = true;
+    void refresh();
+    return () => {
+      activeRef.current = false;
+      refreshVersionRef.current += 1;
+    };
+  }, [userId]);
 
   const incoming = relationships.filter((relationship) => relationship.relationship_status === 'pending' && relationship.request_direction === 'incoming');
   const outgoing = relationships.filter((relationship) => relationship.relationship_status === 'pending' && relationship.request_direction === 'outgoing');
@@ -183,26 +213,34 @@ export function CirclePage() {
   const supportEligible = useMemo(() => accepted.filter((relationship) => relationship.can_request_support), [accepted]);
 
   async function runAction(action: () => Promise<{ error: { message: string } | null }>, success: string) {
-    if (actionLockedRef.current) return false;
+    if (actionLockedRef.current || loading || error || !activeRef.current) return false;
     actionLockedRef.current = true;
     setBusy(true);
     setError(null);
     setStatusMessage(null);
     try {
       const result = await action();
+      if (!activeRef.current) return false;
+      const current = await refresh();
+      if (!activeRef.current) return false;
       if (result.error) {
-        setError(socialErrorMessage(result.error));
+        setError(socialErrorMessage(result.error)
+          + ' Vérifiez les données actualisées avant de renouveler cette action.');
         return false;
       }
+      if (!current) return false;
       setStatusMessage(success);
-      await refresh();
       return true;
     } catch (cause) {
-      setError(socialErrorMessage(cause));
+      if (activeRef.current) {
+        await refresh();
+        if (activeRef.current) setError(socialErrorMessage(cause)
+          + ' Vérifiez les données actualisées avant de renouveler cette action.');
+      }
       return false;
     } finally {
       actionLockedRef.current = false;
-      setBusy(false);
+      if (activeRef.current) setBusy(false);
     }
   }
 
@@ -217,7 +255,7 @@ export function CirclePage() {
 
 
   async function onCreateInvite() {
-    if (actionLockedRef.current) return;
+    if (actionLockedRef.current || loading || error || !activeRef.current) return;
     actionLockedRef.current = true;
     setBusy(true);
     setError(null);
@@ -225,6 +263,7 @@ export function CirclePage() {
 
     try {
       const result = await createFriendInvite(supabase, 168);
+      if (!activeRef.current) return;
       if (result.error) {
         // A failed transport request can still have created an invite.
         // Never claim the token was created or silently retry a new create.
@@ -244,17 +283,18 @@ export function CirclePage() {
       setError('La création de l’invitation n’a pas pu être confirmée. Vérifiez la liste de vos invitations actives avant de recommencer : une requête réseau interrompue peut avoir été traitée par le serveur.');
     } finally {
       actionLockedRef.current = false;
-      setBusy(false);
+      if (activeRef.current) setBusy(false);
     }
   }
 
   async function onRefreshInvites() {
-    if (actionLockedRef.current) return;
+    if (actionLockedRef.current || loading || error || !activeRef.current) return;
     actionLockedRef.current = true;
     setBusy(true);
     setError(null);
     try {
       const result = await getActiveFriendInvites(supabase);
+      if (!activeRef.current) return;
       if (result.error) {
         setError(publicErrorMessage(result.error, 'social'));
         return;
@@ -265,7 +305,7 @@ export function CirclePage() {
       setError(publicErrorMessage(cause, 'social'));
     } finally {
       actionLockedRef.current = false;
-      setBusy(false);
+      if (activeRef.current) setBusy(false);
     }
   }
 
@@ -340,6 +380,17 @@ export function CirclePage() {
       });
     }
   }
+
+  if (loading) return <section aria-labelledby="circle-title">
+    <h1 id="circle-title">Cercle</h1>
+    <p role="status">Chargement du Cercle…</p>
+  </section>;
+  if (error) return <section aria-labelledby="circle-title">
+    <h1 id="circle-title">Cercle</h1>
+    <p role="alert">{error}</p>
+    <p>Les relations et les activités partagées n’ont pas pu être vérifiées. Aucune liste vide n’est supposée.</p>
+    <button type="button" disabled={busy} onClick={() => void refresh()}>Réessayer le chargement</button>
+  </section>;
 
   return (
     <section aria-labelledby="circle-title">
