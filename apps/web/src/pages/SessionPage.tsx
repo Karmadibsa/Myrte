@@ -379,11 +379,14 @@ function AccountSessionPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!session || !draft || busy || queued || saved || fallbackInput || draftConflict || localConflict) return;
+    if (!session || !draft || busy || queued || saved || fallbackInput
+      || draft.potentiallySent || draftConflict || localConflict
+      || submitLockRef.current) return;
     if (draft.status === 'moved') {
       navigate(`/seances/${session.id}/modifier?move=1`);
       return;
     }
+
     const input = toSessionResultInput(draft);
     if (draft.primaryReason && draft.secondaryReasons.includes(Number(draft.primaryReason))) {
       setError('Une raison ne peut pas être principale et secondaire en même temps.');
@@ -404,60 +407,145 @@ function AccountSessionPage() {
       setError('L’activité réellement pratiquée n’est plus disponible. Choisissez une autre activité.');
       return;
     }
-    const parsed = recordSessionResultSchema.safeParse(input);
-    if (!parsed.success) {
+    if (!recordSessionResultSchema.safeParse(input).success) {
       setError('Certaines réponses sont incohérentes ou incomplètes. Vérifiez les raisons, les adaptations et les mesures avant de continuer.');
       return;
     }
+
+    const owner = user?.id;
+    const token = authSession?.access_token;
+    if (!owner || !token) {
+      setError('Connexion requise pour conserver ce résultat.');
+      return;
+    }
+    submitLockRef.current = true;
+    remoteDispatchRef.current = true;
+    let markedForDispatch = false;
     setBusy(true);
     setError(null);
-    setFallbackInput(null);
+    setReceiptStatus(null);
     try {
-      if (!user) {
-        setError('Connexion requise pour conserver ce résultat.');
-        return;
-      }
-      if (!(await isDraftRevisionCurrent(sessionResultFormDraftId(user.id, session.id), user.id, draftTokenRef.current))) {
+      if (!(await sameSession(owner, token))) return;
+      // Flush the user's most recent fields and idempotency key to IndexedDB
+      // before either queueing offline or attempting a live RPC.
+      if (!(await persistBeforeSubmit(draft, owner))) return;
+      if (!(await isDraftRevisionCurrent(
+        sessionResultFormDraftId(owner, session.id), owner, draftTokenRef.current,
+      ))) {
         setLocalConflict(true);
-        setError('Ce résultat a été enregistré dans un autre onglet. Aucun nouvel envoi n’a été lancé.');
+        setError('Ce résultat a été modifié dans un autre onglet. Aucun nouvel envoi n’a été lancé.');
         return;
       }
+      if (!(await sameSession(owner, token))) return;
+
       if (!navigator.onLine) {
-        await queueOfflineMutation(user.id, { kind: 'record_session_result', payload: input });
-        await finishDraft(user.id, session.id);
+        await queueOfflineMutation(owner, { kind: 'record_session_result', payload: input });
+        if (!(await sameSession(owner, token))) return;
+        await finishDraft(owner, session.id);
         setQueueStatus('pending');
         setQueued(true);
         setSaved(false);
         return;
       }
 
+      // Durable write-ahead barrier. After this succeeds, even a browser
+      // crash cannot make the original request look safely unsent on F5.
+      const guarded = { ...draft, potentiallySent: true };
+      if (!(await persistBeforeSubmit(guarded, owner))) return;
+      markedForDispatch = true;
+      setDraft(guarded);
+      setFallbackInput(input);
+      if (!(await sameSession(owner, token))) return;
+
       const result = await recordSessionResult(supabase, input);
+      if (!(await sameSession(owner, token))) return;
+
       if (result.error) {
-        if (result.error.code === '40001') {
-          setDraftConflict(true);
-          setError('Cette séance a changé sur le serveur. Votre brouillon est conservé ; vérifiez les détails avant une nouvelle saisie.');
-        } else {
-          if (isUncertainNetworkFailure(result.error)) setFallbackInput(input);
-          setError(publicErrorMessage(result.error, 'session'));
+        if (!isUncertainNetworkFailure(result.error)) {
+          // The server explicitly rejected the write. Only a successful
+          // guarded local revision clears the durable in-flight marker.
+          if (!(await persistBeforeSubmit(draft, owner))) {
+            setError('Impossible de libérer le verrou local. Vérifiez le résultat sur le serveur avant de recommencer.');
+            return;
+          }
+          setDraft(draft);
+          setFallbackInput(null);
+          if (result.error.code === '40001') setDraftConflict(true);
         }
+        setError(result.error.code === '40001'
+          ? 'Cette séance a changé sur le serveur. Votre brouillon est conservé ; vérifiez les détails avant une nouvelle saisie.'
+          : publicErrorMessage(result.error, 'session'));
         return;
       }
-      const confirmed = confirmedRpcRow(result.data);
-      if (!confirmed || confirmed.id !== session.id) {
-        setFallbackInput(input);
-        setError('Le serveur n’a pas confirmé ce résultat. Vous pouvez conserver la tentative initiale sur cet appareil.');
+
+      // A successful HTTP response alone is insufficient. Confirm the
+      // original account, resource, result status and clientRequestId.
+      if (!isConfirmedOfflineReplay(
+        { kind: 'record_session_result', payload: input }, result.data, owner,
+      )) {
+        setError('Le serveur n’a pas confirmé ce résultat. Conservez la tentative initiale sur cet appareil ou vérifiez son reçu sans nouvel envoi.');
         return;
       }
-      await finishDraft(user.id, session.id);
+
+      await finishDraft(owner, session.id);
+      if (!(await sameSession(owner, token))) return;
+      setFallbackInput(null);
       setQueued(false);
       setQueueStatus(null);
       setSaved(true);
-      await loadSession(session.id, user.id);
+      await loadSession(session.id, owner);
     } catch (cause) {
-      if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
-      setError(publicErrorMessage(cause, 'session'));
+      if (currentUserRef.current === owner) {
+        // A failure before the durable marker never dispatched a live RPC;
+        // a failure after it may have accepted the write.
+        if (markedForDispatch) setFallbackInput(input);
+        setError(publicErrorMessage(cause, 'session'));
+      }
     } finally {
-      setBusy(false);
+      remoteDispatchRef.current = false;
+      submitLockRef.current = false;
+      if (currentUserRef.current === owner) setBusy(false);
+    }
+  }
+
+  async function verifyOriginalResultReceipt() {
+    const original = fallbackInput;
+    const owner = user?.id;
+    const token = authSession?.access_token;
+    if (!original || !session || !owner || !token || busy
+      || submitLockRef.current || localConflict) return;
+    submitLockRef.current = true;
+    setBusy(true);
+    setReceiptStatus(null);
+    try {
+      if (!(await sameSession(owner, token))) return;
+      const result = await getSession(supabase, original.sessionId);
+      if (!(await sameSession(owner, token))) return;
+      if (result.error) {
+        setReceiptStatus('Vérification du résultat indisponible. La tentative reste protégée.');
+        return;
+      }
+      const receipt = confirmedOwnSessionResultReceipt(
+        result.data, owner, original.sessionId,
+        original.clientRequestId, original.resultStatus,
+      );
+      if (!receipt) {
+        setReceiptStatus('Cette lecture ne confirme pas encore la tentative initiale. Cela ne prouve pas un échec : aucun nouvel envoi n’a été effectué.');
+        return;
+      }
+      await finishDraft(owner, original.sessionId);
+      if (!(await sameSession(owner, token))) return;
+      setFallbackInput(null);
+      setSaved(true);
+      setReceiptStatus('Résultat d’origine retrouvé et confirmé sur le serveur.');
+      await loadSession(receipt.id, owner);
+    } catch {
+      if (currentUserRef.current === owner) {
+        setReceiptStatus('Vérification impossible pour le moment. La tentative reste protégée.');
+      }
+    } finally {
+      submitLockRef.current = false;
+      if (currentUserRef.current === owner) setBusy(false);
     }
   }
 
