@@ -96,6 +96,8 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
     await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
     await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }))
       .toBeVisible();
+    await expect(page.getByRole('button', { name: 'Effacer le brouillon d’activité' })).toBeDisabled();
+    await expect(page.getByLabel('Durée réelle (min)')).toBeDisabled();
     const saved = await readDraft(page);
     expect(saved?.payload.potentiallySent).toBe(true);
     expect(saved?.payload.clientRequestId).toBeTruthy();
@@ -105,6 +107,8 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
     await expect(page.getByRole('button', { name: 'Enregistrer l’activité' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }))
       .toBeVisible();
+    await expect(page.getByRole('button', { name: 'Effacer le brouillon d’activité' })).toBeDisabled();
+    await expect(page.getByLabel('Durée réelle (min)')).toBeDisabled();
     expect((await readDraft(page))?.payload.clientRequestId).toBe(saved?.payload.clientRequestId);
     expect((await readDraft(page))?.payload.potentiallySent).toBe(true);
     expect(calls).toBe(1);
