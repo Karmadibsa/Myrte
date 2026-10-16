@@ -14,6 +14,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { LOCAL_QUEUE_CHANGED_EVENT } from '../offline/queue-events';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
+import { currentOnboardingActivityCatalog, type ScopedOnboardingActivityCatalog } from '../onboarding/activity-catalog-state';
 import {
   emptyOnboardingDraft,
   onboardingDraftId,
@@ -22,10 +23,7 @@ import {
   type OnboardingDraft,
 } from '../onboarding/draft';
 
-type Activity = { id: string; label: string };
 type DraftStatus = 'restored' | 'saving' | 'saved' | 'unavailable' | null;
-type ActivityStatus = 'loading' | 'ready' | 'error';
-
 export function OnboardingPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -34,10 +32,12 @@ export function OnboardingPage() {
   const [draft, setDraft] = useState<OnboardingDraft>({ ...emptyOnboardingDraft });
   const [draftReady, setDraftReady] = useState(false);
   const [draftStatus, setDraftStatus] = useState<DraftStatus>(null);
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [activityStatus, setActivityStatus] = useState<ActivityStatus>('loading');
+  const [catalogState, setCatalogState] = useState<ScopedOnboardingActivityCatalog>({
+    userId: null, status: 'loading', activities: [], error: null,
+  });
   const [activityRefresh, setActivityRefresh] = useState(0);
-  const [activityError, setActivityError] = useState<string | null>(null);
+  const { activities, status: activityStatus, error: activityError } =
+    currentOnboardingActivityCatalog(catalogState, userId);
   const [error, setError] = useState<PublicActionError | null>(null);
   const [saving, setSaving] = useState(false);
   const [localConflict, setLocalConflict] = useState(false);
@@ -192,26 +192,33 @@ export function OnboardingPage() {
 
   useEffect(() => {
     let active = true;
-    setActivityStatus('loading');
-    setActivityError(null);
+    setCatalogState({ userId, status: 'loading', activities: [], error: null });
+    if (!userId) return () => { active = false; };
     void getSystemAndOwnActivityTypes(supabase)
       .then(({ data, error: cause }) => {
         if (!active) return;
         if (cause) {
-          setActivityStatus('error');
-          setActivityError(toPublicActionError(cause, 'activity_catalog').message);
+          setCatalogState({
+            userId, status: 'error', activities: [],
+            error: toPublicActionError(cause, 'activity_catalog').message,
+          });
           return;
         }
-        setActivities((data ?? []) as Activity[]);
-        setActivityStatus('ready');
+        setCatalogState({
+          userId, status: 'ready',
+          activities: (data ?? []) as ScopedOnboardingActivityCatalog['activities'],
+          error: null,
+        });
       })
       .catch((cause) => {
         if (!active) return;
-        setActivityStatus('error');
-        setActivityError(toPublicActionError(cause, 'activity_catalog').message);
+        setCatalogState({
+          userId, status: 'error', activities: [],
+          error: toPublicActionError(cause, 'activity_catalog').message,
+        });
       });
     return () => { active = false; };
-  }, [activityRefresh]);
+  }, [activityRefresh, userId]);
 
   function updateDraft(patch: Partial<OnboardingDraft>) {
     editedRef.current = true;
