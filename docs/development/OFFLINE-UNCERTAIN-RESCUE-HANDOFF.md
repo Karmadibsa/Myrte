@@ -36,3 +36,7 @@ Lorsque le navigateur annonçait un échec réseau alors que le serveur pouvait 
 ## Lectures Dexie cloisonnées et changement de compte
 
 `getUnsettledSessionResultStatus`, `getUnsettledWeeklyReviewStatus` et `getWeeklyReviewQueueState` passent désormais par `readOwnedLocalQueue` : contrôle du verrou de purge **avant** lecture IndexedDB et de la génération / disponibilité de confidentialité **après** résolution de la promesse. Aucune information de statut n'est renvoyée à un formulaire si une purge est intervenue ou si le stockage est verrouillé. `SpontaneousSessionPage` remet également son indicateur de vérification serveur à zéro lorsque l'identité utilisateur change. Tests unitaires écrits `queue-read.test.ts`, non exécutés.
+
+## E2E migration de l'ancien stockage (préparé)
+
+`tests/e2e/offline-uncertain-legacy-migration.spec.ts` insère une ligne synthétique héritée en `pending + uncertainServerOutcome=true`, déclenche la synchronisation et contrôle qu'**aucun RPC d'écriture n'est émis**. La ligne doit être reclassée en `failed/rpc_unconfirmed`, son identifiant préservé et la vérification serveur proposée. La fixture est détruite en fin de scénario. Tests non exécutés.
