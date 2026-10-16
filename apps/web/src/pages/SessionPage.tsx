@@ -8,6 +8,7 @@ import { recordSessionResultSchema, type RecordSessionResultInput } from '@myrte
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionResultReceipt } from '../lib/session-result-receipt';
+import { requireCompletedSessionDetail, type SessionDetail } from '../session/session-detail-contract';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
@@ -23,20 +24,6 @@ import {
 type SessionRow = {
   id: string; updated_at: string; origin: string; result_status: string | null;
   planned_date: string | null; planned_time: string | null; activity_type_id: string;
-};
-
-type SessionDetail = {
-  session_id: string; activity_label: string; planned_activity_label: string;
-  actual_activity_label: string | null; origin: 'planned' | 'spontaneous';
-  result_status: 'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled' | null;
-  display_date: string; planned_date: string | null; planned_time: string | null;
-  planned_week_start: string | null; planned_duration_minutes: number | null;
-  planned_distance_meters: number | null; actual_duration_minutes: number | null;
-  actual_distance_meters: number | null; feeling_score: number | null;
-  was_moved: boolean; intention_note: string | null; primary_reason_label: string | null;
-  reason_free_text: string | null; secondary_reason_labels: string[];
-  adaptation_labels: string[]; adaptation_other_text: string | null;
-  result_recorded_at: string | null;
 };
 
 type Reason = { id: number; key: string; label_fr: string };
@@ -180,7 +167,11 @@ function AccountSessionPage() {
           setError(publicErrorMessage(response.error, 'session'));
           return;
         }
-        setDetail((((response.data ?? []) as SessionDetail[])[0]) ?? null);
+        // An HTTP 200 with a missing/mismatched RPC row is NOT a verified
+        // completed result and must not be rendered or treated as success.
+        setDetail(requireCompletedSessionDetail(
+          response.data, targetId, row.result_status,
+        ));
         try {
           const existing = await getDraft(sessionResultFormDraftId(userId, targetId), userId);
           if (version === loadVersionRef.current && currentUserRef.current === userId) {
