@@ -32,7 +32,7 @@ import {
 } from './retry-policy';
 import { canFinalizeReplay, replayFinalizationFlags, shouldContinueReplay } from './replay-guard';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
-import { isCurrentQueueAction, type QueueActionSnapshot } from './queue-action-guard';
+import { isCurrentQueueAction, mayWriteExpectedWeeklyReview, type QueueActionSnapshot } from './queue-action-guard';
 import { notifyLocalQueueChanged } from './queue-events';
 import { interruptedReplayReviewUpdate } from './interrupted-replay';
 import { quarantineUncertainReplay, requiresUncertainReplayReview } from './uncertain-replay';
@@ -261,11 +261,7 @@ export async function queueOfflineMutation(
     // the IndexedDB transaction, not just before entering this function.
     if (origin === 'offline' && normalized.kind === 'submit_weekly_review'
       && options.expectedWeeklyReview !== undefined) {
-      const expected = options.expectedWeeklyReview;
-      const currentMatches = expected === null
-        ? !existing
-        : isCurrentQueueAction(existing, userId, id, expected);
-      if (!currentMatches) {
+      if (!mayWriteExpectedWeeklyReview(existing, options.expectedWeeklyReview, userId, id)) {
         throw new Error('offline_mutation_id_reused_with_different_payload');
       }
     }
