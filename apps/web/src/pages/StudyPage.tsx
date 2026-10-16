@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getMyStudyActions, getMyStudyContext, withdrawFromStudy } from '@myrte/database';
+import { useAuth } from '../auth/AuthProvider';
+import { visibleAccountState } from '../lib/account-state';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 
@@ -32,102 +34,154 @@ function safeStudyExternalUrl(value: string | null) {
   }
 }
 
+type StudyView = {
+  userId: string | null;
+  context: StudyContext | null;
+  actions: StudyAction[];
+  loading: boolean;
+  busy: boolean;
+  error: string | null;
+  status: string | null;
+};
+
+function initialStudyView(userId: string | null): StudyView {
+  return { userId, context: null, actions: [], loading: true, busy: false, error: null, status: null };
+}
+
 export function StudyPage() {
-  const [context, setContext] = useState<StudyContext | null>(null);
-  const [actions, setActions] = useState<StudyAction[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [stored, setStored] = useState<StudyView>(() => initialStudyView(null));
   const [reloadKey, setReloadKey] = useState(0);
+  const lifecycleRef = useRef(0);
+  const actionLockRef = useRef(false);
+  const visible = visibleAccountState(stored, userId, initialStudyView(userId));
+  const { context, actions, loading, busy, error, status } = visible;
+
+  function commit(owner: string, lifecycle: number, change: (current: StudyView) => StudyView) {
+    if (lifecycleRef.current !== lifecycle) return;
+    setStored(previous =>
+      lifecycleRef.current === lifecycle && previous.userId === owner
+        ? change(previous) : previous);
+  }
 
   useEffect(() => {
+    const lifecycle = ++lifecycleRef.current;
+    actionLockRef.current = false;
+    setStored(initialStudyView(userId));
+    if (!userId) return () => {
+      if (lifecycleRef.current === lifecycle) ++lifecycleRef.current;
+    };
     let active = true;
-    setLoading(true);
-    setError(null);
     void (async () => {
       try {
         const [contextResult, actionResult] = await Promise.all([
-          getMyStudyContext(supabase),
-          getMyStudyActions(supabase),
+          getMyStudyContext(supabase), getMyStudyActions(supabase),
         ]);
         if (!active) return;
         if (contextResult.error || actionResult.error) {
-          setError(publicErrorMessage(contextResult.error ?? actionResult.error, 'study'));
+          commit(userId, lifecycle, previous => ({
+            ...previous, context: null, actions: [], loading: false,
+            error: publicErrorMessage(contextResult.error ?? actionResult.error, 'study'),
+          }));
           return;
         }
-        setContext(((contextResult.data ?? [])[0] ?? null) as StudyContext | null);
-        setActions((actionResult.data ?? []) as StudyAction[]);
+        commit(userId, lifecycle, previous => ({
+          ...previous,
+          context: ((contextResult.data ?? [])[0] ?? null) as StudyContext | null,
+          actions: (actionResult.data ?? []) as StudyAction[],
+          error: null, loading: false,
+        }));
       } catch (cause) {
-        if (active) setError(publicErrorMessage(cause, 'study'));
-      } finally {
-        if (active) setLoading(false);
+        if (active) commit(userId, lifecycle, previous => ({
+          ...previous, context: null, actions: [], loading: false,
+          error: publicErrorMessage(cause, 'study'),
+        }));
       }
     })();
-    return () => { active = false; };
-  }, [reloadKey]);
-
-  if (loading) return <p role="status">Chargement de l’espace Étude…</p>;
-  if (error && !context) return <section aria-labelledby="study-title">
-    <h1 id="study-title">Étude</h1>
-    <p role="alert">{error}</p>
-    <button type="button" onClick={() => setReloadKey((value) => value + 1)}>Réessayer le chargement de l’étude</button>
-  </section>;
-  if (!context) return <section><h1>Étude</h1><p>Ce compte ne participe pas actuellement à l’expérimentation.</p></section>;
+    return () => {
+      active = false;
+      if (lifecycleRef.current === lifecycle) ++lifecycleRef.current;
+    };
+  }, [userId, reloadKey]);
 
   async function onWithdraw() {
-    if (busy || context?.withdrawn_at) return;
+    if (!userId || busy || loading || !context || context.withdrawn_at
+      || actionLockRef.current) return;
     if (!window.confirm(
       'Vous allez vous retirer de l’étude. Votre compte Myrte ne sera pas supprimé. Les actions de recherche futures ne seront plus proposées. Continuer ?',
     )) return;
 
-    setBusy(true);
-    setError(null);
-    setStatus(null);
-
+    const owner = userId;
+    const lifecycle = lifecycleRef.current;
+    actionLockRef.current = true;
+    commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null, status: null }));
     try {
       const result = await withdrawFromStudy(supabase);
+      // A request already accepted by the server cannot be undone on logout,
+      // but its result must not alter the next account's private UI.
+      if (lifecycleRef.current !== lifecycle) return;
       if (result.error) {
-        setError(publicErrorMessage(result.error, 'study'));
+        commit(owner, lifecycle, previous => ({
+          ...previous, error: publicErrorMessage(result.error, 'study'),
+        }));
         return;
       }
 
       const confirmed = Array.isArray(result.data) ? result.data[0] : null;
       if (!confirmed || typeof confirmed.withdrawn_at !== 'string') {
-        setError('Le serveur n’a pas confirmé le retrait. Rechargez l’espace Étude pour vérifier son état.');
+        commit(owner, lifecycle, previous => ({
+          ...previous,
+          error: 'Le serveur n’a pas confirmé le retrait. Rechargez l’espace Étude pour vérifier son état.',
+        }));
         return;
       }
 
-      // The withdrawal RPC is authoritative. Keep its confirmed outcome on
-      // screen even if the subsequent refresh fails or the network drops.
-      setContext((previous) => previous ? { ...previous, withdrawn_at: confirmed.withdrawn_at } : previous);
-      setActions((previous) => previous.map((action) =>
-        action.status === 'upcoming' || action.status === 'available'
-          ? { ...action, status: 'skipped' } : action));
-      setStatus('Votre retrait de l’étude est enregistré. Votre compte Myrte reste actif.');
+      // Preserve a confirmed withdrawal even if the follow-up reads fail.
+      commit(owner, lifecycle, previous => ({
+        ...previous,
+        context: previous.context
+          ? { ...previous.context, withdrawn_at: confirmed.withdrawn_at } : previous.context,
+        actions: previous.actions.map(action =>
+          action.status === 'upcoming' || action.status === 'available'
+            ? { ...action, status: 'skipped' } : action),
+        status: 'Votre retrait de l’étude est enregistré. Votre compte Myrte reste actif.',
+      }));
 
       const [contextResult, actionResult] = await Promise.all([
-        getMyStudyContext(supabase),
-        getMyStudyActions(supabase),
+        getMyStudyContext(supabase), getMyStudyActions(supabase),
       ]);
-
-      if (contextResult.error) {
-        setError(publicErrorMessage(contextResult.error, 'study'));
+      if (lifecycleRef.current !== lifecycle) return;
+      if (contextResult.error || actionResult.error) {
+        commit(owner, lifecycle, previous => ({
+          ...previous,
+          error: publicErrorMessage(contextResult.error ?? actionResult.error, 'study'),
+        }));
         return;
       }
-      if (actionResult.error) {
-        setError(publicErrorMessage(actionResult.error, 'study'));
-        return;
-      }
-
-      setContext(((contextResult.data ?? [])[0] ?? null) as StudyContext | null);
-      setActions((actionResult.data ?? []) as StudyAction[]);
+      commit(owner, lifecycle, previous => ({
+        ...previous,
+        context: ((contextResult.data ?? [])[0] ?? null) as StudyContext | null,
+        actions: (actionResult.data ?? []) as StudyAction[],
+      }));
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'study'));
+      commit(owner, lifecycle, previous => ({
+        ...previous,
+        error: publicErrorMessage(cause, 'study'),
+      }));
     } finally {
-      setBusy(false);
+      if (lifecycleRef.current === lifecycle) actionLockRef.current = false;
+      commit(owner, lifecycle, previous => ({ ...previous, busy: false }));
     }
   }
+
+  if (loading) return <p role="status">Chargement de l’espace Étude…</p>;
+  if (error && !context) return <section aria-labelledby="study-title">
+    <h1 id="study-title">Étude</h1>
+    <p role="alert">{error}</p>
+    <button type="button" onClick={() => setReloadKey(value => value + 1)}>Réessayer le chargement de l’étude</button>
+  </section>;
+  if (!context) return <section><h1>Étude</h1><p>Ce compte ne participe pas actuellement à l’expérimentation.</p></section>;
 
   const available = actions.filter((action) => action.status === 'available');
   return <section aria-labelledby="study-title">
