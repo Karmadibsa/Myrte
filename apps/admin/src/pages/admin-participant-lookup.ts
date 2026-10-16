@@ -1,3 +1,5 @@
+import { requireAdminSummary } from '../auth/admin-read-payload';
+
 export type AdminParticipantLookup<T> = {
   participantCode: string | null;
   phase: 'loading' | 'ready' | 'error';
@@ -24,4 +26,17 @@ export function currentParticipantLookup<T>(
   }
   if (lookup.phase !== 'ready') return { ...lookup, value: null };
   return lookup;
+}
+
+/** An unexpected receipt code is not a valid detail for this route. */
+export function requireMatchingParticipantSummary<T extends { participant_code: string }>(
+  requestedCode: string,
+  data: unknown,
+): T | null {
+  if (!requestedCode) throw new Error('admin_participant_code_required');
+  const row = requireAdminSummary<T>(data);
+  if (row && row.participant_code !== requestedCode) {
+    throw new Error('admin_participant_receipt_mismatch');
+  }
+  return row;
 }
