@@ -1,5 +1,6 @@
 import type { OfflineMutation, OfflineMutationStatus } from './drafts';
 import { readOwnedLocalQueue } from './queue-read';
+import { assertKnownOwnedQueueKinds } from './queue-preflight-integrity';
 
 /**
  * Only the status leaves this helper; no notes, user IDs or replay tokens.
@@ -10,6 +11,7 @@ export function pendingSessionResultStatus(
   userId: string,
   sessionId: string,
 ): OfflineMutationStatus | null {
+  assertKnownOwnedQueueKinds(entries, userId);
   const allowed = new Set<OfflineMutationStatus>(['pending', 'syncing', 'conflict', 'failed']);
   const matching: typeof entries = [];
   for (const item of entries) {
