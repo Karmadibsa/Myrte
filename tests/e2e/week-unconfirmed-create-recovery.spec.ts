@@ -6,6 +6,35 @@ const password = process.env.MYRTE_E2E_PASSWORD;
 test.describe('week summary recovery', () => {
   test.skip(!email || !password, 'Synthetic E2E credentials required');
 
+  test.afterEach(async ({ page }) => {
+    if (page.isClosed() || !page.url().includes('/semaine')) return;
+    await page.evaluate(async () => {
+      const opened = indexedDB.open('myrte-local');
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        opened.onsuccess = () => resolve(opened.result);
+        opened.onerror = () => reject(opened.error);
+      });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction('drafts', 'readwrite');
+          const rows = tx.objectStore('drafts');
+          const query = rows.getAll();
+          query.onsuccess = () => {
+            for (const draft of query.result) {
+              if (draft.kind === 'planned_session'
+                && draft.payload?.intentionNote === 'E2E - requête incertaine') {
+                rows.delete(draft.id);
+              }
+            }
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+      } finally { db.close(); }
+    }).catch(() => {});
+  });
+
   test('does not confuse network failure and empty week', async ({ page }) => {
     let reads = 0;
     await page.route(url => url.pathname.endsWith('/rpc/get_week_sessions'), route => {
