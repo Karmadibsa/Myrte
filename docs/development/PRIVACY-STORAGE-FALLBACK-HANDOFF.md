@@ -19,7 +19,7 @@ La déconnexion ou un changement de compte purge les brouillons et opérations D
 ## Vérifications à réaliser par Codex (non exécutées)
 
 1. `privacy-purge-signal.test.ts` : priorité du canal, repli `localStorage`, messages malformés ignorés, aucun échec propagé en l'absence de transports.
-2. E2E deux onglets : avec `BroadcastChannel` désactivé au démarrage de chaque onglet, enregistrer un brouillon puis se déconnecter depuis l'autre onglet ; vérifier la suspension de la session, la suppression effective de la copie locale, et l'absence de saisie de l'ancien compte après reconnexion.
+2. Le nouveau `tests/e2e/offline-privacy-storage-fallback.spec.ts` **prépare** deux onglets avec `BroadcastChannel` désactivé avant chargement ; il observe le signal de purge de l'application, le pulse opaque, la suppression d'un brouillon synthétique et la déconnexion distante. Codex doit le **faire exécuter**, confirmer les assertions et ajouter au besoin le scénario d'une connexion à un second compte.
 3. Simuler `BroadcastChannel.postMessage` jetant une exception, puis `localStorage.setItem` jetant une exception ; confirmer la purge locale et l'éventuel verrou si IndexedDB refuse la suppression.
 4. Contrôler le comportement à la reconnexion, au changement de compte, aux signaux rapprochés et après rafraîchissement de la page.
 5. Vérifier typecheck, lint, formatage et suites unitaires/E2E sur le SHA exact. **Aucune gate n'est déclarée verte ici.**
