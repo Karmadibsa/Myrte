@@ -18,7 +18,7 @@ function verifiedOwnedWeeklyReviews<T extends Pick<OfflineMutation,
     const payload = item.payload;
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)
       || typeof (payload as { weekStart?: unknown }).weekStart !== 'string'
-      || !/^\\d{4}-\\d{2}-\\d{2}$/.test((payload as { weekStart: string }).weekStart)
+      || !/^\d{4}-\d{2}-\d{2}$/.test((payload as { weekStart: string }).weekStart)
       || !allowed.has(item.status)
       || typeof item.updatedAt !== 'string'
       || !Number.isFinite(Date.parse(item.updatedAt))) {
