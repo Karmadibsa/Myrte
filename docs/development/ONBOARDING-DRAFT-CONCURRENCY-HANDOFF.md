@@ -27,3 +27,11 @@ La dégradation prévue quand IndexedDB est totalement indisponible est conserv�
 Le formulaire rejoint d'abord les écritures locales en cours, puis enregistre **la version actuelle des champs**, même lorsque le délai de sauvegarde automatique n'est pas écoulé. Une nouvelle vérification de révision empêche d'envoyer la version périmée d'un autre onglet. Si l'IndexedDB est indisponible, le serveur peut toujours recevoir une configuration valide, mais aucune sauvegarde locale réussie n'est annoncée.
 
 Scénario préparé pour Codex : `tests/e2e/onboarding-fast-submit-resume.spec.ts`, avec appel `complete_onboarding` volontairement interrompu, aucun état modifié sur le serveur, et vérification après rechargement des derniers champs saisis. Non exécuté.
+
+## Détection précoce et réponses tardives (complément)
+
+L'onboarding écoute l'événement d'invalidation locale `myrte:offline-queue-changed` (même origine, même onglet ou BroadcastChannel) ainsi que le retour du focus. Il attend l'achèvement d'une éventuelle sauvegarde **de son propre onglet** avant de comparer le jeton de révision afin de ne pas créer de faux conflit sur sa propre écriture. Si la révision a changé, le formulaire signale immédiatement le conflit et suspend les actions. Une lecture IndexedDB impossible ne se fait pas passer pour un conflit ; elle est signalée comme indisponibilité du stockage.
+
+Si le compte a changé, si une purge locale a commencé ou si un conflit apparaît pendant le RPC `complete_onboarding`, le retour asynchrone ne peut plus nettoyer les brouillons du nouveau contexte ni déclencher une navigation fondée sur l'ancien compte. Ce garde-fou client ne remplace pas la vérification de session et des droits côté Supabase.
+
+Le scénario `onboarding-draft-multitab.spec.ts` demande désormais explicitement une alerte **avant toute interaction de l'onglet périmé**, en plus du test de sauvegarde refusée. Codex doit vérifier cette chronologie et l'ordre des événements sur Chromium, Firefox et WebKit, et simuler une réponse serveur tardive après changement d'identité.

@@ -38,6 +38,11 @@ test.describe('onboarding draft multi-tab safety', () => {
       await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
       await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
 
+      // A notification with no private payload reaches the other tab.
+      // Conflict must be detected before B edits or sends any data.
+      await expect(otherTab.getByText(/Ce brouillon a été modifié dans un autre onglet/)).toBeVisible();
+      await expect(otherTab.getByRole('button', { name: 'Continuer' })).toBeDisabled();
+
       await otherTab.getByLabel('Nom ou pseudo').fill('Version onglet B');
       // The debounced autosave may report the conflict before a user can
       // click the explicit save control. Both paths must block the stale tab.
