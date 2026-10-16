@@ -39,23 +39,25 @@ export function AdminRoleGate({
 }
 
 export function AdminAal2Gate({ children }: PropsWithChildren) {
-  const { loading, user } = useAuth();
+  const { loading, session, user } = useAuth();
   const [resolution, setResolution] = useState<AdminGateResolution>({
     userId: null,
+    authSession: null,
     phase: 'loading',
     roles: [],
   });
 
   useEffect(() => {
     let cancelled = false;
-    if (loading || !user) {
-      setResolution({ userId: null, phase: 'loading', roles: [] });
+    if (loading || !user || !session) {
+      setResolution({ userId: null, authSession: null, phase: 'loading', roles: [] });
       return () => { cancelled = true; };
     }
 
     const userId = user.id;
+    const authSession = session;
     const update = (phase: AdminGatePhase, roles: AdminRole[] = []) => {
-      if (!cancelled) setResolution({ userId, phase, roles });
+      if (!cancelled) setResolution({ userId, authSession, phase, roles });
     };
 
     update('loading');
@@ -89,14 +91,15 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
     })();
 
     return () => { cancelled = true; };
-  }, [loading, user?.id]);
+  }, [loading, session, user?.id]);
 
   if (loading) return <p role="status">Chargement…</p>;
-  if (!user) return <Navigate to="/connexion" replace />;
+  if (!user || !session) return <Navigate to="/connexion" replace />;
 
   // Render-time scoping is essential: useEffect cleanup happens AFTER React
-  // first renders with another account. Never flash the previous admin shell.
-  const current = currentAdminGate(user.id, resolution);
+  // first renders with another account or refreshed session. Never flash the
+  // previous AAL2/rôle authorization before verifying the new credentials.
+  const current = currentAdminGate(user.id, session, resolution);
   if (current.phase === 'loading') return <p role="status">Vérification de la sécurité…</p>;
   if (current.phase === 'aal1') return <Navigate to="/mfa" replace />;
   if (current.phase === 'forbidden') return <p role="alert">Ce compte n’a pas de rôle administrateur actif.</p>;
