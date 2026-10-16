@@ -13,3 +13,9 @@ Une tentative incertaine **reste bloquée pour les deux RPC** (update/delete), m
 ## Tests Playwright complémentaires
 
 Deux parcours ont été ajoutés à `tests/e2e/session-edit-draft-resume.spec.ts` : (1) réponse perdue sur modification, relecture sans écriture, abandon confirmé du brouillon local avec récupération de la version serveur et compteur RPC d'écriture maintenu à 1 ; (2) suppression non confirmée suivie d'une lecture serveur introuvable/inaccessible, sans affirmation de suppression et avec retour sécurisé vers la semaine. Les interactions serveur sont entièrement interceptées avec des données synthétiques. Tests écrits mais **non exécutés**.
+
+## Clic « Enregistrer » avant l'autosave
+
+Le formulaire doit désormais **enregistrer la version courante du brouillon avant `update_planned_session`**, via la même file que l'autosave et le bouton de sauvegarde manuelle. Cela évite de perdre les derniers champs si le RPC répond de manière incertaine alors que le délai de sauvegarde de 250 ms n'est pas écoulé. Une autre révision apparue entre-temps bloque toujours l'envoi. En cas de refus IndexedDB, aucune promesse de sauvegarde locale n'est faite et la mutation serveur n'est pas lancée.
+
+Codex : reproduire le clic immédiat après saisie, réponse perdue avant 250 ms, rafraîchissement et reprise du brouillon ; vérifier les jetons de révision, les comptes A→B et l'absence de doublon côté serveur. Tests non exécutés.

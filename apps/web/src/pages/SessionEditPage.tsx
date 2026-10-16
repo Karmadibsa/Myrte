@@ -144,6 +144,20 @@ function ScopedSessionEditPage() {
     throw new Error('local_draft_privacy_changed');
   }
 
+  async function preserveLatestDraft(snapshot: SessionEditDraft, owner: string) {
+    const id = snapshot.sessionId;
+    const revision = revisionRef.current;
+    // All autosaves, manual saves and submit-time writes go through the same
+    // queue. A fast submit must not lose its last edit if the RPC response is
+    // lost and the browser is closed before the debounce timer fires.
+    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+      if (!sameEditor(owner, id) || finishedRef.current || revision !== revisionRef.current) return;
+      await persistDraft(snapshot, owner);
+    });
+    await writeQueueRef.current;
+    return sameEditor(owner, id) && revision === revisionRef.current;
+  }
+
   async function load(restore = true) {
     const userId = user?.id;
     const id = sessionId;
@@ -387,6 +401,7 @@ function ScopedSessionEditPage() {
     setError(null);
     try {
       if (!(await sameServerAccount(owner, id))) return;
+      if (!(await preserveLatestDraft(draft, owner))) return;
       if (!(await isDraftRevisionCurrent(sessionEditDraftId(owner, id), owner, draftTokenRef.current))) {
         if (sameEditor(owner, id)) {
           setLocalConflict(true);
@@ -421,6 +436,11 @@ function ScopedSessionEditPage() {
       navigate(`/seances/${id}`, { replace: true });
     } catch (cause) {
       if (!sameEditor(owner, id)) return;
+      if (cause instanceof Error && cause.message === 'local_draft_concurrent_change') {
+        setLocalConflict(true);
+        setError('Le brouillon a changé dans un autre onglet. Aucun enregistrement serveur n’a été envoyé.');
+        return;
+      }
       if (isUncertainNetworkFailure(cause)) {
         setUncertain(true);
         setError('La réponse du serveur est incertaine. Vérifiez l’état de la séance avant de réessayer.');
