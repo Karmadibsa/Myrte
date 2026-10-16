@@ -12,14 +12,9 @@ import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGua
 import { readWeeklyReviewFormDraft, weeklyReviewDraftToInput, weeklyReviewFormDraftId, type WeeklyReviewFormDraft } from '../offline/weekly-review-form-draft';
 import { getWeeklyReviewQueueState } from '../offline/weekly-review-queue';
 import type { OfflineMutationStatus } from '../offline/drafts';
+import { requireOwnWeeklyReviews, type WeeklyReviewReadRow } from '../week/weekly-reviews-read';
 
-type WeeklyReviewRow = {
-  id: string;
-  week_start: string;
-  updated_at: string;
-  helped_or_complicated_text: string | null;
-  wants_change: 'yes' | 'no' | 'unsure';
-};
+type WeeklyReviewRow = WeeklyReviewReadRow;
 
 function localIsoDate(date: Date) {
   const year=date.getFullYear();
@@ -282,7 +277,9 @@ function AccountWeeklyReviewsPage() {
         setReviewsError(publicErrorMessage(result.error,'weekly_review'));
         return;
       }
-      const next=(result.data??[]) as WeeklyReviewRow[];
+      // Only a confirmed owner-scoped array can unblock online submissions.
+      // Null or a foreign/malformed row is not evidence of no existing review.
+      const next=requireOwnWeeklyReviews(result.data,owner);
       setReviews(next);
       setReviewsVerified(true);
       // A delayed server response must not overwrite text entered locally.
