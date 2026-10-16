@@ -173,7 +173,11 @@ function AccountWeekPage() {
             setDraftStatus('restored');
           }
         } catch {
-          if (active) setDraftStatus('unavailable');
+          if (active) {
+            // Unknown local state is not evidence of an empty form.
+            setLocalConflict(true);
+            setDraftStatus('unavailable');
+          }
         } finally {
           if (active) setDraftReady(true);
         }
