@@ -7,7 +7,7 @@ import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
-import { queueOfflineMutation } from '../offline/mutations';
+import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readSpontaneousFormDraft, spontaneousDraftToCreateInput, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
@@ -463,7 +463,11 @@ function AccountSpontaneousSessionPage() {
       setNeedsServerVerification(true);
       setQueued(true);
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'session'));
+      if (currentUserRef.current === owner) {
+        setError(isOfflineMutationIdentityCollision(cause)
+          ? 'Une tentative portant cet identifiant existe déjà sur cet appareil. Myrte n’a pas modifié sa version. Consultez le suivi de synchronisation avant toute autre action.'
+          : publicErrorMessage(cause, 'session'));
+      }
     } finally {
       requestLockRef.current = false;
       if (currentUserRef.current === owner) setBusy(false);
