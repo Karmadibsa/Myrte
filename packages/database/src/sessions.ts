@@ -145,7 +145,7 @@ export async function findOwnSessionReceipt(
   const before = await client.auth.getSession();
   if (before.error || before.data.session?.user.id !== userId) throw new Error('session_receipt_account_changed');
   const receipt = await client.from('sessions')
-    .select('id,origin,client_request_id')
+    .select('id,user_id,origin,client_request_id')
     .eq('user_id', userId)
     .eq('client_request_id', clientRequestId)
     .eq('origin', origin)
