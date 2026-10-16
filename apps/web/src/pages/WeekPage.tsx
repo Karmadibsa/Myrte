@@ -15,6 +15,7 @@ import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 import { requireWeekSessions, visibleWeekRead, type WeekReadState, type WeekSessionRow } from '../week/week-read-state';
 import { spontaneousSessionDate } from '../week/week-date';
 import { inspectLocalDraft } from '../offline/draft-restore-validation';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
 
 type Activity = { id: string; label: string };
 type SessionRow = WeekSessionRow;
@@ -60,10 +61,10 @@ function sessionStatus(session: SessionRow) {
 }
 
 export function WeekPage() {
-  const { user } = useAuth();
-  // A new Auth identity must never inherit the previous person's week or
-  // locally restored draft for even one render.
-  return <AccountWeekPage key={user?.id ?? 'signed-out'} />;
+  const { user, session } = useAuth();
+  // A new JWT (even for the same UID) immediately unmounts sensitive drafts.
+  // Never expose a credential in the React key.
+  return <AccountWeekPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
 }
 
 function AccountWeekPage() {
@@ -81,6 +82,8 @@ function AccountWeekPage() {
   const draftRevisionRef = useRef(0);
   const finishedRef = useRef(false);
   const activeUserRef = useRef<string | null>(user?.id ?? null);
+  const currentAuthRef = useRef(authSession);
+  currentAuthRef.current = authSession;
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const draftTokenRef = useRef<string | null>(null);
   const refreshRevisionRef = useRef(0);
@@ -221,11 +224,17 @@ function AccountWeekPage() {
     return activeUserRef.current === owner && draftRevisionRef.current === version;
   }
 
-  async function sameSession(owner: string) {
-    if (activeUserRef.current !== owner || !mountedRef.current) return false;
-    const { data, error: authError } = await supabase.auth.getSession();
-    return activeUserRef.current === owner && mountedRef.current
-      && !authError && data.session?.user.id === owner;
+  async function sameSession(owner: string, token: string) {
+    if (!owner || !token || activeUserRef.current !== owner || !mountedRef.current
+      || currentAuthRef.current?.access_token !== token) return false;
+    try {
+      const { data, error: authError } = await supabase.auth.getSession();
+      return activeUserRef.current === owner && mountedRef.current
+        && !authError && currentAuthRef.current?.access_token === token
+        && data.session?.user.id === owner && data.session.access_token === token;
+    } catch {
+      return false;
+    }
   }
 
   async function saveDraftNow() {
