@@ -220,7 +220,8 @@ function AccountWeeklyReviewsPage() {
     potentiallySent,user?.id,localConflict]);
 
   async function saveDraftNow(){
-    if(!draftReady || !user?.id || saving || localConflict)return;
+    if(!draftReady || !user?.id || saving || localConflict
+      || submitLockRef.current || potentiallySent || fallbackInput)return;
     const snapshot=draftSnapshot();
     const revision=editRevisionRef.current;
     const userId=user.id;
@@ -614,7 +615,8 @@ function AccountWeeklyReviewsPage() {
       {error?<p role="alert">{error}</p>:null}
       <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)||potentiallySent||localConflict||queueBlocksSubmit}>{saving?'Enregistrement…':canReviseQueuedWeek?'Mettre à jour le bilan local':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
       {' '}
-      <button type="button" disabled={!draftReady||saving||localConflict} onClick={()=>void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
+      <button type="button" disabled={!draftReady||saving||localConflict||potentiallySent
+          ||Boolean(fallbackInput)} onClick={()=>void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
       {' '}
       <button type="button" disabled={!draftReady||saving||localConflict||potentiallySent||Boolean(fallbackInput)} onClick={()=>void discardCurrentWeekDraft()}>Effacer le brouillon du bilan</button>
     </form>

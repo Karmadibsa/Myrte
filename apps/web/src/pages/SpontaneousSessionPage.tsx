@@ -241,7 +241,7 @@ function AccountSpontaneousSessionPage() {
 
   async function saveDraftNow() {
     if (!user?.id || !draftReady || busy || queued || completedRef.current || localConflict
-      || requestLockRef.current) return;
+      || requestLockRef.current || fallbackInput || formDraft.potentiallySent) return;
     const userId = user.id;
     const revision = draftRevisionRef.current;
     setDraftStatus('saving');
@@ -515,7 +515,9 @@ function AccountSpontaneousSessionPage() {
             {queued ? (needsServerVerification ? 'Activité à vérifier sur le serveur' : 'Activité en attente de synchronisation') : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
           </button>
           {' '}
-          <button type="button" disabled={busy || queued || !draftReady || localConflict} onClick={() => void saveDraftNow()}>
+          <button type="button" disabled={busy || queued || !draftReady || localConflict
+            || Boolean(fallbackInput) || Boolean(formDraft.potentiallySent)}
+            onClick={() => void saveDraftNow()}>
             Enregistrer le brouillon maintenant
           </button>
           {' '}

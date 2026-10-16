@@ -374,7 +374,8 @@ function AccountWeekPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draftReady || submitting || fallbackInput || localConflict || createLockRef.current) return;
+    if (!draftReady || submitting || fallbackInput || draft.potentiallySent
+      || localConflict || createLockRef.current) return;
     if (!user) {
       setError('Reconnectez-vous pour enregistrer cette séance.');
       return;
@@ -389,6 +390,7 @@ function AccountWeekPage() {
     const owner = user.id;
     createLockRef.current = true;
     remoteCreatePendingRef.current = true;
+    let markedForDispatch = false;
     setSubmitting(true);
     setError(null);
     setFallbackInput(null);
@@ -416,6 +418,7 @@ function AccountWeekPage() {
       // turn this back into an apparently unsent form after a reload.
       const guarded = { ...draft, potentiallySent: true };
       if (!(await persistBeforeCreate(guarded, owner))) return;
+      markedForDispatch = true;
       setDraft(guarded);
       if (!(await sameSession(owner))) {
         if (activeUserRef.current === owner) setFallbackInput(input);
@@ -453,7 +456,10 @@ function AccountWeekPage() {
       await refresh(draft.weekStart);
     } catch (cause) {
       if (activeUserRef.current === owner) {
-        if (isUncertainNetworkFailure(cause) || draftTokenRef.current !== null) setFallbackInput(input);
+        // A local IndexedDB failure before write-ahead is NOT a server
+        // ambiguity. Only an intent durably marked for dispatch can need
+        // server reconciliation.
+        if (markedForDispatch) setFallbackInput(input);
         setError(publicErrorMessage(cause, 'session'));
       }
     } finally {
@@ -566,14 +572,15 @@ function AccountWeekPage() {
         {fallbackInput ? <div>
           <p role="status">Cette tentative est protégée : pour éviter un doublon, conservez-la localement avant de préparer une autre séance.</p>
           <p>Cette séance n’a pas été confirmée par le serveur. Pour éviter une nouvelle création involontaire, vous pouvez conserver la tentative d’origine sur cet appareil, avec son identifiant initial.</p>
-          <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => void saveFailedAttemptLocally()}>
+          <button type="button" disabled={submitting || localConflict} onClick={() => void saveFailedAttemptLocally()}>
             Conserver cette tentative sur cet appareil
           </button>
         </div> : null}
         {error ? <p role="alert">{error}</p> : null}
         <button type="submit" disabled={!draftReady || submitting || Boolean(fallbackInput) || localConflict || activities.length === 0 || !activities.some((a) => a.id === draft.activityTypeId)}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
         {' '}
-        <button type="button" disabled={!draftReady || submitting || localConflict} onClick={() => void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
+        <button type="button" disabled={!draftReady || submitting || localConflict
+          || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
         {' '}
         <button type="button" disabled={!draftReady || submitting || localConflict || Boolean(fallbackInput)
           || Boolean(draft.potentiallySent)} onClick={() => void discardUnfinishedDraft()}>Effacer le brouillon de séance</button>
