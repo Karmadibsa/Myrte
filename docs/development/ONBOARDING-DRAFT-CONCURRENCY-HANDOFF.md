@@ -21,3 +21,9 @@ La dégradation prévue quand IndexedDB est totalement indisponible est conserv�
 - Vérifier que le navigateur et les cookies sont synthétiques et qu'aucune réponse réelle d'onboarding n'est envoyée par les fixtures. Les mots libres restent limités à IndexedDB et ne sont jamais propagés via BroadcastChannel.
 
 **Non fait :** compilation, tests exécutés, audit Codex, refonte DA, merge vers `main`, déploiement.
+
+## Protection contre le clic « Continuer » avant l'autosave
+
+Le formulaire rejoint d'abord les écritures locales en cours, puis enregistre **la version actuelle des champs**, même lorsque le délai de sauvegarde automatique n'est pas écoulé. Une nouvelle vérification de révision empêche d'envoyer la version périmée d'un autre onglet. Si l'IndexedDB est indisponible, le serveur peut toujours recevoir une configuration valide, mais aucune sauvegarde locale réussie n'est annoncée.
+
+Scénario préparé pour Codex : `tests/e2e/onboarding-fast-submit-resume.spec.ts`, avec appel `complete_onboarding` volontairement interrompu, aucun état modifié sur le serveur, et vérification après rechargement des derniers champs saisis. Non exécuté.
