@@ -10,6 +10,7 @@ import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedSessionEdit } from '../session/session-edit-confirmation';
 import { useAuth } from '../auth/AuthProvider';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
+import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { isUncertainNetworkFailure } from '../offline/network-fallback';
 import {
@@ -245,13 +246,16 @@ function ScopedSessionEditPage() {
       let recovered: SessionEditDraft | null = null;
       let recoveredToken: string | null = null;
       let unavailable = false;
+      let unreadable = false;
       if (restore) {
         try {
           await clearExpiredLocalData();
           const local = await getDraft(sessionEditDraftId(userId, id), userId);
-          recovered = readSessionEditDraft(local?.kind === 'session_edit' ? local.payload : null);
+          const inspected = inspectLocalDraft(local, 'session_edit',
+            readSessionEditDraft, (draft) => draft.sessionId === id);
           recoveredToken = local?.revisionToken ?? null;
-          if (recovered?.sessionId !== id) recovered = null;
+          unreadable = inspected.status === 'unreadable';
+          if (inspected.status === 'restored') recovered = inspected.draft;
         } catch {
           unavailable = true;
         }
@@ -261,11 +265,14 @@ function ScopedSessionEditPage() {
       if (editVersion !== revisionRef.current) return;
 
       draftTokenRef.current = recoveredToken;
-      setLocalConflict(false);
+      setLocalConflict(unreadable);
       setDraft(recovered ?? formFromSession(row));
       setUncertain(isSessionEditOutcomeUnconfirmed(recovered));
       setConflict(Boolean(recovered && recovered.expectedUpdatedAt !== row.updated_at));
-      setDraftStatus(unavailable ? 'unavailable' : recovered ? 'restored' : null);
+      setDraftStatus(unavailable || unreadable ? 'unavailable' : recovered ? 'restored' : null);
+      if (unreadable) {
+        setError('Un brouillon local existe mais son contenu ne peut pas être vérifié. La copie est protégée et ne sera pas remplacée automatiquement.');
+      }
       editedRef.current = false;
       setReady(true);
     } catch (cause) {
@@ -631,7 +638,7 @@ function ScopedSessionEditPage() {
     {draftStatus === 'unavailable' ? <p role="status">La sauvegarde du brouillon local n’a pas pu être confirmée.</p> : null}
 
     {localConflict ? <div>
-      <p role="alert">Ce brouillon a été modifié dans un autre onglet. La version locale la plus récente a été protégée : aucune écriture ou suppression automatique n’a eu lieu.</p>
+      <p role="alert">La copie locale est protégée : elle peut avoir changé dans un autre onglet ou contenir des données devenues illisibles. Aucune écriture ni suppression automatique n’est autorisée.</p>
       <p>Copiez les champs visibles si nécessaire avant de recharger le brouillon enregistré sur cet appareil.</p>
       <button type="button" disabled={busy} onClick={() => {
         if (window.confirm('Charger le brouillon enregistré sur cet appareil ? Les modifications encore visibles ici mais non sauvegardées seront perdues.')) {
