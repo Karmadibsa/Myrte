@@ -5,6 +5,7 @@ import type { CreatePlannedSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
+import { confirmedOwnSessionReceipt, confirmedOwnWeeklyReviewReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
@@ -488,7 +489,7 @@ function AccountWeekPage() {
         setReceiptStatus('Impossible de vérifier cette séance sur le serveur. La tentative reste protégée.');
         return;
       }
-      const row = confirmedRpcRow(result.data);
+      const row = confirmedOwnSessionReceipt(result.data, owner, original.clientRequestId, 'planned');
       if (!row) {
         setReceiptStatus('Cette lecture ne retrouve pas encore la séance. Cela ne confirme pas un échec : aucun nouvel envoi n’a été effectué.');
         return;
