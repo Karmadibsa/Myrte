@@ -26,6 +26,7 @@ async function localDraft(page: Page) {
       id: string; payload: {
         sessionId: string; expectedUpdatedAt: string; intentionNote: string;
         plannedDate: string; planningPrecision: string; secondaryReasonIds: number[];
+        uncertainOperation?: 'update' | 'delete';
       };
     } | null>((resolve, reject) => {
       const tx = db.transaction('drafts', 'readonly');
@@ -164,6 +165,10 @@ test.describe('resuming a planned session edit safely', () => {
     await page.getByRole('button', { name: 'Supprimer cette séance' }).click();
     await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Supprimer cette séance' })).toBeDisabled();
+    expect((await localDraft(page))?.payload.uncertainOperation).toBe('delete');
+    await page.reload();
+    await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Supprimer cette séance' })).toBeDisabled();
     expect(deletes).toBe(1);
   });
   test('an unconfirmed update is not submitted again automatically', async ({ page }) => {
@@ -192,6 +197,10 @@ test.describe('resuming a planned session edit safely', () => {
     await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Actualiser l’état de la séance, sans nouvel envoi' }).click();
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+    expect((await localDraft(page))?.payload.uncertainOperation).toBe('update');
+    await page.reload();
+    await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
     expect(updates).toBe(1);
   });
@@ -247,6 +256,7 @@ test.describe('resuming a planned session edit safely', () => {
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByText('L’issue de la dernière opération est incertaine', { exact: false })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeEnabled();
+    expect((await localDraft(page))?.payload.uncertainOperation).toBeUndefined();
 
     page.once('dialog', async (dialog) => { await dialog.accept(); });
     await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
