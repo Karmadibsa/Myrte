@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { getHomeSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { useAuth } from '../auth/AuthProvider';
+import { currentHomeLoadState, type HomeLoadState } from '../home/load-state';
 
 type HomeSummary = {
   today: string;
@@ -31,35 +33,40 @@ function FlexibleStartLinks() {
 }
 
 export function HomePage() {
-  const [data, setData] = useState<HomeSummary | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [state, setState] = useState<HomeLoadState<HomeSummary>>({
+    userId: null, data: null, error: null, loading: true,
+  });
   const [attempt, setAttempt] = useState(0);
+  // A new account must never inherit the previous account's private summary
+  // for even one React render while its own asynchronous request is starting.
+  const { data, error, loading } = currentHomeLoadState(state, userId);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError(null);
-    setData(null);
+    if (!userId) return () => { active = false; };
+    setState({ userId, data: null, error: null, loading: true });
 
     void (async () => {
+      let next: HomeLoadState<HomeSummary>;
       try {
         const result = await getHomeSummary(supabase);
-        if (!active) return;
-        if (result.error || !result.data) {
-          setError(publicErrorMessage(result.error ?? new Error('home_summary_unavailable'), 'home'));
-        } else {
-          setData(result.data as HomeSummary);
-        }
+        next = result.error || !result.data
+          ? {
+            userId, data: null,
+            error: publicErrorMessage(result.error ?? new Error('home_summary_unavailable'), 'home'),
+            loading: false,
+          }
+          : { userId, data: result.data as HomeSummary, error: null, loading: false };
       } catch (cause) {
-        if (active) setError(publicErrorMessage(cause, 'home'));
-      } finally {
-        if (active) setLoading(false);
+        next = { userId, data: null, error: publicErrorMessage(cause, 'home'), loading: false };
       }
+      if (active) setState(next);
     })();
 
     return () => { active = false; };
-  }, [attempt]);
+  }, [attempt, userId]);
 
   return (
     <section aria-labelledby="home-title">
