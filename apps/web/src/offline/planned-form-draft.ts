@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { CreatePlannedSessionInput } from '@myrte/domain';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const time = z.union([z.literal(''), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)]);
@@ -21,18 +22,25 @@ export const plannedFormDraftSchema = z.object({
 
 export type PlannedFormDraft = z.infer<typeof plannedFormDraftSchema>;
 
-export function plannedDraftToCreateInput(draft: PlannedFormDraft) {
-  return {
+export function plannedDraftToCreateInput(draft: PlannedFormDraft): CreatePlannedSessionInput {
+  const common = {
     activityTypeId: draft.activityTypeId,
     clientRequestId: draft.clientRequestId,
-    planningPrecision: draft.precision,
-    plannedDate: draft.precision === 'week' ? undefined : draft.plannedDate,
-    plannedTime: draft.precision === 'datetime' ? draft.plannedTime : undefined,
-    plannedWeekStart: draft.precision === 'week' ? draft.weekStart : undefined,
     plannedDurationMinutes: draft.duration === '' ? undefined : Number(draft.duration),
     plannedDistanceMeters: draft.distance === '' ? undefined : Number(draft.distance),
     intentionNote: draft.intentionNote || undefined,
   };
+  switch (draft.precision) {
+    case 'week':
+      return { ...common, planningPrecision: 'week', plannedWeekStart: draft.weekStart };
+    case 'date':
+      return { ...common, planningPrecision: 'date', plannedDate: draft.plannedDate };
+    case 'datetime':
+      return {
+        ...common, planningPrecision: 'datetime',
+        plannedDate: draft.plannedDate, plannedTime: draft.plannedTime,
+      };
+  }
 }
 
 export function plannedFormDraftId(userId: string): string {

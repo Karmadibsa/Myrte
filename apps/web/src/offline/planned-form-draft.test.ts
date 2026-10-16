@@ -48,6 +48,11 @@ describe('resumable planned session form', () => {
     expect(input.clientRequestId).toBe(sample.clientRequestId);
     expect(input.plannedWeekStart).toBe(sample.weekStart);
     expect(input).not.toHaveProperty('potentiallySent');
+    expect(plannedDraftToCreateInput({ ...snapshot, precision: 'date', plannedDate: '2026-10-13' }))
+      .toMatchObject({ planningPrecision: 'date', plannedDate: '2026-10-13' });
+    expect(plannedDraftToCreateInput({
+      ...snapshot, precision: 'datetime', plannedDate: '2026-10-13', plannedTime: '18:30',
+    })).toMatchObject({ planningPrecision: 'datetime', plannedDate: '2026-10-13', plannedTime: '18:30' });
     expect(readPlannedFormDraft({ ...sample, potentiallySent: 'yes' })).toBeNull();
   });
 
