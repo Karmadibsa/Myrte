@@ -63,11 +63,25 @@ test.describe('weekly review write-ahead recovery', () => {
         status: 200, contentType: 'application/vnd.pgrst.object+json',
         body: JSON.stringify({ onboarding_completed_at: '2026-10-16T09:00:00.000Z' }),
       }));
-    await page.route(url => url.pathname.endsWith('/rest/v1/weekly_reviews'), route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
     let calls = 0;
+    let receiptReads = 0;
+    let originalRequestId: string | null = null;
+    await page.route(url => url.pathname.endsWith('/rest/v1/weekly_reviews'), route => {
+      const query = new URL(route.request().url()).searchParams;
+      if (query.has('last_client_request_id')) {
+        receiptReads += 1;
+        expect(query.get('last_client_request_id')).toBe('eq.' + originalRequestId);
+        expect(query.get('week_start')).toMatch(/^eq\\.\\d{4}-\\d{2}-\\d{2}$/);
+        return route.fulfill({
+          status: 200, contentType: 'application/vnd.pgrst.object+json', body: 'null',
+        });
+      }
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    });
     await page.route(url => url.pathname.endsWith('/rpc/submit_weekly_review'), route => {
       calls += 1;
+      const body = route.request().postDataJSON() as { p_client_request_id: string };
+      originalRequestId = body.p_client_request_id;
       return route.abort('failed');
     });
 
@@ -98,6 +112,11 @@ test.describe('weekly review write-ahead recovery', () => {
     const recovered = await readDraft(page);
     expect(recovered?.payload.clientRequestId).toBe(original?.payload.clientRequestId);
     expect(recovered?.payload.potentiallySent).toBe(true);
+    await page.getByRole('button', { name: 'Vérifier sur le serveur, sans nouvel envoi' }).click();
+    await expect(page.getByText(/Le serveur ne confirme pas encore ce bilan/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }))
+      .toBeEnabled();
+    expect(receiptReads).toBe(1);
     expect(calls).toBe(1);
   });
 });
