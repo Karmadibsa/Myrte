@@ -305,7 +305,6 @@ function ScopedOnboardingPage() {
       || submitLockRef.current) return;
     const token = authSession?.access_token;
     if (!token) return;
-    submitLockRef.current = true;
     setError(null);
 
     if (Number(draft.realisticMin) > Number(draft.normalRhythm)) {
@@ -333,6 +332,7 @@ function ScopedOnboardingPage() {
       return;
     }
 
+    submitLockRef.current = true;
     setSaving(true);
     try {
       if (!(await sameOnboardingSession(userId, token))) return;
