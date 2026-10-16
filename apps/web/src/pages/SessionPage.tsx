@@ -14,7 +14,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
-import { queueOfflineMutation } from '../offline/mutations';
+import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { getUnsettledSessionResultStatus } from '../offline/session-result-queue';
 import type { OfflineMutationStatus } from '../offline/drafts';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
@@ -529,10 +529,18 @@ function AccountSessionPage() {
       await loadSession(session.id, owner);
     } catch (cause) {
       if (currentUserRef.current === owner) {
-        // A failure before the durable marker never dispatched a live RPC;
-        // a failure after it may have accepted the write.
-        if (markedForDispatch) setFallbackInput(input);
-        setError(publicErrorMessage(cause, 'session'));
+        // Another tab may have queued the same session result with a
+        // different UUID between our preflight and the atomic Dexie insert.
+        // Do not offer a new send until that local intent is inspected.
+        if (isOfflineMutationIdentityCollision(cause)) {
+          setLocalConflict(true);
+          setError('Un résultat de cette séance existe déjà dans les saisies locales ou a changé dans un autre onglet. Aucun nouvel envoi n’a été lancé. Vérifiez la synchronisation.');
+        } else {
+          // A failure before the durable marker never dispatched a live RPC;
+          // a failure after it may have accepted the write.
+          if (markedForDispatch) setFallbackInput(input);
+          setError(publicErrorMessage(cause, 'session'));
+        }
       }
     } finally {
       remoteDispatchRef.current = false;
