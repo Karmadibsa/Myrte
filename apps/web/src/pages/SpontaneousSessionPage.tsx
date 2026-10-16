@@ -5,6 +5,7 @@ import type { CreateSpontaneousSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
+import { confirmedOwnSessionReceipt, confirmedOwnWeeklyReviewReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
@@ -421,7 +422,7 @@ function AccountSpontaneousSessionPage() {
         setReceiptStatus('Vérification serveur indisponible. La tentative initiale reste protégée.');
         return;
       }
-      const receipt = confirmedRpcRow(result.data);
+      const receipt = confirmedOwnSessionReceipt(result.data, owner, originalRequestId, 'spontaneous');
       if (!receipt) {
         setReceiptStatus('Cette vérification ne retrouve pas encore l’activité. Cela ne prouve pas que l’envoi a échoué : aucun nouvel envoi n’a été effectué.');
         return;
