@@ -177,7 +177,10 @@ export function RelationPage() {
     confirmation: string,
     navigateOnSuccess = false,
   ) {
-    if (!userId || !relationId || !relationship || loading || busy || error || writeLockRef.current) return;
+    // A failed write may already be applied remotely. After refresh
+    // succeeds, show its error but still permit a deliberate new action.
+    // Unverified reads remain blocked because relationship is cleared.
+    if (!userId || !relationId || !relationship || loading || busy || writeLockRef.current) return;
     const owner = userId;
     const requestedId = relationId;
     const lifecycle = lifecycleRef.current;
