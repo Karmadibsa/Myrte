@@ -149,6 +149,34 @@ export function canMigrateLegacyWeeklyReview(
 }
 
 /**
+ * Preserve a provably never-dispatched legacy week-keyed intent instead of
+ * turning it into an uncertain network request merely because its Dexie key
+ * needs migrating. Reject a stale UI preflight before any delete/add.
+ */
+export function prepareLegacyWeeklyReviewMigration(
+  legacy: OfflineMutation,
+  newId: string,
+  origin: 'offline' | 'uncertain',
+  expected: QueueActionSnapshot | null | undefined,
+  replacementRevision: string,
+): OfflineMutation {
+  if (origin === 'offline' && expected !== undefined
+    && (expected === null
+      || !isCurrentQueueAction(legacy, legacy.userId, legacy.id, expected))) {
+    throw new Error('offline_mutation_id_reused_with_different_payload');
+  }
+  const provedNeverDispatched = canReplacePendingWeeklyReview(legacy, 'offline')
+    && legacy.claimToken === undefined;
+  return {
+    ...legacy,
+    id: newId,
+    dispatchAttempted: provedNeverDispatched ? false : true,
+    actionRevision: provedNeverDispatched
+      ? legacy.actionRevision : replacementRevision,
+  };
+}
+
+/**
  * Only replay operations for the currently active account. Checking the
  * IndexedDB userId alone is insufficient when another account signs in
  * before an earlier account's queued operation has been replayed.
@@ -291,27 +319,11 @@ export async function queueOfflineMutation(
         if (!canMigrateLegacyWeeklyReview(legacy.status, Boolean(alreadyScoped))) {
           throw new Error('offline_mutation_id_reused_with_different_payload');
         }
-        const provedNeverDispatched = canReplacePendingWeeklyReview(legacy, 'offline')
-          && legacy.claimToken === undefined;
-        // A strict prior queue preflight may have offered the legacy row.
-        // Preserve its revision when it is provably untouched; otherwise
-        // advance it and quarantine possible prior dispatch as before.
-        if (origin === 'offline' && options.expectedWeeklyReview !== undefined
-          && (options.expectedWeeklyReview === null
-            || !isCurrentQueueAction(
-              legacy, userId, legacyId, options.expectedWeeklyReview,
-            ))) {
-          throw new Error('offline_mutation_id_reused_with_different_payload');
-        }
+        const migrated = prepareLegacyWeeklyReviewMigration(
+          legacy, id, origin, options.expectedWeeklyReview, crypto.randomUUID(),
+        );
         await localDb.mutations.delete(legacyId);
-        await localDb.mutations.add({
-          ...legacy, id,
-          // A genuinely offline row with explicit false/false flags must
-          // remain sendable. Unknown or possibly sent legacy rows stay frozen.
-          dispatchAttempted: provedNeverDispatched ? false : true,
-          actionRevision: provedNeverDispatched
-            ? legacy.actionRevision : crypto.randomUUID(),
-        });
+        await localDb.mutations.add(migrated);
       }
     }
     const existing = await localDb.mutations.get(id);
