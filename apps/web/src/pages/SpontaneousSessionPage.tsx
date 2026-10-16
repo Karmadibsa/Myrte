@@ -8,7 +8,7 @@ import { confirmedRpcRow } from '../lib/rpc-confirmation';
 import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
-import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
+import { cacheActivityCatalog, cachedActivityCatalogSchema, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readSpontaneousFormDraft, spontaneousDraftToCreateInput, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
@@ -221,9 +221,14 @@ function AccountSpontaneousSessionPage() {
         if (!active) return;
         if (result.error) setError(publicErrorMessage(result.error, 'session'));
         else {
-          const available = (result.data ?? []) as Activity[];
-          setActivities(available);
-          if (userId) void cacheActivityCatalog(userId, available).catch(() => {});
+          const catalog = cachedActivityCatalogSchema.safeParse(result.data);
+          if (!catalog.success) {
+            // Keep already verified offline choices available for this user.
+            setError('La liste des activités n’a pas pu être vérifiée.');
+          } else {
+            setActivities(catalog.data);
+            if (userId) void cacheActivityCatalog(userId, catalog.data).catch(() => {});
+          }
         }
       } catch (cause) {
         if (active) setError(publicErrorMessage(cause, 'session'));
