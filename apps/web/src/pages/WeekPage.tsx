@@ -12,21 +12,10 @@ import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGua
 import { defaultPlannedFormDraft, plannedDraftToCreateInput, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
+import { requireWeekSessions, visibleWeekRead, type WeekReadState, type WeekSessionRow } from '../week/week-read-state';
 
 type Activity = { id: string; label: string };
-type SessionRow = {
-  id: string;
-  activity_type_id: string;
-  origin: 'planned' | 'spontaneous';
-  planning_precision: 'datetime' | 'date' | 'week' | null;
-  planned_date: string | null;
-  planned_time: string | null;
-  planned_week_start: string | null;
-  actual_started_at: string | null;
-  result_status: string | null;
-  current_planning_state: string | null;
-  created_at: string;
-};
+type SessionRow = WeekSessionRow;
 
 function toIsoDate(date: Date) {
   const year = date.getFullYear();
@@ -76,7 +65,7 @@ export function WeekPage() {
 }
 
 function AccountWeekPage() {
-  const { user } = useAuth();
+  const { user, session: authSession } = useAuth();
   const [searchParams] = useSearchParams();
   const initialWeek = toIsoDate(mondayOf(new Date()));
   const [draft, setDraft] = useState<PlannedFormDraft>(() =>
@@ -98,10 +87,17 @@ function AccountWeekPage() {
   const remoteCreatePendingRef = useRef(false);
   const currentUserId = user?.id ?? null;
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [sessions, setSessions] = useState<SessionRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [weekLoadError, setWeekLoadError] = useState<string | null>(null);
-  const [sessionsVerified, setSessionsVerified] = useState(false);
+  const [weekRead, setWeekRead] = useState<WeekReadState>({
+    ownerId: null, authSession: null, weekStart: null,
+    phase: 'loading', rows: [], error: null,
+  });
+  // This is derived at render time, before effects from a changed week or
+  // refreshed auth session can clear an old result.
+  const currentWeek = visibleWeekRead(weekRead, currentUserId, authSession, weekStart);
+  const sessions = currentWeek.rows;
+  const loading = currentWeek.phase === 'loading';
+  const weekLoadError = currentWeek.error;
+  const sessionsVerified = currentWeek.phase === 'ready';
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<CreatePlannedSessionInput | null>(null);
@@ -295,42 +291,69 @@ function AccountWeekPage() {
   async function refresh(targetWeek = weekStart) {
     const version = ++refreshRevisionRef.current;
     const owner = currentUserId;
-    if (!owner) return;
-    setLoading(true);
-    setWeekLoadError(null);
-    setSessionsVerified(false);
+    const startedSession = authSession;
+    if (!owner || !startedSession) return;
+
+    const setWeekStatus = (
+      phase: WeekReadState['phase'],
+      rows: SessionRow[] = [],
+      error: string | null = null,
+    ) => {
+      if (!mountedRef.current || version !== refreshRevisionRef.current
+        || activeUserRef.current !== owner) return;
+      setWeekRead({
+        ownerId: owner, authSession: startedSession, weekStart: targetWeek,
+        phase, rows, error,
+      });
+    };
+
+    const stillOriginalSession = async () => {
+      if (!mountedRef.current || activeUserRef.current !== owner
+        || version !== refreshRevisionRef.current) return false;
+      try {
+        const current = await supabase.auth.getSession();
+        return mountedRef.current && version === refreshRevisionRef.current
+          && activeUserRef.current === owner && !current.error
+          && current.data.session?.user.id === owner
+          && current.data.session.access_token === startedSession.access_token;
+      } catch {
+        return false;
+      }
+    };
+
+    setWeekStatus('loading');
     try {
+      if (!(await stillOriginalSession())) {
+        setWeekStatus('error', [], 'La session a changé. Réessayez le chargement.');
+        return;
+      }
       const [activityResult, sessionResult] = await Promise.all([
         getSystemAndOwnActivityTypes(supabase),
         getWeekSessions(supabase, targetWeek),
       ]);
-      if (!mountedRef.current || version !== refreshRevisionRef.current
-        || activeUserRef.current !== owner) return;
-
+      if (!(await stillOriginalSession())) {
+        setWeekStatus('error', [], 'La session a changé. Réessayez le chargement.');
+        return;
+      }
       if (activityResult.error) {
         if (activities.length === 0) setError(publicErrorMessage(activityResult.error, 'session'));
+      } else if (!Array.isArray(activityResult.data)) {
+        if (activities.length === 0) setError('La liste des activités n’a pas pu être vérifiée.');
       } else {
-        const available = (activityResult.data ?? []) as Activity[];
+        const available = activityResult.data as Activity[];
         setActivities(available);
-        if (user?.id) void cacheActivityCatalog(user.id, available).catch(() => {});
+        void cacheActivityCatalog(owner, available).catch(() => {});
       }
 
       if (sessionResult.error) {
-        setSessions([]);
-        setWeekLoadError(publicErrorMessage(sessionResult.error, 'session'));
+        setWeekStatus('error', [], publicErrorMessage(sessionResult.error, 'session'));
       } else {
-        setSessions((sessionResult.data ?? []) as SessionRow[]);
-        setSessionsVerified(true);
+        // RETURNS SETOF sessions. Null is not proof of an empty week.
+        const rows = requireWeekSessions(sessionResult.data);
+        setWeekStatus('ready', rows);
       }
     } catch (cause) {
-      if (mountedRef.current && version === refreshRevisionRef.current
-        && activeUserRef.current === owner) {
-        setSessions([]);
-        setWeekLoadError(publicErrorMessage(cause, 'session'));
-      }
-    } finally {
-      if (mountedRef.current && version === refreshRevisionRef.current
-        && activeUserRef.current === owner) setLoading(false);
+      setWeekStatus('error', [], publicErrorMessage(cause, 'session'));
     }
   }
 
@@ -341,7 +364,7 @@ function AccountWeekPage() {
       mountedRef.current = false;
       refreshRevisionRef.current += 1;
     };
-  }, [weekStart, user?.id]);
+  }, [weekStart, user?.id, authSession]);
 
   async function discardUnfinishedDraft() {
     if (!user?.id || !draftReady || submitting || localConflict || createLockRef.current
