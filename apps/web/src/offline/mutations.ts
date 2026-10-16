@@ -38,6 +38,7 @@ import { isConfirmedOfflineReplay } from './replay-confirmation';
 import { isCurrentQueueAction, mayWriteExpectedWeeklyReview, type QueueActionSnapshot } from './queue-action-guard';
 import { notifyLocalQueueChanged } from './queue-events';
 import { interruptedReplayReviewUpdate } from './interrupted-replay';
+import { invalidQueuedMutationUpdate, isDispatchableQueuedMutation } from './replay-dispatch-preflight';
 import { quarantineUncertainReplay, requiresUncertainReplayReview } from './uncertain-replay';
 import { canAcknowledgeExistingOfflineRequest, uncertainFallbackAction } from './uncertain-fallback-state';
 
@@ -418,21 +419,35 @@ async function replay(client: SupabaseClient, item: OfflineMutation) {
     );
   }
 
-  return submitWeeklyReview(
-    client,
-    submitWeeklyReviewInputSchema.parse(item.payload),
-  );
+  if (item.kind === 'submit_weekly_review') {
+    return submitWeeklyReview(
+      client,
+      submitWeeklyReviewInputSchema.parse(item.payload),
+    );
+  }
+  // A persisted unknown kind must never be treated as a weekly review.
+  throw new Error('invalid_offline_payload');
 }
 
 // Claim the latest queued payload inside the same write transaction. This
 // prevents overlapping flushes from replaying a stale snapshot simultaneously.
 async function claimPendingMutation(id: string, userId: string, startedEpoch: number) {
   if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return null;
+  let quarantined = false;
   const claimed = await localDb.transaction('rw', localDb.mutations, async (): Promise<ReplayClaim | null> => {
     const item = await localDb.mutations.get(id);
     if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()
       || !item || item.userId !== userId || item.status !== 'pending'
       || requiresUncertainReplayReview(item)) return null;
+    if (!isDispatchableQueuedMutation(item)) {
+      // Validate BEFORE reserving an in-flight claim and BEFORE any RPC.
+      // A malformed older row remains available for local export/recovery.
+      await localDb.mutations.update(id, invalidQueuedMutationUpdate(
+        item, new Date().toISOString(), crypto.randomUUID(),
+      ));
+      quarantined = true;
+      return null;
+    }
     const claimToken = crypto.randomUUID();
     await localDb.mutations.update(id, {
       status: 'syncing',
@@ -445,7 +460,8 @@ async function claimPendingMutation(id: string, userId: string, startedEpoch: nu
     });
     return { ...item, status: 'syncing', dispatchAttempted: true, claimToken };
   });
-  if (claimed && startedEpoch === currentLocalPrivacyEpoch()) notifyLocalQueueChanged();
+  if ((claimed || quarantined) && startedEpoch === currentLocalPrivacyEpoch()
+    && isLocalPrivacyAvailable()) notifyLocalQueueChanged();
   return claimed;
 }
 
