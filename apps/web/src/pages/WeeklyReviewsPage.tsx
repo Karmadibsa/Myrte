@@ -4,6 +4,7 @@ import type { SubmitWeeklyReviewInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
+import { confirmedOwnSessionReceipt, confirmedOwnWeeklyReviewReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
@@ -500,7 +501,7 @@ function AccountWeeklyReviewsPage() {
         setReceiptStatus('Impossible de vérifier ce bilan sur le serveur. La tentative est toujours protégée.');
         return;
       }
-      const row = confirmedRpcRow(result.data);
+      const row = confirmedOwnWeeklyReviewReceipt(result.data, owner, original.clientRequestId, original.weekStart);
       if (!row) {
         setReceiptStatus('Le serveur ne confirme pas encore ce bilan. Une réponse vide ne prouve pas un échec ; aucun nouvel envoi n’a été effectué.');
         return;
