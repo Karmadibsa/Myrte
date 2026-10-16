@@ -30,7 +30,7 @@ export async function saveUncertainSubmissionLocally(
   }
   const { data, error } = await client.auth.getSession();
   if (error || data.session?.user.id !== userId
-    || data.session.access_token !== expectedAccessToken) {
+    || data.session?.access_token !== expectedAccessToken) {
     throw new Error('offline_fallback_session_changed');
   }
   await queueOfflineMutation(
