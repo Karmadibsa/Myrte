@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getMyStudyActions, getMyStudyContext, withdrawFromStudy } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { isCurrentPrivateSession, type PrivateSessionScope } from '../lib/private-read-state';
+import { visibleSessionView } from '../lib/session-scoped-view';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 
@@ -60,10 +61,9 @@ export function StudyPage() {
   const actionLockRef = useRef(false);
   // The user's Auth session may rotate before React runs the old effect
   // cleanup. Never display the previous study code or actions in that frame.
-  const visible = userId && session && stored.userId === userId
-    && stored.authSession === session
-    ? stored
-    : initialStudyView(userId, session);
+  const visible = visibleSessionView(
+    stored, userId, session, initialStudyView(userId, session),
+  );
   const { context, actions, loading, busy, error, status } = visible;
 
   function commit(owner: string, lifecycle: number, change: (current: StudyView) => StudyView) {
