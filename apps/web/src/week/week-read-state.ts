@@ -18,6 +18,8 @@ export type WeekReadState = {
   weekStart: string | null;
   phase: 'loading' | 'ready' | 'error';
   rows: WeekSessionRow[];
+  /** Zone used by get_week_sessions (profiles.timezone), never browser TZ. */
+  timezone: string | null;
   error: string | null;
 };
 
@@ -31,10 +33,10 @@ export function visibleWeekRead(
     || state.authSession !== authSession || state.weekStart !== weekStart) {
     return {
       ownerId, authSession, weekStart,
-      phase: 'loading', rows: [], error: null,
+      phase: 'loading', rows: [], timezone: null, error: null,
     };
   }
-  if (state.phase !== 'ready') return { ...state, rows: [] };
+  if (state.phase !== 'ready') return { ...state, rows: [], timezone: null };
   return state;
 }
 
