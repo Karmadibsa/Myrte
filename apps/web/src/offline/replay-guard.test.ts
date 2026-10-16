@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canFinalizeReplay, shouldContinueReplay } from './replay-guard';
+import { canFinalizeReplay, replayFinalizationFlags, shouldContinueReplay } from './replay-guard';
 
 const original = {
   userId: 'first-user',
@@ -43,5 +43,26 @@ describe('offline replay finalization safety', () => {
     expect(shouldContinueReplay('first-user', 'second-user', 3, 3)).toBe(false);
     expect(shouldContinueReplay('first-user', null, 3, 3)).toBe(false);
     expect(shouldContinueReplay('first-user', 'first-user', 3, 4)).toBe(false);
+  });
+});
+
+describe('replay outcome flags', () => {
+  const claimed = { dispatchAttempted: true, uncertainServerOutcome: false };
+
+  it('releases an unsent claim for later safe replay after pre-dispatch Auth failure', () => {
+    expect(replayFinalizationFlags(claimed, 'pending')).toEqual({
+      dispatchAttempted: false, uncertainServerOutcome: false,
+    });
+  });
+
+  it('keeps ambiguous network writes frozen for read-only reconciliation', () => {
+    expect(replayFinalizationFlags(claimed, 'failed', 'rpc_unconfirmed')).toEqual({
+      dispatchAttempted: true, uncertainServerOutcome: true,
+    });
+  });
+
+  it('does not erase dispatch history for a server-side conflict or rejection', () => {
+    expect(replayFinalizationFlags(claimed, 'conflict', 'conflict')).toEqual(claimed);
+    expect(replayFinalizationFlags(claimed, 'failed', 'offline_mutation_replay_failed')).toEqual(claimed);
   });
 });

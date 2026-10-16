@@ -30,7 +30,7 @@ import {
   canRetryOfflineFailure,
   isOfflineConflictError,
 } from './retry-policy';
-import { canFinalizeReplay, shouldContinueReplay } from './replay-guard';
+import { canFinalizeReplay, replayFinalizationFlags, shouldContinueReplay } from './replay-guard';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
 import { isCurrentQueueAction, type QueueActionSnapshot } from './queue-action-guard';
 import { notifyLocalQueueChanged } from './queue-events';
@@ -195,14 +195,10 @@ async function finalizeReplay(
       await localDb.mutations.update(claim.id, {
         status: outcome,
         claimToken: undefined,
-        // 'pending' is only used when Auth became unavailable BEFORE the
-        // replay() call. That request never left the browser. Clearing this
-        // flag avoids mistaking an unsent claim for a lost server response.
-        dispatchAttempted: outcome === 'pending' ? false : current.dispatchAttempted,
         actionRevision: crypto.randomUUID(),
         attemptCount,
         lastError,
-        uncertainServerOutcome: lastError === 'rpc_unconfirmed' ? true : current.uncertainServerOutcome,
+        ...replayFinalizationFlags(current, outcome, lastError),
         updatedAt: new Date().toISOString(),
       });
     }

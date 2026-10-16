@@ -28,3 +28,19 @@ export function shouldContinueReplay(
 ) {
   return userId.length > 0 && userId === sessionUserId && startedEpoch === currentEpoch;
 }
+
+/**
+ * A pending release is only possible when session verification rejected the
+ * claim BEFORE replay() was invoked. Other outcomes retain dispatch history.
+ */
+export function replayFinalizationFlags(
+  previous: Pick<OfflineMutation, 'dispatchAttempted' | 'uncertainServerOutcome'>,
+  outcome: 'pending' | 'failed' | 'conflict',
+  lastError?: string,
+) {
+  return {
+    dispatchAttempted: outcome === 'pending' ? false : previous.dispatchAttempted,
+    uncertainServerOutcome: lastError === 'rpc_unconfirmed'
+      ? true : previous.uncertainServerOutcome,
+  };
+}
