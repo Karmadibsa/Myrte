@@ -62,6 +62,7 @@ export function OfflineSyncStatus() {
     status:'checking'|'confirmed'|'not_confirmed'|'unavailable';
   } | null>(null);
   const runningUsersRef = useRef(new Set<string>());
+  const [syncCycle, setSyncCycle] = useState(0);
   const verificationVersionRef = useRef(0);
   const refreshVersionRef = useRef(0);
 
@@ -167,9 +168,13 @@ export function OfflineSyncStatus() {
     } finally {
       runningUsersRef.current.delete(userId);
       if (visibleUserRef.current === userId) {
-        // The old session must never leave the current account's indicator
-        // permanently stuck; a new explicit sync is always possible.
         setSyncingFor(null);
+        // A fresh JWT for the SAME account may have attempted to sync while
+        // the old run still owned the lock. Recheck once it has finished.
+        // The queue's uncertainty flags still prohibit unsafe replay.
+        if (visibleSessionRef.current !== session) {
+          setSyncCycle((value) => value + 1);
+        }
       }
     }
   }, [refresh, userId, session]);
@@ -177,7 +182,7 @@ export function OfflineSyncStatus() {
   useEffect(() => {
     void refresh();
     if (userId && navigator.onLine) void sync();
-  }, [refresh, sync, userId]);
+  }, [refresh, sync, userId, syncCycle]);
 
   useEffect(() => {
     const onOnline = () => { setOnline(true); void sync(); };
