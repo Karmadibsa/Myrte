@@ -82,6 +82,34 @@ describe('per-session result draft', () => {
     ]) expect(readSessionResultFormDraft(invalid)).toBeNull();
   });
 
+  it('restores an uncertain pre-dispatch marker and preserves its idempotency key', () => {
+    const started = initialSessionResultFormDraft(sessionId, updatedAt);
+    const inFlight = { ...started, status: 'cancelled' as const, potentiallySent: true };
+    const restored = readSessionResultFormDraft(inFlight);
+    expect(restored).toEqual(inFlight);
+    expect(restored?.potentiallySent).toBe(true);
+    const original = toSessionResultInput(restored!);
+    expect(original.clientRequestId).toBe(started.clientRequestId);
+    expect(original.sessionId).toBe(sessionId);
+    expect(original.expectedUpdatedAt).toBe(updatedAt);
+    expect(original.resultStatus).toBe('cancelled');
+  });
+
+  it('accepts older unmarked drafts without inventing an uncertain write', () => {
+    const oldDraft = initialSessionResultFormDraft(sessionId, updatedAt);
+    const { potentiallySent: _discard, ...legacy } = oldDraft;
+    const restored = readSessionResultFormDraft(legacy);
+    expect(restored?.potentiallySent).toBeUndefined();
+    expect(restored?.clientRequestId).toBe(legacy.clientRequestId);
+  });
+
+  it('rejects malformed potentially-sent flags instead of guessing server state', () => {
+    const draft = initialSessionResultFormDraft(sessionId, updatedAt);
+    for (const value of [null, 'yes', 1, {}]) {
+      expect(readSessionResultFormDraft({ ...draft, potentiallySent: value })).toBeNull();
+    }
+  });
+
   it('routes a moved session through rescheduling rather than result RPC', () => {
     expect(() => toSessionResultInput({
       ...initialSessionResultFormDraft(sessionId, updatedAt),
