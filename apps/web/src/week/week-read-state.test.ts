@@ -66,6 +66,18 @@ describe('week sessions server response', () => {
     }
   });
 
+  it('rejects spontaneous rows without a usable instant instead of dropping them silently', () => {
+    const spontaneous = {
+      ...row, origin: 'spontaneous', planning_precision: null,
+      planned_date: null, actual_started_at: '2026-10-12T00:30:00+02:00',
+    };
+    expect(requireWeekSessions([spontaneous])).toHaveLength(1);
+    expect(() => requireWeekSessions([{ ...spontaneous, actual_started_at: null }]))
+      .toThrow('week_sessions_unconfirmed');
+    expect(() => requireWeekSessions([{ ...spontaneous, actual_started_at: 'not-a-date' }]))
+      .toThrow('week_sessions_unconfirmed');
+  });
+
   it('rejects duplicate session rows or malformed required fields', () => {
     expect(() => requireWeekSessions([row, row])).toThrow('week_sessions_unconfirmed');
     expect(() => requireWeekSessions([{ ...row, id: null }])).toThrow('week_sessions_unconfirmed');
