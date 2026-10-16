@@ -3,8 +3,7 @@ import { findOwnWeeklyReviewReceipt, getWeeklyReviews, submitWeeklyReview } from
 import type { SubmitWeeklyReviewInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
-import { confirmedRpcRow } from '../lib/rpc-confirmation';
-import { confirmedOwnSessionReceipt, confirmedOwnWeeklyReviewReceipt } from '../lib/read-only-receipt';
+import { confirmedOwnWeeklyReviewReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
