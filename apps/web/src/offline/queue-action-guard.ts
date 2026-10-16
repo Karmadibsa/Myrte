@@ -43,3 +43,19 @@ export function isCurrentQueueAction(
     && current.lastError === offered.lastError
     && current.actionRevision === offered.actionRevision);
 }
+
+/**
+ * Compare-and-swap precondition for a weekly offline review.
+ * A null snapshot means the week had no queued row at preflight; an existing
+ * row cannot be silently overwritten if it appeared in another tab.
+ */
+export function mayWriteExpectedWeeklyReview(
+  current: OfflineMutation | undefined,
+  expected: QueueActionSnapshot | null,
+  userId: string,
+  id: string,
+): boolean {
+  if (!userId || !id) return false;
+  if (expected === null) return current === undefined;
+  return isCurrentQueueAction(current, userId, id, expected);
+}
