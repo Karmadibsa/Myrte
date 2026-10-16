@@ -25,6 +25,9 @@ export const sessionResultFormDraftSchema = z.object({
   primaryReason: optionalPositiveId,
   secondaryReasons: z.array(z.number().int().positive()).max(2),
   reasonFreeText: z.string().max(280),
+  // Durable write-ahead guard: preserve the original idempotency key on
+  // reload if an RPC may already have been dispatched.
+  potentiallySent: z.boolean().optional(),
 });
 export type SessionResultFormDraft = z.infer<typeof sessionResultFormDraftSchema>;
 
@@ -44,6 +47,7 @@ export function initialSessionResultFormDraft(
     changedActivity: false, changedTiming: false, changedPerceivedIntensity: false,
     changedOther: false, actualActivityTypeId: '', adaptationOtherText: '',
     primaryReason: '', secondaryReasons: [], reasonFreeText: '',
+    potentiallySent: false,
   };
 }
 
