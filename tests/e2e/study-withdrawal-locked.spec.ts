@@ -15,7 +15,7 @@ test.describe('study withdrawal must not dispatch twice', () => {
 
     let withdrawn = false;
     let withdrawCount = 0;
-    let releaseResponse: (() => void) | null = null;
+    let releaseResponse!: () => void;
     const responseGate = new Promise<void>(resolve => { releaseResponse = resolve; });
     await page.route(url => url.pathname.endsWith('/rpc/get_my_study_context'), route =>
       route.fulfill({
@@ -57,7 +57,7 @@ test.describe('study withdrawal must not dispatch twice', () => {
       await expect(page.getByRole('button', { name: 'Enregistrement…' })).toBeDisabled();
       expect(withdrawCount).toBe(1);
     } finally {
-      releaseResponse?.();
+      releaseResponse();
     }
 
     await expect(page.getByText('Retirée', { exact: true })).toBeVisible();
