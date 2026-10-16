@@ -9,18 +9,16 @@ import {
 } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { visibleAccountState } from '../lib/account-state';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
+import {
+  confirmedNewCustomActivity, requireActivityPreferenceRows, requireActivitySettingsRows,
+  type OwnedActivity, type OwnedActivityPreference,
+} from '../activities/settings-read';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 
-type Activity = {
-  id: string;
-  label: string;
-  is_system: boolean;
-  supports_duration: boolean;
-  supports_distance: boolean;
-  owner_user_id: string | null;
-};
-type Preference = { activity_type_id: string; sort_order: number };
+type Activity = OwnedActivity;
+type Preference = OwnedActivityPreference;
 type ActivitiesView = {
   userId: string | null;
   activities: Activity[] | null;
@@ -39,12 +37,33 @@ function initialView(userId: string | null): ActivitiesView {
 }
 
 export function ActivitiesSettingsPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
+  return <ScopedActivitiesSettingsPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+}
+
+function ScopedActivitiesSettingsPage() {
+  const { user, session: authSession } = useAuth();
   const userId = user?.id ?? null;
   const [stored, setStored] = useState<ActivitiesView>(() => initialView(null));
   const [reload, setReload] = useState(0);
   const lifecycleRef = useRef(0);
   const actionLockRef = useRef(false);
+  const authRef = useRef(authSession);
+  authRef.current = authSession;
+
+  async function sameActivitiesSession(owner: string, token: string): Promise<boolean> {
+    if (!owner || !token || userId !== owner
+      || authRef.current?.access_token !== token) return false;
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      return !error && userId === owner
+        && authRef.current?.access_token === token
+        && data.session?.user.id === owner
+        && data.session.access_token === token;
+    } catch {
+      return false;
+    }
+  }
   const {
     activities, preferences, loading, busy, error, status,
   } = visibleAccountState(stored, userId, initialView(userId));
@@ -56,33 +75,36 @@ export function ActivitiesSettingsPage() {
         ? change(current) : current);
   }
 
-  async function refresh(owner: string, lifecycle: number) {
+  async function refresh(owner: string, lifecycle: number): Promise<boolean> {
+    const token = authSession?.access_token;
     commit(owner, lifecycle, state => ({
       ...state, loading: true, error: null,
     }));
+    if (!token || !(await sameActivitiesSession(owner, token))) return false;
     try {
       const [activityResult, preferenceResult] = await Promise.all([
         getSystemAndOwnActivityTypes(supabase),
         getMyActivityPreferences(supabase),
       ]);
+      if (!(await sameActivitiesSession(owner, token))
+        || lifecycleRef.current !== lifecycle) return false;
       if (activityResult.error || preferenceResult.error) {
-        commit(owner, lifecycle, state => ({
-          ...state,
-          loading: false, activities: null, preferences: null,
-          error: publicErrorMessage(activityResult.error ?? preferenceResult.error, 'activities'),
-        }));
-        return;
+        throw activityResult.error ?? preferenceResult.error;
       }
+      // An absent RPC/SQL response is not evidence of a truly empty list.
+      const verifiedActivities = requireActivitySettingsRows(activityResult.data, owner);
+      const verifiedPreferences = requireActivityPreferenceRows(preferenceResult.data);
       commit(owner, lifecycle, state => ({
         ...state, loading: false, error: null,
-        activities: (activityResult.data ?? []) as Activity[],
-        preferences: (preferenceResult.data ?? []) as Preference[],
+        activities: verifiedActivities, preferences: verifiedPreferences,
       }));
+      return true;
     } catch (cause) {
       commit(owner, lifecycle, state => ({
         ...state, loading: false, activities: null, preferences: null,
         error: publicErrorMessage(cause, 'activities'),
       }));
+      return false;
     }
   }
 
@@ -106,8 +128,11 @@ export function ActivitiesSettingsPage() {
     actionLockRef.current = true;
     commit(owner, lifecycle, state => ({ ...state, busy: true, error: null, status: null }));
     try {
+      const token = authSession?.access_token;
+      if (!token || !(await sameActivitiesSession(owner, token))) return false;
       const result = await action();
-      if (lifecycleRef.current !== lifecycle) return false;
+      if (lifecycleRef.current !== lifecycle
+        || !(await sameActivitiesSession(owner, token))) return false;
       if (result.error) {
         // The first of two writes may have succeeded despite a later
         // preference error. Re-read before offering another attempt.
@@ -119,8 +144,8 @@ export function ActivitiesSettingsPage() {
         }));
         return false;
       }
-      await refresh(owner, lifecycle);
-      if (lifecycleRef.current !== lifecycle) return false;
+      const verified = await refresh(owner, lifecycle);
+      if (!verified || lifecycleRef.current !== lifecycle) return false;
       commit(owner, lifecycle, state => ({ ...state, status: success }));
       return true;
     } catch (cause) {
@@ -163,13 +188,18 @@ export function ActivitiesSettingsPage() {
         supportsDistance: form.get('supportsDistance') === 'on',
       });
       if (result.error) return { error: result.error };
-      const row = result.data as { id: string } | null;
-      if (!row?.id) {
+      const activityId = confirmedNewCustomActivity(result.data, owner);
+      if (!activityId) {
         return { error: { message: 'custom_activity_confirmation_missing' } };
       }
-      // Do not issue a second write under a different Auth identity.
-      if (lifecycleRef.current !== lifecycle) return { error: { message: 'account_changed' } };
-      const added = await setActivityPreference(supabase, row.id, preferences?.length ?? 0);
+      // Creation and preference are separate RPCs: never start the second
+      // operation under a rotated JWT or a different account.
+      const token = authSession?.access_token;
+      if (!token || lifecycleRef.current !== lifecycle
+        || !(await sameActivitiesSession(owner, token))) {
+        return { error: { message: 'account_changed' } };
+      }
+      const added = await setActivityPreference(supabase, activityId, preferences?.length ?? 0);
       if (added.error) {
         return { error: added.error };
       }
