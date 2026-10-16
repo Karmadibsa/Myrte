@@ -503,7 +503,7 @@ function AccountWeekPage() {
         return;
       }
       if (!navigator.onLine) {
-        await queueOfflineMutation(owner, { kind: 'create_planned_session', payload: input });
+        await queueOfflineMutation(supabase, { ownerId: owner, accessToken: token }, { kind: 'create_planned_session', payload: input });
         if (!(await sameSession(owner, token))) return;
         if (!(await finishDraft(owner))) {
           setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
@@ -640,7 +640,7 @@ function AccountWeekPage() {
       if (!(await sameSession(owner, token))) return;
       await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'create_planned_session', payload: fallbackInput,
-      });
+      }, token);
       if (!(await sameSession(owner, token))) return;
       if (!(await finishDraft(owner))) {
           setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
