@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getAdminH1WeeklyMetrics } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
+import { currentAdminWeekResult, type AdminWeekResult } from './admin-week-result';
 
 type Row = {
   participant_code: string;
@@ -14,13 +15,6 @@ type Row = {
   weekly_review_completed: boolean;
 };
 
-type WeeklyResult = {
-  weekStart: string | null;
-  phase: 'loading' | 'ready' | 'error';
-  rows: Row[];
-  error: string | null;
-};
-
 function currentMonday() {
   const value = new Date();
   const day = value.getDay() || 7;
@@ -30,7 +24,7 @@ function currentMonday() {
 
 export function H1Page() {
   const [weekStart, setWeekStart] = useState(currentMonday);
-  const [result, setResult] = useState<WeeklyResult>({
+  const [result, setResult] = useState<AdminWeekResult<Row>>({
     weekStart: null, phase: 'loading', rows: [], error: null,
   });
 
@@ -64,9 +58,7 @@ export function H1Page() {
 
   // useEffect runs after the first render for a changed date. Never show last
   // week's participant-level statistics under the newly selected week.
-  const current = result.weekStart === weekStart
-    ? result
-    : { weekStart, phase: 'loading' as const, rows: [], error: null };
+  const current = currentAdminWeekResult(weekStart, result);
 
   return <section>
     <h1>H1 — prévu / réel / ajustements</h1>
