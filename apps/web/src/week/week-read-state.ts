@@ -61,6 +61,10 @@ export function requireWeekSessions(value: unknown): WeekSessionRow[] {
       || !isNullableText(row.planned_time)
       || !isNullableText(row.planned_week_start)
       || !isNullableText(row.actual_started_at)
+      || (row.origin === 'spontaneous' && (
+        typeof row.actual_started_at !== 'string'
+        || !Number.isFinite(new Date(row.actual_started_at).getTime())
+      ))
       || !isNullableText(row.result_status)
       || !isNullableText(row.current_planning_state)
       || typeof row.created_at !== 'string'
