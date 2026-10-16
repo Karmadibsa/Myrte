@@ -246,6 +246,21 @@ export function OnboardingPage() {
       }
       if (currentUserRef.current !== userId || completedRef.current || localConflictRef.current) return;
       if (!localStoreUnavailable) {
+        // Persist the *current* form before the server RPC. The debounce
+        // timer was cancelled on submit: without this write a quick submit
+        // followed by a network error could silently lose the latest edits.
+        try {
+          await persistDraft(draft, userId);
+        } catch {
+          if (localConflictRef.current) {
+            setError({ code: 'validation', message: 'Un autre onglet a modifié ce brouillon. Aucune configuration n’a été envoyée.' });
+            return;
+          }
+          localStoreUnavailable = true;
+          setDraftStatus('unavailable');
+        }
+      }
+      if (!localStoreUnavailable) {
         let upToDate: boolean;
         try {
           upToDate = await isDraftRevisionCurrent(
