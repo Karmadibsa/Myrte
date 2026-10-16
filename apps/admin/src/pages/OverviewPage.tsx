@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { Link } from 'react-router';
-import { getAdminCohortOverview, getAdminTechnicalSummary, getMyAdminRoles, type AdminRole } from '@myrte/database';
+import { getAdminCohortOverview, getAdminTechnicalSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
-import { publicErrorMessage } from '@myrte/domain';
+import { useAdminRoles } from '../auth/AdminAal2Gate';
+import { useAdminRead } from '../auth/useAdminRead';
 
 type CohortOverview = {
   participants_count: number;
@@ -21,44 +22,48 @@ type TechnicalSummary = {
   latest_release_deployed_at: string | null;
 };
 
+type OverviewData = {
+  cohort: CohortOverview | null;
+  technical: TechnicalSummary | null;
+};
+
 export function OverviewPage() {
-  const [roles, setRoles] = useState<AdminRole[]>([]);
-  const [cohort, setCohort] = useState<CohortOverview | null>(null);
-  const [technical, setTechnical] = useState<TechnicalSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // The parent gate already confirmed these roles at AAL2. Do not issue a
+  // separate role request that might race and display an obsolete role list.
+  const roles = useAdminRoles();
+  const researcher = roles.includes('researcher_admin');
+  const technician = roles.includes('technical_admin');
+  const load = useCallback(async (): Promise<OverviewData> => {
+    if (!researcher && !technician) throw new Error('admin_roles_required');
+    const [cohortResult, technicalResult] = await Promise.all([
+      researcher ? getAdminCohortOverview(supabase) : Promise.resolve(null),
+      technician ? getAdminTechnicalSummary(supabase) : Promise.resolve(null),
+    ]);
+    if (cohortResult?.error) throw cohortResult.error;
+    if (technicalResult?.error) throw technicalResult.error;
+    return {
+      cohort: researcher
+        ? (((cohortResult?.data ?? [])[0] ?? null) as CohortOverview | null)
+        : null,
+      technical: technician
+        ? (((technicalResult?.data ?? [])[0] ?? null) as TechnicalSummary | null)
+        : null,
+    };
+  }, [researcher, technician]);
+  const { phase, data, error, retry } = useAdminRead(load);
+  const cohort = phase === 'ready' ? data?.cohort : null;
+  const technical = phase === 'ready' ? data?.technical : null;
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        const roleResult = await getMyAdminRoles(supabase);
-        if (roleResult.error) { setError(publicErrorMessage(roleResult.error, 'administration')); return; }
-        setRoles(roleResult.roles);
-        const requests: Promise<void>[] = [];
-        if (roleResult.roles.includes('researcher_admin')) requests.push((async () => {
-          const result = await getAdminCohortOverview(supabase);
-          if (result.error) setError(publicErrorMessage(result.error, 'administration'));
-          else setCohort((((result.data ?? [])[0] ?? null) as CohortOverview | null));
-        })());
-        if (roleResult.roles.includes('technical_admin')) requests.push((async () => {
-          const result = await getAdminTechnicalSummary(supabase);
-          if (result.error) setError(publicErrorMessage(result.error, 'administration'));
-          else setTechnical((((result.data ?? [])[0] ?? null) as TechnicalSummary | null));
-        })());
-        await Promise.all(requests);
-      } catch (cause) {
-        setError(publicErrorMessage(cause, 'administration'));
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
-  if (loading) return <p role="status">Chargement de l’administration…</p>;
   return <section aria-labelledby="overview-title">
     <h1 id="overview-title">Vue d’ensemble</h1>
-    {error ? <p role="alert">{error}</p> : null}
-    <p>Rôles actifs avec AAL2 : {roles.join(', ') || 'aucun'}.</p>
+    {phase === 'loading' ? <p role="status">Chargement de l’administration…</p> : null}
+    {phase === 'error' ? <div>
+      <p role="alert">{error ?? 'Impossible de charger la vue d’ensemble.'}</p>
+      <button type="button" onClick={retry}>Réessayer</button>
+    </div> : null}
+    {phase === 'ready' ? <p>Rôles actifs avec AAL2 : {roles.join(', ') || 'aucun'}.</p> : null}
+    {phase === 'ready' && !cohort && !technical
+      ? <p>Aucune donnée récapitulative disponible.</p> : null}
     {cohort ? <section aria-labelledby="cohort-title"><h2 id="cohort-title">Recherche</h2><dl>
       <dt>Participants</dt><dd>{cohort.participants_count}</dd>
       <dt>Onboarding terminé</dt><dd>{cohort.onboarding_completed_count}</dd>
