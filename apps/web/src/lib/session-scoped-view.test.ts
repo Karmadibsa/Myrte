@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { visibleSessionView } from './session-scoped-view';
+import { hasVisibleSessionFlag, visibleSessionView } from './session-scoped-view';
 import { isCurrentPrivateSession } from './private-read-state';
 
 const firstSession = { user: { id: 'study-A' }, access_token: 'synthetic-first-token' };
@@ -42,5 +42,23 @@ describe('study context is private to the current session', () => {
     })).toBe(false);
     expect(isCurrentPrivateSession(scope, null)).toBe(false);
     expect(isCurrentPrivateSession({ ...scope, accessToken: '' }, firstSession)).toBe(false);
+  });
+});
+
+describe('queue status flags are scoped to exactly one Auth instance', () => {
+  const active = { userId: 'study-A', authSession: firstSession };
+
+  it('shows the active sync spinner or error only for its original session', () => {
+    expect(hasVisibleSessionFlag(active, 'study-A', firstSession)).toBe(true);
+    expect(hasVisibleSessionFlag(active, 'study-B', firstSession)).toBe(false);
+    expect(hasVisibleSessionFlag(active, 'study-A', secondSession)).toBe(false);
+  });
+
+  it('hides a same-account stale error on JWT/session replacement before effects run', () => {
+    const refreshed = { user: { id: 'study-A' }, access_token: 'new-token' };
+    expect(hasVisibleSessionFlag(active, 'study-A', refreshed)).toBe(false);
+    expect(hasVisibleSessionFlag(active, 'study-A', null)).toBe(false);
+    expect(hasVisibleSessionFlag(null, 'study-A', firstSession)).toBe(false);
+    expect(hasVisibleSessionFlag(active, null, firstSession)).toBe(false);
   });
 });
