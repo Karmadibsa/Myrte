@@ -1,0 +1,27 @@
+# MYRTE — sauvegarde locale d'un RPC incertain : vérification plutôt que réémission
+
+**16 octobre 2026. Branche `dev`. Code/tests préparés, non exécutés.**
+
+## Risque corrigé
+
+Lorsque le navigateur annonçait un échec réseau alors que le serveur pouvait avoir **déjà enregistré** une séance, un résultat ou un bilan, le bouton « Conserver cette tentative sur cet appareil » préservait l'UUID mais écrivait la copie dans l'état `pending`. Un redémarrage, une reconnexion ou « Synchroniser maintenant » pouvait donc déclencher un **second RPC automatique**, bien que l'état du premier soit inconnu. L'idempotence serveur demeure obligatoire mais ne doit pas être l'unique garde-fou.
+
+## Règle
+
+- Une opération créée **entièrement hors connexion** demeure `pending` et synchronisable normalement.
+- Une opération **déjà tentée sur Supabase** avec réponse absente/ambiguë (`origin: uncertain`) est enregistrée `failed / rpc_unconfirmed`, avec `dispatchAttempted: true`, `uncertainServerOutcome: true`, et au moins une tentative comptée.
+- Son `clientRequestId`, son payload exact et sa date d'expiration sont inchangés. Aucune prolongation du délai de sept jours.
+- Le moteur refuse de réclamer (`claimPendingMutation`) un `pending` portant `uncertainServerOutcome=true`. Lors du prochain `flushOfflineMutations`, les anciens enregistrements de ce type sont convertis dans **une transaction Dexie** avant d'énumérer les opérations à envoyer.
+- L'utilisateur voit la vérification serveur **en lecture seule**, sans effacement ni second RPC automatique. Si la recherche échoue, la copie locale est conservée.
+- Les pages distinguent désormais « mise en attente automatique car créée hors ligne » de « tentative conservée à vérifier ». Codex devra valider les parcours et leurs libellés ; Claude est libre d'en proposer une meilleure explication argumentée.
+
+## Recette Codex
+
+1. Tests unitaires `offline/uncertain-replay.test.ts` : distinction des origines, statut, jeton et conservation des payloads/échéances.
+2. Tester les quatre parcours (planification, activité spontanée, résultat, bilan) : provoquer un `Failed to fetch` après tentative, conserver volontairement, vérifier `failed/rpc_unconfirmed`, UUID identique, 0 appel d'écriture lors du reboot / reconnexion / rafraîchissement.
+3. Simuler un ancien `pending + uncertainServerOutcome=true` : le prochain flush doit reclasser en `failed` et ne jamais lancer son RPC.
+4. Une opération véritablement créée hors ligne doit encore être envoyée au retour de connexion.
+5. Vérifier Auth et concurrence : compte changé pendant la sauvegarde, autre onglet lançant le flush, double-clic, purge et expiration J+7.
+6. Comparer RPC SQL/idempotence/RLS du schéma réellement déployé : un contrôle serveur négatif n'autorise jamais à dire « pas enregistré ».
+
+**Aucun test n'a été exécuté. Pas de CI, migration, déploiement ni merge de `main`.**

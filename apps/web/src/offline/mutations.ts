@@ -35,6 +35,7 @@ import { isConfirmedOfflineReplay } from './replay-confirmation';
 import { isCurrentQueueAction, type QueueActionSnapshot } from './queue-action-guard';
 import { notifyLocalQueueChanged } from './queue-events';
 import { interruptedReplayReviewUpdate } from './interrupted-replay';
+import { quarantineUncertainReplay, requiresUncertainReplayReview } from './uncertain-replay';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const STALE_SYNC_MS = 30 * 60 * 1000;
@@ -212,6 +213,7 @@ export async function queueOfflineMutation(
   options: { origin?: 'offline' | 'uncertain' } = {},
 ) {
   const generation = currentLocalPrivacyEpoch();
+  if (!userId) throw new Error('offline_mutation_requires_user');
   if (!isLocalPrivacyAvailable()) throw new Error('local_privacy_cleanup_required');
   await clearExpiredLocalData();
 
@@ -255,9 +257,16 @@ export async function queueOfflineMutation(
       }
       const payloadUnchanged = JSON.stringify(existing.payload) === JSON.stringify(normalized.payload);
       if (payloadUnchanged) {
-        // The exact same request might already have been sent online before
-        // the user elected to preserve it. Upgrade even a pre-existing offline
-        // row to a frozen uncertain request without losing its replay status.
+        // A request already attempted online must not become an automatic
+        // replay just because the user elected to preserve the lost response.
+        if (origin === 'uncertain' && existing.status === 'pending') {
+          const protectedRow: OfflineMutation = {
+            ...existing,
+            ...quarantineUncertainReplay(existing, now.toISOString(), crypto.randomUUID()),
+          };
+          await localDb.mutations.put(protectedRow);
+          return protectedRow;
+        }
         if (origin === 'uncertain' && existing.uncertainServerOutcome !== true) {
           const protectedRow: OfflineMutation = {
             ...existing,
@@ -299,10 +308,11 @@ export async function queueOfflineMutation(
       userId,
       kind: normalized.kind,
       payload: normalized.payload,
-      status: 'pending',
-      attemptCount: 0,
-      dispatchAttempted: false,
+      status: origin === 'uncertain' ? 'failed' : 'pending',
+      attemptCount: origin === 'uncertain' ? 1 : 0,
+      dispatchAttempted: origin === 'uncertain',
       uncertainServerOutcome: origin === 'uncertain',
+      lastError: origin === 'uncertain' ? 'rpc_unconfirmed' : undefined,
       actionRevision: crypto.randomUUID(),
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
@@ -381,7 +391,8 @@ async function claimPendingMutation(id: string, userId: string, startedEpoch: nu
   const claimed = await localDb.transaction('rw', localDb.mutations, async (): Promise<ReplayClaim | null> => {
     const item = await localDb.mutations.get(id);
     if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()
-      || !item || item.userId !== userId || item.status !== 'pending') return null;
+      || !item || item.userId !== userId || item.status !== 'pending'
+      || requiresUncertainReplayReview(item)) return null;
     const claimToken = crypto.randomUUID();
     await localDb.mutations.update(id, {
       status: 'syncing',
@@ -411,6 +422,23 @@ export async function flushOfflineMutations(
   if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
   await clearExpiredLocalData();
   if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
+
+  // Upgrade rows saved by older app versions. An uncertain direct RPC
+  // previously stayed 'pending' and could be replayed after reopening Myrte.
+  // Quarantine it atomically before enumerating work, even after a crash.
+  const quarantined = await localDb.transaction('rw', localDb.mutations, async () => {
+    if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 0;
+    const outdated = await localDb.mutations.where('userId').equals(userId)
+      .filter(requiresUncertainReplayReview).toArray();
+    if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 0;
+    for (const item of outdated) {
+      await localDb.mutations.update(item.id, quarantineUncertainReplay(
+        item, new Date().toISOString(), crypto.randomUUID(),
+      ));
+    }
+    return outdated.length;
+  });
+  if (quarantined > 0 && startedEpoch === currentLocalPrivacyEpoch()) notifyLocalQueueChanged();
 
   // After a crash an in-flight claim may have been accepted by the server.
   // Wait 30 minutes for other tabs, then preserve the exact request for
