@@ -11,3 +11,7 @@ La nouvelle page rattache toutes les préférences, les plages, le statut et les
 **Limite** : aucune vérification client ne rend atomiques une requête déjà transmise et un changement d'authentification ; les RPC doivent appliquer RLS et contrôler le compte lui-même. En cas d'interruption après acceptation serveur, Codex doit vérifier la désinscription sans réitérer aveuglément l'inscription Push.
 
 **Codex :** lancer TypeScript, Vitest, Playwright avec mocks de permission Push et deux comptes, notamment changement de compte pendant `Notification.requestPermission`, un seul RPC `register_push_subscription`, ancien endpoint présent, lecture de préférences échouée, silence désactivé et reconfirmation réseau. Vérifier les anciennes utilisations de `enableBrowserPush` avec sa nouvelle signature. Aucune permission navigateur réelle ne doit être demandée en CI.
+
+## E2E lecture et récupération (écrit, non exécuté)
+
+`tests/e2e/notifications-settings-load-recovery.spec.ts` simule une erreur réseau de chargement : les préférences doivent rester indisponibles, sans annoncer qu'elles sont désactivées. Après rechargement synthétique réussi, les valeurs et horaires sont restaurés et une modification passe une seule fois dans le RPC. Les routes d'écriture sont interceptées ; aucune permission Push système n'est demandée. Codex doit exécuter ce scénario et ajouter la vérification de deux comptes et du changement d'identité pendant la permission système.
