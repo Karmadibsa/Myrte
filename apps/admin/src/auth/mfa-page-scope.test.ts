@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   isCurrentMfaPageScope,
+  isSameMfaPreparationSession,
   nextMfaPageScope,
   type MfaPageScope,
 } from './mfa-page-scope';
@@ -37,5 +38,31 @@ describe('MFA screen never shows another session\'s QR or secret', () => {
 
   it('does not remount on an unchanged render', () => {
     expect(nextMfaPageScope(first, 'test-user', sessionA)).toBe(first);
+  });
+});
+
+describe('no destructive MFA action after JWT/account rotation', () => {
+  const originalToken = 'synthetic-token-not-real';
+  const matching = {
+    user: { id: 'test-user' },
+    access_token: originalToken,
+  };
+
+  it('permits only the original account and exact JWT for factor cleanup/enrollment', () => {
+    expect(isSameMfaPreparationSession('test-user', originalToken, matching)).toBe(true);
+    expect(isSameMfaPreparationSession('other-user', originalToken, matching)).toBe(false);
+    expect(isSameMfaPreparationSession('test-user', 'other-synthetic-token', matching)).toBe(false);
+  });
+
+  it('fails closed when the browser logged out or the token changed', () => {
+    expect(isSameMfaPreparationSession('test-user', originalToken, null)).toBe(false);
+    expect(isSameMfaPreparationSession('test-user', originalToken, {
+      ...matching, access_token: 'rotated',
+    })).toBe(false);
+    expect(isSameMfaPreparationSession('test-user', originalToken, {
+      ...matching, user: { id: 'other-user' },
+    })).toBe(false);
+    expect(isSameMfaPreparationSession('', originalToken, matching)).toBe(false);
+    expect(isSameMfaPreparationSession('test-user', '', matching)).toBe(false);
   });
 });
