@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
 import { useAuth } from '../auth/AuthProvider';
 import { safeMfaQrCodeSrc } from '../auth/mfa-qr';
+import { isCurrentMfaPageScope, nextMfaPageScope, type MfaPageScope } from '../auth/mfa-page-scope';
 
 type Enrollment = {
   factorId: string;
@@ -25,12 +26,23 @@ type ReadyState =
   | { kind: 'error' };
 
 export function MfaPage() {
-  const { loading, user } = useAuth();
+  const { loading, session, user } = useAuth();
+  const [scope, setScope] = useState<MfaPageScope>({
+    userId: null, authSession: null, revision: 0,
+  });
+
+  useEffect(() => {
+    setScope((previous) => nextMfaPageScope(previous, user?.id ?? null, session));
+  }, [user?.id, session]);
+
   if (loading) return <p role="status">Chargement…</p>;
-  if (!user) return <Navigate to="/connexion" replace />;
-  // Never show another account's TOTP QR code or enrollment secret while
-  // React waits to run useEffect after an Auth switch.
-  return <AccountMfaPage key={user.id} userId={user.id} />;
+  if (!user || !session) return <Navigate to="/connexion" replace />;
+  // Hide the old QR/secret synchronously on the FIRST render after a changed
+  // account OR refreshed session, before the effect installs the new child.
+  if (!isCurrentMfaPageScope(scope, user.id, session)) {
+    return <p role="status">Préparation du deuxième facteur…</p>;
+  }
+  return <AccountMfaPage key={scope.revision} userId={user.id} />;
 }
 
 function AccountMfaPage({ userId }: { userId: string }) {
