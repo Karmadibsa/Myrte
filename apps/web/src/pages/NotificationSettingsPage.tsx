@@ -194,11 +194,17 @@ function ScopedNotificationSettingsPage() {
     if (!userId || loading || busy || writeLockRef.current) return;
     const owner = userId;
     const lifecycle = lifecycleRef.current;
+    const token = authSession?.access_token;
+    if (!token) return;
     writeLockRef.current = true;
     commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null, status: null }));
     try {
+      if (!(await sameNotificationSession(owner, token))) return;
       if (action === 'enable') {
-        const result = await enableBrowserPush(import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '', owner);
+        const result = await enableBrowserPush(
+          import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '', owner, token,
+        );
+        if (!(await sameNotificationSession(owner, token))) return;
         commit(owner, lifecycle, previous => ({
           ...previous,
           browserSubscribed: Boolean(result.subscription),
@@ -208,7 +214,8 @@ function ScopedNotificationSettingsPage() {
             : 'La permission système n’a pas été accordée. Myrte reste utilisable normalement.',
         }));
       } else {
-        await disableBrowserPush();
+        await disableBrowserPush(owner, token);
+        if (!(await sameNotificationSession(owner, token))) return;
         commit(owner, lifecycle, previous => ({
           ...previous, browserSubscribed: false,
           pushPermission: pushSupportState(),
