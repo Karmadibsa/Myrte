@@ -43,17 +43,42 @@ describe('offline creation UUID preflight', () => {
       'create_planned_session', originalRequest)).toBeNull();
   });
 
-  it('ignores malformed queue payloads and returns only a status', () => {
-    const entries = [
-      entry({ payload: null }),
-      entry({ payload: 'not-a-payload' }),
-      entry({ payload: [] }),
-      entry({ payload: {} }),
-      entry({ status: 'conflict', updatedAt: '2026-10-16T11:00:00Z' }),
+  it('fails closed if any owned same-kind row has unreadable identity, even alongside a match', () => {
+    for (const payload of [null, 'not-a-payload', [], {}, { clientRequestId: 123 }]) {
+      expect(() => pendingCreationRequestStatus([
+        entry({ payload }),
+        entry({ status: 'conflict', updatedAt: '2026-10-16T11:00:00Z' }),
+      ], owner, 'create_planned_session', originalRequest))
+        .toThrow('creation_queue_unreadable');
+    }
+  });
+
+  it('refuses malformed status or timestamp instead of bypassing local protection', () => {
+    for (const malformed of [
+      { status: 'unknown' as Item['status'] },
+      { updatedAt: 'not-a-date' },
+      { updatedAt: '' },
+    ]) {
+      expect(() => pendingCreationRequestStatus([entry(malformed)], owner,
+        'create_planned_session', originalRequest))
+        .toThrow('creation_queue_unreadable');
+    }
+  });
+
+  it('ignores unreadable data from a different owner or different creation kind', () => {
+    const malformed = entry({ payload: null, userId: 'other-account' });
+    expect(pendingCreationRequestStatus([malformed], owner,
+      'create_planned_session', originalRequest)).toBeNull();
+    expect(pendingCreationRequestStatus([
+      entry({ kind: 'create_spontaneous_session', payload: null }),
+    ], owner, 'create_planned_session', originalRequest)).toBeNull();
+  });
+
+  it('selects the newest known status if duplicate valid identities are present', () => {
+    expect(pendingCreationRequestStatus([
       entry({ status: 'failed', updatedAt: '2026-10-16T10:00:00Z' }),
-    ];
-    expect(pendingCreationRequestStatus(entries, owner,
-      'create_planned_session', originalRequest)).toBe('conflict');
+      entry({ status: 'conflict', updatedAt: '2026-10-16T11:00:00Z' }),
+    ], owner, 'create_planned_session', originalRequest)).toBe('conflict');
   });
 
   it('allows a truly absent original request, not an unverified queue read', () => {
