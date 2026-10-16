@@ -22,22 +22,27 @@ test.describe('read-only recovery of uncertain spontaneous session', () => {
 
     let creates = 0;
     let reads = 0;
+    let originalRequestId: string | null = null;
     let available = false;
     await page.route(url => url.pathname.endsWith('/rpc/create_spontaneous_session_idempotent'), route => {
       creates += 1;
+      const body = route.request().postDataJSON() as { p_client_request_id: string };
+      originalRequestId = body.p_client_request_id;
       return route.abort('failed');
     });
     await page.route(url => url.pathname.endsWith('/rest/v1/sessions'), route => {
       reads += 1;
       // The query must use the originating idempotency identifier and origin.
-      expect(route.request().url()).toContain('client_request_id=');
-      expect(route.request().url()).toContain('origin=');
+      const query = new URL(route.request().url()).searchParams;
+      expect(originalRequestId).toBeTruthy();
+      expect(query.get('client_request_id')).toBe('eq.' + originalRequestId);
+      expect(query.get('origin')).toBe('eq.spontaneous');
       return route.fulfill({
         status: 200, contentType: 'application/vnd.pgrst.object+json',
         body: available
           ? JSON.stringify({
             id: receiptSessionId, origin: 'spontaneous',
-            client_request_id: 'e5555555-5555-4555-8555-555555555555',
+            client_request_id: originalRequestId,
           }) : 'null',
       });
     });

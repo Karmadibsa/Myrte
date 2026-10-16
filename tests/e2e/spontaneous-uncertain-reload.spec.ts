@@ -81,7 +81,7 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
 
   test('never automatically creates twice after a network response is lost', async ({ page }) => {
     let calls = 0;
-    await page.route(url => url.pathname.endsWith('/rpc/create_spontaneous_session'), route => {
+    await page.route(url => url.pathname.endsWith('/rpc/create_spontaneous_session_idempotent'), route => {
       calls += 1;
       return route.abort('failed');
     });
@@ -116,7 +116,7 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
 
   test('clears write-ahead state only after a definite server rejection', async ({ page }) => {
     let calls = 0;
-    await page.route(url => url.pathname.endsWith('/rpc/create_spontaneous_session'), route => {
+    await page.route(url => url.pathname.endsWith('/rpc/create_spontaneous_session_idempotent'), route => {
       calls += 1;
       return route.fulfill({ status: 403, contentType: 'application/json',
         body: JSON.stringify({ code: '42501', message: 'synthetic_permission_denied' }),

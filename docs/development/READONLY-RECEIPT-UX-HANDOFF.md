@@ -13,3 +13,7 @@ Une correspondance est traitée comme confirmation : pour les séances, le broui
 ## Premier test navigateur de bout en bout
 
 Le fichier `tests/e2e/spontaneous-readonly-receipt.spec.ts` intercepte `create_spontaneous_session_idempotent` en erreur de transport. Le bouton vérifie une première réponse `sessions` vide (état inconclusif sans création) puis une réponse positive simulée, qui conduit à la fiche de la séance. Le compteur de RPC de création reste à un. Le résultat de confirmation et l'UUID sont exclusivement synthétiques. **Codex :** vérifier le filtrage effectif du vrai `client_request_id` plutôt que de se limiter à la présence du paramètre et ajouter le même parcours aux séances prévues et bilans, avec cleanup local. Test non exécuté.
+
+## Sécurité des interceptions Playwright
+
+Les tests de création spontanée doivent intercepter le **nom RPC effectivement utilisé** par le code, `/rpc/create_spontaneous_session_idempotent` ; intercepter uniquement `/rpc/create_spontaneous_session` n'empêcherait pas une écriture réelle. Le scénario de confirmation positive conserve l'UUID de l'appel intercepté et exige que la lecture filtre exactement `client_request_id=eq.<UUID>` et `origin=eq.spontaneous`. Tous ces tests restent non exécutés et réservés au banc synthétique Codex.
