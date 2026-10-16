@@ -333,71 +333,70 @@ function AccountWeeklyReviewsPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(!draftReady||saving||fallbackInput||potentiallySent||localConflict||queueBlocksSubmit||submitLockRef.current)return;
-    if(!reviewsVerified && navigator.onLine){
+    if (!draftReady || saving || fallbackInput || potentiallySent || localConflict
+      || queueBlocksSubmit || submitLockRef.current) return;
+    if (!reviewsVerified && navigator.onLine) {
       setError('Impossible de vérifier les bilans déjà enregistrés. Rechargez la liste avant un envoi en ligne.');
       return;
     }
 
-    // A review identifies a whole ISO week, not an arbitrary calendar date.
-    // Parse at local noon to avoid DST and UTC date-shift surprises.
     const selectedDate = new Date(`${selectedWeek}T12:00:00`);
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(selectedWeek)
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(selectedWeek)
       || !Number.isFinite(selectedDate.getTime())
-      || localIsoDate(selectedDate) !== selectedWeek
-      || selectedDate.getDay() !== 1
-    ) {
+      || localIsoDate(selectedDate) !== selectedWeek || selectedDate.getDay() !== 1) {
       setError('Choisissez le lundi de la semaine concernée.');
       return;
     }
-
-    if(selectedWeek>maxWeek){
+    if (selectedWeek > maxWeek) {
       setError('Le bilan ne peut pas être enregistré pour une semaine future.');
       return;
     }
+    const snapshot = draftSnapshot();
+    const input: SubmitWeeklyReviewInput = weeklyReviewDraftToInput(snapshot);
+    const owner = user?.id;
+    const revision = editRevisionRef.current;
+    if (!owner) {
+      setError('Connexion requise pour enregistrer ce bilan.');
+      return;
+    }
 
-    const input: SubmitWeeklyReviewInput = {
-      weekStart:selectedWeek,
-      helpedOrComplicatedText:reflection,
-      wantsChange,
-      expectedUpdatedAt:baselineUpdatedAt,
-      clientRequestId,
-    };
-
+    submitLockRef.current = true;
+    remoteDispatchRef.current = true;
+    let onlineIntentStarted = false;
     setSaving(true);
     setError(null);
     setFallbackInput(null);
+    try {
+      const auth = await supabase.auth.getSession();
+      if (auth.error || auth.data.session?.user.id !== owner
+        || activeUserRef.current !== owner) return;
 
-    try{
-      if(!user?.id){
-        setError('Connexion requise pour enregistrer ce bilan.');
-        return;
-      }
-      if(!(await isDraftRevisionCurrent(weeklyReviewFormDraftId(user.id,selectedWeek),user.id,
-        weekTokenRef.current.get(selectedWeek)??null))){
-        setLocalConflictedWeeks((current)=>new Set(current).add(selectedWeek));
+      // This write is in the same sequential queue as the 250 ms autosave.
+      await persistSnapshot(snapshot, revision);
+      if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart
+        || revision !== editRevisionRef.current) return;
+      if (!(await isDraftRevisionCurrent(
+        weeklyReviewFormDraftId(owner, input.weekStart), owner,
+        weekTokenRef.current.get(input.weekStart) ?? null,
+      ))) {
+        setLocalConflictedWeeks(current => new Set(current).add(input.weekStart));
         setError('Le brouillon a changé dans un autre onglet. Ce bilan n’a pas été envoyé.');
         return;
       }
-      // A second tab may have queued the same week since our last render.
-      // Recheck immediately before either the direct RPC or offline insertion.
-      const existingQueue=await getWeeklyReviewQueueState(user.id,selectedWeek);
-      if(existingQueue && !existingQueue.canReviseBeforeFirstDispatch){
-        setQueuedReview({
-          week:selectedWeek,
-          status:existingQueue.status,
-          canRevise:false,
-        });
+
+      const existingQueue = await getWeeklyReviewQueueState(owner, input.weekStart);
+      if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart) return;
+      if (existingQueue && !existingQueue.canReviseBeforeFirstDispatch) {
+        setQueuedReview({ week: input.weekStart, status: existingQueue.status, canRevise: false });
         setError('Un bilan de cette semaine a déjà pu être envoyé. Vérifiez sa synchronisation avant une autre tentative.');
         return;
       }
-      // Never create a direct RPC while a never-dispatched review already
-      // exists locally. Update that single queued row atomically instead.
       if (existingQueue || !navigator.onLine) {
-        await queueOfflineMutation(user.id,{kind:'submit_weekly_review',payload:input});
-        setQueuedReview({week:input.weekStart,status:'pending',canRevise:true});
+        await queueOfflineMutation(owner, { kind: 'submit_weekly_review', payload: input });
+        if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart) return;
+        setQueuedReview({ week: input.weekStart, status: 'pending', canRevise: true });
         await finishDraft(input.weekStart);
+        if (activeUserRef.current !== owner) return;
         setClientRequestId(crypto.randomUUID());
         setQueuedMessage(existingQueue
           ? 'Bilan local mis à jour avant sa première synchronisation.'
@@ -405,38 +404,68 @@ function AccountWeeklyReviewsPage() {
         return;
       }
 
-      const result=await submitWeeklyReview(supabase,input);
-      if(result.error){
-        if(result.error.code==='40001'){
-          setError('Ce bilan a été modifié depuis son chargement. Rechargez les bilans avant de choisir quoi conserver.');
-        }else{
-          if (isUncertainNetworkFailure(result.error)) setFallbackInput(input);
-          setError(publicErrorMessage(result.error, 'weekly_review'));
-        }
+      // An online reply can be lost after Supabase commits. Preserve the
+      // exact original intent BEFORE dispatch; never infer failure from silence.
+      onlineIntentStarted = true;
+      await persistSnapshot({ ...snapshot, potentiallySent: true }, revision);
+      if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart) return;
+      setPotentiallySent(true);
+      const beforeRpcAuth = await supabase.auth.getSession();
+      if (beforeRpcAuth.error || beforeRpcAuth.data.session?.user.id !== owner
+        || activeUserRef.current !== owner) {
+        if (activeUserRef.current === owner) setFallbackInput(input);
         return;
       }
 
-      const savedReview = confirmedRpcRow(result.data);
-      if (!savedReview) {
+      const result = await submitWeeklyReview(supabase, input);
+      if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart) return;
+      if (result.error) {
+        if (isUncertainNetworkFailure(result.error)) {
+          setFallbackInput(input);
+        } else {
+          // A definite rejection permits retry only after durable cleanup.
+          try {
+            await persistSnapshot(snapshot, revision);
+          } catch {
+            setFallbackInput(input);
+            setError('Le refus du serveur a été reçu, mais la protection locale n’a pas pu être effacée. Vérifiez ce bilan avant de réessayer.');
+            return;
+          }
+          if (activeUserRef.current !== owner) return;
+          setPotentiallySent(false);
+          onlineIntentStarted = false;
+        }
+        if (result.error.code === '40001') {
+          setError('Ce bilan a été modifié depuis son chargement. Rechargez les bilans avant de choisir quoi conserver.');
+        } else setError(publicErrorMessage(result.error, 'weekly_review'));
+        return;
+      }
+
+      if (!confirmedRpcRow(result.data)) {
         setFallbackInput(input);
         setError('Le serveur n’a pas confirmé ce bilan. Vous pouvez conserver la tentative d’origine sur cet appareil.');
         return;
       }
       await finishDraft(input.weekStart);
-      setQueuedReview({week:input.weekStart,status:null,canRevise:false});
+      if (activeUserRef.current !== owner) return;
+      setPotentiallySent(false);
+      setQueuedReview({ week: input.weekStart, status: null, canRevise: false });
       setClientRequestId(crypto.randomUUID());
       setQueuedMessage(null);
       await refresh();
-    }catch(cause){
+    } catch (cause) {
+      if (activeUserRef.current !== owner) return;
       if (isOfflineMutationIdentityCollision(cause)) {
-        setError('Un autre bilan de cette semaine est déjà en attente sur cet appareil. La tentative d’origine a été préservée. Vérifiez la synchronisation et sauvegardez vos données locales avant toute nouvelle saisie.');
-        await refreshQueuedReview(selectedWeek);
+        setError('Un autre bilan de cette semaine est déjà en attente sur cet appareil. La tentative d’origine a été préservée. Vérifiez la synchronisation avant une nouvelle saisie.');
+        await refreshQueuedReview(input.weekStart);
       } else {
-        if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
+        if (onlineIntentStarted) setFallbackInput(input);
         setError(publicErrorMessage(cause, 'weekly_review'));
       }
-    }finally{
-      setSaving(false);
+    } finally {
+      remoteDispatchRef.current = false;
+      submitLockRef.current = false;
+      if (activeUserRef.current === owner) setSaving(false);
     }
   }
 
