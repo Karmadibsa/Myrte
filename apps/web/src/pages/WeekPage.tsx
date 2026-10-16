@@ -415,8 +415,11 @@ function AccountWeekPage() {
       // turn this back into an apparently unsent form after a reload.
       const guarded = { ...draft, potentiallySent: true };
       if (!(await persistBeforeCreate(guarded, owner))) return;
-      if (!(await sameSession(owner))) return;
       setDraft(guarded);
+      if (!(await sameSession(owner))) {
+        if (activeUserRef.current === owner) setFallbackInput(input);
+        return;
+      }
       const result = await createPlannedSession(supabase, input);
       if (activeUserRef.current !== owner || !mountedRef.current) return;
       if (result.error) {

@@ -118,7 +118,9 @@ function AccountSpontaneousSessionPage() {
               try {
                 setFallbackInput(spontaneousDraftToCreateInput(restored));
               } catch {
+                // Malformed dates remain local; never submit invalid values.
                 setDraftStatus('unavailable');
+                return;
               }
             }
             setDraftStatus('restored');
@@ -318,7 +320,7 @@ function AccountSpontaneousSessionPage() {
     }
     requestLockRef.current = true;
     remoteDispatchRef.current = true;
-    let dispatched = false;
+    let markedForDispatch = false;
     setBusy(true);
     setError(null);
     setFallbackInput(null);
@@ -352,9 +354,12 @@ function AccountSpontaneousSessionPage() {
       // Write-ahead safety: mark the attempt before any online RPC.
       const guarded = { ...formDraft, potentiallySent: true };
       if (!(await persistBeforeDispatch(guarded, owner))) return;
-      if (!(await sameSession(owner))) return;
+      markedForDispatch = true;
       setFormDraft(guarded);
-      dispatched = true;
+      if (!(await sameSession(owner))) {
+        if (currentUserRef.current === owner) setFallbackInput(input);
+        return;
+      }
       const result = await createSpontaneousSession(supabase, input);
       if (currentUserRef.current !== owner) return;
       if (result.error) {
@@ -389,7 +394,7 @@ function AccountSpontaneousSessionPage() {
       navigate(`/seances/${row.id}`, { replace: true });
     } catch (cause) {
       if (currentUserRef.current !== owner) return;
-      if (dispatched) setFallbackInput(input);
+      if (markedForDispatch) setFallbackInput(input);
       setError(publicErrorMessage(cause, 'session'));
     } finally {
       remoteDispatchRef.current = false;

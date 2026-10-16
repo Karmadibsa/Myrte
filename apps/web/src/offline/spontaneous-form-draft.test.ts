@@ -31,7 +31,7 @@ describe('unfinished spontaneous activity draft', () => {
     expect(readSpontaneousFormDraft(guarded)).toEqual(guarded);
     const input = spontaneousDraftToCreateInput(guarded);
     expect(input.clientRequestId).toBe(valid.clientRequestId);
-    expect(input.actualStartedAt).toBe('2026-10-15T18:30:00.000Z');
+    expect(input.actualStartedAt).toBe(new Date(valid.startedAt).toISOString());
     expect(input.actualDurationMinutes).toBe(45);
     expect(input.actualDistanceMeters).toBe(12000);
     expect(input.feelingScore).toBe(-2);
