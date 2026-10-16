@@ -47,6 +47,9 @@ export function OnboardingPage() {
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveVersionRef = useRef(0);
   const draftTokenRef = useRef<string | null>(null);
+  // A concurrent edit must block submission synchronously, even before React
+  // renders its conflict banner after an asynchronous IndexedDB rejection.
+  const localConflictRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -56,6 +59,7 @@ export function OnboardingPage() {
     setDraftReady(false);
     setDraftStatus(null);
     setLocalConflict(false);
+    localConflictRef.current = false;
     draftTokenRef.current = null;
 
     if (!userId) return () => { active = false; };
@@ -98,6 +102,7 @@ export function OnboardingPage() {
       return;
     }
     if (result.status === 'conflict') {
+      localConflictRef.current = true;
       setLocalConflict(true);
       throw new Error('onboarding_draft_concurrent_change');
     }
@@ -105,7 +110,8 @@ export function OnboardingPage() {
   }
 
   useEffect(() => {
-    if (!draftReady || !editedRef.current || !userId || completedRef.current || localConflict) return;
+    if (!draftReady || !editedRef.current || !userId || completedRef.current
+      || localConflictRef.current || localConflict) return;
 
     const version = ++saveVersionRef.current;
     let active = true;
@@ -164,7 +170,8 @@ export function OnboardingPage() {
   }
 
   async function saveForLater() {
-    if (!draftReady || !userId || completedRef.current || saving || localConflict) return;
+    if (!draftReady || !userId || completedRef.current || saving
+      || localConflictRef.current || localConflict) return;
     if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
     const version = ++saveVersionRef.current;
     setDraftStatus('saving');
@@ -190,7 +197,7 @@ export function OnboardingPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || !draftReady || !userId || localConflict) return;
+    if (saving || !draftReady || !userId || localConflictRef.current || localConflict) return;
     setError(null);
 
     if (Number(draft.realisticMin) > Number(draft.normalRhythm)) {
@@ -224,16 +231,21 @@ export function OnboardingPage() {
       // the revision that the user is about to submit to the server.
       if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
       saveVersionRef.current += 1;
+      let localStoreUnavailable = draftStatus === 'unavailable';
       try {
         await writeQueueRef.current;
       } catch {
-        if (localConflict) return;
-        // An unavailable browser database must not make online onboarding
-        // impossible. The server still validates this submission.
+        if (localConflictRef.current) {
+          setError({ code: 'validation', message: 'Un autre onglet a modifié ce brouillon. Aucune configuration n’a été envoyée.' });
+          return;
+        }
+        // Browser restrictions can disable IndexedDB while the server is
+        // still available. Do not falsely claim local draft protection.
+        localStoreUnavailable = true;
         setDraftStatus('unavailable');
       }
-      if (currentUserRef.current !== userId || completedRef.current || localConflict) return;
-      if (draftStatus !== 'unavailable') {
+      if (currentUserRef.current !== userId || completedRef.current || localConflictRef.current) return;
+      if (!localStoreUnavailable) {
         let upToDate: boolean;
         try {
           upToDate = await isDraftRevisionCurrent(
@@ -245,11 +257,13 @@ export function OnboardingPage() {
           upToDate = true;
         }
         if (!upToDate) {
+          localConflictRef.current = true;
           setLocalConflict(true);
           setError({ code: 'validation', message: 'Le brouillon a changé dans un autre onglet. Aucune configuration n’a été envoyée. Rechargez la copie locale avant de continuer.' });
           return;
         }
       }
+      if (currentUserRef.current !== userId || localConflictRef.current) return;
       const result = await completeOnboarding(supabase, parsed.data);
       if (result.error) {
         setError(toPublicActionError(result.error, 'onboarding'));
@@ -268,6 +282,7 @@ export function OnboardingPage() {
         if (removed === 'conflict') {
           // Preserve a newer draft from another tab. The server completion
           // is authoritative; do not delete another tab's unsent edits.
+          localConflictRef.current = true;
           setLocalConflict(true);
         }
       } catch {
@@ -304,6 +319,7 @@ export function OnboardingPage() {
       draftTokenRef.current = stored?.revisionToken ?? null;
       setDraft(recovered ?? { ...emptyOnboardingDraft });
       setDraftStatus(recovered ? 'restored' : null);
+      localConflictRef.current = false;
       setLocalConflict(false);
       setError(null);
     } catch {
