@@ -38,3 +38,17 @@ export function requirePrivateRows<T>(data: unknown): T[] {
   if (!Array.isArray(data)) throw new Error('private_read_unconfirmed');
   return data as T[];
 }
+
+export type PrivateSessionScope = {
+  ownerId: string;
+  accessToken: string;
+};
+
+export function isCurrentPrivateSession(
+  scope: PrivateSessionScope,
+  session: { access_token?: string; user?: { id?: string } } | null | undefined,
+): boolean {
+  return Boolean(scope.ownerId && scope.accessToken && session
+    && session.user?.id === scope.ownerId
+    && session.access_token === scope.accessToken);
+}
