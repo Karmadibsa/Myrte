@@ -20,6 +20,9 @@ export const sessionEditDraftSchema = z.object({
   primaryReasonId: z.union([z.literal(''), reasonId]),
   secondaryReasonIds: z.array(reasonId).max(2),
   reasonFreeText: z.string().max(280),
+  // Written BEFORE a potentially mutating RPC. A closed/reloaded tab must
+  // not silently treat a request that might have reached Supabase as unsent.
+  uncertainOperation: z.enum(['update', 'delete']).optional(),
 });
 export type SessionEditDraft = z.infer<typeof sessionEditDraftSchema>;
 
@@ -28,6 +31,10 @@ export function sessionEditDraftId(userId: string, sessionId: string) {
     throw new Error('session_edit_draft_invalid_identity');
   }
   return 'session-edit-form:' + userId + ':' + sessionId;
+}
+
+export function isSessionEditOutcomeUnconfirmed(draft: SessionEditDraft | null): boolean {
+  return draft?.uncertainOperation === 'update' || draft?.uncertainOperation === 'delete';
 }
 
 export function readSessionEditDraft(raw: unknown): SessionEditDraft | null {

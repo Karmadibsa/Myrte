@@ -12,7 +12,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { isUncertainNetworkFailure } from '../offline/network-fallback';
 import {
-  readSessionEditDraft, sessionEditDraftId, toUpdateSessionInput,
+  isSessionEditOutcomeUnconfirmed, readSessionEditDraft, sessionEditDraftId, toUpdateSessionInput,
   type SessionEditDraft,
 } from '../offline/session-edit-draft';
 
@@ -215,6 +215,7 @@ function ScopedSessionEditPage() {
       draftTokenRef.current = recoveredToken;
       setLocalConflict(false);
       setDraft(recovered ?? formFromSession(row));
+      setUncertain(isSessionEditOutcomeUnconfirmed(recovered));
       setConflict(Boolean(recovered && recovered.expectedUpdatedAt !== row.updated_at));
       setDraftStatus(unavailable ? 'unavailable' : recovered ? 'restored' : null);
       editedRef.current = false;
@@ -401,7 +402,12 @@ function ScopedSessionEditPage() {
     setError(null);
     try {
       if (!(await sameServerAccount(owner, id))) return;
-      if (!(await preserveLatestDraft(draft, owner))) return;
+      // Persist the in-flight marker BEFORE the RPC so a process crash, lost
+      // response or immediate reload cannot turn this into a fresh submission.
+      const prepared = { ...draft, uncertainOperation: 'update' as const };
+      if (!(await preserveLatestDraft(prepared, owner))) return;
+      if (!sameEditor(owner, id)) return;
+      setDraft(prepared);
       if (!(await isDraftRevisionCurrent(sessionEditDraftId(owner, id), owner, draftTokenRef.current))) {
         if (sameEditor(owner, id)) {
           setLocalConflict(true);
@@ -454,7 +460,8 @@ function ScopedSessionEditPage() {
   }
 
   async function onDelete() {
-    if (!session || !user || busy || uncertain || conflict || localConflict || mutationLockRef.current) return;
+    if (!session || !draft || !ready || !user || busy || uncertain || conflict || localConflict
+      || mutationLockRef.current) return;
     if (!window.confirm('Supprimer cette séance prévue ? Cette action ne peut pas être annulée.')) return;
     const owner = user.id;
     const id = session.id;
@@ -463,6 +470,10 @@ function ScopedSessionEditPage() {
     setError(null);
     try {
       if (!(await sameServerAccount(owner, id))) return;
+      const prepared = { ...draft, uncertainOperation: 'delete' as const };
+      if (!(await preserveLatestDraft(prepared, owner))) return;
+      if (!sameEditor(owner, id)) return;
+      setDraft(prepared);
       if (!(await isDraftRevisionCurrent(sessionEditDraftId(owner, id), owner, draftTokenRef.current))) {
         if (sameEditor(owner, id)) {
           setLocalConflict(true);

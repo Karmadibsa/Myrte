@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readSessionEditDraft, sessionEditDraftId, toUpdateSessionInput } from './session-edit-draft';
+import { isSessionEditOutcomeUnconfirmed, readSessionEditDraft, sessionEditDraftId, toUpdateSessionInput } from './session-edit-draft';
 
 const sessionId = '11111111-1111-4111-8111-111111111111';
 const activityId = '22222222-2222-4222-8222-222222222222';
@@ -37,6 +37,16 @@ describe('session edit drafts', () => {
     expect(changed.plannedWeekStart).toBeUndefined();
     expect(changed.expectedUpdatedAt).toBe(baseline.expectedUpdatedAt);
     expect(changed.secondaryReasonIds).toEqual([4, 5]);
+  });
+
+  it('persists uncertainty across a reload without changing the RPC payload', () => {
+    const prepared = readSessionEditDraft({ ...baseline, uncertainOperation: 'update' });
+    expect(prepared?.uncertainOperation).toBe('update');
+    expect(isSessionEditOutcomeUnconfirmed(prepared)).toBe(true);
+    expect(isSessionEditOutcomeUnconfirmed(readSessionEditDraft(baseline))).toBe(false);
+    expect(readSessionEditDraft({ ...baseline, uncertainOperation: 'delete' })?.uncertainOperation).toBe('delete');
+    expect(readSessionEditDraft({ ...baseline, uncertainOperation: 'unknown' })).toBeNull();
+    expect(toUpdateSessionInput(prepared!, true)).toEqual(toUpdateSessionInput(baseline, true));
   });
 
   it('refuses malformed and oversized stored form data', () => {

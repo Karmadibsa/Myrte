@@ -19,3 +19,9 @@ Deux parcours ont été ajoutés à `tests/e2e/session-edit-draft-resume.spec.ts
 Le formulaire doit désormais **enregistrer la version courante du brouillon avant `update_planned_session`**, via la même file que l'autosave et le bouton de sauvegarde manuelle. Cela évite de perdre les derniers champs si le RPC répond de manière incertaine alors que le délai de sauvegarde de 250 ms n'est pas écoulé. Une autre révision apparue entre-temps bloque toujours l'envoi. En cas de refus IndexedDB, aucune promesse de sauvegarde locale n'est faite et la mutation serveur n'est pas lancée.
 
 Codex : reproduire le clic immédiat après saisie, réponse perdue avant 250 ms, rafraîchissement et reprise du brouillon ; vérifier les jetons de révision, les comptes A→B et l'absence de doublon côté serveur. Tests non exécutés.
+
+## Verrou « tentative potentiellement envoyée » durable
+
+Une protection en mémoire seule disparaissait lors d'un rafraîchissement. Le brouillon `session_edit` accepte désormais une métadonnée `uncertainOperation` (`update` ou `delete`) écrite par la file IndexedDB **avant** le RPC d'écriture. Après fermeture/redémarrage, `readSessionEditDraft` restaure le verrou `uncertain` et interdit tout nouvel envoi tant que la personne n'a pas vérifié puis abandonné volontairement la tentative. Une sauvegarde automatique postérieure conserve cette métadonnée, car elle appartient au même snapshot de formulaire. Elle n'entre jamais dans `toUpdateSessionInput` et n'est pas transmise à Supabase.
+
+Les erreurs serveur définitivement rejetées peuvent cependant laisser un marqueur trop conservateur : Codex devra implémenter/tester un acquittement explicite de l'échec certain sans affaiblir la règle « réponse perdue = pas de second RPC ». Lorsqu'IndexedDB est indisponible, le nouvel envoi est refusé puisqu'il serait impossible de préserver ce marqueur durablement. Les tests sont seulement écrits, jamais exécutés.
