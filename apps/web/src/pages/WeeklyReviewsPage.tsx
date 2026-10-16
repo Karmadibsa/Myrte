@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnWeeklyReviewReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
+import { isValidReviewWeek } from '../week/review-week';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
@@ -33,13 +35,14 @@ function currentMonday() {
 }
 
 export function WeeklyReviewsPage() {
-  const { user } = useAuth();
-  // Reviews, free text and selected drafts are private to this account.
-  return <AccountWeeklyReviewsPage key={user?.id ?? 'signed-out'} />;
+  const { user, session } = useAuth();
+  // Never render notes from the preceding Auth session while effects restart.
+  // Use a credential-free opaque label; never interpolate a JWT in React keys.
+  return <AccountWeeklyReviewsPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
 }
 
 function AccountWeeklyReviewsPage() {
-  const { user } = useAuth();
+  const { user, session: authSession } = useAuth();
   const maxWeek=currentMonday();
   const [reviews, setReviews] = useState<WeeklyReviewRow[]>([]);
   const [reviewsVerified, setReviewsVerified] = useState(false);
@@ -73,11 +76,27 @@ function AccountWeeklyReviewsPage() {
   const draftLoadVersionRef=useRef(0);
   const writeQueueRef=useRef<Promise<void>>(Promise.resolve());
   const activeUserRef=useRef<string|null>(user?.id??null);
+  const activeSessionRef=useRef(authSession);
+  activeSessionRef.current=authSession;
   const mountedRef=useRef(true);
   const requestVersionRef=useRef(0);
   const queueCheckVersionRef=useRef(0);
   const submitLockRef=useRef(false);
   const remoteDispatchRef=useRef(false);
+
+  async function sameReviewSession(owner:string, token:string) {
+    if (!owner || !token || activeUserRef.current!==owner
+      || activeSessionRef.current?.access_token!==token)return false;
+    try {
+      const result=await supabase.auth.getSession();
+      return !result.error && activeUserRef.current===owner
+        && activeSessionRef.current?.access_token===token
+        && result.data.session?.user.id===owner
+        && result.data.session.access_token===token;
+    }catch {
+      return false;
+    }
+  }
 
   async function refreshQueuedReview(week:string){
     const version=++queueCheckVersionRef.current;
@@ -348,15 +367,8 @@ function AccountWeeklyReviewsPage() {
       return;
     }
 
-    const selectedDate = new Date(`${selectedWeek}T12:00:00`);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(selectedWeek)
-      || !Number.isFinite(selectedDate.getTime())
-      || localIsoDate(selectedDate) !== selectedWeek || selectedDate.getDay() !== 1) {
-      setError('Choisissez le lundi de la semaine concernée.');
-      return;
-    }
-    if (selectedWeek > maxWeek) {
-      setError('Le bilan ne peut pas être enregistré pour une semaine future.');
+    if (!isValidReviewWeek(selectedWeek, maxWeek)) {
+      setError('Choisissez un lundi valide, sans dépasser la semaine actuelle.');
       return;
     }
     const snapshot = draftSnapshot();
