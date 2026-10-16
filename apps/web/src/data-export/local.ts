@@ -48,17 +48,25 @@ export function buildLocalPersonalExport(
   };
 }
 
-export async function exportMyLocalData(client: SupabaseClient, userId: string) {
+export async function exportMyLocalData(
+  client: SupabaseClient, userId: string, expectedAccessToken?: string,
+) {
   const generation = currentLocalPrivacyEpoch();
+  let initialToken: string | null = expectedAccessToken ?? null;
   async function assertSameSession() {
     if (!userId || generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
       throw new Error('local_export_session_changed');
     }
     const { data, error } = await client.auth.getSession();
-    if (error || data.session?.user.id !== userId
+    const session = data.session;
+    if (error || !session || session.user.id !== userId || !session.access_token
+      || (initialToken !== null && session.access_token !== initialToken)
       || generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
       throw new Error('local_export_session_changed');
     }
+    // Snapshot once, before reading personal rows. JWT rotation for the same
+    // user during Dexie must invalidate this export, not rebind it.
+    if (initialToken === null) initialToken = session.access_token;
   }
 
   await assertSameSession();
