@@ -6,29 +6,24 @@ import {
   getPracticeProfileChanges,
   signOut,
   updateProfileSettings,
+  type ProfileSettingsInput,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { getLocalDataRisk } from '../offline/local-data-risk';
 import { publicErrorMessage } from '../lib/user-errors';
 import { visibleAccountState } from '../lib/account-state';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
+import {
+  confirmedProfileSettings, requireOwnPracticeProfile, requireOwnProfile,
+  requirePracticeChanges, type MyrteProfile, type MyrtePracticeProfile,
+  type MyrtePracticeChange,
+} from '../profile/read-contract';
 import { detachBrowserPushForSignOut } from '../notifications/push';
 
-type Profile = {
-  display_name: string;
-  social_handle: string | null;
-  timezone: string;
-  review_day_of_week: number | null;
-  review_time_local: string | null;
-};
-type PracticeProfile = {
-  current_situation: 'starting' | 'restarting' | 'irregular' | 'stable' | 'other';
-  why_text: string | null;
-  goal_text: string | null;
-  realistic_min_sessions_per_week: number;
-  normal_sessions_per_week: number;
-};
-type Change = { id:string; field_name:string; old_value:unknown; new_value:unknown; source:string; changed_at:string };
+type Profile = MyrteProfile;
+type PracticeProfile = MyrtePracticeProfile;
+type Change = MyrtePracticeChange;
 
 type ProfileView = {
   userId: string | null;
@@ -51,8 +46,13 @@ function initialView(userId: string | null): ProfileView {
 }
 
 export function ProfilePage() {
+  const { user, session } = useAuth();
+  return <ScopedProfilePage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+}
+
+function ScopedProfilePage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, session: authSession } = useAuth();
   const userId = user?.id ?? null;
   const [stored, setStored] = useState<ProfileView>(() => initialView(null));
   const [reload, setReload] = useState(0);
@@ -60,6 +60,8 @@ export function ProfilePage() {
   const activeUserRef = useRef(userId);
   activeUserRef.current = userId;
   const actionLockRef = useRef(false);
+  const authRef = useRef(authSession);
+  authRef.current = authSession;
   const state = visibleAccountState(stored, userId, initialView(userId));
   const { profile, practice, changes, reviewEnabled, loading, busy, error, status } = state;
 
@@ -70,38 +72,38 @@ export function ProfilePage() {
         && previous.userId === owner ? change(previous) : previous);
   }
 
-  async function refresh(owner: string, lifecycle: number) {
+  async function refresh(
+    owner: string, lifecycle: number,
+  ): Promise<{ profile: Profile; practice: PracticeProfile } | null> {
+    const token = authSession?.access_token;
     commit(owner, lifecycle, previous => ({ ...previous, loading: true, error: null }));
+    if (!token || !(await stillCurrent(owner, lifecycle, token))) return null;
     try {
       const [profileResult, practiceResult, changesResult] = await Promise.all([
         getMyProfile(supabase), getMyPracticeProfile(supabase), getPracticeProfileChanges(supabase),
       ]);
+      if (!(await stillCurrent(owner, lifecycle, token))) return null;
       if (profileResult.error || practiceResult.error || changesResult.error) {
-        commit(owner, lifecycle, previous => ({
-          ...previous, profile: null, practice: null, changes: [],
-          loading: false,
-          error: publicErrorMessage(
-            profileResult.error ?? practiceResult.error ?? changesResult.error, 'profile',
-          ),
-        }));
-        return;
+        throw profileResult.error ?? practiceResult.error ?? changesResult.error;
       }
-      const nextProfile = profileResult.data as Profile | null;
+      const nextProfile = requireOwnProfile(profileResult.data, owner);
+      const nextPractice = requireOwnPracticeProfile(practiceResult.data, owner);
+      const nextChanges = requirePracticeChanges(changesResult.data);
       commit(owner, lifecycle, previous => ({
         ...previous,
-        profile: nextProfile,
-        practice: practiceResult.data as PracticeProfile | null,
-        changes: (changesResult.data ?? []) as Change[],
+        profile: nextProfile, practice: nextPractice, changes: nextChanges,
         reviewEnabled: Boolean(
-          nextProfile?.review_day_of_week && nextProfile?.review_time_local,
+          nextProfile.review_day_of_week && nextProfile.review_time_local,
         ),
         error: null, loading: false,
       }));
+      return { profile: nextProfile, practice: nextPractice };
     } catch (cause) {
       commit(owner, lifecycle, previous => ({
         ...previous, profile: null, practice: null, changes: [], loading: false,
         error: publicErrorMessage(cause, 'profile'),
       }));
+      return null;
     }
   }
 
@@ -115,11 +117,18 @@ export function ProfilePage() {
     };
   }, [userId, reload]);
 
-  async function stillCurrent(owner: string, lifecycle: number) {
-    if (activeUserRef.current !== owner || lifecycleRef.current !== lifecycle) return false;
-    const { data, error: sessionError } = await supabase.auth.getSession();
-    return activeUserRef.current === owner && lifecycleRef.current === lifecycle
-      && !sessionError && data.session?.user.id === owner;
+  async function stillCurrent(owner: string, lifecycle: number, token: string): Promise<boolean> {
+    if (!owner || !token || activeUserRef.current !== owner
+      || lifecycleRef.current !== lifecycle || authRef.current?.access_token !== token) return false;
+    try {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      return activeUserRef.current === owner && lifecycleRef.current === lifecycle
+        && authRef.current?.access_token === token
+        && !sessionError && data.session?.user.id === owner
+        && data.session.access_token === token;
+    } catch {
+      return false;
+    }
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -136,11 +145,9 @@ export function ProfilePage() {
     }
     const owner = userId;
     const lifecycle = lifecycleRef.current;
-    actionLockRef.current = true;
-    commit(owner, lifecycle, previous => ({ ...previous, busy: true, status: null, error: null }));
-    try {
-      if (!(await stillCurrent(owner, lifecycle))) return;
-      const result = await updateProfileSettings(supabase, {
+    const token = authSession?.access_token;
+    if (!token) return;
+    const payload: ProfileSettingsInput = {
         displayName: String(form.get('displayName') ?? ''),
         socialHandle: String(form.get('socialHandle') ?? '') || undefined,
         currentSituation: String(form.get('currentSituation')) as PracticeProfile['current_situation'],
@@ -151,18 +158,29 @@ export function ProfilePage() {
         reviewDayOfWeek: reviewEnabled ? Number(form.get('reviewDay')) : undefined,
         reviewTimeLocal: reviewEnabled ? String(form.get('reviewTime') ?? '') : undefined,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || profile.timezone || 'Europe/Paris',
-      });
-      if (lifecycleRef.current !== lifecycle || activeUserRef.current !== owner) return;
+      };
+    actionLockRef.current = true;
+    commit(owner, lifecycle, previous => ({ ...previous, busy: true, status: null, error: null }));
+    try {
+      if (!(await stillCurrent(owner, lifecycle, token))) return;
+      const result = await updateProfileSettings(supabase, payload);
+      if (!(await stillCurrent(owner, lifecycle, token))) return;
       // A transport failure does not prove the server ignored the update.
-      await refresh(owner, lifecycle);
+      const verified = await refresh(owner, lifecycle);
+      if (!verified) return;
       if (result.error) {
         commit(owner, lifecycle, previous => ({
           ...previous,
           error: publicErrorMessage(result.error, 'profile')
             + ' Vérifiez les valeurs chargées avant de réessayer.',
         }));
-      } else {
+      } else if (confirmedProfileSettings(payload, verified.profile, verified.practice)) {
         commit(owner, lifecycle, previous => ({ ...previous, status: 'Profil et repères enregistrés.' }));
+      } else {
+        commit(owner, lifecycle, previous => ({
+          ...previous,
+          error: 'Les valeurs rechargées ne correspondent pas encore à votre modification. Vérifiez les repères avant un nouvel essai.',
+        }));
       }
     } catch (cause) {
       await refresh(owner, lifecycle);
@@ -181,13 +199,15 @@ export function ProfilePage() {
     if (!userId || busy || actionLockRef.current) return;
     const owner = userId;
     const lifecycle = lifecycleRef.current;
+    const token = authSession?.access_token;
+    if (!token) return;
     actionLockRef.current = true;
     commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null, status: null }));
 
     try {
       // Fail closed when the local loss estimate cannot be read.
       const risk = await getLocalDataRisk(owner);
-      if (!(await stillCurrent(owner, lifecycle))) return;
+      if (!(await stillCurrent(owner, lifecycle, token))) return;
       if (risk.draftCount > 0 || risk.unsyncedCount > 0) {
         const warning = `Ce navigateur contient ${risk.draftCount} brouillon(s) et ${risk.unsyncedCount} saisie(s) non synchronisée(s). La déconnexion les effacera de cet appareil, même si elles n'ont jamais atteint le serveur. Voulez-vous vraiment vous déconnecter ? Vous pouvez d'abord télécharger vos saisies locales depuis « Mes données ».`;
         if (!window.confirm(warning)) {
@@ -197,9 +217,9 @@ export function ProfilePage() {
           return;
         }
       }
-      if (!(await stillCurrent(owner, lifecycle))) return;
+      if (!(await stillCurrent(owner, lifecycle, token))) return;
       const pushCleanup = await detachBrowserPushForSignOut();
-      if (!(await stillCurrent(owner, lifecycle))) return;
+      if (!(await stillCurrent(owner, lifecycle, token))) return;
       const result = await signOut(supabase);
       if (lifecycleRef.current !== lifecycle || activeUserRef.current !== owner) return;
       if (result.error) {
