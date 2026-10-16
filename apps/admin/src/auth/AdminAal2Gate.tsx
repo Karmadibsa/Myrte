@@ -13,6 +13,7 @@ import {
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
+import { isCurrentAdminRequestScope } from './admin-request-scope';
 import {
   currentAdminGate,
   type AdminGatePhase,
@@ -56,8 +57,19 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
 
     const userId = user.id;
     const authSession = session;
+    const scope = { userId, accessToken: authSession.access_token };
     const update = (phase: AdminGatePhase, roles: AdminRole[] = []) => {
       if (!cancelled) setResolution({ userId, authSession, phase, roles });
+    };
+    const stillCurrent = async () => {
+      if (cancelled) return false;
+      try {
+        const active = await supabase.auth.getSession();
+        return !cancelled && !active.error
+          && isCurrentAdminRequestScope(scope, active.data.session);
+      } catch {
+        return false;
+      }
     };
 
     update('loading');
@@ -65,6 +77,10 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
       try {
         const assurance = await getAdminAssuranceLevel(supabase);
         if (cancelled) return;
+        if (!(await stillCurrent())) {
+          update('error');
+          return;
+        }
 
         if (assurance.error || !assurance.data) {
           update('error');
@@ -78,9 +94,30 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
 
         const admin = await getMyAdminRoles(supabase);
         if (cancelled) return;
+        if (!(await stillCurrent())) {
+          update('error');
+          return;
+        }
 
         if (admin.error) {
           update('error');
+          return;
+        }
+
+        // MFA assurance can be downgraded while the role RPC is in flight.
+        // An early AAL2 observation alone does not authorize the final UI.
+        const finalAssurance = await getAdminAssuranceLevel(supabase);
+        if (cancelled) return;
+        if (!(await stillCurrent())) {
+          update('error');
+          return;
+        }
+        if (finalAssurance.error || !finalAssurance.data) {
+          update('error');
+          return;
+        }
+        if (finalAssurance.data.currentLevel !== 'aal2') {
+          update('aal1');
           return;
         }
 
