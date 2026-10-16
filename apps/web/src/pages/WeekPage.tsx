@@ -452,6 +452,11 @@ function AccountWeekPage() {
     const input: CreatePlannedSessionInput = plannedDraftToCreateInput(draft);
 
     const owner = user.id;
+    const token = authSession?.access_token;
+    if (!token) {
+      setError('Connexion requise pour cette séance.');
+      return;
+    }
     createLockRef.current = true;
     remoteCreatePendingRef.current = true;
     let markedForDispatch = false;
@@ -459,7 +464,7 @@ function AccountWeekPage() {
     setError(null);
     setFallbackInput(null);
     try {
-      if (!(await sameSession(owner))) return;
+      if (!(await sameSession(owner, token))) return;
       // Queue the current edited values before any possible server mutation.
       // Offline submissions also need their latest local snapshot.
       if (!(await persistBeforeCreate(draft, owner))) return;
@@ -468,10 +473,10 @@ function AccountWeekPage() {
         setError('Le brouillon a changé dans un autre onglet. La séance n’a pas été envoyée.');
         return;
       }
-      if (!(await sameSession(owner))) return;
+      if (!(await sameSession(owner, token))) return;
       if (!navigator.onLine) {
         await queueOfflineMutation(owner, { kind: 'create_planned_session', payload: input });
-        if (activeUserRef.current !== owner) return;
+        if (!(await sameSession(owner, token))) return;
         await finishDraft(owner);
         setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
         resetAfterAcceptance();
@@ -484,12 +489,22 @@ function AccountWeekPage() {
       if (!(await persistBeforeCreate(guarded, owner))) return;
       markedForDispatch = true;
       setDraft(guarded);
-      if (!(await sameSession(owner))) {
+      if (!(await sameSession(owner, token))) {
         if (activeUserRef.current === owner) setFallbackInput(input);
         return;
       }
+      // IndexedDB could have changed in another tab after the write-ahead
+      // record was persisted. Do not dispatch a stale request.
+      if (!(await isDraftRevisionCurrent(
+        plannedFormDraftId(owner), owner, draftTokenRef.current,
+      ))) {
+        setLocalConflict(true);
+        setError('Une autre copie du brouillon a changé. Aucun nouvel envoi n’a été lancé.');
+        return;
+      }
+      if (!(await sameSession(owner, token))) return;
       const result = await createPlannedSession(supabase, input);
-      if (activeUserRef.current !== owner || !mountedRef.current) return;
+      if (!(await sameSession(owner, token))) return;
       if (result.error) {
         if (isUncertainNetworkFailure(result.error)) {
           setFallbackInput(input);
@@ -514,7 +529,7 @@ function AccountWeekPage() {
       }
 
       await finishDraft(owner);
-      if (activeUserRef.current !== owner) return;
+      if (!(await sameSession(owner, token))) return;
       setQueuedMessage(null);
       resetAfterAcceptance();
       await refresh(draft.weekStart);
@@ -536,13 +551,16 @@ function AccountWeekPage() {
   async function verifyOriginalReceipt() {
     if (!fallbackInput || !user?.id || submitting || localConflict || createLockRef.current) return;
     const owner = user.id;
+    const token = authSession?.access_token;
+    if (!token) return;
     const original = fallbackInput;
     createLockRef.current = true;
     setSubmitting(true);
     setReceiptStatus(null);
     try {
+      if (!(await sameSession(owner, token))) return;
       const result = await findOwnSessionReceipt(supabase, owner, original.clientRequestId, 'planned');
-      if (activeUserRef.current !== owner || !mountedRef.current) return;
+      if (!(await sameSession(owner, token))) return;
       if (result.error) {
         setReceiptStatus('Impossible de vérifier cette séance sur le serveur. La tentative reste protégée.');
         return;
@@ -553,7 +571,7 @@ function AccountWeekPage() {
         return;
       }
       await finishDraft(owner);
-      if (activeUserRef.current !== owner) return;
+      if (!(await sameSession(owner, token))) return;
       setFallbackInput(null);
       resetAfterAcceptance();
       setVerifiedSessionId(row.id);
@@ -571,6 +589,8 @@ function AccountWeekPage() {
   async function saveFailedAttemptLocally() {
     if (!fallbackInput || !user || submitting || localConflict || createLockRef.current) return;
     const owner = user.id;
+    const token = authSession?.access_token;
+    if (!token) return;
     createLockRef.current = true;
     setSubmitting(true);
     setError(null);
@@ -580,11 +600,11 @@ function AccountWeekPage() {
         setError('Le brouillon a changé dans un autre onglet. Aucun nouvel envoi n’a été placé en file.');
         return;
       }
-      if (!(await sameSession(owner))) return;
+      if (!(await sameSession(owner, token))) return;
       await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'create_planned_session', payload: fallbackInput,
       });
-      if (activeUserRef.current !== owner) return;
+      if (!(await sameSession(owner, token))) return;
       await finishDraft(owner);
       setFallbackInput(null);
       setQueuedMessage('Tentative conservée sur cet appareil. Vérifiez sa présence sur le serveur dans le suivi de synchronisation : aucun nouvel envoi automatique ne sera effectué.');
