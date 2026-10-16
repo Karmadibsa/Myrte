@@ -4,6 +4,31 @@ import { canReplacePendingWeeklyReview } from './mutations';
 import { snapshotQueueAction, type QueueActionSnapshot } from './queue-action-guard';
 
 /**
+ * If even one owned weekly request has an unreadable week identity, the
+ * absence of a matching week cannot be proven. The caller must hold the
+ * submission and retain the original queue row for safe recovery.
+ */
+function verifiedOwnedWeeklyReviews<T extends Pick<OfflineMutation,
+  'kind' | 'userId' | 'payload' | 'status' | 'updatedAt'>>(
+  entries: T[], userId: string,
+): T[] {
+  const allowed = new Set<OfflineMutationStatus>(['pending', 'syncing', 'failed', 'conflict']);
+  return entries.filter((item) => {
+    if (item.userId !== userId || item.kind !== 'submit_weekly_review') return false;
+    const payload = item.payload;
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)
+      || typeof (payload as { weekStart?: unknown }).weekStart !== 'string'
+      || !/^\\d{4}-\\d{2}-\\d{2}$/.test((payload as { weekStart: string }).weekStart)
+      || !allowed.has(item.status)
+      || typeof item.updatedAt !== 'string'
+      || !Number.isFinite(Date.parse(item.updatedAt))) {
+      throw new Error('weekly_review_queue_unreadable');
+    }
+    return true;
+  });
+}
+
+/**
  * An unsettled review blocks a second submit for the same account and week.
  * No content of the private review is returned to the form.
  */
@@ -12,13 +37,9 @@ export function pendingWeeklyReviewStatus(
   userId: string,
   weekStart: string,
 ): OfflineMutationStatus | null {
-  const matching = entries.filter((item) => {
-    if (item.kind !== 'submit_weekly_review' || item.userId !== userId
-      || !item.payload || typeof item.payload !== 'object' || Array.isArray(item.payload)) {
-      return false;
-    }
-    return (item.payload as { weekStart?: unknown }).weekStart === weekStart;
-  }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const matching = verifiedOwnedWeeklyReviews(entries, userId)
+    .filter((item) => (item.payload as { weekStart: string }).weekStart === weekStart)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return matching[0]?.status ?? null;
 }
 
@@ -50,14 +71,9 @@ export function pendingWeeklyReviewState(
   userId: string,
   weekStart: string,
 ): WeeklyReviewQueueState | null {
-  const matches = entries.filter((item) =>
-    item.kind === 'submit_weekly_review'
-    && item.userId === userId
-    && item.payload !== null
-    && typeof item.payload === 'object'
-    && !Array.isArray(item.payload)
-    && (item.payload as { weekStart?: unknown }).weekStart === weekStart,
-  ).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const matches = verifiedOwnedWeeklyReviews(entries, userId)
+    .filter((item) => (item.payload as { weekStart: string }).weekStart === weekStart)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const [current] = matches;
   if (!current) return null;
   return {
