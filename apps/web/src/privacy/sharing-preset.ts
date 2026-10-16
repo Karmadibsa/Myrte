@@ -21,3 +21,38 @@ export function resolvedSharingPermission(
   if (audience === 'close_friend') return resolvedSharingPermission(rows, 'friend', permissionKey);
   return false;
 }
+
+const knownPermissions = new Set<SharingPermissionKey>([
+  'completed_activity', 'activity_type', 'result_status',
+  'planned_activity', 'planned_day', 'planned_exact_time',
+  'duration_distance', 'moved_cancelled', 'goal_text',
+  'feeling', 'reasons',
+]);
+
+/** A transport success without rows is not proof of default privacy values. */
+export function requireSharingPresets(data: unknown): SharingPreset[] {
+  if (!Array.isArray(data) || data.length > knownPermissions.size * 2) {
+    throw new Error('sharing_presets_unconfirmed');
+  }
+  const seen = new Set<string>();
+  return data.map((value: unknown) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error('sharing_presets_unconfirmed');
+    }
+    const row = value as Record<string, unknown>;
+    const audience = row.audience;
+    const permissionKey = row.permission_key;
+    if ((audience !== 'friend' && audience !== 'close_friend')
+      || typeof permissionKey !== 'string'
+      || !knownPermissions.has(permissionKey as SharingPermissionKey)
+      || typeof row.allowed !== 'boolean'
+      || seen.has(audience + ':' + permissionKey)) {
+      throw new Error('sharing_presets_unconfirmed');
+    }
+    seen.add(audience + ':' + permissionKey);
+    return {
+      audience, permission_key: permissionKey as SharingPermissionKey,
+      allowed: row.allowed,
+    };
+  });
+}
