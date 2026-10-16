@@ -1,5 +1,6 @@
 import type { OfflineMutation, OfflineMutationStatus } from './drafts';
 import { readOwnedLocalQueue } from './queue-read';
+import { assertKnownOwnedQueueKinds } from './queue-preflight-integrity';
 
 type CreationKind = 'create_planned_session' | 'create_spontaneous_session';
 
@@ -17,6 +18,7 @@ export function pendingCreationRequestStatus(
   clientRequestId: string,
 ): OfflineMutationStatus | null {
   if (!userId || !clientRequestId) return null;
+  assertKnownOwnedQueueKinds(entries, userId);
   const statuses = new Set<OfflineMutationStatus>(['pending', 'syncing', 'failed', 'conflict']);
   const matches: typeof entries = [];
   for (const item of entries) {
