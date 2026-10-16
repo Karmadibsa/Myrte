@@ -5,6 +5,7 @@ import { advanceRemotePrivacyPurge, canAccessLocalPrivacy, type RemotePrivacyPur
 import { isPrivacyCleanupLocked, persistPrivacyCleanupLock } from './privacy-cleanup-lock';
 import { notifyLocalQueueChanged } from './queue-events';
 import { announcePrivacyPurge, isRemotePrivacyPurgePulse } from './privacy-purge-signal';
+import { createRemotePurgeCoordinator } from './remote-purge-coordinator';
 import { quarantineUncertainReplay, requiresLegacyFailedNetworkReview, requiresUncertainReplayReview } from './uncertain-replay';
 
 /** Seven days after the last update. The deletion policy is unchanged. */
@@ -115,31 +116,13 @@ function notifyRemotePrivacyPurge(phase: RemotePrivacyPurgePhase) {
   }
 }
 
-let remotePurgeInFlight = false;
-
-function receiveRemotePrivacyPurge() {
-  // Both BroadcastChannel and StorageEvent may announce the SAME cleanup.
-  // Sharing one in-flight purge avoids overlapping IndexedDB transactions and
-  // mismatched pending/complete events. Later independent purges still work.
-  if (remotePurgeInFlight) return;
-  remotePurgeInFlight = true;
-
-  // Suspend another tab before attempting deletion. Never rebroadcast the
-  // received signal; an IndexedDB failure must block the recipient's UI.
-  notifyRemotePrivacyPurge('start');
-  // The remote request is best effort: a failure is durable and never
-  // silently treated as a successful sign-out by another tab.
-  void clearAllLocalData(false).then(
-    () => {
-      remotePurgeInFlight = false;
-      notifyRemotePrivacyPurge('complete');
-    },
-    () => {
-      remotePurgeInFlight = false;
-      notifyRemotePrivacyPurge('failed');
-    },
-  );
-}
+// Suspend other tabs before deleting any local records. Duplicate transport
+// notifications share one purge; a failed deletion still latches the privacy
+// lock, and remote signals never rebroadcast themselves.
+const receiveRemotePrivacyPurge = createRemotePurgeCoordinator(
+  () => clearAllLocalData(false),
+  notifyRemotePrivacyPurge,
+);
 
 if (privacyChannel) {
   privacyChannel.onmessage = (event: MessageEvent<unknown>) => {
