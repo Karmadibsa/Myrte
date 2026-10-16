@@ -14,14 +14,9 @@ import { getOfflineRecovery, type OfflineRecovery } from './recovery';
 import { canRetryOfflineFailure } from './retry-policy';
 import { verifyUnconfirmedOfflineMutation } from './verify-unconfirmed';
 import type { QueueActionSnapshot } from './queue-action-guard';
-import { visibleSessionView } from '../lib/session-scoped-view';
+import { hasVisibleSessionFlag, visibleSessionView } from '../lib/session-scoped-view';
 
 type ScopedFlag = { userId: string; authSession: object };
-
-function hasVisibleScope(flag: ScopedFlag | null, userId: string | null, session: object | null) {
-  return Boolean(flag && userId && session
-    && flag.userId === userId && flag.authSession === session);
-}
 
 type AttentionMutation = {
   id: string;
@@ -92,10 +87,10 @@ export function OfflineSyncStatus() {
     expiringSoon: 0, expiringDraftCount: 0,
   });
   const { pending, attention, expiringSoon, expiringDraftCount } = visible;
-  const syncing = hasVisibleScope(syncingFor, userId, session);
-  const syncError = hasVisibleScope(syncErrorFor, userId, session);
-  const localReadError = hasVisibleScope(localReadErrorFor, userId, session);
-  const localActionError = hasVisibleScope(localActionErrorFor, userId, session);
+  const syncing = hasVisibleSessionFlag(syncingFor, userId, session);
+  const syncError = hasVisibleSessionFlag(syncErrorFor, userId, session);
+  const localReadError = hasVisibleSessionFlag(localReadErrorFor, userId, session);
+  const localActionError = hasVisibleSessionFlag(localActionErrorFor, userId, session);
 
   const refresh = useCallback(async () => {
     const version = ++refreshVersionRef.current;
@@ -177,7 +172,7 @@ export function OfflineSyncStatus() {
     } finally {
       runningUsersRef.current.delete(userId);
       if (visibleUserRef.current === userId) {
-        setSyncingFor((current) => hasVisibleScope(current, userId, session) ? null : current);
+        setSyncingFor((current) => hasVisibleSessionFlag(current, userId, session) ? null : current);
         // A fresh JWT for the SAME account may have attempted to sync while
         // the old run still owned the lock. Recheck once it has finished.
         // The queue's uncertainty flags still prohibit unsafe replay.
