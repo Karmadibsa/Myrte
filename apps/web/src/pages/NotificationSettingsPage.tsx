@@ -7,6 +7,11 @@ import {
 } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { visibleAccountState } from '../lib/account-state';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
+import {
+  confirmedQuietHours, requireNotificationPreferences,
+  type VerifiedNotificationPreference,
+} from '../notifications/preferences-read';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import {
@@ -24,12 +29,7 @@ const categories: Array<{ key: NotificationCategory; label: string; description:
   { key: 'friendship_action', label: 'Demandes d’ami', description: 'Actions qui nécessitent votre réponse.' },
 ];
 
-type Preference = {
-  category: NotificationCategory;
-  enabled: boolean;
-  quiet_hours_start: string | null;
-  quiet_hours_end: string | null;
-};
+type Preference = VerifiedNotificationPreference;
 
 type NotificationView = {
   userId: string | null;
@@ -55,12 +55,33 @@ function initialView(userId: string | null): NotificationView {
 }
 
 export function NotificationSettingsPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
+  return <ScopedNotificationSettingsPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+}
+
+function ScopedNotificationSettingsPage() {
+  const { user, session: authSession } = useAuth();
   const userId = user?.id ?? null;
   const [stored, setStored] = useState<NotificationView>(() => initialView(null));
   const [reload, setReload] = useState(0);
   const lifecycleRef = useRef(0);
   const writeLockRef = useRef(false);
+  const authRef = useRef(authSession);
+  authRef.current = authSession;
+
+  async function sameNotificationSession(owner: string, token: string): Promise<boolean> {
+    if (!owner || !token || userId !== owner
+      || authRef.current?.access_token !== token) return false;
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      return !error && userId === owner
+        && authRef.current?.access_token === token
+        && data.session?.user.id === owner
+        && data.session.access_token === token;
+    } catch {
+      return false;
+    }
+  }
   const state = visibleAccountState(stored, userId, initialView(userId));
   const {
     preferences, quietStart, quietEnd, quietEnabled,
@@ -74,20 +95,18 @@ export function NotificationSettingsPage() {
         ? change(previous) : previous);
   }
 
-  async function refresh(owner: string, lifecycle: number) {
+  async function refresh(owner: string, lifecycle: number): Promise<Preference[] | null> {
+    const token = authSession?.access_token;
     commit(owner, lifecycle, previous => ({
       ...previous, loading: true, error: null,
     }));
+    if (!token || !(await sameNotificationSession(owner, token))) return null;
     try {
       const result = await getNotificationPreferences(supabase);
-      if (result.error) {
-        commit(owner, lifecycle, previous => ({
-          ...previous, loading: false, preferences: null,
-          error: publicErrorMessage(result.error, 'notifications'),
-        }));
-        return;
-      }
-      const rows = (result.data ?? []) as Preference[];
+      if (!(await sameNotificationSession(owner, token))
+        || lifecycleRef.current !== lifecycle) return null;
+      if (result.error) throw result.error;
+      const rows = requireNotificationPreferences(result.data);
       const withQuiet = rows.find(row => row.quiet_hours_start && row.quiet_hours_end);
       commit(owner, lifecycle, previous => ({
         ...previous, loading: false, preferences: rows, error: null,
@@ -95,11 +114,13 @@ export function NotificationSettingsPage() {
         quietStart: withQuiet?.quiet_hours_start?.slice(0, 5) ?? '22:00',
         quietEnd: withQuiet?.quiet_hours_end?.slice(0, 5) ?? '08:00',
       }));
+      return rows;
     } catch (cause) {
       commit(owner, lifecycle, previous => ({
         ...previous, loading: false, preferences: null,
         error: publicErrorMessage(cause, 'notifications'),
       }));
+      return null;
     }
   }
 
@@ -130,6 +151,7 @@ export function NotificationSettingsPage() {
   async function perform(
     operation: () => Promise<{ error: { message: string } | null }>,
     confirmation: string,
+    verify: (rows: readonly Preference[]) => boolean,
   ) {
     if (!userId || loading || !preferences || busy || writeLockRef.current) return;
     const owner = userId;
@@ -137,18 +159,23 @@ export function NotificationSettingsPage() {
     writeLockRef.current = true;
     commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null, status: null }));
     try {
+      const token = authSession?.access_token;
+      if (!token || !(await sameNotificationSession(owner, token))) return;
       const result = await operation();
-      if (lifecycleRef.current !== lifecycle) return;
+      if (lifecycleRef.current !== lifecycle
+        || !(await sameNotificationSession(owner, token))) return;
       // A transport error is not proof that the setting was rejected:
       // fetch the actual projection before allowing the next action.
-      await refresh(owner, lifecycle);
+      const verified = await refresh(owner, lifecycle);
+      if (!verified || lifecycleRef.current !== lifecycle) return;
+      const confirmed = !result.error && verify(verified);
       commit(owner, lifecycle, previous => ({
         ...previous,
         error: result.error
           ? publicErrorMessage(result.error, 'notifications')
             + ' Vérifiez les réglages actualisés avant de réessayer.'
-          : null,
-        status: result.error ? null : confirmation,
+          : confirmed ? null : 'Le serveur ne confirme pas encore la valeur demandée. Vérifiez les réglages avant une nouvelle action.',
+        status: confirmed ? confirmation : null,
       }));
     } catch (cause) {
       await refresh(owner, lifecycle);
@@ -243,18 +270,21 @@ export function NotificationSettingsPage() {
             supabase, category.key, event.target.checked,
             current?.quiet_hours_start ?? null,
             current?.quiet_hours_end ?? null,
-          ), 'Préférence enregistrée.');
+          ), 'Préférence enregistrée.',
+          rows => rows.some(row =>
+            row.category === category.key && row.enabled === event.target.checked));
         }} /> <strong>{category.label}</strong></label>
       <p>{category.description}</p>
     </li>)}</ul>
 
     <form onSubmit={event => {
       event.preventDefault();
+      const expectedStart = quietEnabled ? quietStart || null : null;
+      const expectedEnd = quietEnabled ? quietEnd || null : null;
       void perform(() => setNotificationQuietHours(
-        supabase,
-        quietEnabled ? quietStart || null : null,
-        quietEnabled ? quietEnd || null : null,
-      ), quietEnabled ? 'Plage de silence enregistrée.' : 'Plage de silence désactivée.');
+        supabase, expectedStart, expectedEnd,
+      ), quietEnabled ? 'Plage de silence enregistrée.' : 'Plage de silence désactivée.',
+      rows => confirmedQuietHours(rows, expectedStart, expectedEnd));
     }}>
       <h2>Plage de silence</h2>
       <p>Pendant cette plage, aucune notification non essentielle n’est envoyée.</p>
