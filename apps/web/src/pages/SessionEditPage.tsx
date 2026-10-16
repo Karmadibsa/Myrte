@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedSessionEdit } from '../session/session-edit-confirmation';
 import { useAuth } from '../auth/AuthProvider';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { isUncertainNetworkFailure } from '../offline/network-fallback';
 import {
@@ -73,11 +74,11 @@ function hasPlanningChange(session: SessionRow, draft: SessionEditDraft): boolea
 }
 
 export function SessionEditPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { sessionId } = useParams();
-  // The editor owns private draft and session data. Force an immediate
-  // remount when the account or the URL's session changes.
-  return <ScopedSessionEditPage key={`${user?.id ?? 'anonymous'}:${sessionId ?? 'none'}`} />;
+  // A refreshed JWT for the same UID is a different private form instance.
+  // Only an opaque instance label goes in the React key, never a credential.
+  return <ScopedSessionEditPage key={`${user?.id ?? 'anonymous'}:${sessionId ?? 'none'}:${authSessionInstanceKey(session)}`} />;
 }
 
 function ScopedSessionEditPage() {
