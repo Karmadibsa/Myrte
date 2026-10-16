@@ -35,26 +35,29 @@ export function requireOwnProfile(data: unknown, owner: string): MyrteProfile {
     || !textOrNull(data.social_handle)
     || typeof data.timezone !== 'string' || !data.timezone
     || !(data.review_day_of_week === null
-      || (Number.isInteger(data.review_day_of_week) && Number(data.review_day_of_week) >= 1
-        && Number(data.review_day_of_week) <= 7))
+      || (typeof data.review_day_of_week === 'number'
+        && Number.isInteger(data.review_day_of_week)
+        && data.review_day_of_week >= 1 && data.review_day_of_week <= 7))
     || !validLocalTime(data.review_time_local)) {
     throw new Error('profile_read_unconfirmed');
   }
-  return data as MyrteProfile;
+  return data as unknown as MyrteProfile;
 }
 
 export function requireOwnPracticeProfile(data: unknown, owner: string): MyrtePracticeProfile {
   if (!obj(data) || !owner || data.user_id !== owner
     || !situation.has(String(data.current_situation))
     || !textOrNull(data.why_text) || !textOrNull(data.goal_text)
+    || typeof data.realistic_min_sessions_per_week !== 'number'
+    || typeof data.normal_sessions_per_week !== 'number'
     || !Number.isInteger(data.realistic_min_sessions_per_week)
     || !Number.isInteger(data.normal_sessions_per_week)
-    || Number(data.realistic_min_sessions_per_week) < 0
-    || Number(data.normal_sessions_per_week) > 21
-    || Number(data.realistic_min_sessions_per_week) > Number(data.normal_sessions_per_week)) {
+    || data.realistic_min_sessions_per_week < 0
+    || data.normal_sessions_per_week > 21
+    || data.realistic_min_sessions_per_week > data.normal_sessions_per_week) {
     throw new Error('practice_profile_read_unconfirmed');
   }
-  return data as MyrtePracticeProfile;
+  return data as unknown as MyrtePracticeProfile;
 }
 
 export function requirePracticeChanges(data: unknown): MyrtePracticeChange[] {
@@ -69,7 +72,7 @@ export function requirePracticeChanges(data: unknown): MyrtePracticeChange[] {
       throw new Error('profile_changes_unconfirmed');
     }
     seen.add(value.id);
-    return value as MyrtePracticeChange;
+    return value as unknown as MyrtePracticeChange;
   });
 }
 
