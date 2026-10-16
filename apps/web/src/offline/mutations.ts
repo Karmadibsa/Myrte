@@ -235,7 +235,8 @@ async function finalizeReplay(
 }
 
 export async function queueOfflineMutation(
-  userId: string,
+  client: SupabaseClient,
+  scope: ReplayAuthScope,
   mutation: QueueableMutation,
   options: {
     origin?: 'offline' | 'uncertain';
@@ -244,9 +245,16 @@ export async function queueOfflineMutation(
   } = {},
 ) {
   const generation = currentLocalPrivacyEpoch();
-  if (!userId) throw new Error('offline_mutation_requires_user');
-  if (!isLocalPrivacyAvailable()) throw new Error('local_privacy_cleanup_required');
+  const userId = scope.ownerId;
+  if (!userId || !scope.accessToken) throw new Error('offline_mutation_requires_session');
+  if (!(await hasMatchingReplaySession(client, scope, generation))) {
+    throw new Error('offline_mutation_session_changed');
+  }
   await clearExpiredLocalData();
+  // Local cleanup is asynchronous; it can overlap a same-UID token refresh.
+  if (!(await hasMatchingReplaySession(client, scope, generation))) {
+    throw new Error('offline_mutation_session_changed');
+  }
 
   const origin = options.origin ?? 'offline';
   const normalized = normalizeMutation(mutation);
@@ -368,8 +376,10 @@ export async function queueOfflineMutation(
     await localDb.mutations.add(row);
     return row;
   });
-  if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
-    throw new Error('offline_mutation_cancelled_after_account_change');
+  // An Auth change after a committed Dexie transaction cannot roll it back.
+  // Keep the original row and UUID, but do not report it as a new success.
+  if (!(await hasMatchingReplaySession(client, scope, generation))) {
+    throw new Error('offline_mutation_session_changed');
   }
   notifyLocalQueueChanged();
   return stored;
