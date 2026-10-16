@@ -31,7 +31,7 @@ export async function findOwnWeeklyReviewReceipt(
   const before = await client.auth.getSession();
   if (before.error || before.data.session?.user.id !== userId) throw new Error('review_receipt_account_changed');
   const receipt = await client.from('weekly_reviews')
-    .select('id,week_start,last_client_request_id')
+    .select('id,user_id,week_start,last_client_request_id')
     .eq('user_id', userId)
     .eq('week_start', weekStart)
     .eq('last_client_request_id', clientRequestId)
