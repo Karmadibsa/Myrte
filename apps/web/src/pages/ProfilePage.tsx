@@ -31,6 +31,8 @@ type ProfileView = {
   practice: PracticeProfile | null;
   changes: Change[];
   reviewEnabled: boolean;
+  /** Increment only after a verified server reread, resetting uncontrolled inputs. */
+  formRevision: number;
   loading: boolean;
   busy: boolean;
   error: string | null;
@@ -40,7 +42,7 @@ type ProfileView = {
 function initialView(userId: string | null): ProfileView {
   return {
     userId, profile: null, practice: null, changes: [],
-    reviewEnabled: false, loading: true, busy: false,
+    reviewEnabled: false, formRevision: 0, loading: true, busy: false,
     error: null, status: null,
   };
 }
@@ -63,7 +65,7 @@ function ScopedProfilePage() {
   const authRef = useRef(authSession);
   authRef.current = authSession;
   const state = visibleAccountState(stored, userId, initialView(userId));
-  const { profile, practice, changes, reviewEnabled, loading, busy, error, status } = state;
+  const { profile, practice, changes, reviewEnabled, formRevision, loading, busy, error, status } = state;
 
   function commit(owner: string, lifecycle: number, change: (previous: ProfileView) => ProfileView) {
     if (lifecycleRef.current !== lifecycle || activeUserRef.current !== owner) return;
@@ -92,6 +94,7 @@ function ScopedProfilePage() {
       commit(owner, lifecycle, previous => ({
         ...previous,
         profile: nextProfile, practice: nextPractice, changes: nextChanges,
+        formRevision: previous.formRevision + 1,
         reviewEnabled: Boolean(
           nextProfile.review_day_of_week && nextProfile.review_time_local,
         ),
@@ -257,7 +260,7 @@ function ScopedProfilePage() {
     <h1 id="profile-title">Profil et repères</h1>
     <p>Ces valeurs restent vos propres repères. Les modifier n’est pas présenté comme une progression ou une régression.</p>
     {status?<p role="status">{status}</p>:null}{error?<p role="alert">{error}</p>:null}
-    <form key={`${profile.display_name}:${practice.normal_sessions_per_week}:${profile.review_day_of_week}`} onSubmit={onSubmit} aria-busy={busy}>
+    <form key={formRevision} onSubmit={onSubmit} aria-busy={busy}>
       <h2>Profil</h2>
       <p><label>Nom ou pseudo <input name="displayName" defaultValue={profile.display_name} required maxLength={80}/></label></p>
       <p><label>Identifiant social <input name="socialHandle" defaultValue={profile.social_handle??''} minLength={3} maxLength={30} pattern="[A-Za-z0-9_-]+"/></label></p>
