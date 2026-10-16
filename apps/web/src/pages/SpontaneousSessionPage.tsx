@@ -13,6 +13,7 @@ import { cacheActivityCatalog, cachedActivityCatalogSchema, readCachedActivityCa
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readSpontaneousFormDraft, spontaneousDraftToCreateInput, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
 import { initialSpontaneousActivityChoice } from '../offline/spontaneous-activity-choice';
+import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 
@@ -117,9 +118,15 @@ function AccountSpontaneousSessionPage() {
         try {
           await clearExpiredLocalData();
           const stored = await getDraft(spontaneousFormDraftId(userId), userId);
-          const restored = readSpontaneousFormDraft(stored?.kind === 'spontaneous_session' ? stored.payload : null);
+          const inspected = inspectLocalDraft(stored, 'spontaneous_session', readSpontaneousFormDraft);
           if (active && !editedRef.current) draftTokenRef.current = stored?.revisionToken ?? null;
-          if (active && !editedRef.current && restored) {
+          if (active && !editedRef.current && inspected.status === 'unreadable') {
+            // Local data exists, but it must not be overwritten by a new UUID.
+            setLocalConflict(true);
+            setDraftStatus('unavailable');
+          }
+          if (active && !editedRef.current && inspected.status === 'restored') {
+            const restored = inspected.draft;
             setFormDraft(restored);
             if (restored.potentiallySent) {
               // Never treat a dispatched but unconfirmed RPC as unsent after F5.
@@ -530,7 +537,8 @@ function AccountSpontaneousSessionPage() {
       {draftStatus === 'saved' ? <p role="status">Brouillon d’activité enregistré sur cet appareil.</p> : null}
       {draftStatus === 'unavailable' ? <p role="status">La sauvegarde du brouillon local est indisponible. Évitez de quitter cette page avant d’avoir enregistré l’activité.</p> : null}
       {localConflict ? <div>
-        <p role="alert">Ce brouillon a été modifié dans un autre onglet. Aucune copie plus récente ne sera écrasée depuis cette page.</p>
+        <p role="alert">Impossible de remplacer ce brouillon en sécurité : il peut avoir été modifié dans un autre onglet ou contenir des données illisibles. Aucun nouvel envoi ni effacement n’est autorisé.</p>
+        <p><Link to="/parametres/donnees">Exporter les données locales</Link> avant réparation si nécessaire.</p>
         <button type="button" disabled={busy} onClick={() => {
           if (!user?.id || !window.confirm('Recharger le dernier brouillon local ? Les champs non sauvegardés ici seront perdus.')) return;
           const userId = user.id;
@@ -538,11 +546,27 @@ function AccountSpontaneousSessionPage() {
           editedRef.current = false;
           void getDraft(spontaneousFormDraftId(userId), userId).then((stored) => {
             if (currentUserRef.current !== userId) return;
-            const restored = readSpontaneousFormDraft(stored?.kind === 'spontaneous_session' ? stored.payload : null);
+            const inspected = inspectLocalDraft(stored, 'spontaneous_session', readSpontaneousFormDraft);
             draftTokenRef.current = stored?.revisionToken ?? null;
-            if (restored) setFormDraft(restored);
-            setLocalConflict(false);
-            setDraftStatus(restored ? 'restored' : null);
+            if (inspected.status === 'restored') {
+              setFormDraft(inspected.draft);
+              setLocalConflict(false);
+              if (inspected.draft.potentiallySent) {
+                try {
+                  setFallbackInput(spontaneousDraftToCreateInput(inspected.draft));
+                } catch {
+                  setLocalConflict(true);
+                  setDraftStatus('unavailable');
+                  return;
+                }
+              }
+              setDraftStatus('restored');
+            } else {
+              // A corrupt draft is still valuable user data. Reloading cannot
+              // turn it into an empty, writable draft with a new request ID.
+              setLocalConflict(inspected.status === 'unreadable');
+              setDraftStatus(inspected.status === 'unreadable' ? 'unavailable' : null);
+            }
           }).catch(() => setDraftStatus('unavailable'));
         }}>Recharger le brouillon de cet appareil</button>
       </div> : null}
