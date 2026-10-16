@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { createBrowserRouter, Link, Navigate, Outlet } from 'react-router';
 import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
 import { SignInPage } from '../pages/SignInPage';
@@ -36,6 +36,14 @@ function Shell() {
       <Outlet />
     </main>
   );
+}
+
+function NotFoundPage() {
+  return <section aria-labelledby="not-found-title">
+    <h1 id="not-found-title">Page introuvable</h1>
+    <p>Cette adresse ne correspond à aucune page de Myrte.</p>
+    <p><Link to="/accueil">Retourner à l’accueil</Link>{' · '}<Link to="/aide">Consulter l’aide</Link></p>
+  </section>;
 }
 
 export const router = createBrowserRouter([
@@ -80,6 +88,7 @@ export const router = createBrowserRouter([
         ],
       },
       { path: '/aide', element: <HelpPage /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]);
