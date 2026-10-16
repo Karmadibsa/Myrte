@@ -8,7 +8,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
-import { readWeeklyReviewFormDraft, weeklyReviewFormDraftId, type WeeklyReviewFormDraft } from '../offline/weekly-review-form-draft';
+import { readWeeklyReviewFormDraft, weeklyReviewDraftToInput, weeklyReviewFormDraftId, type WeeklyReviewFormDraft } from '../offline/weekly-review-form-draft';
 import { getWeeklyReviewQueueState } from '../offline/weekly-review-queue';
 import type { OfflineMutationStatus } from '../offline/drafts';
 
@@ -56,6 +56,7 @@ function AccountWeeklyReviewsPage() {
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [saving,setSaving]=useState(false);
   const [fallbackInput,setFallbackInput]=useState<SubmitWeeklyReviewInput|null>(null);
+  const [potentiallySent,setPotentiallySent]=useState(false);
   const [draftReady,setDraftReady]=useState(false);
   const [draftStatus,setDraftStatus]=useState<'restored'|'saving'|'saved'|'unavailable'|null>(null);
   const [draftConflict,setDraftConflict]=useState(false);
@@ -77,6 +78,8 @@ function AccountWeeklyReviewsPage() {
   const activeUserRef=useRef<string|null>(user?.id??null);
   const mountedRef=useRef(true);
   const requestVersionRef=useRef(0);
+  const submitLockRef=useRef(false);
+  const remoteDispatchRef=useRef(false);
 
   async function refreshQueuedReview(week:string){
     const userId=user?.id;
@@ -103,6 +106,7 @@ function AccountWeeklyReviewsPage() {
     return {
       weekStart: week, reflection, wantsChange,
       clientRequestId, expectedUpdatedAt: baselineUpdatedAt,
+      potentiallySent,
     };
   }
 
@@ -163,6 +167,8 @@ function AccountWeeklyReviewsPage() {
     weekTokenRef.current.set(week,recoveredToken);
     const existing=serverRows.find((review)=>review.week_start===week);
     if(recovered){
+      setPotentiallySent(Boolean(recovered.potentiallySent));
+      setFallbackInput(recovered.potentiallySent ? weeklyReviewDraftToInput(recovered) : null);
       setReflection(recovered.reflection);
       setWantsChange(recovered.wantsChange);
       setClientRequestId(recovered.clientRequestId);
@@ -170,6 +176,8 @@ function AccountWeeklyReviewsPage() {
       setDraftConflict(recovered.expectedUpdatedAt!==(existing?.updated_at??null));
       setDraftStatus('restored');
     }else{
+      setPotentiallySent(false);
+      setFallbackInput(null);
       setReflection(existing?.helped_or_complicated_text??'');
       setWantsChange(existing?.wants_change??'unsure');
       setClientRequestId(crypto.randomUUID());
@@ -182,6 +190,7 @@ function AccountWeeklyReviewsPage() {
   }
 
   function markEdited(){
+    if (submitLockRef.current || potentiallySent || fallbackInput) return;
     editedRef.current=true;
     editRevisionRef.current+=1;
     weekRevisionRef.current.set(selectedWeekRef.current,editRevisionRef.current);
@@ -191,13 +200,14 @@ function AccountWeeklyReviewsPage() {
   }
 
   useEffect(()=>{
-    if(!draftReady || !user?.id || !editedRef.current || localConflict)return;
+    if(!draftReady || !user?.id || !editedRef.current || localConflict || remoteDispatchRef.current)return;
     const snapshot=draftSnapshot();
     const revision=editRevisionRef.current;
     const userId=user.id;
     let active=true;
     setDraftStatus('saving');
     const timer=setTimeout(()=>{
+      if (remoteDispatchRef.current) return;
       void persistSnapshot(snapshot,revision).then(
         ()=>{if(active && activeUserRef.current===userId
           && revision===editRevisionRef.current)setDraftStatus('saved');},
@@ -267,7 +277,7 @@ function AccountWeeklyReviewsPage() {
       setReviews(next);
       setReviewsVerified(true);
       // A delayed server response must not overwrite text entered locally.
-      if(revisionAtStart===editRevisionRef.current
+      if(revisionAtStart===editRevisionRef.current && !remoteDispatchRef.current
         && !localConflictedWeeks.has(selectedWeekRef.current)){
         await restoreWeek(selectedWeekRef.current,next);
       }
@@ -305,6 +315,7 @@ function AccountWeeklyReviewsPage() {
   );
 
   function selectWeek(weekStart:string){
+    if (saving || submitLockRef.current) return;
     if(editedRef.current && user?.id){
       void persistSnapshot(draftSnapshot(),editRevisionRef.current).catch(()=>{});
     }
@@ -316,12 +327,13 @@ function AccountWeeklyReviewsPage() {
     setError(null);
     setQueuedMessage(null);
     setFallbackInput(null);
+    setPotentiallySent(false);
     void restoreWeek(weekStart,reviews);
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(!draftReady||saving||fallbackInput||localConflict||queueBlocksSubmit)return;
+    if(!draftReady||saving||fallbackInput||potentiallySent||localConflict||queueBlocksSubmit||submitLockRef.current)return;
     if(!reviewsVerified && navigator.onLine){
       setError('Impossible de vérifier les bilans déjà enregistrés. Rechargez la liste avant un envoi en ligne.');
       return;
@@ -461,7 +473,7 @@ function AccountWeeklyReviewsPage() {
   }
 
   async function discardCurrentWeekDraft(){
-    if(!user?.id || !draftReady || saving || localConflict)return;
+    if(!user?.id || !draftReady || saving || localConflict||potentiallySent||fallbackInput||submitLockRef.current)return;
     if(!window.confirm('Effacer le brouillon de ce bilan sur cet appareil ? Aucun bilan déjà enregistré sur le serveur ne sera supprimé.'))return;
     setSaving(true);
     editRevisionRef.current+=1;
@@ -486,6 +498,7 @@ function AccountWeeklyReviewsPage() {
       setDraftStatus(null);
       setDraftConflict(false);
       setFallbackInput(null);
+      setPotentiallySent(false);
       setQueuedMessage(null);
       setError(null);
     }catch{
@@ -547,28 +560,29 @@ function AccountWeeklyReviewsPage() {
         name="reflection"
         rows={4}
         maxLength={2000}
-        disabled={saving}
+        disabled={saving||potentiallySent||Boolean(fallbackInput)}
         value={reflection}
         onChange={(event)=>{markEdited();setReflection(event.target.value);}}
       /></label></p>
       <fieldset><legend>Souhaitez-vous essayer de changer quelque chose ?</legend>
-        <label><input type="radio" name="wantsChange" value="yes" checked={wantsChange==='yes'} disabled={saving} onChange={()=>{markEdited();setWantsChange('yes');}} /> Oui</label>{' '}
-        <label><input type="radio" name="wantsChange" value="no" checked={wantsChange==='no'} disabled={saving} onChange={()=>{markEdited();setWantsChange('no');}} /> Non</label>{' '}
-        <label><input type="radio" name="wantsChange" value="unsure" checked={wantsChange==='unsure'} disabled={saving} onChange={()=>{markEdited();setWantsChange('unsure');}} /> Je ne sais pas encore</label>
+        <label><input type="radio" name="wantsChange" value="yes" checked={wantsChange==='yes'} disabled={saving||potentiallySent||Boolean(fallbackInput)} onChange={()=>{markEdited();setWantsChange('yes');}} /> Oui</label>{' '}
+        <label><input type="radio" name="wantsChange" value="no" checked={wantsChange==='no'} disabled={saving||potentiallySent||Boolean(fallbackInput)} onChange={()=>{markEdited();setWantsChange('no');}} /> Non</label>{' '}
+        <label><input type="radio" name="wantsChange" value="unsure" checked={wantsChange==='unsure'} disabled={saving||potentiallySent||Boolean(fallbackInput)} onChange={()=>{markEdited();setWantsChange('unsure');}} /> Je ne sais pas encore</label>
       </fieldset>
       {queuedMessage?<p role="status">{queuedMessage}</p>:null}
       {fallbackInput?<div>
+        <p role="status">Cette tentative est protégée contre la modification et la suppression tant qu’elle n’est pas conservée localement.</p>
         <p>Le serveur n’a pas confirmé cette tentative. Vous pouvez conserver exactement ce bilan sur cet appareil, sans en générer un nouveau.</p>
         <button type="button" disabled={saving} onClick={() => void saveFailedAttemptLocally()}>
           Conserver cette tentative sur cet appareil
         </button>
       </div>:null}
       {error?<p role="alert">{error}</p>:null}
-      <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)||localConflict||queueBlocksSubmit}>{saving?'Enregistrement…':canReviseQueuedWeek?'Mettre à jour le bilan local':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
+      <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)||potentiallySent||localConflict||queueBlocksSubmit}>{saving?'Enregistrement…':canReviseQueuedWeek?'Mettre à jour le bilan local':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
       {' '}
       <button type="button" disabled={!draftReady||saving||localConflict} onClick={()=>void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
       {' '}
-      <button type="button" disabled={!draftReady||saving||localConflict} onClick={()=>void discardCurrentWeekDraft()}>Effacer le brouillon du bilan</button>
+      <button type="button" disabled={!draftReady||saving||localConflict||potentiallySent||Boolean(fallbackInput)} onClick={()=>void discardCurrentWeekDraft()}>Effacer le brouillon du bilan</button>
     </form>
     <h2>Bilans enregistrés</h2>
     {reviewsLoading?<p role="status">Chargement des bilans enregistrés…</p>:null}
