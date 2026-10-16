@@ -43,6 +43,7 @@ export function OfflineSyncStatus() {
   }>({ userId: null, pending: 0, attention: [], expiringSoon: 0 });
   const [syncingFor, setSyncingFor] = useState<string | null>(null);
   const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
+  const [localReadErrorFor, setLocalReadErrorFor] = useState<string | null>(null);
   const [staleActionFor, setStaleActionFor] = useState<string | null>(null);
   const [serverVerification, setServerVerification] = useState<{
     userId:string;
@@ -65,6 +66,7 @@ export function OfflineSyncStatus() {
   const { pending, attention, expiringSoon } = visible;
   const syncing = syncingFor === userId;
   const syncError = syncErrorFor === userId;
+  const localReadError = localReadErrorFor === userId;
 
   const refresh = useCallback(async () => {
     const version = ++refreshVersionRef.current;
@@ -82,6 +84,7 @@ export function OfflineSyncStatus() {
       if (visibleUserRef.current !== userId
         || version !== refreshVersionRef.current) return;
 
+      setLocalReadErrorFor(null);
       setQueueState({
         userId,
         pending: snapshot.unsyncedCount - snapshot.conflictCount,
@@ -111,7 +114,7 @@ export function OfflineSyncStatus() {
       });
     } catch {
       if (visibleUserRef.current === userId
-        && version === refreshVersionRef.current) setSyncErrorFor(userId);
+        && version === refreshVersionRef.current) setLocalReadErrorFor(userId);
     }
   }, [userId]);
 
@@ -176,10 +179,11 @@ export function OfflineSyncStatus() {
   }, [refresh]);
 
   if (!userId) return null;
-  if (online && pending === 0 && attention.length === 0 && expiringSoon === 0 && !syncError) return null;
+  if (online && pending === 0 && attention.length === 0 && expiringSoon === 0 && !syncError && !localReadError) return null;
 
   return <aside aria-live="polite" aria-label="État de synchronisation">
-    {syncError ? <p role="alert">Impossible de vérifier les saisies locales pour le moment. Réessayez la synchronisation.</p> : null}
+    {localReadError ? <p role="alert">Impossible de lire les saisies conservées sur cet appareil. Les informations affichées peuvent être anciennes. Aucun nouvel envoi n’est nécessaire pour réessayer cette lecture.</p> : null}
+    {syncError ? <p role="alert">La synchronisation avec le serveur a échoué. Les saisies locales sont conservées. Réessayez lorsque la connexion fonctionne.</p> : null}
     {!online ? <p>Hors ligne. Les saisies compatibles restent sur cet appareil au maximum 7 jours, puis peuvent être supprimées même sans synchronisation.</p> : null}
     {expiringSoon > 0 ? <p role="alert">
       Attention : {expiringSoon} saisie{expiringSoon > 1 ? 's' : ''} non synchronisée{expiringSoon > 1 ? 's' : ''} arrive{expiringSoon > 1 ? 'nt' : ''} à expiration dans les 24 heures. <Link to="/parametres/donnees">Télécharger une copie locale</Link> avant son effacement.
@@ -249,7 +253,7 @@ export function OfflineSyncStatus() {
             setStaleActionFor(null);
             await sync();
           } catch {
-            setSyncErrorFor(userId);
+            if (visibleUserRef.current === userId) setLocalReadErrorFor(userId);
           }
         }}>Réessayer</button> : null}{' '}
         <button type="button" disabled={syncing} onClick={async () => {
@@ -268,7 +272,7 @@ export function OfflineSyncStatus() {
               setStaleActionFor(null);
             }
           } catch {
-            setSyncErrorFor(userId);
+            if (visibleUserRef.current === userId) setLocalReadErrorFor(userId);
           }
           verificationVersionRef.current += 1;
           setServerVerification((current)=>current?.userId===userId && current.mutationId===item.id ? null : current);
@@ -276,6 +280,7 @@ export function OfflineSyncStatus() {
         }}>Retirer la saisie locale</button>
       </div>)}
     </div> : null}
+    {localReadError ? <button type="button" onClick={() => void refresh()}>Actualiser les saisies locales</button> : null}
     {online && (pending > 0 || syncError) ? <button type="button" onClick={() => void sync()} disabled={syncing}>{syncing ? 'Synchronisation…' : 'Synchroniser maintenant'}</button> : null}
   </aside>;
 }
