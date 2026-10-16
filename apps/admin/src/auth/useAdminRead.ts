@@ -9,15 +9,18 @@ import {
 import { visibleAdminRead, type AdminReadState } from './admin-read-state';
 
 /**
- * A small shared loader for read-only admin RPCs. Callers supply a stable
- * useCallback loader and throw the RPC's error when non-null.
- * Auth/RLS remains authoritative; this prevents displaying late client data.
+ * Read-only admin RPC loader. The caller supplies a stable (useCallback)
+ * function and a non-secret requestKey whenever the query changes.
+ *
+ * Only the exact account + session + query + generation can render a result.
+ * Auth, AAL2, role checks and SQL RLS remain authoritative.
  */
-export function useAdminRead<T>(load: () => Promise<T>) {
+export function useAdminRead<T>(load: () => Promise<T>, requestKey = '') {
   const { user, session } = useAuth();
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<AdminReadState<T>>({
-    userId: null, authSession: null, phase: 'loading', data: null, error: null,
+    userId: null, authSession: null, requestKey: '', requestRevision: -1,
+    phase: 'loading', data: null, error: null,
   });
 
   useEffect(() => {
@@ -31,13 +34,13 @@ export function useAdminRead<T>(load: () => Promise<T>) {
     const authSession = session;
     const fail = (message: string) => {
       if (!cancelled) setState({
-        userId: scope.userId, authSession, phase: 'error',
-        data: null, error: message,
+        userId: scope.userId, authSession, requestKey, requestRevision: revision,
+        phase: 'error', data: null, error: message,
       });
     };
     setState({
-      userId: scope.userId, authSession, phase: 'loading',
-      data: null, error: null,
+      userId: scope.userId, authSession, requestKey, requestRevision: revision,
+      phase: 'loading', data: null, error: null,
     });
 
     void (async () => {
@@ -48,16 +51,20 @@ export function useAdminRead<T>(load: () => Promise<T>) {
           fail('La session a changé. Rechargez les données après reconnexion.');
           return;
         }
+
         const data = await load();
         if (cancelled) return;
+
         const after = await supabase.auth.getSession();
         if (cancelled) return;
         if (after.error || !isCurrentAdminRequestScope(scope, after.data.session)) {
           fail('La session a changé. Rechargez les données après reconnexion.');
           return;
         }
+
         setState({
-          userId: scope.userId, authSession, phase: 'ready', data, error: null,
+          userId: scope.userId, authSession, requestKey, requestRevision: revision,
+          phase: 'ready', data, error: null,
         });
       } catch (cause) {
         fail(publicErrorMessage(cause, 'administration'));
@@ -65,10 +72,10 @@ export function useAdminRead<T>(load: () => Promise<T>) {
     })();
 
     return () => { cancelled = true; };
-  }, [user?.id, session, revision, load]);
+  }, [user?.id, session, revision, requestKey, load]);
 
   return {
-    ...visibleAdminRead(user?.id ?? null, session, state),
+    ...visibleAdminRead(user?.id ?? null, session, state, requestKey, revision),
     retry: () => setRevision((value) => value + 1),
   };
 }
