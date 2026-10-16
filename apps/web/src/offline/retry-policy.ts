@@ -67,6 +67,6 @@ export function canRetryOfflineFailure(
   uncertainServerOutcome?: boolean,
 ) {
   return dispatchAttempted === false
-    && uncertainServerOutcome !== true
+    && uncertainServerOutcome === false
     && Boolean(lastError && isRetriableTransportError(lastError));
 }
