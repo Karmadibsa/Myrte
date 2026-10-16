@@ -3,7 +3,13 @@ import { useLocation, useNavigate } from 'react-router';
 import { completeOnboarding, getSystemAndOwnActivityTypes } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { safePostAuthDestination } from '../auth/redirect';
-import { clearExpiredLocalData, getDraft, removeDraft, saveDraft } from '../offline/drafts';
+import {
+  clearExpiredLocalData,
+  getDraft,
+  isDraftRevisionCurrent,
+  removeDraftGuarded,
+  saveDraftGuarded,
+} from '../offline/drafts';
 import { supabase } from '../lib/supabase';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
 import {
@@ -32,6 +38,7 @@ export function OnboardingPage() {
   const [activityError, setActivityError] = useState<string | null>(null);
   const [error, setError] = useState<PublicActionError | null>(null);
   const [saving, setSaving] = useState(false);
+  const [localConflict, setLocalConflict] = useState(false);
 
   const editedRef = useRef(false);
   const completedRef = useRef(false);
@@ -39,6 +46,7 @@ export function OnboardingPage() {
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveVersionRef = useRef(0);
+  const draftTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -47,6 +55,8 @@ export function OnboardingPage() {
     completedRef.current = false;
     setDraftReady(false);
     setDraftStatus(null);
+    setLocalConflict(false);
+    draftTokenRef.current = null;
 
     if (!userId) return () => { active = false; };
 
@@ -55,7 +65,8 @@ export function OnboardingPage() {
         await clearExpiredLocalData();
         const stored = await getDraft(onboardingDraftId(userId), userId);
         if (!active) return;
-        const restored = readOnboardingDraft(stored?.payload);
+        const restored = readOnboardingDraft(stored?.kind === 'onboarding' ? stored.payload : null);
+        draftTokenRef.current = stored?.revisionToken ?? null;
         setDraft(restored ?? { ...emptyOnboardingDraft });
         if (restored) setDraftStatus('restored');
       } catch {
@@ -75,8 +86,26 @@ export function OnboardingPage() {
     };
   }, [userId]);
 
+  async function persistDraft(snapshot: OnboardingDraft, ownerId: string) {
+    if (currentUserRef.current !== ownerId || completedRef.current) return;
+    const result = await saveDraftGuarded({
+      id: onboardingDraftId(ownerId), userId: ownerId,
+      kind: 'onboarding', payload: snapshot,
+    }, draftTokenRef.current);
+    if (currentUserRef.current !== ownerId || completedRef.current) return;
+    if (result.status === 'saved') {
+      draftTokenRef.current = result.revisionToken;
+      return;
+    }
+    if (result.status === 'conflict') {
+      setLocalConflict(true);
+      throw new Error('onboarding_draft_concurrent_change');
+    }
+    throw new Error('onboarding_draft_privacy_changed');
+  }
+
   useEffect(() => {
-    if (!draftReady || !editedRef.current || !userId || completedRef.current) return;
+    if (!draftReady || !editedRef.current || !userId || completedRef.current || localConflict) return;
 
     const version = ++saveVersionRef.current;
     let active = true;
@@ -84,12 +113,7 @@ export function OnboardingPage() {
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
         if (completedRef.current || currentUserRef.current !== userId) return;
-        await saveDraft({
-          id: onboardingDraftId(userId),
-          userId,
-          kind: 'onboarding',
-          payload: draft,
-        });
+        await persistDraft(draft, userId);
       });
       void writeQueueRef.current.then(
         () => {
@@ -109,7 +133,7 @@ export function OnboardingPage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [draft, draftReady, userId]);
+  }, [draft, draftReady, userId, localConflict]);
 
   useEffect(() => {
     let active = true;
@@ -140,7 +164,7 @@ export function OnboardingPage() {
   }
 
   async function saveForLater() {
-    if (!draftReady || !userId || completedRef.current || saving) return;
+    if (!draftReady || !userId || completedRef.current || saving || localConflict) return;
     if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
     const version = ++saveVersionRef.current;
     setDraftStatus('saving');
@@ -149,12 +173,7 @@ export function OnboardingPage() {
     // by an older scheduled write that overwrites the latest user input.
     writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
       if (completedRef.current || currentUserRef.current !== userId) return;
-      await saveDraft({
-        id: onboardingDraftId(userId),
-        userId,
-        kind: 'onboarding',
-        payload: draft,
-      });
+      await persistDraft(draft, userId);
     });
     try {
       await writeQueueRef.current;
@@ -171,7 +190,7 @@ export function OnboardingPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || !draftReady || !userId) return;
+    if (saving || !draftReady || !userId || localConflict) return;
     setError(null);
 
     if (Number(draft.realisticMin) > Number(draft.normalRhythm)) {
@@ -201,6 +220,36 @@ export function OnboardingPage() {
 
     setSaving(true);
     try {
+      // Stop a scheduled write and join any active save before checking
+      // the revision that the user is about to submit to the server.
+      if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
+      saveVersionRef.current += 1;
+      try {
+        await writeQueueRef.current;
+      } catch {
+        if (localConflict) return;
+        // An unavailable browser database must not make online onboarding
+        // impossible. The server still validates this submission.
+        setDraftStatus('unavailable');
+      }
+      if (currentUserRef.current !== userId || completedRef.current || localConflict) return;
+      if (draftStatus !== 'unavailable') {
+        let upToDate: boolean;
+        try {
+          upToDate = await isDraftRevisionCurrent(
+            onboardingDraftId(userId), userId, draftTokenRef.current,
+          );
+        } catch {
+          // A browser may deny IndexedDB; avoid claiming a saved draft.
+          setDraftStatus('unavailable');
+          upToDate = true;
+        }
+        if (!upToDate) {
+          setLocalConflict(true);
+          setError({ code: 'validation', message: 'Le brouillon a changé dans un autre onglet. Aucune configuration n’a été envoyée. Rechargez la copie locale avant de continuer.' });
+          return;
+        }
+      }
       const result = await completeOnboarding(supabase, parsed.data);
       if (result.error) {
         setError(toPublicActionError(result.error, 'onboarding'));
@@ -213,7 +262,14 @@ export function OnboardingPage() {
       if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
       await writeQueueRef.current.catch(() => {});
       try {
-        await removeDraft(onboardingDraftId(userId), userId);
+        const removed = await removeDraftGuarded(
+          onboardingDraftId(userId), userId, draftTokenRef.current,
+        );
+        if (removed === 'conflict') {
+          // Preserve a newer draft from another tab. The server completion
+          // is authoritative; do not delete another tab's unsent edits.
+          setLocalConflict(true);
+        }
       } catch {
         // A browser refusing local deletion must not undo a server-side success.
         // The next sign-out and local retention cleanup remain safeguards.
@@ -227,6 +283,34 @@ export function OnboardingPage() {
     }
   }
 
+  async function reloadLocalDraft() {
+    if (!userId || saving || !localConflict || !window.confirm(
+      'Recharger le dernier brouillon de cet appareil ? Les champs non enregistrés dans cet onglet seront perdus.',
+    )) return;
+    const ownerId = userId;
+    if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
+    saveVersionRef.current += 1;
+    editedRef.current = false;
+    await writeQueueRef.current.catch(() => {});
+    if (currentUserRef.current !== ownerId) return;
+    try {
+      const stored = await getDraft(onboardingDraftId(ownerId), ownerId);
+      if (currentUserRef.current !== ownerId) return;
+      const recovered = readOnboardingDraft(stored?.kind === 'onboarding' ? stored.payload : null);
+      if (stored && !recovered) {
+        setError({ code: 'validation', message: 'Le brouillon enregistré est illisible. Aucune saisie n’a été remplacée.' });
+        return;
+      }
+      draftTokenRef.current = stored?.revisionToken ?? null;
+      setDraft(recovered ?? { ...emptyOnboardingDraft });
+      setDraftStatus(recovered ? 'restored' : null);
+      setLocalConflict(false);
+      setError(null);
+    } catch {
+      setDraftStatus('unavailable');
+    }
+  }
+
   return (
     <section aria-labelledby="onboarding-title">
       <h1 id="onboarding-title">Configurer Myrte</h1>
@@ -234,6 +318,13 @@ export function OnboardingPage() {
       <p>Vos réponses sont conservées uniquement sur cet appareil pour reprendre plus tard. Elles sont effacées après validation ou à la déconnexion et les anciens brouillons sont nettoyés après 7 jours.</p>
       {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : (
         <form onSubmit={(event) => void onSubmit(event)}>
+          {localConflict ? <div>
+            <p role="alert">Ce brouillon a été modifié dans un autre onglet. La version la plus récente est protégée : cette page ne peut plus l’écraser ni terminer la configuration.</p>
+            <p>Copiez les réponses non enregistrées si vous souhaitez les conserver avant de recharger.</p>
+            <button type="button" disabled={saving} onClick={() => void reloadLocalDraft()}>
+              Recharger le brouillon de cet appareil
+            </button>
+          </div> : null}
           <p><label>Nom ou pseudo <input name="displayName" required maxLength={80}
             value={draft.displayName} onChange={(event) => updateDraft({ displayName: event.target.value })} /></label></p>
           <p><label>Identifiant social <input name="socialHandle" minLength={3} maxLength={30} pattern="[A-Za-z0-9_-]+"
@@ -279,9 +370,9 @@ export function OnboardingPage() {
           {draftStatus === 'saved' ? <p role="status">Brouillon enregistré sur cet appareil.</p> : null}
           {draftStatus === 'unavailable' ? <p role="status">Sauvegarde locale indisponible sur cet appareil : ne quittez pas cette page avant d’avoir terminé.</p> : null}
           {error ? <p role="alert">{error.message} (Code : {error.code})</p> : null}
-          <button type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Continuer'}</button>
+          <button type="submit" disabled={saving || localConflict}>{saving ? 'Enregistrement…' : 'Continuer'}</button>
           {' '}
-          <button type="button" disabled={saving} onClick={() => void saveForLater()}>
+          <button type="button" disabled={saving || localConflict} onClick={() => void saveForLater()}>
             Enregistrer le brouillon maintenant
           </button>
         </form>
