@@ -79,22 +79,27 @@ function AccountWeeklyReviewsPage() {
   const activeUserRef=useRef<string|null>(user?.id??null);
   const mountedRef=useRef(true);
   const requestVersionRef=useRef(0);
+  const queueCheckVersionRef=useRef(0);
   const submitLockRef=useRef(false);
   const remoteDispatchRef=useRef(false);
 
   async function refreshQueuedReview(week:string){
+    const version=++queueCheckVersionRef.current;
     const userId=user?.id;
     if(!userId)return;
-    if(activeUserRef.current===userId && selectedWeekRef.current===week){
+    if(activeUserRef.current===userId && selectedWeekRef.current===week
+      && version===queueCheckVersionRef.current){
       setQueuedReview({week,status:'checking',canRevise:false});
     }
     try{
       const queued=await getWeeklyReviewQueueState(userId,week);
-      if(activeUserRef.current===userId && selectedWeekRef.current===week){
+      if(activeUserRef.current===userId && selectedWeekRef.current===week
+      && version===queueCheckVersionRef.current){
         setQueuedReview({week,status:queued?.status??null,canRevise:queued?.canReviseBeforeFirstDispatch??false});
       }
     }catch{
-      if(activeUserRef.current===userId && selectedWeekRef.current===week){
+      if(activeUserRef.current===userId && selectedWeekRef.current===week
+      && version===queueCheckVersionRef.current){
         setError('Impossible de vérifier si un bilan de cette semaine est déjà en attente sur cet appareil.');
         // An unverified local state must never be taken as permission
         // to send another submission with a new idempotency key.
@@ -309,6 +314,7 @@ function AccountWeeklyReviewsPage() {
       activeUserRef.current=null;
       draftLoadVersionRef.current+=1;
       requestVersionRef.current+=1;
+      queueCheckVersionRef.current+=1;
     };
   },[user?.id]);
 
