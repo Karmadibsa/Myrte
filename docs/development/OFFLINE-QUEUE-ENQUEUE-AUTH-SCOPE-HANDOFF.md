@@ -58,6 +58,17 @@ Les quatre appelants passent désormais `supabase` et `{ ownerId: owner, accessT
 8. Vérifier en deux onglets la concurrence de révision hebdomadaire, puis les demandes validées sans historique réseau : **un seul RPC par UUID**, exact propriétaire et bon JWT d'origine.
 9. Tester enfin la rétention locale de 7 jours et la purge/confidentialité, sans exposer des JWT ou notes personnelles dans logs, React keys, exports JSON ou notifications.
 
+## Alignement du réessai manuel sur la preuve de non-dispatch
+
+La vérification complémentaire a révélé que `canRetryOfflineFailure(lastError, dispatchAttempted, uncertainServerOutcome)` autorisait encore `uncertainServerOutcome:undefined` lorsque `dispatchAttempted:false`. Une ligne historique pourrait donc être réactivée sans preuve complète, puis immédiatement être mise en quarantaine par le nouveau contrôle de dispatch.
+
+Correctifs additionnels poussés :
+- `retry-policy.ts` : une erreur réseau ne peut être réessayée manuellement que si **`dispatchAttempted === false` ET `uncertainServerOutcome === false`**. Une métadonnée absente ou ambiguë bloque le réessai.
+- `mutations.ts` : le réessai bas niveau refuse aussi tout `claimToken` encore présent, puis remet explicitement `attemptCount:0`, `dispatchAttempted:false`, `uncertainServerOutcome:false`, `claimToken:undefined` et `lastError:undefined` pour une véritable nouvelle tentative locale autorisée.
+- `retry-policy.test.ts` : les attentes antérieures tolérant la métadonnée absente ont été actualisées, sans exécution.
+
+**Codex** doit contrôler le chemin `failed/network_error` synthétique avec preuve explicite `false/false` (bouton visible, `pending` réellement créé), puis les versions `false/undefined`, `true/false`, `false/true`, et un claim non libéré (aucun réessai). Vérifier qu'aucun `rpc_unconfirmed` n'est réactivé.
+
 ## Limite technique
 
 Le contrôle de JWT avant et après une transaction IndexedDB n'est pas une transaction atomique avec Supabase Auth. Si Auth change pendant le commit Dexie, la copie peut persister et sera traitée comme un état local à vérifier plutôt que supprimée. Le contrat d'idempotence et les RLS SQL continuent de jouer le rôle d'autorité serveur. L'approche reste conservatrice pour les données personnelles, et n'impose aucune règle de programme sportif.
