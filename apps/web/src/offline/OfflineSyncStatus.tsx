@@ -302,12 +302,19 @@ export function OfflineSyncStatus() {
             : null}
         </div> : null}
         {item.canRetry ? <button type="button" onClick={async () => {
-          if (!session || visibleUserRef.current !== userId
-            || visibleSessionRef.current !== session) return;
+          const scopedSession = session;
+          if (!scopedSession || visibleUserRef.current !== userId
+            || visibleSessionRef.current !== scopedSession) return;
           try {
+            // A local retry reactivates a write intent. Do not change it
+            // under a previously used same-user credential.
+            const { data: auth, error: authError } = await supabase.auth.getSession();
+            if (authError || auth.session?.user.id !== userId
+              || auth.session.access_token !== scopedSession.access_token
+              || visibleSessionRef.current !== scopedSession) return;
             const retried = await retryFailedMutation(userId, item.id, item.actionSnapshot);
             if (visibleUserRef.current !== userId
-              || visibleSessionRef.current !== session) return;
+              || visibleSessionRef.current !== scopedSession) return;
             if (!retried) {
               setStaleActionFor({ userId, mutationId: item.id });
               setLocalActionErrorFor(null);
