@@ -11,6 +11,7 @@ import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/acti
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { defaultPlannedFormDraft, plannedDraftToCreateInput, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
+import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 
 type Activity = { id: string; label: string };
 type SessionRow = {
@@ -447,7 +448,7 @@ function AccountWeekPage() {
         return;
       }
 
-      if (!confirmedRpcRow(result.data)) {
+      if (!isConfirmedOfflineReplay({ kind: 'create_planned_session', payload: input }, result.data, owner)) {
         setFallbackInput(input);
         setError('Le serveur n’a pas confirmé la création de cette séance. Vous pouvez conserver la tentative initiale sur cet appareil.');
         return;
