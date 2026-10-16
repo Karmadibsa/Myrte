@@ -248,8 +248,13 @@ function AccountSessionPage() {
         }
       } catch {
         if (version === loadVersionRef.current && currentUserRef.current === userId) {
+          // Queue read and draft restore share this catch. Failure to inspect
+          // either means an unsent or potentially dispatched result may exist.
+          // Never permit a new result RPC until local state can be inspected.
           setDraft(initialSessionResultFormDraft(row.id, row.updated_at));
+          setLocalConflict(true);
           setDraftStatus('unavailable');
+          setError('Impossible de vérifier les résultats conservés sur cet appareil. Aucune nouvelle tentative ne peut être envoyée depuis ce formulaire.');
         }
       }
     } catch (cause) {
