@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { exportMyLocalData } from '../data-export/local';
 import { isValidPersonalExport } from '../data-export/validate';
 import { visibleAccountState } from '../lib/account-state';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { supabase } from '../lib/supabase';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
 import { getLocalDataRisk, type LocalDataRisk } from '../offline/local-data-risk';
@@ -40,12 +41,21 @@ function initialView(userId: string | null): DataView {
 }
 
 export function DataSettingsPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
+  // Private downloads must not reuse state from a previous Auth instance,
+  // including a new JWT for the same user ID.
+  return <ScopedDataSettingsPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+}
+
+function ScopedDataSettingsPage() {
+  const { user, session: authSession } = useAuth();
   const userId = user?.id ?? null;
   const [stored, setStored] = useState<DataView>(() => initialView(null));
   const generationRef = useRef(0);
   const activeUserRef = useRef(userId);
+  const authSessionRef = useRef(authSession);
   activeUserRef.current = userId;
+  authSessionRef.current = authSession;
   const actionLockRef = useRef(false);
   const riskVersionRef = useRef(0);
   const { busy, error, status, localRisk, riskError } =
@@ -69,14 +79,24 @@ export function DataSettingsPage() {
 
     function updateRisk() {
       const version = ++riskVersionRef.current;
+      const token = authSession?.access_token;
+      if (!token) return;
       void getLocalDataRisk(owner!).then(
-        risk => {
-          if (version === riskVersionRef.current)
-            commit(owner!, generation, previous => ({ ...previous, localRisk: risk, riskError: false }));
+        async risk => {
+          if (version === riskVersionRef.current
+            && await isStillSameAccount(owner!, generation, token)) {
+            commit(owner!, generation, previous => ({
+              ...previous, localRisk: risk, riskError: false,
+            }));
+          }
         },
-        () => {
-          if (version === riskVersionRef.current)
-            commit(owner!, generation, previous => ({ ...previous, localRisk: null, riskError: true }));
+        async () => {
+          if (version === riskVersionRef.current
+            && await isStillSameAccount(owner!, generation, token)) {
+            commit(owner!, generation, previous => ({
+              ...previous, localRisk: null, riskError: true,
+            }));
+          }
         },
       );
     }
@@ -89,42 +109,54 @@ export function DataSettingsPage() {
       window.removeEventListener(LOCAL_QUEUE_CHANGED_EVENT, updateRisk);
       window.removeEventListener('focus', updateRisk);
     };
-  }, [userId]);
+  }, [userId, authSession]);
 
-  async function isStillSameAccount(owner: string, generation: number) {
-    if (generationRef.current !== generation || activeUserRef.current !== owner) return false;
-    const { data, error: sessionError } = await supabase.auth.getSession();
-    return generationRef.current === generation && activeUserRef.current === owner
-      && !sessionError && data.session?.user.id === owner;
+  async function isStillSameAccount(owner: string, generation: number, token: string) {
+    if (!owner || !token || generationRef.current !== generation
+      || activeUserRef.current !== owner
+      || authSessionRef.current?.access_token !== token) return false;
+    try {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      return generationRef.current === generation && activeUserRef.current === owner
+        && authSessionRef.current?.access_token === token
+        && !sessionError && data.session?.user.id === owner
+        && data.session.access_token === token;
+    } catch {
+      return false;
+    }
   }
 
   async function performExport(kind: 'server' | 'local') {
     if (!userId || busy || actionLockRef.current) return;
     const owner = userId;
     const generation = generationRef.current;
+    const token = authSession?.access_token;
+    if (!token) return;
     actionLockRef.current = true;
     commit(owner, generation, previous => ({ ...previous, busy: kind, error: null, status: null }));
     try {
-      if (!(await isStillSameAccount(owner, generation))) throw new Error('data_export_account_changed');
+      if (!(await isStillSameAccount(owner, generation, token))) throw new Error('data_export_account_changed');
       if (kind === 'server') {
         const result = await exportMyData(supabase);
         if (generationRef.current !== generation || activeUserRef.current !== owner) return;
         if (result.error) throw result.error;
-        if (!(await isStillSameAccount(owner, generation))
+        if (!(await isStillSameAccount(owner, generation, token))
           || !isValidPersonalExport(result.data, owner)) {
           throw new Error('data_export_invalid_or_account_changed');
         }
         // No asynchronous pause between this final owner check and the
         // browser download. Do not publish another account's JSON.
-        if (activeUserRef.current !== owner || generationRef.current !== generation) return;
+        if (activeUserRef.current !== owner || generationRef.current !== generation
+          || authSessionRef.current?.access_token !== token) return;
         downloadJson(`myrte-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`, result.data);
         commit(owner, generation, previous => ({
           ...previous, status: 'Export du compte généré dans votre navigateur.',
         }));
       } else {
-        const data = await exportMyLocalData(supabase, owner);
-        if (!(await isStillSameAccount(owner, generation))) throw new Error('local_export_account_changed');
-        if (activeUserRef.current !== owner || generationRef.current !== generation) return;
+        const data = await exportMyLocalData(supabase, owner, token);
+        if (!(await isStillSameAccount(owner, generation, token))) throw new Error('local_export_account_changed');
+        if (activeUserRef.current !== owner || generationRef.current !== generation
+          || authSessionRef.current?.access_token !== token) return;
         downloadJson(`myrte-brouillons-locaux-${new Date().toISOString().slice(0, 10)}.json`, data);
         commit(owner, generation, previous => ({
           ...previous,
