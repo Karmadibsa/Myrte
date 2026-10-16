@@ -3,20 +3,9 @@ import { getSessionHistory } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { usePrivateRead } from '../lib/usePrivateRead';
-import { requirePrivateRows } from '../lib/private-read-state';
+import { requireHistoryRows, type HistoryRow } from '../history/read-contract';
 
-type Row={
-  session_id:string;
-  activity_label:string;
-  origin:'planned'|'spontaneous';
-  result_status:'completed_as_planned'|'completed_adapted'|'completed_spontaneous'|'cancelled';
-  display_date:string;
-  duration_minutes:number|null;
-  distance_meters:number|null;
-  feeling_score:number|null;
-  was_moved:boolean;
-  reason_labels:string[];
-};
+type Row = HistoryRow;
 
 const resultLabels:Record<Row['result_status'],string>={
   completed_as_planned:'Réalisée comme prévu',
@@ -28,7 +17,7 @@ const resultLabels:Record<Row['result_status'],string>={
 async function loadHistory(): Promise<Row[]> {
   const result = await getSessionHistory(supabase, 50);
   if (result.error) throw result.error;
-  return requirePrivateRows<Row>(result.data);
+  return requireHistoryRows(result.data);
 }
 
 const historyError = (cause: unknown) => publicErrorMessage(cause, 'history');
