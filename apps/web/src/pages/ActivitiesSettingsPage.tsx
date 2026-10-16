@@ -109,8 +109,13 @@ export function ActivitiesSettingsPage() {
       const result = await action();
       if (lifecycleRef.current !== lifecycle) return false;
       if (result.error) {
+        // The first of two writes may have succeeded despite a later
+        // preference error. Re-read before offering another attempt.
+        await refresh(owner, lifecycle);
         commit(owner, lifecycle, state => ({
-          ...state, error: publicErrorMessage(result.error, 'activities'),
+          ...state,
+          error: publicErrorMessage(result.error, 'activities')
+            + ' Vérifiez la liste avant de réessayer : une partie de l’action peut déjà être enregistrée.',
         }));
         return false;
       }
@@ -119,8 +124,11 @@ export function ActivitiesSettingsPage() {
       commit(owner, lifecycle, state => ({ ...state, status: success }));
       return true;
     } catch (cause) {
+      await refresh(owner, lifecycle);
       commit(owner, lifecycle, state => ({
-        ...state, error: publicErrorMessage(cause, 'activities'),
+        ...state,
+        error: publicErrorMessage(cause, 'activities')
+          + ' Vérifiez la liste avant de réessayer : le serveur a pu recevoir la demande.',
       }));
       return false;
     } finally {
