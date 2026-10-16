@@ -14,6 +14,7 @@ import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGua
 import { readSpontaneousFormDraft, spontaneousDraftToCreateInput, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
 import { initialSpontaneousActivityChoice } from '../offline/spontaneous-activity-choice';
 import { inspectLocalDraft } from '../offline/draft-restore-validation';
+import { getPendingCreationRequestStatus } from '../offline/creation-queue';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 
@@ -383,6 +384,23 @@ function AccountSpontaneousSessionPage() {
         return;
       }
       if (!(await sameSession(owner, token))) return;
+      // Never bypass an offline intent whose form survived a failed cleanup.
+      let existingCreation;
+      try {
+        existingCreation = await getPendingCreationRequestStatus(
+          owner, 'create_spontaneous_session', input.clientRequestId,
+        );
+      } catch {
+        setLocalConflict(true);
+        setError('Impossible de vérifier les activités en attente sur cet appareil. Aucun nouvel envoi n’a été lancé.');
+        return;
+      }
+      if (!(await sameSession(owner, token))) return;
+      if (existingCreation !== null) {
+        setLocalConflict(true);
+        setError('Cette activité existe déjà dans la file locale. Vérifiez la synchronisation avant un nouvel envoi.');
+        return;
+      }
       if (!navigator.onLine) {
         await queueOfflineMutation(owner, {
           kind: 'create_spontaneous_session',
