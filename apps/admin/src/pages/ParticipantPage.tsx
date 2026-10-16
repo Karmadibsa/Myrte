@@ -3,8 +3,7 @@ import { Link, useParams } from 'react-router';
 import { getAdminParticipantSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
-import { currentParticipantLookup, type AdminParticipantLookup } from './admin-participant-lookup';
-import { requireAdminSummary } from '../auth/admin-read-payload';
+import { currentParticipantLookup, requireMatchingParticipantSummary, type AdminParticipantLookup } from './admin-participant-lookup';
 
 type Summary = {
   participant_code: string;
@@ -48,12 +47,10 @@ export function ParticipantPage() {
           });
           return;
         }
-        const summary = requireAdminSummary<Summary>(result.data);
-        // A backend projection bug must never show another participant's
-        // details under the requested code, even if the RPC succeeded.
-        if (summary && summary.participant_code !== participantCode) {
-          throw new Error('admin_participant_receipt_mismatch');
-        }
+        // Never display a different participant, even after HTTP 200.
+        const summary = requireMatchingParticipantSummary<Summary>(
+          participantCode, result.data,
+        );
         setLookup({
           participantCode, phase: 'ready', value: summary, error: null,
         });
