@@ -39,7 +39,10 @@ test.describe('onboarding draft multi-tab safety', () => {
       await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
 
       await otherTab.getByLabel('Nom ou pseudo').fill('Version onglet B');
-      await otherTab.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
+      // The debounced autosave may report the conflict before a user can
+      // click the explicit save control. Both paths must block the stale tab.
+      const staleSave = otherTab.getByRole('button', { name: 'Enregistrer le brouillon maintenant' });
+      if (await staleSave.isEnabled()) await staleSave.click();
       await expect(otherTab.getByText(/Ce brouillon a été modifié dans un autre onglet/)).toBeVisible();
       await expect(otherTab.getByRole('button', { name: 'Continuer' })).toBeDisabled();
       await expect(otherTab.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }))
@@ -58,7 +61,8 @@ test.describe('onboarding draft multi-tab safety', () => {
       // The initial editor is now stale, too. Neither tab may overwrite the
       // other's newer submission before deliberately reading the local copy.
       await page.getByLabel('Nom ou pseudo').fill('Ancienne version onglet A');
-      await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
+      const oldSave = page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' });
+      if (await oldSave.isEnabled()) await oldSave.click();
       await expect(page.getByText(/Ce brouillon a été modifié dans un autre onglet/)).toBeVisible();
       expect(completed).toBe(0);
     } finally {
