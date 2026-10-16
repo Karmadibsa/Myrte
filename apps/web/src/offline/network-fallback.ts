@@ -23,11 +23,18 @@ export async function saveUncertainSubmissionLocally(
   client: SupabaseClient,
   userId: string,
   mutation: QueueableMutation,
+  expectedAccessToken: string,
 ): Promise<void> {
-  if (!userId) throw new Error('offline_fallback_requires_user');
-  const { data, error } = await client.auth.getSession();
-  if (error || data.session?.user.id !== userId) {
-    throw new Error('offline_fallback_account_changed');
+  if (!userId || !expectedAccessToken) {
+    throw new Error('offline_fallback_requires_session');
   }
-  await queueOfflineMutation(userId, mutation, { origin: 'uncertain' });
+  const { data, error } = await client.auth.getSession();
+  if (error || data.session?.user.id !== userId
+    || data.session.access_token !== expectedAccessToken) {
+    throw new Error('offline_fallback_session_changed');
+  }
+  await queueOfflineMutation(
+    client, { ownerId: userId, accessToken: expectedAccessToken },
+    mutation, { origin: 'uncertain' },
+  );
 }
