@@ -455,6 +455,15 @@ function AccountSessionPage() {
       markedForDispatch = true;
       setDraft(guarded);
       setFallbackInput(input);
+      // Another tab may change the same draft between the write-ahead
+      // marker and the network dispatch; do not write with a stale form.
+      if (!(await isDraftRevisionCurrent(
+        sessionResultFormDraftId(owner, session.id), owner, draftTokenRef.current,
+      ))) {
+        setLocalConflict(true);
+        setError('Ce brouillon a changé dans un autre onglet. La tentative reste protégée ; aucun envoi n’a été lancé.');
+        return;
+      }
       if (!(await sameSession(owner, token))) return;
 
       const result = await recordSessionResult(supabase, input);
@@ -724,14 +733,14 @@ function AccountSessionPage() {
           value={draft.actualDuration} disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           onChange={(event) => editDraft({ actualDuration: event.target.value })} /></label></p>
         <p><label>Distance réelle (m) <input type="number" min={1} max={10000000}
-          value={draft.actualDistance} disabled={busy || queued}
+          value={draft.actualDistance} disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           onChange={(event) => editDraft({ actualDistance: event.target.value })} /></label></p>
         <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5}
-          value={draft.feeling} disabled={busy || queued}
+          value={draft.feeling} disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           onChange={(event) => editDraft({ feeling: event.target.value })} /></label></p>
       </> : null}
 
-      {draft.status === 'completed_adapted' ? <fieldset disabled={busy || queued}>
+      {draft.status === 'completed_adapted' ? <fieldset disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}>
         <legend>Qu’avez-vous adapté ?</legend>
         {([
           ['changedDuration', 'Durée'], ['changedDistance', 'Distance'],
@@ -757,7 +766,7 @@ function AccountSessionPage() {
 
       {draft.status !== 'completed_as_planned' && draft.status !== 'moved' ? <>
         <p><label>Raison principale{' '}
-          <select value={draft.primaryReason} disabled={busy || queued}
+          <select value={draft.primaryReason} disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
             onChange={(event) => editDraft({ primaryReason: event.target.value })}>
             <option value="">Aucune</option>
             {draft.primaryReason && !reasons.some((r) => String(r.id) === draft.primaryReason)
@@ -765,7 +774,7 @@ function AccountSessionPage() {
             {reasons.map((r) => <option key={r.id} value={r.id}>{r.label_fr}</option>)}
           </select>
         </label></p>
-        <fieldset disabled={busy || queued}>
+        <fieldset disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}>
           <legend>Raisons secondaires — maximum 2</legend>
           {reasons.map((reason) => <label key={reason.id} style={{ display: 'block' }}>
             <input type="checkbox" checked={draft.secondaryReasons.includes(reason.id)}
@@ -782,7 +791,7 @@ function AccountSessionPage() {
           </label>)}
         </fieldset>
         <p><label>Précision facultative <textarea rows={2} maxLength={280}
-          disabled={busy || queued} value={draft.reasonFreeText}
+          disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} value={draft.reasonFreeText}
           onChange={(event) => editDraft({ reasonFreeText: event.target.value })} /></label></p>
         <p><small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small></p>
       </> : null}
