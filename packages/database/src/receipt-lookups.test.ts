@@ -9,6 +9,8 @@ const requestId = '22222222-2222-4222-8222-222222222222';
 function fakeClient(options: {
   firstUser?: string;
   lastUser?: string;
+  firstToken?: string;
+  lastToken?: string;
   data?: unknown;
   error?: { message: string } | null;
 } = {}) {
@@ -27,8 +29,20 @@ function fakeClient(options: {
   };
   const from = vi.fn().mockReturnValue(builder);
   const getSession = vi.fn()
-    .mockResolvedValueOnce({ data: { session: { user: { id: options.firstUser ?? owner } } }, error: null })
-    .mockResolvedValueOnce({ data: { session: { user: { id: options.lastUser ?? owner } } }, error: null });
+    .mockResolvedValueOnce({
+      data: { session: {
+        user: { id: options.firstUser ?? owner },
+        access_token: options.firstToken ?? 'synthetic-token-one',
+      } },
+      error: null,
+    })
+    .mockResolvedValueOnce({
+      data: { session: {
+        user: { id: options.lastUser ?? owner },
+        access_token: options.lastToken ?? 'synthetic-token-one',
+      } },
+      error: null,
+    });
   const client = { from, auth: { getSession } } as unknown as SupabaseClient;
   return { client, from, filters, builder, getSession };
 }
@@ -70,6 +84,22 @@ describe('read-only request receipt lookups', () => {
     await expect(findOwnSessionReceipt(fake.client, owner, requestId, 'planned'))
       .rejects.toThrow('session_receipt_account_changed');
     expect(fake.from).not.toHaveBeenCalled();
+  });
+
+  it('rejects a rotated JWT of the SAME account after a session receipt read', async () => {
+    const fake = fakeClient({ lastToken: 'new-credential-after-refresh' });
+    await expect(findOwnSessionReceipt(fake.client, owner, requestId, 'spontaneous'))
+      .rejects.toThrow('session_receipt_account_changed');
+    expect(fake.from).toHaveBeenCalledWith('sessions');
+    expect(fake.getSession).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a rotated JWT of the SAME account after a weekly receipt read', async () => {
+    const fake = fakeClient({ lastToken: 'new-credential-after-refresh' });
+    await expect(findOwnWeeklyReviewReceipt(fake.client, owner, requestId, '2026-10-12'))
+      .rejects.toThrow('review_receipt_account_changed');
+    expect(fake.from).toHaveBeenCalledWith('weekly_reviews');
+    expect(fake.getSession).toHaveBeenCalledTimes(2);
   });
 
   it('refuses to return a previous user response after account switch', async () => {
