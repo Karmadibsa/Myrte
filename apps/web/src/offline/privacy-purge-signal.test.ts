@@ -13,7 +13,8 @@ describe('cross-tab privacy purge signal fallback', () => {
     const storage = { setItem: vi.fn() };
     const createPulse = vi.fn(() => pulse);
     expect(announcePrivacyPurge(channel, storage, createPulse)).toBe('channel');
-    expect(channel.postMessage).toHaveBeenCalledExactlyOnceWith('purge');
+    expect(channel.postMessage).toHaveBeenCalledTimes(1);
+    expect(channel.postMessage).toHaveBeenCalledWith('purge');
     expect(storage.setItem).not.toHaveBeenCalled();
     expect(createPulse).not.toHaveBeenCalled();
   });
@@ -21,7 +22,8 @@ describe('cross-tab privacy purge signal fallback', () => {
   it('falls back to an opaque localStorage pulse when the channel is missing or broken', () => {
     const storage = { setItem: vi.fn() };
     expect(announcePrivacyPurge(null, storage, () => pulse)).toBe('storage');
-    expect(storage.setItem).toHaveBeenCalledExactlyOnceWith(
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(storage.setItem).toHaveBeenCalledWith(
       LOCAL_PRIVACY_PURGE_STORAGE_KEY, pulse,
     );
     const broken = { postMessage: () => { throw new Error('closed'); } };
