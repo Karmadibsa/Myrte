@@ -22,7 +22,8 @@ import {
 } from '../offline/session-result-form-draft';
 
 type SessionRow = {
-  id: string; updated_at: string; origin: string; result_status: string | null;
+  id: string; user_id: string; updated_at: string;
+  origin: 'planned' | 'spontaneous'; result_status: string | null;
   planned_date: string | null; planned_time: string | null; activity_type_id: string;
 };
 
@@ -145,6 +146,9 @@ function AccountSessionPage() {
     const revisionAtStart = revisionRef.current;
     setLoading(true);
     setError(null);
+    // A refresh must not present the previously cached server row as current.
+    setSession(null);
+    setDetail(null);
     try {
       const sessionResponse = await getSession(supabase, targetId);
       if (version !== loadVersionRef.current || currentUserRef.current !== userId) return;
@@ -153,8 +157,14 @@ function AccountSessionPage() {
         return;
       }
       const row = sessionResponse.data as SessionRow | null;
-      if (!row || row.id !== targetId) {
+      if (!row || row.id !== targetId || row.user_id !== userId
+        || (row.origin !== 'planned' && row.origin !== 'spontaneous')) {
         setError('Séance introuvable ou inaccessible.');
+        setSession(null);
+        return;
+      }
+      if (row.origin === 'spontaneous' && !row.result_status) {
+        setError('Impossible de confirmer le résultat de cette activité spontanée.');
         setSession(null);
         return;
       }
