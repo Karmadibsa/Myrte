@@ -374,8 +374,9 @@ function AccountWeeklyReviewsPage() {
     const snapshot = draftSnapshot();
     const input: SubmitWeeklyReviewInput = weeklyReviewDraftToInput(snapshot);
     const owner = user?.id;
+    const token = authSession?.access_token;
     const revision = editRevisionRef.current;
-    if (!owner) {
+    if (!owner || !token) {
       setError('Connexion requise pour enregistrer ce bilan.');
       return;
     }
@@ -387,13 +388,12 @@ function AccountWeeklyReviewsPage() {
     setError(null);
     setFallbackInput(null);
     try {
-      const auth = await supabase.auth.getSession();
-      if (auth.error || auth.data.session?.user.id !== owner
-        || activeUserRef.current !== owner) return;
+      if (!(await sameReviewSession(owner, token))) return;
 
       // This write is in the same sequential queue as the 250 ms autosave.
       await persistSnapshot(snapshot, revision);
-      if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart
+      if (!(await sameReviewSession(owner, token))
+        || selectedWeekRef.current !== input.weekStart
         || revision !== editRevisionRef.current) return;
       if (!(await isDraftRevisionCurrent(
         weeklyReviewFormDraftId(owner, input.weekStart), owner,
@@ -405,7 +405,8 @@ function AccountWeeklyReviewsPage() {
       }
 
       const existingQueue = await getWeeklyReviewQueueState(owner, input.weekStart);
-      if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart) return;
+      if (!(await sameReviewSession(owner, token))
+        || selectedWeekRef.current !== input.weekStart) return;
       if (existingQueue && !existingQueue.canReviseBeforeFirstDispatch) {
         setQueuedReview({ week: input.weekStart, status: existingQueue.status, canRevise: false });
         setError('Un bilan de cette semaine a déjà pu être envoyé. Vérifiez sa synchronisation avant une autre tentative.');
@@ -417,10 +418,11 @@ function AccountWeeklyReviewsPage() {
           { kind: 'submit_weekly_review', payload: input },
           { expectedWeeklyReview: existingQueue?.actionSnapshot ?? null },
         );
-        if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart) return;
+        if (!(await sameReviewSession(owner, token))
+          || selectedWeekRef.current !== input.weekStart) return;
         setQueuedReview({ week: input.weekStart, status: 'pending', canRevise: true });
         await finishDraft(input.weekStart);
-        if (activeUserRef.current !== owner) return;
+        if (!(await sameReviewSession(owner, token))) return;
         setClientRequestId(crypto.randomUUID());
         setQueuedMessage(existingQueue
           ? 'Bilan local mis à jour avant sa première synchronisation.'
@@ -432,17 +434,25 @@ function AccountWeeklyReviewsPage() {
       // exact original intent BEFORE dispatch; never infer failure from silence.
       onlineIntentStarted = true;
       await persistSnapshot({ ...snapshot, potentiallySent: true }, revision);
-      if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart) return;
+      if (!(await sameReviewSession(owner, token))
+        || selectedWeekRef.current !== input.weekStart) return;
       setPotentiallySent(true);
-      const beforeRpcAuth = await supabase.auth.getSession();
-      if (beforeRpcAuth.error || beforeRpcAuth.data.session?.user.id !== owner
-        || activeUserRef.current !== owner) {
-        if (activeUserRef.current === owner) setFallbackInput(input);
+      // The write-ahead marker and its exact clientRequestId are persisted.
+      // Recheck the Dexie compare-and-swap generation immediately before
+      // dispatch: an edit in another tab invalidates this first attempt.
+      if (!(await isDraftRevisionCurrent(
+        weeklyReviewFormDraftId(owner, input.weekStart), owner,
+        weekTokenRef.current.get(input.weekStart) ?? null,
+      ))) {
+        setLocalConflictedWeeks(current => new Set(current).add(input.weekStart));
+        setError('Ce bilan a changé dans un autre onglet. Aucun nouvel envoi n’a été lancé.');
         return;
       }
+      if (!(await sameReviewSession(owner, token))) return;
 
       const result = await submitWeeklyReview(supabase, input);
-      if (activeUserRef.current !== owner || selectedWeekRef.current !== input.weekStart) return;
+      if (!(await sameReviewSession(owner, token))
+        || selectedWeekRef.current !== input.weekStart) return;
       if (result.error) {
         if (isUncertainNetworkFailure(result.error)) {
           setFallbackInput(input);
@@ -455,7 +465,7 @@ function AccountWeeklyReviewsPage() {
             setError('Le refus du serveur a été reçu, mais la protection locale n’a pas pu être effacée. Vérifiez ce bilan avant de réessayer.');
             return;
           }
-          if (activeUserRef.current !== owner) return;
+          if (!(await sameReviewSession(owner, token))) return;
           setPotentiallySent(false);
           onlineIntentStarted = false;
         }
@@ -471,7 +481,7 @@ function AccountWeeklyReviewsPage() {
         return;
       }
       await finishDraft(input.weekStart);
-      if (activeUserRef.current !== owner) return;
+      if (!(await sameReviewSession(owner, token))) return;
       setPotentiallySent(false);
       setQueuedReview({ week: input.weekStart, status: null, canRevise: false });
       setClientRequestId(crypto.randomUUID());
