@@ -1,0 +1,29 @@
+# Myrte — signal de nettoyage local entre onglets sans BroadcastChannel
+
+**16 octobre 2026 — branche `dev`. Code écrit, tests préparés mais non exécutés.**
+Aucune modification de la DA, des politiques de conservation, de Supabase ou des données persistées dans Dexie. Pas de merge sur `main`.
+
+## Situation et risque
+
+La déconnexion ou un changement de compte purge les brouillons et opérations Dexie du navigateur. Un `BroadcastChannel` avec message constant `purge` prévenait déjà les autres onglets. Dans certains environnements, `BroadcastChannel` peut être indisponible ou refuser `postMessage` : l'onglet distant risque alors de ne pas recevoir immédiatement l'ordre de suspendre l'interface et de purger ses données locales.
+
+## Correction
+
+- Nouveau module pur `apps/web/src/offline/privacy-purge-signal.ts`.
+- Le signal `BroadcastChannel` reste prioritaire et inchangé pour préserver la compatibilité.
+- Si ce canal est absent ou jette une exception, émission d'un pulse UUID opaque dans la clé fixe `myrte:local-purge-pulse-v1` via `localStorage`. Une nouvelle valeur provoque un `storage` event dans les **autres** onglets partageant l'origine.
+- `drafts.ts` fait converger les deux signaux vers la **même** procédure `receiveRemotePrivacyPurge()` : suspension immédiate, purge locale sans rebroadcast, puis notification d'achèvement ou verrou durable si la purge échoue.
+- Aucun nom de compte, UUID utilisateur, saisie, jeton Auth ou erreur technique n'est envoyé. Le seul UUID est aléatoire et sert exclusivement de pulse.
+- Une erreur de canal **ou** de stockage ne doit jamais empêcher la suppression locale déjà demandée. Si les deux transports sont indisponibles, la transmission distante n'est **pas garantie** ; ne pas présenter ce mécanisme comme une solution de sécurité inter-onglets universelle.
+
+## Vérifications à réaliser par Codex (non exécutées)
+
+1. `privacy-purge-signal.test.ts` : priorité du canal, repli `localStorage`, messages malformés ignorés, aucun échec propagé en l'absence de transports.
+2. E2E deux onglets : avec `BroadcastChannel` désactivé au démarrage de chaque onglet, enregistrer un brouillon puis se déconnecter depuis l'autre onglet ; vérifier la suspension de la session, la suppression effective de la copie locale, et l'absence de saisie de l'ancien compte après reconnexion.
+3. Simuler `BroadcastChannel.postMessage` jetant une exception, puis `localStorage.setItem` jetant une exception ; confirmer la purge locale et l'éventuel verrou si IndexedDB refuse la suppression.
+4. Contrôler le comportement à la reconnexion, au changement de compte, aux signaux rapprochés et après rafraîchissement de la page.
+5. Vérifier typecheck, lint, formatage et suites unitaires/E2E sur le SHA exact. **Aucune gate n'est déclarée verte ici.**
+
+## Limites
+
+La propagation par `StorageEvent` ne fonctionne que si les onglets partagent la même origine et disposent de `localStorage`. Le signal n'efface pas magiquement le stockage d'une origine différente ni celui d'un autre appareil. Les protections d'Auth, RLS, de révision locale et de verrou permanent en cas de purge échouée restent nécessaires. Claude pourra revoir la formulation et la visibilité de ces états **sans retirer** ces garde-fous.
