@@ -60,6 +60,8 @@ export function isOfflineConflictError(error: { code?: string; message: string }
     || normalized.includes('client_request_id_reused_with_different_payload');
 }
 
-export function canRetryOfflineFailure(lastError?: string) {
-  return Boolean(lastError && isRetriableTransportError(lastError));
+/** Retry only when the request is known not to have been dispatched. */
+export function canRetryOfflineFailure(lastError?: string, dispatchAttempted?: boolean) {
+  return dispatchAttempted === false
+    && Boolean(lastError && isRetriableTransportError(lastError));
 }

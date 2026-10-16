@@ -198,6 +198,7 @@ async function finalizeReplay(
         actionRevision: crypto.randomUUID(),
         attemptCount,
         lastError,
+        uncertainServerOutcome: lastError === 'rpc_unconfirmed' ? true : current.uncertainServerOutcome,
         updatedAt: new Date().toISOString(),
       });
     }
@@ -514,36 +515,26 @@ export async function flushOfflineMutations(
       }
 
       const decision = classifyOfflineTransportFailure(result.error.message, attemptCount);
+      // An RPC may have committed before its response was lost. Preserve
+      // the exact request for read-only server reconciliation, not replay.
       if (!(await finalizeReplay(
-        claim,
-        startedEpoch,
-        decision.terminal ? 'failed' : 'pending',
-        attemptCount,
-        decision.retriable ? 'network_error' : 'offline_mutation_replay_failed',
+        claim, startedEpoch, 'failed', attemptCount,
+        decision.retriable ? 'rpc_unconfirmed' : 'offline_mutation_replay_failed',
       ))) break;
-
-      if (decision.terminal) {
-        failed += 1;
-        continue;
-      }
-      break;
+      failed += 1;
+      if (decision.retriable) break;
+      continue;
     } catch (error) {
       if (startedEpoch !== currentLocalPrivacyEpoch()) break;
       const attemptCount = claim.attemptCount + 1;
       const decision = classifyThrownOfflineFailure(error, attemptCount);
       if (!(await finalizeReplay(
-        claim,
-        startedEpoch,
-        decision.terminal ? 'failed' : 'pending',
-        attemptCount,
-        decision.lastError,
+        claim, startedEpoch, 'failed', attemptCount,
+        decision.retriable ? 'rpc_unconfirmed' : decision.lastError,
       ))) break;
-
-      if (decision.terminal) {
-        failed += 1;
-        continue;
-      }
-      break;
+      failed += 1;
+      if (decision.retriable) break;
+      continue;
     }
   }
 
@@ -569,7 +560,7 @@ export async function retryFailedMutation(
       || item.userId !== userId
       || item.status !== 'failed'
       || (expected && !isCurrentQueueAction(item, userId, mutationIdValue, expected))
-      || !canRetryOfflineFailure(item.lastError)
+      || !canRetryOfflineFailure(item.lastError, item.dispatchAttempted)
     ) {
       return false;
     }
