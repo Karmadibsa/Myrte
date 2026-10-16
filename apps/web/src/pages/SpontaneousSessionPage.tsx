@@ -285,15 +285,19 @@ function AccountSpontaneousSessionPage() {
   async function discardUnfinishedDraft() {
     if (!user?.id || !draftReady || busy || queued || localConflict || requestLockRef.current
       || fallbackInput || formDraft.potentiallySent) return;
-    if (!window.confirm('Effacer le brouillon de cette activité sur cet appareil ? Cette action ne supprime aucune activité déjà enregistrée sur le serveur.')) return;
-
     const userId = user.id;
+    const token = authSession?.access_token;
+    if (!token || !window.confirm(
+      'Effacer le brouillon de cette activité sur cet appareil ? Cette action ne supprime aucune activité déjà enregistrée sur le serveur.',
+    )) return;
+    // Another tab may sign out while a native confirmation stays open.
+    if (!(await sameSession(userId, token))) return;
     completedRef.current = true;
     draftRevisionRef.current += 1;
     setBusy(true);
     try {
       await writeQueueRef.current.catch(() => {});
-      if (currentUserRef.current !== userId) return;
+      if (!(await sameSession(userId, token))) return;
       const removed = await removeDraftGuarded(spontaneousFormDraftId(userId), userId, draftTokenRef.current);
       if (removed === 'conflict') {
         setLocalConflict(true);
