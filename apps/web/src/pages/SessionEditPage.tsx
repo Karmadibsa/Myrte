@@ -135,6 +135,8 @@ function ScopedSessionEditPage() {
   const busy = loading || submitting || deleting;
 
   function editDraft(patch: Partial<SessionEditDraft>) {
+    if (mutationLockRef.current || remoteMutationPendingRef.current
+      || uncertain || conflict || localConflict || draft?.uncertainOperation) return;
     revisionRef.current += 1;
     editedRef.current = true;
     setDraft((previous) => previous ? { ...previous, ...patch } : previous);
@@ -283,7 +285,8 @@ function ScopedSessionEditPage() {
 
   useEffect(() => {
     if (!draft || !ready || !user?.id || !editedRef.current || finishedRef.current
-      || localConflict || remoteMutationPendingRef.current) return;
+      || localConflict || uncertain || conflict || draft.uncertainOperation
+      || remoteMutationPendingRef.current) return;
     const userId = user.id;
     const key = userId + ':' + draft.sessionId;
     const revision = revisionRef.current;
@@ -304,7 +307,8 @@ function ScopedSessionEditPage() {
   }, [draft, ready, user?.id, localConflict]);
 
   async function saveDraftNow() {
-    if (!draft || !user?.id || busy || finishedRef.current || localConflict) return;
+    if (!draft || !user?.id || busy || finishedRef.current || localConflict
+      || uncertain || conflict || draft.uncertainOperation || mutationLockRef.current) return;
     const userId = user.id;
     const key = userId + ':' + draft.sessionId;
     const revision = revisionRef.current;
@@ -636,39 +640,39 @@ function ScopedSessionEditPage() {
     {error ? <p role="alert">{error}</p> : null}
 
     {draft ? <form onSubmit={onSubmit} aria-busy={submitting}>
-      <p><label>Activité <select required value={draft.activityTypeId} disabled={busy}
+      <p><label>Activité <select required value={draft.activityTypeId} disabled={busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)}
         onChange={(event) => editDraft({ activityTypeId: event.target.value })}>
         {draft.activityTypeId && !activities.some((a) => a.id === draft.activityTypeId)
           ? <option value={draft.activityTypeId}>Activité indisponible — sélectionnez une autre activité</option> : null}
         {activities.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
       </select></label></p>
 
-      <p><label>Précision <select value={draft.planningPrecision} disabled={busy}
+      <p><label>Précision <select value={draft.planningPrecision} disabled={busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)}
         onChange={(event) => editDraft({ planningPrecision: event.target.value as SessionEditDraft['planningPrecision'] })}>
         <option value="datetime">Jour et heure</option>
         <option value="date">Jour</option>
         <option value="week">À placer dans la semaine</option>
       </select></label></p>
       {draft.planningPrecision !== 'week' ? <p><label>Date <input type="date" required
-        value={draft.plannedDate} disabled={busy}
+        value={draft.plannedDate} disabled={busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)}
         onChange={(event) => editDraft({ plannedDate: event.target.value })} /></label></p> : null}
       {draft.planningPrecision === 'datetime' ? <p><label>Heure <input type="time" required
-        value={draft.plannedTime} disabled={busy}
+        value={draft.plannedTime} disabled={busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)}
         onChange={(event) => editDraft({ plannedTime: event.target.value })} /></label></p> : null}
       {draft.planningPrecision === 'week' ? <p><label>Lundi de la semaine <input type="date" required
-        value={draft.plannedWeekStart} disabled={busy}
+        value={draft.plannedWeekStart} disabled={busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)}
         onChange={(event) => editDraft({ plannedWeekStart: event.target.value })} /></label></p> : null}
       <p><label>Durée prévue (min) <input type="number" min={1} max={10080}
-        value={draft.duration} disabled={busy}
+        value={draft.duration} disabled={busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)}
         onChange={(event) => editDraft({ duration: event.target.value })} /></label></p>
       <p><label>Distance prévue (m) <input type="number" min={1} max={10000000}
-        value={draft.distance} disabled={busy}
+        value={draft.distance} disabled={busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)}
         onChange={(event) => editDraft({ distance: event.target.value })} /></label></p>
       <p><label>Note d’intention <textarea rows={2} maxLength={500}
-        value={draft.intentionNote} disabled={busy}
+        value={draft.intentionNote} disabled={busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)}
         onChange={(event) => editDraft({ intentionNote: event.target.value })} /></label></p>
 
-      {changed ? <fieldset disabled={busy}>
+      {changed ? <fieldset disabled={busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)}>
         <legend>Contexte du déplacement — facultatif</legend>
         <p><label>Raison principale <select
           value={draft.primaryReasonId} onChange={(event) =>
@@ -702,7 +706,8 @@ function ScopedSessionEditPage() {
         {submitting ? 'Enregistrement…' : 'Enregistrer'}
       </button>
       {' '}
-      <button type="button" disabled={busy || !ready || localConflict} onClick={() => void saveDraftNow()}>
+      <button type="button" disabled={busy || !ready || localConflict || conflict || uncertain || Boolean(draft.uncertainOperation)}
+        onClick={() => void saveDraftNow()}>
         Enregistrer le brouillon maintenant
       </button>
       {' '}
