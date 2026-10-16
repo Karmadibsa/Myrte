@@ -21,6 +21,7 @@ type Activity = { id: string; label: string };
 type Reason = { id: number; label_fr: string };
 type SessionRow = {
   id: string;
+  user_id: string;
   updated_at: string;
   origin: 'planned' | 'spontaneous';
   result_status: string | null;
@@ -198,6 +199,7 @@ function ScopedSessionEditPage() {
       return;
     }
     const key = userId + ':' + id;
+    const token = authSession?.access_token;
     const version = ++loadVersionRef.current;
     const editVersion = revisionRef.current;
     setLoading(true);
@@ -209,22 +211,36 @@ function ScopedSessionEditPage() {
         getReasonCatalog(supabase),
       ]);
       if (version !== loadVersionRef.current || identityRef.current !== key) return;
+      if (!token || !(await sameServerAccount(userId, id, token))) return;
       if (sessionResult.error) {
         setError(publicErrorMessage(sessionResult.error, 'session'));
         setSession(null);
         return;
       }
       const row = sessionResult.data as SessionRow | null;
-      if (!row || row.id !== id) {
+      if (!row || row.id !== id || row.user_id !== userId
+        || (row.origin !== 'planned' && row.origin !== 'spontaneous')) {
         setError('Séance introuvable ou inaccessible.');
         setSession(null);
         return;
       }
       setSession(row);
       if (activityResult.error) setError(publicErrorMessage(activityResult.error, 'session'));
-      else setActivities((activityResult.data ?? []) as Activity[]);
+      else if (!Array.isArray(activityResult.data)
+        || !activityResult.data.every((item: unknown) => Boolean(item)
+          && typeof item === 'object' && !Array.isArray(item)
+          && typeof (item as Activity).id === 'string'
+          && typeof (item as Activity).label === 'string')) {
+        setError('Impossible de vérifier la liste des activités disponibles.');
+      } else setActivities(activityResult.data as Activity[]);
       if (reasonResult.error) setError(publicErrorMessage(reasonResult.error, 'session'));
-      else setReasons((reasonResult.data ?? []) as Reason[]);
+      else if (!Array.isArray(reasonResult.data)
+        || !reasonResult.data.every((item: unknown) => Boolean(item)
+          && typeof item === 'object' && !Array.isArray(item)
+          && typeof (item as Reason).id === 'number'
+          && typeof (item as Reason).label_fr === 'string')) {
+        setError('Impossible de vérifier les raisons de déplacement disponibles.');
+      } else setReasons(reasonResult.data as Reason[]);
 
       let recovered: SessionEditDraft | null = null;
       let recoveredToken: string | null = null;
@@ -241,6 +257,7 @@ function ScopedSessionEditPage() {
         }
       }
       if (version !== loadVersionRef.current || identityRef.current !== key) return;
+      if (!token || !(await sameServerAccount(userId, id, token))) return;
       if (editVersion !== revisionRef.current) return;
 
       draftTokenRef.current = recoveredToken;
