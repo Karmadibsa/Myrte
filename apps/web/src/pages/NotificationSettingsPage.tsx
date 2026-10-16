@@ -265,14 +265,16 @@ function ScopedNotificationSettingsPage() {
         checked={enabled.get(category.key) ?? false}
         disabled={unavailable}
         onChange={event => {
+          // Capture the intended value synchronously, before any async reread.
+          const desired = event.target.checked;
           const current = preferences?.find(preference => preference.category === category.key);
           void perform(() => setNotificationPreference(
-            supabase, category.key, event.target.checked,
+            supabase, category.key, desired,
             current?.quiet_hours_start ?? null,
             current?.quiet_hours_end ?? null,
           ), 'Préférence enregistrée.',
           rows => rows.some(row =>
-            row.category === category.key && row.enabled === event.target.checked));
+            row.category === category.key && row.enabled === desired));
         }} /> <strong>{category.label}</strong></label>
       <p>{category.description}</p>
     </li>)}</ul>
