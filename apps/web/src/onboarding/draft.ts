@@ -53,3 +53,12 @@ export function parseOnboardingSubmission(draft: OnboardingDraft, timezone: stri
     timezone,
   });
 }
+
+/** Hide an old account's draft even before its useEffect cleanup runs. */
+export function isOnboardingDraftVisible(
+  draftOwnerId: string | null,
+  userId: string | null,
+  ready: boolean,
+): boolean {
+  return Boolean(userId && draftOwnerId === userId && ready);
+}

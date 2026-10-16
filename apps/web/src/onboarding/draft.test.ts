@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   emptyOnboardingDraft,
+  isOnboardingDraftVisible,
   onboardingDraftId,
   parseOnboardingSubmission,
   readOnboardingDraft,
@@ -64,5 +65,15 @@ describe('resumable onboarding draft', () => {
       expect(result.data.socialHandle).toBe('sam_test');
       expect(result.data.whyText).toBe(draft.whyText);
     }
+  });
+});
+
+describe('first-use form account scoping', () => {
+  it('never exposes another account form during an auth transition', () => {
+    expect(isOnboardingDraftVisible('account-a', 'account-a', true)).toBe(true);
+    expect(isOnboardingDraftVisible('account-a', 'account-b', true)).toBe(false);
+    expect(isOnboardingDraftVisible('account-a', null, true)).toBe(false);
+    expect(isOnboardingDraftVisible(null, 'account-a', true)).toBe(false);
+    expect(isOnboardingDraftVisible('account-a', 'account-a', false)).toBe(false);
   });
 });

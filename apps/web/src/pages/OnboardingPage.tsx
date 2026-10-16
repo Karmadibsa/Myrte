@@ -17,6 +17,7 @@ import { toPublicActionError, type PublicActionError } from '../lib/user-errors'
 import { currentOnboardingActivityCatalog, type ScopedOnboardingActivityCatalog } from '../onboarding/activity-catalog-state';
 import {
   emptyOnboardingDraft,
+  isOnboardingDraftVisible,
   onboardingDraftId,
   parseOnboardingSubmission,
   readOnboardingDraft,
@@ -30,7 +31,9 @@ export function OnboardingPage() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [draft, setDraft] = useState<OnboardingDraft>({ ...emptyOnboardingDraft });
+  const [draftOwnerId, setDraftOwnerId] = useState<string | null>(null);
   const [draftReady, setDraftReady] = useState(false);
+  const visibleDraftReady = isOnboardingDraftVisible(draftOwnerId, userId, draftReady);
   const [draftStatus, setDraftStatus] = useState<DraftStatus>(null);
   const [catalogState, setCatalogState] = useState<ScopedOnboardingActivityCatalog>({
     userId: null, status: 'loading', activities: [], error: null,
@@ -57,6 +60,7 @@ export function OnboardingPage() {
   useEffect(() => {
     let active = true;
     currentUserRef.current = userId;
+    setDraftOwnerId(userId);
     editedRef.current = false;
     completedRef.current = false;
     setDraftReady(false);
@@ -115,7 +119,7 @@ export function OnboardingPage() {
   }
 
   useEffect(() => {
-    if (!draftReady || !editedRef.current || !userId || completedRef.current
+    if (!visibleDraftReady || !editedRef.current || !userId || completedRef.current
       || localConflictRef.current || localConflict) return;
 
     const version = ++saveVersionRef.current;
@@ -144,10 +148,10 @@ export function OnboardingPage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [draft, draftReady, userId, localConflict]);
+  }, [draft, visibleDraftReady, userId, localConflict]);
 
   useEffect(() => {
-    if (!userId || !draftReady) return;
+    if (!userId || !visibleDraftReady) return;
     let active = true;
     const account = userId;
 
@@ -188,7 +192,7 @@ export function OnboardingPage() {
       window.removeEventListener(LOCAL_QUEUE_CHANGED_EVENT, checkRemoteRevision);
       window.removeEventListener('focus', checkRemoteRevision);
     };
-  }, [userId, draftReady]);
+  }, [userId, visibleDraftReady]);
 
   useEffect(() => {
     let active = true;
@@ -226,7 +230,7 @@ export function OnboardingPage() {
   }
 
   async function saveForLater() {
-    if (!draftReady || !userId || completedRef.current || saving
+    if (!visibleDraftReady || !userId || completedRef.current || saving
       || localConflictRef.current || localConflict) return;
     if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
     const version = ++saveVersionRef.current;
@@ -253,7 +257,7 @@ export function OnboardingPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || !draftReady || !userId || localConflictRef.current || localConflict) return;
+    if (saving || !visibleDraftReady || !userId || localConflictRef.current || localConflict) return;
     setError(null);
 
     if (Number(draft.realisticMin) > Number(draft.normalRhythm)) {
@@ -409,7 +413,7 @@ export function OnboardingPage() {
       <h1 id="onboarding-title">Configurer Myrte</h1>
       <p>Écran fonctionnel provisoire. La présentation finale sera définie après l’audit Figma.</p>
       <p>Vos réponses sont conservées uniquement sur cet appareil pour reprendre plus tard. Elles sont effacées après validation ou à la déconnexion et les anciens brouillons sont nettoyés après 7 jours.</p>
-      {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : (
+      {!visibleDraftReady ? <p role="status">Recherche d’un brouillon local…</p> : (
         <form onSubmit={(event) => void onSubmit(event)}>
           {localConflict ? <div>
             <p role="alert">Ce brouillon a été modifié dans un autre onglet. La version la plus récente est protégée : cette page ne peut plus l’écraser ni terminer la configuration.</p>
