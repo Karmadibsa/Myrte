@@ -284,14 +284,16 @@ function AccountWeeklyReviewsPage() {
     const requestVersion=++requestVersionRef.current;
     const revisionAtStart=editRevisionRef.current;
     const owner=activeUserRef.current;
-    if(!owner)return;
+    const token=authSession?.access_token;
+    if(!owner || !token)return;
     setReviewsLoading(true);
     setReviewsVerified(false);
     setReviewsError(null);
     try {
+      if (!(await sameReviewSession(owner,token)))return;
       const result=await getWeeklyReviews(supabase);
       if(!mountedRef.current || requestVersion!==requestVersionRef.current
-        || activeUserRef.current!==owner)return;
+        || !(await sameReviewSession(owner,token)))return;
       if(result.error){
         setReviews([]);
         setReviewsError(publicErrorMessage(result.error,'weekly_review'));
@@ -591,23 +593,30 @@ function AccountWeeklyReviewsPage() {
 
   async function discardCurrentWeekDraft(){
     if(!user?.id || !draftReady || saving || localConflict||potentiallySent||fallbackInput||submitLockRef.current)return;
-    if(!window.confirm('Effacer le brouillon de ce bilan sur cet appareil ? Aucun bilan déjà enregistré sur le serveur ne sera supprimé.'))return;
+    const owner=user.id;
+    const token=authSession?.access_token;
+    const week=selectedWeek;
+    if(!token || !window.confirm(
+      'Effacer le brouillon de ce bilan sur cet appareil ? Aucun bilan déjà enregistré sur le serveur ne sera supprimé.',
+    ))return;
+    if (!(await sameReviewSession(owner,token)) || selectedWeekRef.current!==week)return;
     setSaving(true);
     editRevisionRef.current+=1;
-    weekRevisionRef.current.set(selectedWeek,editRevisionRef.current);
+    weekRevisionRef.current.set(week,editRevisionRef.current);
     editedRef.current=false;
     try{
       await writeQueueRef.current.catch(()=>{});
-      if(activeUserRef.current!==user.id)return;
-      const result=await removeDraftGuarded(weeklyReviewFormDraftId(user.id,selectedWeek),user.id,weekTokenRef.current.get(selectedWeek)??null);
+      if (!(await sameReviewSession(owner,token)) || selectedWeekRef.current!==week)return;
+      const result=await removeDraftGuarded(weeklyReviewFormDraftId(owner,week),owner,weekTokenRef.current.get(week)??null);
       if(result==='conflict'){
         setLocalConflictedWeeks((current)=>new Set(current).add(selectedWeek));
         setError('Un autre onglet a enregistré un brouillon plus récent. Il n’a pas été effacé.');
         return;
       }
       if(result!=='deleted')throw new Error('local_draft_privacy_changed');
-      weekTokenRef.current.delete(selectedWeek);
-      const row=reviews.find((review)=>review.week_start===selectedWeek);
+      if (!(await sameReviewSession(owner,token)) || selectedWeekRef.current!==week)return;
+      weekTokenRef.current.delete(week);
+      const row=reviews.find((review)=>review.week_start===week);
       setReflection(row?.helped_or_complicated_text??'');
       setWantsChange(row?.wants_change??'unsure');
       setBaselineUpdatedAt(row?.updated_at??null);
