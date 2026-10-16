@@ -26,31 +26,28 @@ type ReadyState =
 
 export function MfaPage() {
   const { loading, user } = useAuth();
+  if (loading) return <p role="status">Chargement…</p>;
+  if (!user) return <Navigate to="/connexion" replace />;
+  // Never show another account's TOTP QR code or enrollment secret while
+  // React waits to run useEffect after an Auth switch.
+  return <AccountMfaPage key={user.id} userId={user.id} />;
+}
+
+function AccountMfaPage({ userId }: { userId: string }) {
   const navigate = useNavigate();
-  const startedForUser = useRef<string | null>(null);
+  const mountedRef = useRef(false);
+  const [retryVersion, setRetryVersion] = useState(0);
   const [state, setState] = useState<ReadyState>({ kind: 'loading' });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
-
-    if (loading || !user) {
-      startedForUser.current = null;
-      setState({ kind: 'loading' });
-      setError(null);
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    if (startedForUser.current === user.id) {
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    startedForUser.current = user.id;
     setState({ kind: 'loading' });
     setError(null);
 
@@ -132,18 +129,15 @@ export function MfaPage() {
     return () => {
       cancelled = true;
     };
-  }, [loading, navigate, user?.id]);
-
-  if (loading) return <p role="status">Chargement…</p>;
-  if (!user) return <Navigate to="/connexion" replace />;
+  }, [navigate, retryVersion, userId]);
   if (state.kind === 'loading') return <p role="status">Préparation du deuxième facteur…</p>;
   if (state.kind === 'error') return <section>
     <h1>Authentification renforcée</h1>
     <p role="alert">{error ?? 'Impossible de préparer l’authentification renforcée.'}</p>
     <button type="button" onClick={() => {
-      startedForUser.current=null;
       setError(null);
-      setState({kind:'loading'});
+      setState({ kind: 'loading' });
+      setRetryVersion((version) => version + 1);
     }}>Réessayer</button>
   </section>;
 
@@ -172,16 +166,26 @@ export function MfaPage() {
     try {
       const verified = await verifyTotpFactor(supabase, factorId, code);
 
+      if (!mountedRef.current) return;
       if (verified.error) {
         setError('Code invalide ou expiré.');
         return;
       }
 
+      // The verify request can finish after a cross-tab sign-out or switch.
+      // A successful challenge for an old user must not navigate this account.
+      const current = await supabase.auth.getSession();
+      if (!mountedRef.current) return;
+      if (current.error || current.data.session?.user.id !== userId) {
+        setError('La session a changé. Reconnectez-vous avant de vérifier le code.');
+        setState({ kind: 'error' });
+        return;
+      }
       navigate('/', { replace: true });
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'mfa'));
+      if (mountedRef.current) setError(publicErrorMessage(cause, 'mfa'));
     } finally {
-      setPending(false);
+      if (mountedRef.current) setPending(false);
     }
   }
 
