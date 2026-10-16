@@ -289,6 +289,8 @@ export async function queueOfflineMutation(
             await localDb.mutations.put(protectedRow);
             return protectedRow;
           }
+          // This exact original request is already in protected review state.
+          return existing;
         }
         if (!canAcknowledgeExistingOfflineRequest(existing)) {
           // An identical payload alone does not mean the operation is still
