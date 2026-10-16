@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { getAdminStudyStatus } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
+import { requireAdminRows } from '../auth/admin-read-payload';
 
 type Row = {
   participant_code: string;
@@ -15,7 +16,7 @@ export function StudyAdminPage() {
   const load = useCallback(async (): Promise<Row[]> => {
     const result = await getAdminStudyStatus(supabase);
     if (result.error) throw result.error;
-    return (result.data ?? []) as Row[];
+    return requireAdminRows<Row>(result.data);
   }, []);
   const { phase, data, error, retry } = useAdminRead(load);
 
