@@ -35,3 +35,25 @@ L'onboarding écoute l'événement d'invalidation locale `myrte:offline-queue-ch
 Si le compte a changé, si une purge locale a commencé ou si un conflit apparaît pendant le RPC `complete_onboarding`, le retour asynchrone ne peut plus nettoyer les brouillons du nouveau contexte ni déclencher une navigation fondée sur l'ancien compte. Ce garde-fou client ne remplace pas la vérification de session et des droits côté Supabase.
 
 Le scénario `onboarding-draft-multitab.spec.ts` demande désormais explicitement une alerte **avant toute interaction de l'onglet périmé**, en plus du test de sauvegarde refusée. Codex doit vérifier cette chronologie et l'ordre des événements sur Chromium, Firefox et WebKit, et simuler une réponse serveur tardive après changement d'identité.
+
+## Complément — garde d'accès, catalogue et formulaire limités au compte actif
+
+Le garde `RequireOnboardingComplete` / `RequireOnboardingPending` dépend maintenant de `user.id`, et son résultat est accompagné de cet identifiant. Lors d'un changement de compte, le rendu masque **immédiatement** le statut terminé/en attente de l'ancien compte (avant le prochain effet React). Une réponse réseau tardive n'autorise pas le nouveau compte à utiliser le statut de l'ancien. Le helper pur et ses tests sont dans `auth/onboarding-gate-state.ts` et `auth/onboarding-gate-state.test.ts`.
+
+Le catalogue `getSystemAndOwnActivityTypes` pouvant inclure des activités personnelles, ses lignes, son erreur et son statut sont eux aussi liés à `user.id`. Les réponses tardives d'une requête appartenant à un autre compte ne réapparaissent pas sur l'écran. Helper/tests : `onboarding/activity-catalog-state.ts` et `activity-catalog-state.test.ts`.
+
+Le formulaire local est masqué dès que l'identité change, même si React n'a pas encore relancé la récupération IndexedDB. Helper/test : `isOnboardingDraftVisible` dans `onboarding/draft.ts`. Les boutons et la sauvegarde différée utilisent la même règle.
+
+En présence de deux onglets, le brouillon écoute uniquement un signal fixe de changement local et le retour du focus, rejoint sa propre file de sauvegarde avant de comparer les révisions et affiche le conflit **avant** que la seconde page écrase une donnée. Une copie récupérée doit encore posséder sa révision au terme du rechargement, faute de quoi le conflit reste bloquant. Après un RPC de complétion, la réponse d'un ancien compte ou d'une session purgée ne provoque plus d'effacement ou de navigation.
+
+Toutes les sauvegardes, y compris celle déclenchée par `Continuer`, utilisent la **même file séquentielle** `writeQueueRef`, afin que l'invalidation de son propre onglet ne soit pas prise pour un conflit inter-onglets.
+
+### Recette complémentaire pour Codex
+
+1. Exécuter les tests unitaires `onboarding-gate-state.test.ts`, `activity-catalog-state.test.ts` et `onboarding/draft.test.ts`.
+2. Rejouer `onboarding-draft-multitab.spec.ts` et `onboarding-fast-submit-resume.spec.ts`. Vérifier explicitement l'absence de **faux conflit** après la sauvegarde déclenchée par `Continuer`.
+3. Simuler une réponse tardive de `getMyProfile`, du catalogue personnalisé ou de `completeOnboarding` après changement du compte courant. Aucun ancien brouillon, activité personnalisée, message privé ou droit d'accès ne doit apparaître.
+4. Vérifier les signaux BroadcastChannel et `focus` dans deux onglets, les brouillons hérités sans jeton, le mode IndexedDB indisponible et la purge en cours. Les signaux doivent demeurer sans texte, payload, ID de compte ou jeton.
+5. Seul le serveur doit déterminer les droits et l'état réel de l'onboarding. Le garde React ne remplace ni les RLS ni la validation de `complete_onboarding`.
+
+**Statut : écrit et poussé, non compilé/non exécuté.** Les essais et la gate d'audit sont confiés à Codex, l'UX/DA à Claude.
