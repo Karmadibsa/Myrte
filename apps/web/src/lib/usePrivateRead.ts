@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from './supabase';
-import { visiblePrivateRead, type PrivateReadState } from './private-read-state';
+import { isCurrentPrivateSession, visiblePrivateRead, type PrivateReadState } from './private-read-state';
 
 /**
  * Account/session-scoped read-only RPC. The caller must supply a stable
@@ -25,13 +25,12 @@ export function usePrivateRead<T>(
     if (!ownerId || !session) return () => { cancelled = true; };
 
     const authSession = session;
-    const token = session.access_token;
+    const scope = { ownerId, accessToken: session.access_token };
     const sameAuth = async () => {
       if (cancelled) return false;
       const current = await supabase.auth.getSession();
       return !cancelled && !current.error
-        && current.data.session?.user.id === ownerId
-        && current.data.session.access_token === token;
+        && isCurrentPrivateSession(scope, current.data.session);
     };
 
     setStored({
