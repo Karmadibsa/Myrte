@@ -122,7 +122,7 @@ function AccountWeekPage() {
   }
 
   function changeDraft(patch: Partial<PlannedFormDraft>) {
-    if (createLockRef.current) return;
+    if (createLockRef.current || fallbackInput || draft.potentiallySent) return;
     draftRevisionRef.current += 1;
     editedRef.current = true;
     setDraft((current) => ({
@@ -339,7 +339,8 @@ function AccountWeekPage() {
   }, [weekStart, user?.id]);
 
   async function discardUnfinishedDraft() {
-    if (!user?.id || !draftReady || submitting || localConflict || createLockRef.current) return;
+    if (!user?.id || !draftReady || submitting || localConflict || createLockRef.current
+      || fallbackInput || draft.potentiallySent) return;
     if (!window.confirm('Effacer le brouillon de cette séance sur cet appareil ? Cette action est définitive et ne supprime aucune séance déjà enregistrée sur le serveur.')) return;
 
     const userId = user.id;
@@ -512,10 +513,10 @@ function AccountWeekPage() {
       <p><Link to="/seances/spontanee">Ajouter une activité spontanée</Link></p>
 
       <nav aria-label="Changer de semaine">
-        <button type="button" disabled={submitting} onClick={() => moveWeek(-7)}>Semaine précédente</button>{' '}
+        <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => moveWeek(-7)}>Semaine précédente</button>{' '}
         <strong>{formatDay(weekStart)} → {formatDay(addDays(weekStart, 6))}</strong>{' '}
-        <button type="button" disabled={submitting} onClick={() => moveWeek(7)}>Semaine suivante</button>{' '}
-        <button type="button" disabled={submitting} onClick={chooseCurrentWeek}>Cette semaine</button>
+        <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => moveWeek(7)}>Semaine suivante</button>{' '}
+        <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={chooseCurrentWeek}>Cette semaine</button>
       </nav>
 
       <form onSubmit={onSubmit} aria-busy={submitting}>
@@ -525,7 +526,7 @@ function AccountWeekPage() {
         {localConflict ? <div>
           <p role="alert">Ce brouillon de séance a été modifié dans un autre onglet. Myrte protège la copie récente et bloque les nouveaux envois depuis cette page.</p>
           <p>Conservez les champs visibles si nécessaire avant de charger la version enregistrée sur cet appareil.</p>
-          <button type="button" disabled={submitting} onClick={() => {
+          <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => {
             if (!user?.id || !window.confirm('Charger le brouillon le plus récent de cet appareil ? Les champs non sauvegardés ici seront perdus.')) return;
             const userId = user.id;
             draftRevisionRef.current += 1;
@@ -549,22 +550,23 @@ function AccountWeekPage() {
         {precision === 'week' ? <p>Vous pouvez simplement la placer dans cette semaine. Vous choisirez un jour plus tard, si vous le souhaitez.</p> : null}
         <p><label>Activité <select name="activityTypeId" required value={draft.activityTypeId}
           onChange={(event) => changeDraft({ activityTypeId: event.target.value })}
-          disabled={submitting || activities.length === 0}>{draft.activityTypeId && !activities.some((activity) => activity.id === draft.activityTypeId) ? <option value={draft.activityTypeId}>Activité indisponible — choisissez une autre activité</option> : null}
+          disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent) || activities.length === 0}>{draft.activityTypeId && !activities.some((activity) => activity.id === draft.activityTypeId) ? <option value={draft.activityTypeId}>Activité indisponible — choisissez une autre activité</option> : null}
           {activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}</select></label></p>
-        <p><label>Précision <select value={precision} disabled={submitting} onChange={(event) => changeDraft({ precision: event.target.value as PlannedFormDraft['precision'] })}>
+        <p><label>Précision <select value={precision} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onChange={(event) => changeDraft({ precision: event.target.value as PlannedFormDraft['precision'] })}>
           <option value="datetime">Jour et heure</option>
           <option value="date">Jour</option>
           <option value="week">À placer dans la semaine</option>
         </select></label></p>
-        {precision !== 'week' ? <p><label>Date <input name="plannedDate" type="date" value={draft.plannedDate} onChange={(event) => changeDraft({ plannedDate: event.target.value })} disabled={submitting} required /></label></p> : <p>Cette séance restera à placer dans la semaine affichée.</p>}
-        {precision === 'datetime' ? <p><label>Heure <input name="plannedTime" type="time" value={draft.plannedTime} onChange={(event) => changeDraft({ plannedTime: event.target.value })} disabled={submitting} required /></label></p> : null}
-        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} max={10080} value={draft.duration} onChange={(event) => changeDraft({ duration: event.target.value })} disabled={submitting} /></label></p>
-        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} value={draft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={submitting} /></label></p>
-        <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} value={draft.intentionNote} onChange={(event) => changeDraft({ intentionNote: event.target.value })} disabled={submitting} /></label></p>
+        {precision !== 'week' ? <p><label>Date <input name="plannedDate" type="date" value={draft.plannedDate} onChange={(event) => changeDraft({ plannedDate: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} required /></label></p> : <p>Cette séance restera à placer dans la semaine affichée.</p>}
+        {precision === 'datetime' ? <p><label>Heure <input name="plannedTime" type="time" value={draft.plannedTime} onChange={(event) => changeDraft({ plannedTime: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} required /></label></p> : null}
+        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} max={10080} value={draft.duration} onChange={(event) => changeDraft({ duration: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} /></label></p>
+        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} value={draft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} /></label></p>
+        <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} value={draft.intentionNote} onChange={(event) => changeDraft({ intentionNote: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} /></label></p>
         {queuedMessage ? <p role="status">{queuedMessage}</p> : null}
         {fallbackInput ? <div>
+          <p role="status">Cette tentative est protégée : pour éviter un doublon, conservez-la localement avant de préparer une autre séance.</p>
           <p>Cette séance n’a pas été confirmée par le serveur. Pour éviter une nouvelle création involontaire, vous pouvez conserver la tentative d’origine sur cet appareil, avec son identifiant initial.</p>
-          <button type="button" disabled={submitting} onClick={() => void saveFailedAttemptLocally()}>
+          <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => void saveFailedAttemptLocally()}>
             Conserver cette tentative sur cet appareil
           </button>
         </div> : null}
@@ -573,7 +575,8 @@ function AccountWeekPage() {
         {' '}
         <button type="button" disabled={!draftReady || submitting || localConflict} onClick={() => void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
         {' '}
-        <button type="button" disabled={!draftReady || submitting || localConflict} onClick={() => void discardUnfinishedDraft()}>Effacer le brouillon de séance</button>
+        <button type="button" disabled={!draftReady || submitting || localConflict || Boolean(fallbackInput)
+          || Boolean(draft.potentiallySent)} onClick={() => void discardUnfinishedDraft()}>Effacer le brouillon de séance</button>
       </form>
 
       <h2>Semaine</h2>
