@@ -52,6 +52,7 @@ export function TechnicalPage() {
   const { user, session } = useAuth();
   const mountedRef = useRef(false);
   const resolvingLockRef = useRef(false);
+  const refreshGenerationRef = useRef(0);
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -61,34 +62,54 @@ export function TechnicalPage() {
   const [resolvingId,setResolvingId]=useState<string|null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function refresh(){
+  async function refresh() {
+    const activeSession = sessionRef.current;
+    if (!user || !activeSession) return;
+    const scope: AdminRequestScope = {
+      userId: user.id, accessToken: activeSession.access_token,
+    };
+    const generation = ++refreshGenerationRef.current;
+    setLoading(true);
     setError(null);
-    try{
-      const [summaryResult, notificationResult,eventResult] = await Promise.all([
+    // A refresh is not evidence that the old data is still current.
+    setSummary(null);
+    setNotificationHealth(null);
+    setEvents([]);
+    try {
+      const [summaryResult, notificationResult, eventResult] = await Promise.all([
         getAdminTechnicalSummary(supabase),
         getAdminNotificationHealth(supabase),
-        getAdminRecentTechnicalEvents(supabase,50),
+        getAdminRecentTechnicalEvents(supabase, 50),
       ]);
+      if (generation !== refreshGenerationRef.current
+        || !(await matchesCurrentAuth(scope))) return;
 
-      if (summaryResult.error) setError(publicErrorMessage(summaryResult.error, 'administration'));
-      else setSummary((((summaryResult.data ?? [])[0] ?? null) as Summary | null));
-
-      if (notificationResult.error) setError(publicErrorMessage(notificationResult.error, 'administration'));
-      else setNotificationHealth((((notificationResult.data ?? [])[0] ?? null) as NotificationHealth | null));
-
-      if(eventResult.error)setError(publicErrorMessage(eventResult.error, 'administration'));
-      else setEvents((eventResult.data??[]) as TechnicalEvent[]);
-    }catch(cause){
-      setError(publicErrorMessage(cause, 'administration'));
-    }finally{
-      setLoading(false);
+      if (summaryResult.error || notificationResult.error || eventResult.error) {
+        setError('Impossible de charger toutes les données techniques.');
+        // Avoid presenting a partial snapshot as a complete health report.
+        return;
+      }
+      setSummary((((summaryResult.data ?? [])[0] ?? null) as Summary | null));
+      setNotificationHealth((((notificationResult.data ?? [])[0] ?? null) as NotificationHealth | null));
+      setEvents((eventResult.data ?? []) as TechnicalEvent[]);
+    } catch (cause) {
+      if (generation === refreshGenerationRef.current
+        && mountedRef.current && isCurrentAdminRequestScope(scope, sessionRef.current)) {
+        setError(publicErrorMessage(cause, 'administration'));
+      }
+    } finally {
+      if (generation === refreshGenerationRef.current && mountedRef.current
+        && isCurrentAdminRequestScope(scope, sessionRef.current)) setLoading(false);
     }
   }
 
   useEffect(() => {
     mountedRef.current = true;
     void refresh();
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+      refreshGenerationRef.current += 1;
+    };
   }, []);
 
   async function matchesCurrentAuth(scope: AdminRequestScope): Promise<boolean> {
