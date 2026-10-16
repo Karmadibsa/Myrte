@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { createPlannedSession, getSystemAndOwnActivityTypes, getWeekSessions } from '@myrte/database';
+import { createPlannedSession, findOwnSessionReceipt, getSystemAndOwnActivityTypes, getWeekSessions } from '@myrte/database';
 import type { CreatePlannedSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -104,6 +104,8 @@ function AccountWeekPage() {
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<CreatePlannedSessionInput | null>(null);
+  const [receiptStatus, setReceiptStatus] = useState<string | null>(null);
+  const [verifiedSessionId, setVerifiedSessionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function persistDraft(snapshot: PlannedFormDraft, userId: string) {
@@ -135,6 +137,8 @@ function AccountWeekPage() {
     }));
     setFallbackInput(null);
     setQueuedMessage(null);
+    setReceiptStatus(null);
+    setVerifiedSessionId(null);
   }
 
   useEffect(() => {
@@ -469,6 +473,41 @@ function AccountWeekPage() {
     }
   }
 
+  async function verifyOriginalReceipt() {
+    if (!fallbackInput || !user?.id || submitting || localConflict || createLockRef.current) return;
+    const owner = user.id;
+    const original = fallbackInput;
+    createLockRef.current = true;
+    setSubmitting(true);
+    setReceiptStatus(null);
+    try {
+      const result = await findOwnSessionReceipt(supabase, owner, original.clientRequestId, 'planned');
+      if (activeUserRef.current !== owner || !mountedRef.current) return;
+      if (result.error) {
+        setReceiptStatus('Impossible de vérifier cette séance sur le serveur. La tentative reste protégée.');
+        return;
+      }
+      const row = confirmedRpcRow(result.data);
+      if (!row) {
+        setReceiptStatus('Cette lecture ne retrouve pas encore la séance. Cela ne confirme pas un échec : aucun nouvel envoi n’a été effectué.');
+        return;
+      }
+      await finishDraft(owner);
+      if (activeUserRef.current !== owner) return;
+      setFallbackInput(null);
+      resetAfterAcceptance();
+      setVerifiedSessionId(row.id);
+      setQueuedMessage('Séance retrouvée sur le serveur grâce à la requête initiale.');
+      await refresh(weekStart);
+    } catch {
+      if (activeUserRef.current === owner)
+        setReceiptStatus('Vérification indisponible. La tentative d’origine reste protégée.');
+    } finally {
+      createLockRef.current = false;
+      if (activeUserRef.current === owner) setSubmitting(false);
+    }
+  }
+
   async function saveFailedAttemptLocally() {
     if (!fallbackInput || !user || submitting || localConflict || createLockRef.current) return;
     const owner = user.id;
@@ -569,9 +608,13 @@ function AccountWeekPage() {
         <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} value={draft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} /></label></p>
         <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} value={draft.intentionNote} onChange={(event) => changeDraft({ intentionNote: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} /></label></p>
         {queuedMessage ? <p role="status">{queuedMessage}</p> : null}
+        {verifiedSessionId ? <p><Link to={`/seances/${verifiedSessionId}`}>Voir la séance confirmée</Link></p> : null}
         {fallbackInput ? <div>
           <p role="status">Cette tentative est protégée : pour éviter un doublon, conservez-la localement avant de préparer une autre séance.</p>
           <p>Cette séance n’a pas été confirmée par le serveur. Pour éviter une nouvelle création involontaire, vous pouvez conserver la tentative d’origine sur cet appareil, avec son identifiant initial.</p>
+          {receiptStatus ? <p role="status">{receiptStatus}</p> : null}
+          <button type="button" disabled={submitting || localConflict}
+            onClick={() => void verifyOriginalReceipt()}>Vérifier sur le serveur, sans nouvel envoi</button>{' '}
           <button type="button" disabled={submitting || localConflict} onClick={() => void saveFailedAttemptLocally()}>
             Conserver cette tentative sur cet appareil
           </button>
