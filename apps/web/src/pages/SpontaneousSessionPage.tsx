@@ -12,6 +12,7 @@ import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../off
 import { cacheActivityCatalog, cachedActivityCatalogSchema, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { readSpontaneousFormDraft, spontaneousDraftToCreateInput, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
+import { initialSpontaneousActivityChoice } from '../offline/spontaneous-activity-choice';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 
@@ -254,12 +255,7 @@ function AccountSpontaneousSessionPage() {
     if (activities.length === 0 || !draftReady || fallbackInput
       || formDraft.potentiallySent || queued || localConflict
       || requestLockRef.current) return;
-    setFormDraft((current) => {
-      // A restored or potentially dispatched request must preserve the
-      // original payload and idempotency key, even if its activity vanished.
-      if (current.potentiallySent || current.activityTypeId) return current;
-      return { ...current, activityTypeId: activities[0].id };
-    });
+    setFormDraft((current) => initialSpontaneousActivityChoice(current, activities));
   }, [activities, draftReady, fallbackInput, formDraft.potentiallySent, queued, localConflict]);
 
   async function saveDraftNow() {
