@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   getMyPracticeProfile,
@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { getLocalDataRisk } from '../offline/local-data-risk';
 import { publicErrorMessage } from '../lib/user-errors';
+import { visibleAccountState } from '../lib/account-state';
 import { detachBrowserPushForSignOut } from '../notifications/push';
 
 type Profile = {
@@ -29,99 +30,208 @@ type PracticeProfile = {
 };
 type Change = { id:string; field_name:string; old_value:unknown; new_value:unknown; source:string; changed_at:string };
 
+type ProfileView = {
+  userId: string | null;
+  profile: Profile | null;
+  practice: PracticeProfile | null;
+  changes: Change[];
+  reviewEnabled: boolean;
+  loading: boolean;
+  busy: boolean;
+  error: string | null;
+  status: string | null;
+};
+
+function initialView(userId: string | null): ProfileView {
+  return {
+    userId, profile: null, practice: null, changes: [],
+    reviewEnabled: false, loading: true, busy: false,
+    error: null, status: null,
+  };
+}
+
 export function ProfilePage() {
-  const navigate=useNavigate();
+  const navigate = useNavigate();
   const { user } = useAuth();
-  const [profile,setProfile]=useState<Profile|null>(null);
-  const [practice,setPractice]=useState<PracticeProfile|null>(null);
-  const [changes,setChanges]=useState<Change[]>([]);
-  const [reviewEnabled,setReviewEnabled]=useState(false);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState<string|null>(null);
-  const [status,setStatus]=useState<string|null>(null);
+  const userId = user?.id ?? null;
+  const [stored, setStored] = useState<ProfileView>(() => initialView(null));
+  const [reload, setReload] = useState(0);
+  const lifecycleRef = useRef(0);
+  const activeUserRef = useRef(userId);
+  activeUserRef.current = userId;
+  const actionLockRef = useRef(false);
+  const state = visibleAccountState(stored, userId, initialView(userId));
+  const { profile, practice, changes, reviewEnabled, loading, busy, error, status } = state;
 
-  async function refresh(){
-    setError(null);
-    try{
-      const [profileResult,practiceResult,changesResult]=await Promise.all([
-        getMyProfile(supabase),getMyPracticeProfile(supabase),getPracticeProfileChanges(supabase),
+  function commit(owner: string, lifecycle: number, change: (previous: ProfileView) => ProfileView) {
+    if (lifecycleRef.current !== lifecycle || activeUserRef.current !== owner) return;
+    setStored(previous =>
+      lifecycleRef.current === lifecycle && activeUserRef.current === owner
+        && previous.userId === owner ? change(previous) : previous);
+  }
+
+  async function refresh(owner: string, lifecycle: number) {
+    commit(owner, lifecycle, previous => ({ ...previous, loading: true, error: null }));
+    try {
+      const [profileResult, practiceResult, changesResult] = await Promise.all([
+        getMyProfile(supabase), getMyPracticeProfile(supabase), getPracticeProfileChanges(supabase),
       ]);
-      if(profileResult.error)setError(publicErrorMessage(profileResult.error, 'profile')); else {
-        const row=profileResult.data as Profile|null; setProfile(row); setReviewEnabled(Boolean(row?.review_day_of_week && row?.review_time_local));
+      if (profileResult.error || practiceResult.error || changesResult.error) {
+        commit(owner, lifecycle, previous => ({
+          ...previous, profile: null, practice: null, changes: [],
+          loading: false,
+          error: publicErrorMessage(
+            profileResult.error ?? practiceResult.error ?? changesResult.error, 'profile',
+          ),
+        }));
+        return;
       }
-      if(practiceResult.error)setError(publicErrorMessage(practiceResult.error, 'profile')); else setPractice(practiceResult.data as PracticeProfile|null);
-      if(changesResult.error)setError(publicErrorMessage(changesResult.error, 'profile')); else setChanges((changesResult.data??[]) as Change[]);
-    }catch(cause){
-      setError(publicErrorMessage(cause, 'profile'));
+      const nextProfile = profileResult.data as Profile | null;
+      commit(owner, lifecycle, previous => ({
+        ...previous,
+        profile: nextProfile,
+        practice: practiceResult.data as PracticeProfile | null,
+        changes: (changesResult.data ?? []) as Change[],
+        reviewEnabled: Boolean(
+          nextProfile?.review_day_of_week && nextProfile?.review_time_local,
+        ),
+        error: null, loading: false,
+      }));
+    } catch (cause) {
+      commit(owner, lifecycle, previous => ({
+        ...previous, profile: null, practice: null, changes: [], loading: false,
+        error: publicErrorMessage(cause, 'profile'),
+      }));
     }
   }
-  useEffect(()=>{void refresh();},[]);
 
-  async function onSubmit(event:React.FormEvent<HTMLFormElement>){
-    event.preventDefault(); if(!profile||!practice||busy)return;
-    const form=new FormData(event.currentTarget);
-    const min=Number(form.get('realisticMin'));
-    const normal=Number(form.get('normalRhythm'));
-    if(min>normal){setError('Le minimum réaliste ne peut pas dépasser le rythme normal.');return;}
-    setBusy(true);setError(null);setStatus(null);
-    try{
-      const result=await updateProfileSettings(supabase,{
-        displayName:String(form.get('displayName')??''),
-        socialHandle:String(form.get('socialHandle')??'')||undefined,
-        currentSituation:String(form.get('currentSituation')) as PracticeProfile['current_situation'],
-        whyText:String(form.get('whyText')??'')||undefined,
-        goalText:String(form.get('goalText')??'')||undefined,
-        realisticMinSessionsPerWeek:min,
-        normalSessionsPerWeek:normal,
-        reviewDayOfWeek:reviewEnabled?Number(form.get('reviewDay')):undefined,
-        reviewTimeLocal:reviewEnabled?String(form.get('reviewTime')??''):undefined,
-        timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||profile.timezone||'Europe/Paris',
+  useEffect(() => {
+    const lifecycle = ++lifecycleRef.current;
+    actionLockRef.current = false;
+    setStored(initialView(userId));
+    if (userId) void refresh(userId, lifecycle);
+    return () => {
+      if (lifecycleRef.current === lifecycle) ++lifecycleRef.current;
+    };
+  }, [userId, reload]);
+
+  async function stillCurrent(owner: string, lifecycle: number) {
+    if (activeUserRef.current !== owner || lifecycleRef.current !== lifecycle) return false;
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    return activeUserRef.current === owner && lifecycleRef.current === lifecycle
+      && !sessionError && data.session?.user.id === owner;
+  }
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!userId || !profile || !practice || loading || busy || actionLockRef.current) return;
+    const form = new FormData(event.currentTarget);
+    const min = Number(form.get('realisticMin'));
+    const normal = Number(form.get('normalRhythm'));
+    if (min > normal) {
+      commit(userId, lifecycleRef.current, previous => ({
+        ...previous, error: 'Le minimum réaliste ne peut pas dépasser le rythme normal.',
+      }));
+      return;
+    }
+    const owner = userId;
+    const lifecycle = lifecycleRef.current;
+    actionLockRef.current = true;
+    commit(owner, lifecycle, previous => ({ ...previous, busy: true, status: null, error: null }));
+    try {
+      if (!(await stillCurrent(owner, lifecycle))) return;
+      const result = await updateProfileSettings(supabase, {
+        displayName: String(form.get('displayName') ?? ''),
+        socialHandle: String(form.get('socialHandle') ?? '') || undefined,
+        currentSituation: String(form.get('currentSituation')) as PracticeProfile['current_situation'],
+        whyText: String(form.get('whyText') ?? '') || undefined,
+        goalText: String(form.get('goalText') ?? '') || undefined,
+        realisticMinSessionsPerWeek: min,
+        normalSessionsPerWeek: normal,
+        reviewDayOfWeek: reviewEnabled ? Number(form.get('reviewDay')) : undefined,
+        reviewTimeLocal: reviewEnabled ? String(form.get('reviewTime') ?? '') : undefined,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || profile.timezone || 'Europe/Paris',
       });
-      if(result.error)setError(publicErrorMessage(result.error, 'profile')); else {setStatus('Profil et repères enregistrés.');await refresh();}
-    }catch(cause){
-      setError(publicErrorMessage(cause, 'profile'));
-    }finally{
-      setBusy(false);
+      if (lifecycleRef.current !== lifecycle || activeUserRef.current !== owner) return;
+      // A transport failure does not prove the server ignored the update.
+      await refresh(owner, lifecycle);
+      if (result.error) {
+        commit(owner, lifecycle, previous => ({
+          ...previous,
+          error: publicErrorMessage(result.error, 'profile')
+            + ' Vérifiez les valeurs chargées avant de réessayer.',
+        }));
+      } else {
+        commit(owner, lifecycle, previous => ({ ...previous, status: 'Profil et repères enregistrés.' }));
+      }
+    } catch (cause) {
+      await refresh(owner, lifecycle);
+      commit(owner, lifecycle, previous => ({
+        ...previous,
+        error: publicErrorMessage(cause, 'profile')
+          + ' Vérifiez les valeurs chargées avant de réessayer.',
+      }));
+    } finally {
+      if (lifecycleRef.current === lifecycle) actionLockRef.current = false;
+      commit(owner, lifecycle, previous => ({ ...previous, busy: false }));
     }
   }
 
-  async function onSignOut(){
-    if(busy || !user)return;
-    setBusy(true);setError(null);setStatus(null);
+  async function onSignOut() {
+    if (!userId || busy || actionLockRef.current) return;
+    const owner = userId;
+    const lifecycle = lifecycleRef.current;
+    actionLockRef.current = true;
+    commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null, status: null }));
 
-    try{
-      // Signing out purges local data. Make that consequence explicit before
-      // removing the Push subscription or mutating the Auth session.
-      const risk = await getLocalDataRisk(user.id);
+    try {
+      // Fail closed when the local loss estimate cannot be read.
+      const risk = await getLocalDataRisk(owner);
+      if (!(await stillCurrent(owner, lifecycle))) return;
       if (risk.draftCount > 0 || risk.unsyncedCount > 0) {
         const warning = `Ce navigateur contient ${risk.draftCount} brouillon(s) et ${risk.unsyncedCount} saisie(s) non synchronisée(s). La déconnexion les effacera de cet appareil, même si elles n'ont jamais atteint le serveur. Voulez-vous vraiment vous déconnecter ? Vous pouvez d'abord télécharger vos saisies locales depuis « Mes données ».`;
         if (!window.confirm(warning)) {
-          setStatus('Déconnexion annulée. Vos saisies locales ont été conservées.');
+          commit(owner, lifecycle, previous => ({
+            ...previous, status: 'Déconnexion annulée. Vos saisies locales ont été conservées.',
+          }));
           return;
         }
       }
-
-      const pushCleanup=await detachBrowserPushForSignOut();
-      const result=await signOut(supabase);
-
-      if(result.error){
-        setError(publicErrorMessage(result.error, 'profile'));
-        if(!pushCleanup.remoteRevoked||!pushCleanup.browserUnsubscribed){
-          setStatus('La déconnexion a échoué, mais Myrte a tenté de détacher les notifications de cet appareil.');
-        }
+      if (!(await stillCurrent(owner, lifecycle))) return;
+      const pushCleanup = await detachBrowserPushForSignOut();
+      if (!(await stillCurrent(owner, lifecycle))) return;
+      const result = await signOut(supabase);
+      if (lifecycleRef.current !== lifecycle || activeUserRef.current !== owner) return;
+      if (result.error) {
+        commit(owner, lifecycle, previous => ({
+          ...previous,
+          error: publicErrorMessage(result.error, 'profile'),
+          status: (!pushCleanup.remoteRevoked || !pushCleanup.browserUnsubscribed)
+            ? 'La déconnexion a échoué, mais Myrte a tenté de détacher les notifications de cet appareil.'
+            : null,
+        }));
         return;
       }
-
-      navigate('/connexion',{replace:true});
-    }catch(cause){
-      setError(publicErrorMessage(cause, 'profile'));
-    }finally{
-      setBusy(false);
+      navigate('/connexion', { replace: true });
+    } catch (cause) {
+      commit(owner, lifecycle, previous => ({
+        ...previous, error: publicErrorMessage(cause, 'profile'),
+      }));
+    } finally {
+      if (lifecycleRef.current === lifecycle) actionLockRef.current = false;
+      commit(owner, lifecycle, previous => ({ ...previous, busy: false }));
     }
   }
 
-  if(error&&(!profile||!practice))return <p role="alert">{error}</p>;
-  if(!profile||!practice)return <p role="status">Chargement du profil…</p>;
+  if (loading) return <p role="status">Chargement du profil…</p>;
+  if (error && (!profile || !practice)) return <section>
+    <h1>Profil et repères</h1>
+    <p role="alert">{error}</p>
+    <button type="button" onClick={() => setReload(previous => previous + 1)}>
+      Réessayer le chargement du profil
+    </button>
+  </section>;
+  if (!profile || !practice) return <p role="status">Profil indisponible pour le moment.</p>;
 
   return <section aria-labelledby="profile-title">
     <h1 id="profile-title">Profil et repères</h1>
@@ -141,7 +251,11 @@ export function ProfilePage() {
       <p><label>Minimum réaliste <input name="realisticMin" type="number" min={0} max={21} defaultValue={practice.realistic_min_sessions_per_week} required/></label></p>
       <p><label>Rythme normal <input name="normalRhythm" type="number" min={0} max={21} defaultValue={practice.normal_sessions_per_week} required/></label></p>
       <h2>Bilan hebdomadaire</h2>
-      <p><label><input type="checkbox" checked={reviewEnabled} onChange={(event)=>setReviewEnabled(event.target.checked)}/> Définir un moment habituel pour mon bilan</label></p>
+      <p><label><input type="checkbox" checked={reviewEnabled} onChange={(event) => {
+        if (userId) commit(userId, lifecycleRef.current, previous => ({
+          ...previous, reviewEnabled: event.target.checked,
+        }));
+      }}/> Définir un moment habituel pour mon bilan</label></p>
       {reviewEnabled?<><p><label>Jour <select name="reviewDay" defaultValue={profile.review_day_of_week??7}><option value={1}>Lundi</option><option value={2}>Mardi</option><option value={3}>Mercredi</option><option value={4}>Jeudi</option><option value={5}>Vendredi</option><option value={6}>Samedi</option><option value={7}>Dimanche</option></select></label></p><p><label>Heure <input name="reviewTime" type="time" defaultValue={profile.review_time_local?.slice(0,5)??'18:00'} required/></label></p></>:null}
       <button type="submit" disabled={busy}>{busy?'Enregistrement…':'Enregistrer'}</button>
     </form>
