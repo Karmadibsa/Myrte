@@ -208,25 +208,28 @@ function AccountSpontaneousSessionPage() {
     }
   }
 
-  async function clearFinishedDraft(userId: string | undefined) {
+  async function clearFinishedDraft(userId: string | undefined): Promise<boolean> {
     completedRef.current = true;
     draftRevisionRef.current += 1;
     await writeQueueRef.current.catch(() => {});
-    if (!userId) return;
+    if (!userId) return false;
     try {
       const result = await removeDraftGuarded(spontaneousFormDraftId(userId), userId, draftTokenRef.current);
       if (result === 'conflict') {
         setLocalConflict(true);
         setDraftStatus('unavailable');
-        return;
+        return false;
       }
       if (result !== 'deleted') throw new Error('local_draft_privacy_changed');
       draftTokenRef.current = null;
       setDraftStatus(null);
+      return true;
     } catch {
-      // The server or offline queue has the result; do not claim that
-      // failure to clear a browser-local copy undid a committed mutation.
+      // The write may already be committed on the server or in the queue.
+      // Never unlock the initial request while its local copy is uncertain.
+      setLocalConflict(true);
       setDraftStatus('unavailable');
+      return false;
     }
   }
 
@@ -386,7 +389,10 @@ function AccountSpontaneousSessionPage() {
           payload: input,
         });
         if (!(await sameSession(owner, token))) return;
-        await clearFinishedDraft(owner);
+        if (!(await clearFinishedDraft(owner))) {
+        setError('La tentative a été conservée ou acceptée, mais le brouillon local n’a pas pu être nettoyé. Aucun autre envoi ne sera autorisé.');
+        return;
+      }
         if (!(await sameSession(owner, token))) return;
         setNeedsServerVerification(false);
         setQueued(true);
@@ -440,7 +446,10 @@ function AccountSpontaneousSessionPage() {
         return;
       }
 
-      await clearFinishedDraft(owner);
+      if (!(await clearFinishedDraft(owner))) {
+        setError('La tentative a été conservée ou acceptée, mais le brouillon local n’a pas pu être nettoyé. Aucun autre envoi ne sera autorisé.');
+        return;
+      }
       if (!(await sameSession(owner, token))) return;
       navigate(`/seances/${row.id}`, { replace: true });
     } catch (cause) {
@@ -476,7 +485,10 @@ function AccountSpontaneousSessionPage() {
         setReceiptStatus('Cette vérification ne retrouve pas encore l’activité. Cela ne prouve pas que l’envoi a échoué : aucun nouvel envoi n’a été effectué.');
         return;
       }
-      await clearFinishedDraft(owner);
+      if (!(await clearFinishedDraft(owner))) {
+        setError('La tentative a été conservée ou acceptée, mais le brouillon local n’a pas pu être nettoyé. Aucun autre envoi ne sera autorisé.');
+        return;
+      }
       if (!(await sameSession(owner, token))) return;
       navigate(`/seances/${receipt.id}`, { replace: true });
     } catch {
@@ -509,7 +521,10 @@ function AccountSpontaneousSessionPage() {
         payload: fallbackInput,
       });
       if (!(await sameSession(owner, token))) return;
-      await clearFinishedDraft(owner);
+      if (!(await clearFinishedDraft(owner))) {
+        setError('La tentative a été conservée ou acceptée, mais le brouillon local n’a pas pu être nettoyé. Aucun autre envoi ne sera autorisé.');
+        return;
+      }
       setFallbackInput(null);
       setNeedsServerVerification(true);
       setQueued(true);
