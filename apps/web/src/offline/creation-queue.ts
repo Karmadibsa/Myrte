@@ -17,13 +17,27 @@ export function pendingCreationRequestStatus(
   clientRequestId: string,
 ): OfflineMutationStatus | null {
   if (!userId || !clientRequestId) return null;
-  const matches = entries.filter((item) => {
-    if (item.kind !== kind || item.userId !== userId
-      || !item.payload || typeof item.payload !== 'object' || Array.isArray(item.payload)) {
-      return false;
+  const statuses = new Set<OfflineMutationStatus>(['pending', 'syncing', 'failed', 'conflict']);
+  const matches: typeof entries = [];
+  for (const item of entries) {
+    // The queue reader is already owner-scoped; enforce this again because
+    // this pure helper may also be invoked with a mixed-account snapshot.
+    if (item.userId !== userId || item.kind !== kind) continue;
+    if (!item.payload || typeof item.payload !== 'object' || Array.isArray(item.payload)
+      || typeof (item.payload as { clientRequestId?: unknown }).clientRequestId !== 'string'
+      || !(item.payload as { clientRequestId: string }).clientRequestId
+      || !statuses.has(item.status)
+      || typeof item.updatedAt !== 'string'
+      || !Number.isFinite(Date.parse(item.updatedAt))) {
+      // A malformed owned entry might BE the original request. Never
+      // interpret its unreadable identity as proof that no request exists.
+      throw new Error('creation_queue_unreadable');
     }
-    return (item.payload as { clientRequestId?: unknown }).clientRequestId === clientRequestId;
-  }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if ((item.payload as { clientRequestId: string }).clientRequestId === clientRequestId) {
+      matches.push(item);
+    }
+  }
+  matches.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return matches[0]?.status ?? null;
 }
 
