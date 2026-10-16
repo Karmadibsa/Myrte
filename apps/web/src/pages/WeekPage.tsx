@@ -486,7 +486,7 @@ function AccountWeekPage() {
       if (!(await sameSession(owner, token))) return;
       // A previous offline save may have reached the queue before its draft
       // cleanup failed. In that case the queue, not this form, owns the UUID.
-      let existingCreation;
+      let existingCreation: Awaited<ReturnType<typeof getPendingCreationRequestStatus>>;
       try {
         existingCreation = await getPendingCreationRequestStatus(
           owner, 'create_planned_session', input.clientRequestId,
