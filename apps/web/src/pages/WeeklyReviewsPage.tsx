@@ -183,6 +183,8 @@ function AccountWeeklyReviewsPage() {
       }
     }catch{
       storageUnavailable=true;
+      // Do not allow another request if the queue/draft cannot be inspected.
+      if(userId)setLocalConflictedWeeks(current=>new Set(current).add(week));
     }
     if(!mountedRef.current || version!==draftLoadVersionRef.current
       || selectedWeekRef.current!==week)return;
