@@ -1,5 +1,6 @@
 import type { OfflineMutation, OfflineMutationStatus } from './drafts';
 import { readOwnedLocalQueue } from './queue-read';
+import { assertKnownOwnedQueueKinds } from './queue-preflight-integrity';
 import { canReplacePendingWeeklyReview } from './mutations';
 import { snapshotQueueAction, type QueueActionSnapshot } from './queue-action-guard';
 
@@ -12,6 +13,7 @@ function verifiedOwnedWeeklyReviews<T extends Pick<OfflineMutation,
   'kind' | 'userId' | 'payload' | 'status' | 'updatedAt'>>(
   entries: T[], userId: string,
 ): T[] {
+  assertKnownOwnedQueueKinds(entries, userId);
   const allowed = new Set<OfflineMutationStatus>(['pending', 'syncing', 'failed', 'conflict']);
   return entries.filter((item) => {
     if (item.userId !== userId || item.kind !== 'submit_weekly_review') return false;
