@@ -11,7 +11,9 @@ export function uncertainFallbackAction(
     'status' | 'lastError' | 'dispatchAttempted' | 'uncertainServerOutcome'
   >,
 ): 'quarantine' | 'unchanged' | 'collision' {
-  if (row.status === 'syncing' || row.status === 'conflict') return 'collision';
+  // IndexedDB is a persistence boundary, not a runtime type checker.
+  // Unknown legacy/corrupt statuses must never be promoted into a valid row.
+  if (row.status !== 'pending' && row.status !== 'failed') return 'collision';
 
   if (row.status === 'failed'
     && row.lastError === 'rpc_unconfirmed'
