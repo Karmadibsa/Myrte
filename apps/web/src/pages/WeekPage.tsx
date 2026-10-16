@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
-import { queueOfflineMutation } from '../offline/mutations';
+import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { defaultPlannedFormDraft, plannedDraftToCreateInput, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
@@ -531,7 +531,11 @@ function AccountWeekPage() {
       setQueuedMessage('Tentative conservée sur cet appareil. Vérifiez sa présence sur le serveur dans le suivi de synchronisation : aucun nouvel envoi automatique ne sera effectué.');
       resetAfterAcceptance();
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'session'));
+      if (activeUserRef.current === owner) {
+        setError(isOfflineMutationIdentityCollision(cause)
+          ? 'Une tentative avec cet identifiant existe déjà sur cet appareil. Sa version et son état ont été conservés. Vérifiez le suivi de synchronisation avant toute autre action.'
+          : publicErrorMessage(cause, 'session'));
+      }
     } finally {
       createLockRef.current = false;
       if (activeUserRef.current === owner) setSubmitting(false);
