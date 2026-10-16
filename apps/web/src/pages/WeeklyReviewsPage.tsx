@@ -256,14 +256,15 @@ function AccountWeeklyReviewsPage() {
     }
   }
 
-  async function finishDraft(week:string){
+  async function finishDraft(week:string,owner:string,token:string){
+    if (!(await sameReviewSession(owner,token)))return;
     editRevisionRef.current+=1;
     weekRevisionRef.current.set(week,editRevisionRef.current);
     editedRef.current=false;
     await writeQueueRef.current.catch(()=>{});
-    if(!user?.id)return;
+    if (!(await sameReviewSession(owner,token)))return;
     try{
-      const result=await removeDraftGuarded(weeklyReviewFormDraftId(user.id,week),user.id,weekTokenRef.current.get(week)??null);
+      const result=await removeDraftGuarded(weeklyReviewFormDraftId(owner,week),owner,weekTokenRef.current.get(week)??null);
       if(result==='conflict'){
         setLocalConflictedWeeks((current)=>new Set(current).add(week));
         setDraftStatus('unavailable');
@@ -421,7 +422,7 @@ function AccountWeeklyReviewsPage() {
         if (!(await sameReviewSession(owner, token))
           || selectedWeekRef.current !== input.weekStart) return;
         setQueuedReview({ week: input.weekStart, status: 'pending', canRevise: true });
-        await finishDraft(input.weekStart);
+        await finishDraft(input.weekStart,owner,token);
         if (!(await sameReviewSession(owner, token))) return;
         setClientRequestId(crypto.randomUUID());
         setQueuedMessage(existingQueue
@@ -480,7 +481,7 @@ function AccountWeeklyReviewsPage() {
         setError('Le serveur n’a pas confirmé ce bilan. Vous pouvez conserver la tentative d’origine sur cet appareil.');
         return;
       }
-      await finishDraft(input.weekStart);
+      await finishDraft(input.weekStart,owner,token);
       if (!(await sameReviewSession(owner, token))) return;
       setPotentiallySent(false);
       setQueuedReview({ week: input.weekStart, status: null, canRevise: false });
@@ -506,15 +507,19 @@ function AccountWeeklyReviewsPage() {
   async function verifyOriginalReceipt() {
     if (!fallbackInput || !user?.id || saving || submitLockRef.current) return;
     const owner = user.id;
+    const token = authSession?.access_token;
+    if (!token) return;
     const original = fallbackInput;
     submitLockRef.current = true;
     setSaving(true);
     setReceiptStatus(null);
     try {
+      if (!(await sameReviewSession(owner,token)))return;
       const result = await findOwnWeeklyReviewReceipt(
         supabase, owner, original.clientRequestId, original.weekStart,
       );
-      if (activeUserRef.current !== owner || selectedWeekRef.current !== original.weekStart) return;
+      if (!(await sameReviewSession(owner,token))
+        || selectedWeekRef.current !== original.weekStart)return;
       if (result.error) {
         setReceiptStatus('Impossible de vérifier ce bilan sur le serveur. La tentative est toujours protégée.');
         return;
@@ -524,8 +529,8 @@ function AccountWeeklyReviewsPage() {
         setReceiptStatus('Le serveur ne confirme pas encore ce bilan. Une réponse vide ne prouve pas un échec ; aucun nouvel envoi n’a été effectué.');
         return;
       }
-      await finishDraft(original.weekStart);
-      if (activeUserRef.current !== owner) return;
+      await finishDraft(original.weekStart,owner,token);
+      if (!(await sameReviewSession(owner,token)))return;
       setPotentiallySent(false);
       setFallbackInput(null);
       setQueuedMessage('Le bilan est confirmé sur le serveur avec l’identifiant de la tentative d’origine.');
@@ -543,22 +548,30 @@ function AccountWeeklyReviewsPage() {
   async function saveFailedAttemptLocally() {
     if (!fallbackInput || !user || saving || localConflict || thisWeekQueued
       || submitLockRef.current) return;
+    const owner=user.id;
+    const token=authSession?.access_token;
+    if(!token)return;
+    const original=fallbackInput;
     submitLockRef.current=true;
     setSaving(true);
     setError(null);
     try {
-      if(!(await isDraftRevisionCurrent(weeklyReviewFormDraftId(user.id,fallbackInput.weekStart),user.id,
-        weekTokenRef.current.get(fallbackInput.weekStart)??null))){
+      if (!(await sameReviewSession(owner,token)))return;
+      if(!(await isDraftRevisionCurrent(weeklyReviewFormDraftId(owner,original.weekStart),owner,
+        weekTokenRef.current.get(original.weekStart)??null))){
         setLocalConflictedWeeks((current)=>new Set(current).add(fallbackInput.weekStart));
         setError('Le brouillon a changé dans un autre onglet. La tentative n’a pas été placée en file.');
         return;
       }
-      await saveUncertainSubmissionLocally(supabase, user.id, {
+      if (!(await sameReviewSession(owner,token)))return;
+      await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'submit_weekly_review',
-        payload: fallbackInput,
+        payload: original,
       });
-      setQueuedReview({week:fallbackInput.weekStart,status:'failed',canRevise:false});
-      await finishDraft(fallbackInput.weekStart);
+      if (!(await sameReviewSession(owner,token)))return;
+      setQueuedReview({week:original.weekStart,status:'failed',canRevise:false});
+      await finishDraft(original.weekStart,owner,token);
+      if (!(await sameReviewSession(owner,token)))return;
       setFallbackInput(null);
       setPotentiallySent(false);
       setClientRequestId(crypto.randomUUID());
