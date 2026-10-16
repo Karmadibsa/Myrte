@@ -339,6 +339,10 @@ function AccountSpontaneousSessionPage() {
       return;
     }
 
+    if (!activities.some((activity) => activity.id === formDraft.activityTypeId)) {
+      setError('L’activité de ce brouillon n’est plus disponible. Choisissez une activité actuelle avant de l’enregistrer.');
+      return;
+    }
     const input: CreateSpontaneousSessionInput = spontaneousDraftToCreateInput(formDraft);
 
     const owner = user?.id;
@@ -571,6 +575,10 @@ function AccountSpontaneousSessionPage() {
                 onChange={(event) => changeDraft({ activityTypeId: event.target.value })}
                 disabled={busy || queued || Boolean(fallbackInput)
                   || Boolean(formDraft.potentiallySent) || activities.length === 0}>
+                {formDraft.activityTypeId
+                  && !activities.some((activity) => activity.id === formDraft.activityTypeId)
+                  ? <option value={formDraft.activityTypeId}>Activité devenue indisponible — choisissez-en une autre</option>
+                  : null}
                 {activities.map((activity) => (
                   <option key={activity.id} value={activity.id}>{activity.label}</option>
                 ))}
@@ -594,7 +602,9 @@ function AccountSpontaneousSessionPage() {
           <p><label>Durée réelle (min) <input type="number" min={1} max={10080} name="duration" value={formDraft.duration} onChange={(event) => changeDraft({ duration: event.target.value })} disabled={busy || queued || Boolean(fallbackInput) || Boolean(formDraft.potentiallySent)} /></label></p>
           <p><label>Distance réelle (m) <input type="number" min={1} max={10000000} name="distance" value={formDraft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={busy || queued || Boolean(fallbackInput) || Boolean(formDraft.potentiallySent)} /></label></p>
           <p><label>Ressenti après la séance (-5 à +5) <input type="number" min={-5} max={5} name="feeling" value={formDraft.feeling} onChange={(event) => changeDraft({ feeling: event.target.value })} disabled={busy || queued || Boolean(fallbackInput) || Boolean(formDraft.potentiallySent)} /></label></p>
-          <button type="submit" disabled={!draftReady || busy || queued || Boolean(fallbackInput) || localConflict || activities.length === 0}>
+          <button type="submit" disabled={!draftReady || busy || queued || Boolean(fallbackInput)
+            || Boolean(formDraft.potentiallySent) || localConflict || activities.length === 0
+            || !activities.some((activity) => activity.id === formDraft.activityTypeId)}>
             {queued ? (needsServerVerification ? 'Activité à vérifier sur le serveur' : 'Activité en attente de synchronisation') : busy ? 'Enregistrement…' : 'Enregistrer l’activité'}
           </button>
           {' '}
