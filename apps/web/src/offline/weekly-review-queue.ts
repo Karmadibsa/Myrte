@@ -58,12 +58,13 @@ export function pendingWeeklyReviewState(
     && !Array.isArray(item.payload)
     && (item.payload as { weekStart?: unknown }).weekStart === weekStart,
   ).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  if (matches.length === 0) return null;
+  const [current] = matches;
+  if (!current) return null;
   return {
-    status: matches[0].status,
+    status: current.status,
     canReviseBeforeFirstDispatch: matches.length === 1
-      && canReplacePendingWeeklyReview(matches[0], 'offline'),
-    actionSnapshot: matches.length === 1 ? snapshotQueueAction(matches[0]) : null,
+      && canReplacePendingWeeklyReview(current, 'offline'),
+    actionSnapshot: matches.length === 1 ? snapshotQueueAction(current) : null,
   };
 }
 
