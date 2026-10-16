@@ -16,6 +16,13 @@ import { verifyUnconfirmedOfflineMutation } from './verify-unconfirmed';
 import type { QueueActionSnapshot } from './queue-action-guard';
 import { visibleSessionView } from '../lib/session-scoped-view';
 
+type ScopedFlag = { userId: string; authSession: object };
+
+function hasVisibleScope(flag: ScopedFlag | null, userId: string | null, session: object | null) {
+  return Boolean(flag && userId && session
+    && flag.userId === userId && flag.authSession === session);
+}
+
 type AttentionMutation = {
   id: string;
   kind: OfflineMutationKind;
@@ -46,10 +53,10 @@ export function OfflineSyncStatus() {
     expiringSoon: number;
     expiringDraftCount: number;
   }>({ userId: null, authSession: null, pending: 0, attention: [], expiringSoon: 0, expiringDraftCount: 0 });
-  const [syncingFor, setSyncingFor] = useState<string | null>(null);
-  const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
-  const [localReadErrorFor, setLocalReadErrorFor] = useState<string | null>(null);
-  const [localActionErrorFor, setLocalActionErrorFor] = useState<string | null>(null);
+  const [syncingFor, setSyncingFor] = useState<ScopedFlag | null>(null);
+  const [syncErrorFor, setSyncErrorFor] = useState<ScopedFlag | null>(null);
+  const [localReadErrorFor, setLocalReadErrorFor] = useState<ScopedFlag | null>(null);
+  const [localActionErrorFor, setLocalActionErrorFor] = useState<ScopedFlag | null>(null);
   const [staleActionFor, setStaleActionFor] = useState<{
     userId: string;
     mutationId: string;
@@ -85,10 +92,10 @@ export function OfflineSyncStatus() {
     expiringSoon: 0, expiringDraftCount: 0,
   });
   const { pending, attention, expiringSoon, expiringDraftCount } = visible;
-  const syncing = syncingFor === userId;
-  const syncError = syncErrorFor === userId;
-  const localReadError = localReadErrorFor === userId;
-  const localActionError = localActionErrorFor === userId;
+  const syncing = hasVisibleScope(syncingFor, userId, session);
+  const syncError = hasVisibleScope(syncErrorFor, userId, session);
+  const localReadError = hasVisibleScope(localReadErrorFor, userId, session);
+  const localActionError = hasVisibleScope(localActionErrorFor, userId, session);
 
   const refresh = useCallback(async () => {
     const version = ++refreshVersionRef.current;
@@ -148,7 +155,7 @@ export function OfflineSyncStatus() {
           userId, authSession: scopedSession, pending: 0,
           attention: [], expiringSoon: 0, expiringDraftCount: 0,
         });
-        setLocalReadErrorFor(userId);
+        setLocalReadErrorFor({ userId, authSession: scopedSession });
       }
     }
   }, [userId, session]);
@@ -157,18 +164,20 @@ export function OfflineSyncStatus() {
     if (!userId || !session || !navigator.onLine || runningUsersRef.current.has(userId)) return;
     runningUsersRef.current.add(userId);
     if (visibleUserRef.current === userId) {
-      setSyncingFor(userId);
+      setSyncingFor({ userId, authSession: session });
       setSyncErrorFor(null);
     }
     try {
       await flushOfflineMutations(supabase, userId);
       if (visibleUserRef.current === userId && visibleSessionRef.current === session) await refresh();
     } catch {
-      if (visibleUserRef.current === userId && visibleSessionRef.current === session) setSyncErrorFor(userId);
+      if (visibleUserRef.current === userId && visibleSessionRef.current === session) {
+        setSyncErrorFor({ userId, authSession: session });
+      }
     } finally {
       runningUsersRef.current.delete(userId);
       if (visibleUserRef.current === userId) {
-        setSyncingFor(null);
+        setSyncingFor((current) => hasVisibleScope(current, userId, session) ? null : current);
         // A fresh JWT for the SAME account may have attempted to sync while
         // the old run still owned the lock. Recheck once it has finished.
         // The queue's uncertainty flags still prohibit unsafe replay.
@@ -325,7 +334,9 @@ export function OfflineSyncStatus() {
             setLocalActionErrorFor(null);
             await sync();
           } catch {
-            if (visibleUserRef.current === userId) setLocalActionErrorFor(userId);
+            if (visibleUserRef.current === userId && visibleSessionRef.current === scopedSession) {
+              setLocalActionErrorFor({ userId, authSession: scopedSession });
+            }
           }
         }}>Réessayer</button> : null}{' '}
         <button type="button" disabled={syncing} onClick={async () => {
