@@ -14,6 +14,7 @@ import { getOfflineRecovery, type OfflineRecovery } from './recovery';
 import { canRetryOfflineFailure } from './retry-policy';
 import { verifyUnconfirmedOfflineMutation } from './verify-unconfirmed';
 import type { QueueActionSnapshot } from './queue-action-guard';
+import { visibleSessionView } from '../lib/session-scoped-view';
 
 type AttentionMutation = {
   id: string;
@@ -27,21 +28,24 @@ type AttentionMutation = {
 };
 
 export function OfflineSyncStatus() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const userId = user?.id ?? null;
   const visibleUserRef = useRef(userId);
+  const visibleSessionRef = useRef(session);
   visibleUserRef.current = userId;
+  visibleSessionRef.current = session;
 
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine);
   // Keep async results scoped to the account they were requested for.
   // An account switch must never momentarily display another user's entries.
   const [queueState, setQueueState] = useState<{
     userId: string | null;
+    authSession: object | null;
     pending: number;
     attention: AttentionMutation[];
     expiringSoon: number;
     expiringDraftCount: number;
-  }>({ userId: null, pending: 0, attention: [], expiringSoon: 0, expiringDraftCount: 0 });
+  }>({ userId: null, authSession: null, pending: 0, attention: [], expiringSoon: 0, expiringDraftCount: 0 });
   const [syncingFor, setSyncingFor] = useState<string | null>(null);
   const [syncErrorFor, setSyncErrorFor] = useState<string | null>(null);
   const [localReadErrorFor, setLocalReadErrorFor] = useState<string | null>(null);
@@ -52,6 +56,7 @@ export function OfflineSyncStatus() {
   } | null>(null);
   const [serverVerification, setServerVerification] = useState<{
     userId:string;
+    authSession: object;
     mutationId:string;
     revision:string;
     status:'checking'|'confirmed'|'not_confirmed'|'unavailable';
@@ -65,10 +70,13 @@ export function OfflineSyncStatus() {
     verificationVersionRef.current += 1;
     setServerVerification(null);
     setStaleActionFor(null);
-  }, [userId]);
+  }, [userId, session]);
 
-  const visible = queueState.userId === userId
-    ? queueState : { userId, pending: 0, attention: [] as AttentionMutation[], expiringSoon: 0, expiringDraftCount: 0 };
+  const visible = visibleSessionView(queueState, userId, session, {
+    userId, authSession: session,
+    pending: 0, attention: [] as AttentionMutation[],
+    expiringSoon: 0, expiringDraftCount: 0,
+  });
   const { pending, attention, expiringSoon, expiringDraftCount } = visible;
   const syncing = syncingFor === userId;
   const syncError = syncErrorFor === userId;
@@ -77,9 +85,10 @@ export function OfflineSyncStatus() {
 
   const refresh = useCallback(async () => {
     const version = ++refreshVersionRef.current;
-    if (!userId) {
+    const scopedSession = session;
+    if (!userId || !scopedSession) {
       if (visibleUserRef.current === null) {
-        setQueueState({ userId: null, pending: 0, attention: [], expiringSoon: 0, expiringDraftCount: 0 });
+        setQueueState({ userId: null, authSession: null, pending: 0, attention: [], expiringSoon: 0, expiringDraftCount: 0 });
       }
       return;
     }
@@ -89,11 +98,13 @@ export function OfflineSyncStatus() {
       // snapshot, so simultaneous changes cannot mix different revisions.
       const snapshot = await getLocalQueueSnapshot(userId);
       if (visibleUserRef.current !== userId
+        || visibleSessionRef.current !== scopedSession
         || version !== refreshVersionRef.current) return;
 
       setLocalReadErrorFor(null);
       setQueueState({
         userId,
+        authSession: scopedSession,
         pending: snapshot.unsyncedCount - snapshot.conflictCount,
         expiringSoon: snapshot.expiringSoonCount,
         expiringDraftCount: snapshot.expiringDraftCount,
@@ -122,12 +133,21 @@ export function OfflineSyncStatus() {
       });
     } catch {
       if (visibleUserRef.current === userId
-        && version === refreshVersionRef.current) setLocalReadErrorFor(userId);
+        && visibleSessionRef.current === scopedSession
+        && version === refreshVersionRef.current) {
+        // An unreadable queue is NOT an actionable snapshot. Fail closed:
+        // clear previous retry/discard controls rather than trusting stale rows.
+        setQueueState({
+          userId, authSession: scopedSession, pending: 0,
+          attention: [], expiringSoon: 0, expiringDraftCount: 0,
+        });
+        setLocalReadErrorFor(userId);
+      }
     }
-  }, [userId]);
+  }, [userId, session]);
 
   const sync = useCallback(async () => {
-    if (!userId || !navigator.onLine || runningUsersRef.current.has(userId)) return;
+    if (!userId || !session || !navigator.onLine || runningUsersRef.current.has(userId)) return;
     runningUsersRef.current.add(userId);
     if (visibleUserRef.current === userId) {
       setSyncingFor(userId);
@@ -135,14 +155,14 @@ export function OfflineSyncStatus() {
     }
     try {
       await flushOfflineMutations(supabase, userId);
-      if (visibleUserRef.current === userId) await refresh();
+      if (visibleUserRef.current === userId && visibleSessionRef.current === session) await refresh();
     } catch {
-      if (visibleUserRef.current === userId) setSyncErrorFor(userId);
+      if (visibleUserRef.current === userId && visibleSessionRef.current === session) setSyncErrorFor(userId);
     } finally {
       runningUsersRef.current.delete(userId);
-      if (visibleUserRef.current === userId) setSyncingFor(null);
+      if (visibleUserRef.current === userId && visibleSessionRef.current === session) setSyncingFor(null);
     }
-  }, [refresh, userId]);
+  }, [refresh, userId, session]);
 
   useEffect(() => {
     void refresh();
@@ -190,7 +210,7 @@ export function OfflineSyncStatus() {
   if (online && pending === 0 && attention.length === 0 && expiringSoon === 0 && expiringDraftCount === 0 && !syncError && !localReadError && !localActionError) return null;
 
   return <aside aria-live="polite" aria-label="État de synchronisation">
-    {localReadError ? <p role="alert">Impossible de lire les saisies conservées sur cet appareil. Les informations affichées peuvent être anciennes. Aucun nouvel envoi n’est nécessaire pour réessayer cette lecture.</p> : null}
+    {localReadError ? <p role="alert">Impossible de vérifier les saisies conservées sur cet appareil. Les anciennes actions ont été masquées pour éviter de modifier une copie périmée. Réessayez la lecture, sans nouvel envoi.</p> : null}
     {localActionError ? <p role="alert">L’action demandée sur cette saisie locale a échoué. Rien n’a été confirmé comme modifié. Vérifiez la saisie avant de réessayer.</p> : null}
     {syncError ? <p role="alert">La synchronisation avec le serveur a échoué. Les saisies locales sont conservées. Réessayez lorsque la connexion fonctionne.</p> : null}
     {!online ? <p>Hors ligne. Les saisies compatibles restent sur cet appareil au maximum 7 jours, puis peuvent être supprimées même sans synchronisation.</p> : null}
