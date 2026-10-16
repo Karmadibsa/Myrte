@@ -402,7 +402,7 @@ function AccountSpontaneousSessionPage() {
         return;
       }
       if (!navigator.onLine) {
-        await queueOfflineMutation(owner, {
+        await queueOfflineMutation(supabase, { ownerId: owner, accessToken: token }, {
           kind: 'create_spontaneous_session',
           payload: input,
         });
@@ -537,7 +537,7 @@ function AccountSpontaneousSessionPage() {
       await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'create_spontaneous_session',
         payload: fallbackInput,
-      });
+      }, token);
       if (!(await sameSession(owner, token))) return;
       if (!(await clearFinishedDraft(owner))) {
         setError('La tentative a été conservée ou acceptée, mais le brouillon local n’a pas pu être nettoyé. Aucun autre envoi ne sera autorisé.');
