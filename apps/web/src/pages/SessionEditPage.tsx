@@ -158,6 +158,21 @@ function ScopedSessionEditPage() {
     return sameEditor(owner, id) && revision === revisionRef.current;
   }
 
+  async function releaseDefinitivelyRejectedIntent(snapshot: SessionEditDraft, owner: string) {
+    // Only a real, non-transport server rejection can clear the durable
+    // potentially-dispatched marker. Missing/ambiguous responses keep it.
+    const clean = { ...snapshot, uncertainOperation: undefined };
+    try {
+      if (!(await preserveLatestDraft(clean, owner))) return false;
+      if (!sameEditor(owner, snapshot.sessionId)) return false;
+      setDraft(clean);
+      return true;
+    } catch {
+      if (sameEditor(owner, snapshot.sessionId)) setUncertain(true);
+      return false;
+    }
+  }
+
   async function load(restore = true) {
     const userId = user?.id;
     const id = sessionId;
@@ -420,6 +435,16 @@ function ScopedSessionEditPage() {
       const result = await updatePlannedSession(supabase, input);
       if (!sameEditor(owner, id)) return;
       if (result.error) {
+        if (!isUncertainNetworkFailure(result.error)) {
+          if (!(await releaseDefinitivelyRejectedIntent(draft, owner))) {
+            if (sameEditor(owner, id)) {
+              setUncertain(true);
+              setError('Impossible de confirmer la correction du brouillon local après le refus du serveur. Aucun nouvel envoi n’est autorisé.');
+            }
+            return;
+          }
+        }
+        if (!sameEditor(owner, id)) return;
         if (result.error.code === '40001') {
           setConflict(true);
           setError('Cette séance a changé sur le serveur. Votre brouillon est conservé ; relisez la séance avant de repartir.');
@@ -487,6 +512,16 @@ function ScopedSessionEditPage() {
       });
       if (!sameEditor(owner, id)) return;
       if (result.error) {
+        if (!isUncertainNetworkFailure(result.error)) {
+          if (!(await releaseDefinitivelyRejectedIntent(draft, owner))) {
+            if (sameEditor(owner, id)) {
+              setUncertain(true);
+              setError('Impossible de confirmer la correction du brouillon local après le refus du serveur. Aucun nouvel envoi n’est autorisé.');
+            }
+            return;
+          }
+        }
+        if (!sameEditor(owner, id)) return;
         if (result.error.code === '40001') {
           setConflict(true);
           setError('Cette séance a changé sur le serveur. Rechargez son état avant toute suppression.');
