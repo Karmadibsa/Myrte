@@ -14,8 +14,23 @@ const valid = {
   weekly_reviews: [],
   weekly_adjustments: [],
   trends: [],
+  session_result_reasons: [],
+  planning_event_reasons: [],
+  session_adaptations: [],
+  session_feelings: [],
+  trend_evidence: [],
   friendships: [],
+  close_friend_flags: [],
   blocked_users: [],
+  sharing_presets: [],
+  sharing_person_overrides: [],
+  session_sharing_overrides: [],
+  encouragements: [],
+  support_requests_sent: [],
+  support_requests_received: [],
+  notification_preferences: [],
+  notification_person_preferences: [],
+  study: null,
 };
 
 describe('personal server export validation', () => {
@@ -60,6 +75,31 @@ describe('personal server export validation', () => {
       'session_planning_events', 'weekly_adjustments']) {
       expect(isValidPersonalExport({ ...valid, [key]: null }, accountId)).toBe(false);
     }
+  });
+
+  it('refuses to silently omit any v4 collection, even when empty', () => {
+    const keys = [
+      'session_result_reasons', 'planning_event_reasons',
+      'session_adaptations', 'session_feelings', 'trend_evidence',
+      'close_friend_flags', 'sharing_presets', 'sharing_person_overrides',
+      'session_sharing_overrides', 'encouragements',
+      'support_requests_sent', 'support_requests_received',
+      'notification_preferences', 'notification_person_preferences',
+    ];
+    for (const key of keys) {
+      expect(isValidPersonalExport({ ...valid, [key]: undefined }, accountId)).toBe(false);
+      expect(isValidPersonalExport({ ...valid, [key]: [] }, accountId)).toBe(true);
+    }
+  });
+
+  it('accepts absent study enrollment but refuses an incomplete study section', () => {
+    expect(isValidPersonalExport({ ...valid, study: null }, accountId)).toBe(true);
+    expect(isValidPersonalExport({
+      ...valid, study: { participant: { study_version: 'synthetic' } },
+    }, accountId)).toBe(false);
+    expect(isValidPersonalExport({
+      ...valid, study: { participant: {}, actions: [] },
+    }, accountId)).toBe(true);
   });
 
   it('refuses export for a different account even if the RPC returned HTTP 200', () => {
