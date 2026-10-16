@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { getAdminParticipantList } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
+import { requireAdminRows } from '../auth/admin-read-payload';
 
 type Participant = {
   participant_code: string;
@@ -18,7 +19,7 @@ export function ParticipantsPage() {
   const load = useCallback(async (): Promise<Participant[]> => {
     const result = await getAdminParticipantList(supabase);
     if (result.error) throw result.error;
-    return (result.data ?? []) as Participant[];
+    return requireAdminRows<Participant>(result.data);
   }, []);
   const { phase, data, error, retry } = useAdminRead(load);
 
