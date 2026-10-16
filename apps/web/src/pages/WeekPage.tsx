@@ -122,6 +122,7 @@ function AccountWeekPage() {
   }
 
   function changeDraft(patch: Partial<PlannedFormDraft>) {
+    if (createLockRef.current) return;
     draftRevisionRef.current += 1;
     editedRef.current = true;
     setDraft((current) => ({
@@ -216,7 +217,8 @@ function AccountWeekPage() {
   }
 
   async function saveDraftNow() {
-    if (!user?.id || !draftReady || submitting || finishedRef.current || localConflict) return;
+    if (!user?.id || !draftReady || submitting || finishedRef.current || localConflict
+      || createLockRef.current) return;
     const userId = user.id;
     const revision = draftRevisionRef.current;
     setDraftStatus('saving');
@@ -337,7 +339,7 @@ function AccountWeekPage() {
   }, [weekStart, user?.id]);
 
   async function discardUnfinishedDraft() {
-    if (!user?.id || !draftReady || submitting || localConflict) return;
+    if (!user?.id || !draftReady || submitting || localConflict || createLockRef.current) return;
     if (!window.confirm('Effacer le brouillon de cette séance sur cet appareil ? Cette action est définitive et ne supprime aucune séance déjà enregistrée sur le serveur.')) return;
 
     const userId = user.id;
@@ -507,10 +509,10 @@ function AccountWeekPage() {
       <p><Link to="/seances/spontanee">Ajouter une activité spontanée</Link></p>
 
       <nav aria-label="Changer de semaine">
-        <button type="button" onClick={() => moveWeek(-7)}>Semaine précédente</button>{' '}
+        <button type="button" disabled={submitting} onClick={() => moveWeek(-7)}>Semaine précédente</button>{' '}
         <strong>{formatDay(weekStart)} → {formatDay(addDays(weekStart, 6))}</strong>{' '}
-        <button type="button" onClick={() => moveWeek(7)}>Semaine suivante</button>{' '}
-        <button type="button" onClick={chooseCurrentWeek}>Cette semaine</button>
+        <button type="button" disabled={submitting} onClick={() => moveWeek(7)}>Semaine suivante</button>{' '}
+        <button type="button" disabled={submitting} onClick={chooseCurrentWeek}>Cette semaine</button>
       </nav>
 
       <form onSubmit={onSubmit} aria-busy={submitting}>
