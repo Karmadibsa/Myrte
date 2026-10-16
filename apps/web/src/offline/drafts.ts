@@ -3,6 +3,10 @@ import { normalizeStoredOfflineError } from './error-codes';
 import { mayReplaceDraft, type DraftWriteOutcome } from './draft-concurrency';
 import { advanceRemotePrivacyPurge, canAccessLocalPrivacy, type RemotePrivacyPurgePhase, type RemotePrivacyPurgeState } from './privacy-purge-state';
 import { isPrivacyCleanupLocked, persistPrivacyCleanupLock } from './privacy-cleanup-lock';
+import { notifyLocalQueueChanged } from './queue-events';
+
+/** Seven days after the last update. The deletion policy is unchanged. */
+export const LOCAL_DRAFT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type DraftKind = 'planned_session' | 'session_result' | 'weekly_review' | 'onboarding' | 'activity_catalog' | 'spontaneous_session' | 'session_edit';
 
@@ -141,6 +145,7 @@ export async function saveDraft(draft: Omit<LocalDraft, 'updatedAt'>) {
   if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) {
     throw new Error('local_privacy_cleanup_required');
   }
+  if (draft.kind !== 'activity_catalog') notifyLocalQueueChanged();
 }
 
 /**
@@ -155,7 +160,7 @@ export async function saveDraftGuarded(
 ): Promise<DraftWriteOutcome> {
   const epoch = privacyEpoch;
   if (!isLocalPrivacyAvailable()) return { status: 'privacy_changed' } as const;
-  return localDb.transaction('rw', localDb.drafts, async () => {
+  const result = await localDb.transaction('rw', localDb.drafts, async () => {
     if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) return { status: 'privacy_changed' } as const;
     const current = await localDb.drafts.get(draft.id);
     if (!mayReplaceDraft(current, draft.userId, expectedRevision)) {
@@ -170,6 +175,9 @@ export async function saveDraftGuarded(
     });
     return { status: 'saved', revisionToken } as const;
   });
+  if (result.status === 'saved' && draft.kind !== 'activity_catalog'
+    && epoch === privacyEpoch && isLocalPrivacyAvailable()) notifyLocalQueueChanged();
+  return result;
 }
 
 /**
@@ -183,7 +191,7 @@ export async function removeDraftGuarded(
 ): Promise<'deleted' | 'conflict' | 'privacy_changed'> {
   const epoch = privacyEpoch;
   if (!isLocalPrivacyAvailable()) return 'privacy_changed' as const;
-  return localDb.transaction('rw', localDb.drafts, async () => {
+  const result = await localDb.transaction('rw', localDb.drafts, async () => {
     if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) return 'privacy_changed' as const;
     const current = await localDb.drafts.get(id);
     if (!mayReplaceDraft(current, userId, expectedRevision)) return 'conflict' as const;
@@ -191,6 +199,8 @@ export async function removeDraftGuarded(
     if (current) await localDb.drafts.delete(id);
     return 'deleted' as const;
   });
+  if (result === 'deleted' && epoch === privacyEpoch && isLocalPrivacyAvailable()) notifyLocalQueueChanged();
+  return result;
 }
 
 /**
@@ -226,35 +236,39 @@ export async function getDraft(id: string, userId: string) {
 export async function removeDraft(id: string, userId: string) {
   assertLocalPrivacyAvailable();
   const epoch = privacyEpoch;
-  await localDb.transaction('rw', localDb.drafts, async () => {
-    if (epoch !== privacyEpoch) return;
+  const removed = await localDb.transaction('rw', localDb.drafts, async () => {
+    if (epoch !== privacyEpoch) return false;
     assertLocalPrivacyAvailable();
     const draft = await localDb.drafts.get(id);
-    if (draft?.userId === userId) await localDb.drafts.delete(id);
+    if (draft?.userId !== userId) return false;
+    await localDb.drafts.delete(id);
+    return draft.kind !== 'activity_catalog';
   });
-  if (epoch !== privacyEpoch) throw new Error('local_privacy_cleanup_required');
+  if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) throw new Error('local_privacy_cleanup_required');
+  if (removed) notifyLocalQueueChanged();
 }
 
 export async function clearUserDrafts(userId: string) {
   assertLocalPrivacyAvailable();
   const epoch = privacyEpoch;
-  await localDb.transaction('rw', localDb.drafts, async () => {
-    if (epoch !== privacyEpoch) return;
+  const removed = await localDb.transaction('rw', localDb.drafts, async () => {
+    if (epoch !== privacyEpoch) return 0;
     assertLocalPrivacyAvailable();
-    await localDb.drafts.where('userId').equals(userId).delete();
+    return localDb.drafts.where('userId').equals(userId).delete();
   });
-  if (epoch !== privacyEpoch) throw new Error('local_privacy_cleanup_required');
+  if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) throw new Error('local_privacy_cleanup_required');
+  if (removed > 0) notifyLocalQueueChanged();
 }
 
 export async function clearExpiredLocalData(now = new Date()) {
   assertLocalPrivacyAvailable();
   const epoch = privacyEpoch;
-  const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  await localDb.transaction('rw', localDb.drafts, localDb.mutations, async () => {
-    if (epoch !== privacyEpoch) return;
+  const cutoff = new Date(now.getTime() - LOCAL_DRAFT_RETENTION_MS).toISOString();
+  const removed = await localDb.transaction('rw', localDb.drafts, localDb.mutations, async () => {
+    if (epoch !== privacyEpoch) return false;
     assertLocalPrivacyAvailable();
-    await localDb.drafts.where('updatedAt').below(cutoff).delete();
-    await localDb.mutations.where('expiresAt').belowOrEqual(now.toISOString()).delete();
+    const removedDrafts = await localDb.drafts.where('updatedAt').below(cutoff).delete();
+    const removedMutations = await localDb.mutations.where('expiresAt').belowOrEqual(now.toISOString()).delete();
 
     // A previous app version stored arbitrary server messages in lastError.
     // Remove those messages during normal cleanup, without discarding user
@@ -268,7 +282,9 @@ export async function clearExpiredLocalData(now = new Date()) {
         lastError: normalizeStoredOfflineError(item.lastError),
       });
     }
+    return removedDrafts > 0 || removedMutations > 0;
   });
+  if (removed && epoch === privacyEpoch && isLocalPrivacyAvailable()) notifyLocalQueueChanged();
 }
 
 export async function clearAllLocalData(announceToOtherTabs = true) {

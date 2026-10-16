@@ -1,4 +1,4 @@
-import { clearExpiredLocalData, currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, type LocalDraft, type OfflineMutation } from './drafts';
+import { clearExpiredLocalData, currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, LOCAL_DRAFT_RETENTION_MS, type LocalDraft, type OfflineMutation } from './drafts';
 import { OFFLINE_EXPIRY_WARNING_MS, summarizeLocalQueueRisk, type LocalQueueRisk } from './queue-risk';
 
 export type LocalDataRisk = LocalQueueRisk & { draftCount: number };
@@ -35,10 +35,6 @@ export type LocalQueueSnapshot = LocalQueueRisk & {
   attention: OfflineMutation[];
   expiringDraftCount: number;
 };
-
-// Keep this equal to the deletion threshold in drafts.ts.
-// This is only a warning, not a change to the seven-day retention policy.
-export const LOCAL_DRAFT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Warning-only draft summary: never include payloads, IDs or user text. */
 export function countExpiringPersonalDrafts(

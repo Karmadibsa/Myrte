@@ -22,3 +22,10 @@ Le panneau de synchronisation signalait uniquement les **mutations** en attente,
 5. L'absence d'onglet ouvert dans les dernières 24 heures peut toujours empêcher l'affichage de l'alerte : ne prétendre ni notification garantie, ni récupération après effacement.
 
 **Séquence :** Codex teste/fixe, puis Claude adapte la présentation en justifiant tout changement de règle.
+
+## Actualisation après modification locale
+
+- La constante des sept jours est désormais partagée entre le nettoyage dans `drafts.ts` et le calcul de l'échéance dans `local-data-risk.ts` : pas de divergence possible entre politique et avertissement.
+- Après validation d'une transaction Dexie, les sauvegardes/suppressions de brouillons personnels, et le nettoyage effectif des éléments expirés, émettent un signal fixe `changed` déjà utilisé par le panneau hors ligne. Les payloads, notes, IDs de compte et identifiants des brouillons ne sont **jamais** diffusés. Le cache technique `activity_catalog` ne déclenche pas de signal de sauvegarde.
+- Un brouillon prolongé par une nouvelle saisie n'est donc plus affiché comme expirant dès que sa sauvegarde est réellement terminée ; les autres onglets rechargent leur propre résumé depuis IndexedDB.
+- Codex : contrôler l'absence de boucle infinie lorsqu'un nettoyage supprime un élément et déclenche un nouveau `refresh`; vérifier le volume de signaux lors des sauvegardes différées ; simuler édition puis expiration, avec deux onglets.
