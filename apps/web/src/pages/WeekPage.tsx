@@ -7,7 +7,7 @@ import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
-import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
+import { cacheActivityCatalog, cachedActivityCatalogSchema, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
 import { defaultPlannedFormDraft, plannedDraftToCreateInput, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
@@ -340,12 +340,16 @@ function AccountWeekPage() {
       }
       if (activityResult.error) {
         if (activities.length === 0) setError(publicErrorMessage(activityResult.error, 'session'));
-      } else if (!Array.isArray(activityResult.data)) {
-        if (activities.length === 0) setError('La liste des activités n’a pas pu être vérifiée.');
       } else {
-        const available = activityResult.data as Activity[];
-        setActivities(available);
-        void cacheActivityCatalog(owner, available).catch(() => {});
+        // The same schema protects the local offline catalog. An HTTP 200
+        // with invalid options must not displace a previously valid cache.
+        const catalog = cachedActivityCatalogSchema.safeParse(activityResult.data);
+        if (!catalog.success) {
+          setError('La liste des activités n’a pas pu être vérifiée.');
+        } else {
+          setActivities(catalog.data);
+          void cacheActivityCatalog(owner, catalog.data).catch(() => {});
+        }
       }
 
       if (sessionResult.error || profileResult.error) {
