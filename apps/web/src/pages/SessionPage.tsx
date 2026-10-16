@@ -550,19 +550,26 @@ function AccountSessionPage() {
   }
 
   async function saveFailedAttemptLocally() {
-    if (!fallbackInput || !user || busy || queued || !session || localConflict) return;
+    if (!fallbackInput || !user || busy || queued || !session || localConflict
+      || submitLockRef.current || !authSession) return;
+    const owner = user.id;
+    const token = authSession.access_token;
+    submitLockRef.current = true;
     setBusy(true);
     setError(null);
     try {
+      if (!(await sameSession(owner, token))) return;
       if (!(await isDraftRevisionCurrent(sessionResultFormDraftId(user.id, session.id), user.id, draftTokenRef.current))) {
         setLocalConflict(true);
         setError('Un autre onglet a enregistré un résultat plus récent. La tentative n’a pas été mise en file.');
         return;
       }
-      await saveUncertainSubmissionLocally(supabase, user.id, {
+      if (!(await sameSession(owner, token))) return;
+      await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'record_session_result', payload: fallbackInput,
       });
-      await finishDraft(user.id, session.id);
+      if (!(await sameSession(owner, token))) return;
+      await finishDraft(owner, session.id);
       setFallbackInput(null);
       setQueueStatus('failed');
       setQueued(true);
@@ -570,7 +577,8 @@ function AccountSessionPage() {
     } catch (cause) {
       setError(publicErrorMessage(cause, 'session'));
     } finally {
-      setBusy(false);
+      submitLockRef.current = false;
+      if (currentUserRef.current === owner) setBusy(false);
     }
   }
 
@@ -676,8 +684,16 @@ function AccountSessionPage() {
       }}>Actualiser l’état de cette séance</button>
     </div> : null}
     {fallbackInput ? <div>
-      <p>Le serveur n’a pas confirmé cette tentative. Elle peut déjà avoir été traitée. Conserver localement la même tentative permet de vérifier ce que le serveur a reçu, sans nouvel envoi automatique.</p>
-      <button type="button" disabled={busy} onClick={() => void saveFailedAttemptLocally()}>Conserver cette tentative sur cet appareil</button>
+      <p role="status">Cette tentative a peut-être déjà été enregistrée sur le serveur. Elle est bloquée avec son identifiant d’origine : aucun second envoi automatique.</p>
+      {receiptStatus ? <p role="status">{receiptStatus}</p> : null}
+      <button type="button" disabled={busy || localConflict}
+        onClick={() => void verifyOriginalResultReceipt()}>
+        Vérifier le résultat sur le serveur, sans nouvel envoi
+      </button>{' '}
+      <button type="button" disabled={busy || localConflict}
+        onClick={() => void saveFailedAttemptLocally()}>
+        Conserver cette tentative sur cet appareil
+      </button>
     </div> : null}
     {saved ? <div>
       <p role="status">Résultat confirmé par le serveur. Le rechargement de la séance est encore nécessaire avant toute nouvelle modification.</p>
@@ -688,7 +704,7 @@ function AccountSessionPage() {
     {error ? <p role="alert">{error}</p> : null}
 
     {draft ? <form onSubmit={onSubmit} aria-busy={busy}>
-      <fieldset disabled={busy || queued}>
+      <fieldset disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}>
         <legend>Résultat</legend>
         {([
           ['completed_as_planned', 'Réalisée comme prévu'],
@@ -705,7 +721,7 @@ function AccountSessionPage() {
 
       {draft.status !== 'cancelled' && draft.status !== 'moved' ? <>
         <p><label>Durée réelle (min) <input type="number" min={1} max={10080}
-          value={draft.actualDuration} disabled={busy || queued}
+          value={draft.actualDuration} disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           onChange={(event) => editDraft({ actualDuration: event.target.value })} /></label></p>
         <p><label>Distance réelle (m) <input type="number" min={1} max={10000000}
           value={draft.actualDistance} disabled={busy || queued}
@@ -772,7 +788,7 @@ function AccountSessionPage() {
       </> : null}
 
       <button type="submit" disabled={busy || queued || saved || Boolean(fallbackInput)
-        || draftConflict || localConflict || (draft.status === 'completed_adapted' && ![
+        || Boolean(draft.potentiallySent) || draftConflict || localConflict || (draft.status === 'completed_adapted' && ![
           draft.changedDuration, draft.changedDistance, draft.changedActivity,
           draft.changedTiming, draft.changedPerceivedIntensity, draft.changedOther,
         ].some(Boolean))}>
@@ -780,11 +796,13 @@ function AccountSessionPage() {
           : busy ? 'Enregistrement…' : draft.status === 'moved' ? 'Choisir le nouveau moment' : 'Enregistrer'}
       </button>
       {' '}
-      <button type="button" disabled={busy || queued || localConflict} onClick={() => void saveDraftNow()}>
+      <button type="button" disabled={busy || queued || localConflict || Boolean(fallbackInput)
+        || Boolean(draft.potentiallySent)} onClick={() => void saveDraftNow()}>
         Enregistrer le brouillon maintenant
       </button>
       {' '}
-      <button type="button" disabled={busy || queued || localConflict} onClick={() => void discardDraft()}>
+      <button type="button" disabled={busy || queued || localConflict || Boolean(fallbackInput)
+        || Boolean(draft.potentiallySent)} onClick={() => void discardDraft()}>
         Effacer le brouillon de résultat
       </button>
       <p><Link to={`/seances/${session.id}/modifier`}>Modifier les détails de la séance</Link></p>
