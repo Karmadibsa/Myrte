@@ -2,27 +2,11 @@ import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { getMyProfile } from '@myrte/database';
 import { useAuth } from './AuthProvider';
+import { currentOnboardingGateState, type ScopedOnboardingState } from './onboarding-gate-state';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { postAuthDestinationFromLocation, safePostAuthDestination } from './redirect';
 
-type OnboardingState = 'loading' | 'pending' | 'complete' | 'error';
-
-type ScopedOnboardingState = {
-  userId: string | null;
-  phase: OnboardingState;
-  error: string | null;
-};
-
-/** Scope a cached gate answer to the account it was read for. */
-export function currentOnboardingGateState(
-  stored: ScopedOnboardingState,
-  userId: string | null,
-): ScopedOnboardingState {
-  return userId && stored.userId === userId
-    ? stored
-    : { userId, phase: 'loading', error: null };
-}
 
 function useOnboardingState() {
   const { user } = useAuth();
