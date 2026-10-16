@@ -385,7 +385,7 @@ function AccountSpontaneousSessionPage() {
       }
       if (!(await sameSession(owner, token))) return;
       // Never bypass an offline intent whose form survived a failed cleanup.
-      let existingCreation;
+      let existingCreation: Awaited<ReturnType<typeof getPendingCreationRequestStatus>>;
       try {
         existingCreation = await getPendingCreationRequestStatus(
           owner, 'create_spontaneous_session', input.clientRequestId,
