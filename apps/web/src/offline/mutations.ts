@@ -376,12 +376,16 @@ export async function queueOfflineMutation(
     await localDb.mutations.add(row);
     return row;
   });
-  // An Auth change after a committed Dexie transaction cannot roll it back.
-  // Keep the original row and UUID, but do not report it as a new success.
+  // A successful Dexie commit is durable even if Auth changes immediately
+  // afterwards. Publish the queue change without including user data, so a
+  // newly authenticated view can discover the preserved original request.
+  // Never claim success for the old caller under the replacement JWT.
+  if (generation === currentLocalPrivacyEpoch() && isLocalPrivacyAvailable()) {
+    notifyLocalQueueChanged();
+  }
   if (!(await hasMatchingReplaySession(client, scope, generation))) {
     throw new Error('offline_mutation_session_changed');
   }
-  notifyLocalQueueChanged();
   return stored;
 }
 
