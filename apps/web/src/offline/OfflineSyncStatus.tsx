@@ -156,7 +156,9 @@ export function OfflineSyncStatus() {
   }, [userId, session]);
 
   const sync = useCallback(async () => {
-    if (!userId || !session || !navigator.onLine || runningUsersRef.current.has(userId)) return;
+    if (!userId || !session || !navigator.onLine || runningUsersRef.current.has(userId)
+      || visibleUserRef.current !== userId
+      || visibleSessionRef.current !== session) return;
     runningUsersRef.current.add(userId);
     if (visibleUserRef.current === userId) {
       setSyncingFor({ userId, authSession: session });
