@@ -40,3 +40,7 @@ Aucune donnée réelle, token, `.env` ou dump utilisateur dans les tickets, test
 ## Mise à jour — reprise des claims après crash (16 octobre 2026)
 
 Un claim `syncing` resté sans réponse plus de 30 minutes n'est plus réinséré en `pending`. Il passe désormais en `failed/rpc_unconfirmed` avec conservation du payload et du `clientRequestId`, pour vérification serveur strictement en lecture seule. Voir `OFFLINE-INTERRUPTED-REPLAY-HANDOFF.md`. L'ancien scénario « un nouveau claim après 30 minutes » doit être **remplacé** dans la recette par le contrôle de l'absence de second envoi.
+
+## Complément 16 octobre — accusés de sauvegarde brouillon et purge concurrente
+
+Même après un commit Dexie réussi, une purge arrivée entre la fin de la transaction et la réponse au formulaire invalide l'accusé de sauvegarde. `saveDraftGuarded` et `removeDraftGuarded` vérifient donc de nouveau **après** la transaction la génération de confidentialité et le verrou ; en cas de changement ils retournent `privacy_changed` plutôt que `saved`/`deleted`. La prévalidation `isDraftRevisionCurrent` refait ce même contrôle après sa transaction de lecture. Les signaux `changed` ne sont émis que pour un résultat encore autorisé. Tests unitaires purement préparés dans `draft-concurrency.test.ts`.

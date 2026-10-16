@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mayReplaceDraft } from './draft-concurrency';
+import { isDraftOperationResultCurrent, mayReplaceDraft } from './draft-concurrency';
 
 describe('local draft revision guard', () => {
   const owner = 'synthetic-account-one';
@@ -35,5 +35,14 @@ describe('local draft revision guard', () => {
     expect(mayReplaceDraft(shared, owner, tabBOldRevision)).toBe(false);
     // A later delete from B must obey the same rule as a save.
     expect(mayReplaceDraft(shared, owner, tabBOldRevision)).toBe(false);
+  });
+});
+
+describe('privacy epoch after an IndexedDB draft transaction', () => {
+  it('keeps a committed result valid only while privacy remains available', () => {
+    expect(isDraftOperationResultCurrent(8, 8, true)).toBe(true);
+    expect(isDraftOperationResultCurrent(8, 9, true)).toBe(false);
+    expect(isDraftOperationResultCurrent(8, 8, false)).toBe(false);
+    expect(isDraftOperationResultCurrent(0, 1, false)).toBe(false);
   });
 });

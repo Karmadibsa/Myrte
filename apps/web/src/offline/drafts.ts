@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { normalizeStoredOfflineError } from './error-codes';
-import { mayReplaceDraft, type DraftWriteOutcome } from './draft-concurrency';
+import { isDraftOperationResultCurrent, mayReplaceDraft, type DraftWriteOutcome } from './draft-concurrency';
 import { advanceRemotePrivacyPurge, canAccessLocalPrivacy, type RemotePrivacyPurgePhase, type RemotePrivacyPurgeState } from './privacy-purge-state';
 import { isPrivacyCleanupLocked, persistPrivacyCleanupLock } from './privacy-cleanup-lock';
 import { notifyLocalQueueChanged } from './queue-events';
@@ -175,8 +175,12 @@ export async function saveDraftGuarded(
     });
     return { status: 'saved', revisionToken } as const;
   });
-  if (result.status === 'saved' && draft.kind !== 'activity_catalog'
-    && epoch === privacyEpoch && isLocalPrivacyAvailable()) notifyLocalQueueChanged();
+  // A purge may have committed after this write transaction. Never tell the
+  // form that its draft was saved if logout subsequently invalidated it.
+  if (!isDraftOperationResultCurrent(epoch, privacyEpoch, isLocalPrivacyAvailable())) {
+    return { status: 'privacy_changed' } as const;
+  }
+  if (result.status === 'saved' && draft.kind !== 'activity_catalog') notifyLocalQueueChanged();
   return result;
 }
 
@@ -199,7 +203,10 @@ export async function removeDraftGuarded(
     if (current) await localDb.drafts.delete(id);
     return 'deleted' as const;
   });
-  if (result === 'deleted' && epoch === privacyEpoch && isLocalPrivacyAvailable()) notifyLocalQueueChanged();
+  if (!isDraftOperationResultCurrent(epoch, privacyEpoch, isLocalPrivacyAvailable())) {
+    return 'privacy_changed' as const;
+  }
+  if (result === 'deleted') notifyLocalQueueChanged();
   return result;
 }
 
@@ -215,12 +222,13 @@ export async function isDraftRevisionCurrent(
 ): Promise<boolean> {
   const epoch = privacyEpoch;
   if (!isLocalPrivacyAvailable()) return false;
-  return localDb.transaction('r', localDb.drafts, async () => {
+  const result = await localDb.transaction('r', localDb.drafts, async () => {
     if (epoch !== privacyEpoch || !isLocalPrivacyAvailable()) return false;
     const stored = await localDb.drafts.get(id);
     return epoch === privacyEpoch && isLocalPrivacyAvailable()
       && mayReplaceDraft(stored, userId, expectedRevision);
   });
+  return result && isDraftOperationResultCurrent(epoch, privacyEpoch, isLocalPrivacyAvailable());
 }
 
 export async function getDraft(id: string, userId: string) {

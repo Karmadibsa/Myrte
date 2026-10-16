@@ -13,3 +13,15 @@ export type DraftWriteOutcome =
   | { status: 'saved'; revisionToken: string }
   | { status: 'conflict' }
   | { status: 'privacy_changed' };
+
+/**
+ * Transactions can commit just before an unrelated tab purges IndexedDB.
+ * Never report a successful local save/delete after the privacy epoch changed.
+ */
+export function isDraftOperationResultCurrent(
+  startedEpoch: number,
+  currentEpoch: number,
+  privacyAvailable: boolean,
+): boolean {
+  return startedEpoch === currentEpoch && privacyAvailable;
+}
