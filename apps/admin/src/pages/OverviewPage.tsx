@@ -4,6 +4,7 @@ import { getAdminCohortOverview, getAdminTechnicalSummary } from '@myrte/databas
 import { supabase } from '../lib/supabase';
 import { useAdminRoles } from '../auth/AdminAal2Gate';
 import { useAdminRead } from '../auth/useAdminRead';
+import { requireAdminSummary } from '../auth/admin-read-payload';
 
 type CohortOverview = {
   participants_count: number;
@@ -43,10 +44,10 @@ export function OverviewPage() {
     if (technicalResult?.error) throw technicalResult.error;
     return {
       cohort: researcher
-        ? (((cohortResult?.data ?? [])[0] ?? null) as CohortOverview | null)
+        ? requireAdminSummary<CohortOverview>(cohortResult?.data)
         : null,
       technical: technician
-        ? (((technicalResult?.data ?? [])[0] ?? null) as TechnicalSummary | null)
+        ? requireAdminSummary<TechnicalSummary>(technicalResult?.data)
         : null,
     };
   }, [researcher, technician]);
