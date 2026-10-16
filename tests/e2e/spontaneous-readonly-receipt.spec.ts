@@ -37,12 +37,14 @@ test.describe('read-only recovery of uncertain spontaneous session', () => {
       expect(originalRequestId).toBeTruthy();
       expect(query.get('client_request_id')).toBe('eq.' + originalRequestId);
       expect(query.get('origin')).toBe('eq.spontaneous');
+      const ownerFilter = query.get('user_id');
+      expect(ownerFilter).toMatch(/^eq\.[0-9a-f-]{36}$/i);
       return route.fulfill({
         status: 200, contentType: 'application/vnd.pgrst.object+json',
         body: available
           ? JSON.stringify({
-            id: receiptSessionId, origin: 'spontaneous',
-            client_request_id: originalRequestId,
+            id: receiptSessionId, user_id: ownerFilter?.slice(3),
+            origin: 'spontaneous', client_request_id: originalRequestId,
           }) : 'null',
       });
     });
