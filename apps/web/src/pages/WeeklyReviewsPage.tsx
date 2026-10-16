@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
+import { findOwnWeeklyReviewReceipt, getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
 import type { SubmitWeeklyReviewInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -57,6 +57,7 @@ function AccountWeeklyReviewsPage() {
   const [saving,setSaving]=useState(false);
   const [fallbackInput,setFallbackInput]=useState<SubmitWeeklyReviewInput|null>(null);
   const [potentiallySent,setPotentiallySent]=useState(false);
+  const [receiptStatus,setReceiptStatus]=useState<string|null>(null);
   const [draftReady,setDraftReady]=useState(false);
   const [draftStatus,setDraftStatus]=useState<'restored'|'saving'|'saved'|'unavailable'|null>(null);
   const [draftConflict,setDraftConflict]=useState(false);
@@ -330,6 +331,7 @@ function AccountWeeklyReviewsPage() {
     setQueuedMessage(null);
     setFallbackInput(null);
     setPotentiallySent(false);
+    setReceiptStatus(null);
     void restoreWeek(weekStart,reviews);
   }
 
@@ -466,6 +468,43 @@ function AccountWeeklyReviewsPage() {
       }
     } finally {
       remoteDispatchRef.current = false;
+      submitLockRef.current = false;
+      if (activeUserRef.current === owner) setSaving(false);
+    }
+  }
+
+  async function verifyOriginalReceipt() {
+    if (!fallbackInput || !user?.id || saving || submitLockRef.current) return;
+    const owner = user.id;
+    const original = fallbackInput;
+    submitLockRef.current = true;
+    setSaving(true);
+    setReceiptStatus(null);
+    try {
+      const result = await findOwnWeeklyReviewReceipt(
+        supabase, owner, original.clientRequestId, original.weekStart,
+      );
+      if (activeUserRef.current !== owner || selectedWeekRef.current !== original.weekStart) return;
+      if (result.error) {
+        setReceiptStatus('Impossible de vérifier ce bilan sur le serveur. La tentative est toujours protégée.');
+        return;
+      }
+      const row = confirmedRpcRow(result.data);
+      if (!row) {
+        setReceiptStatus('Le serveur ne confirme pas encore ce bilan. Une réponse vide ne prouve pas un échec ; aucun nouvel envoi n’a été effectué.');
+        return;
+      }
+      await finishDraft(original.weekStart);
+      if (activeUserRef.current !== owner) return;
+      setPotentiallySent(false);
+      setFallbackInput(null);
+      setQueuedMessage('Le bilan est confirmé sur le serveur avec l’identifiant de la tentative d’origine.');
+      await refresh();
+    } catch {
+      if (activeUserRef.current === owner) {
+        setReceiptStatus('Vérification indisponible. Le brouillon initial reste protégé.');
+      }
+    } finally {
       submitLockRef.current = false;
       if (activeUserRef.current === owner) setSaving(false);
     }
@@ -608,6 +647,10 @@ function AccountWeeklyReviewsPage() {
       {fallbackInput?<div>
         <p role="status">Cette tentative est protégée contre la modification et la suppression tant qu’elle n’est pas conservée localement.</p>
         <p>Le serveur n’a pas confirmé cette tentative. Vous pouvez conserver exactement ce bilan sur cet appareil, sans en générer un nouveau.</p>
+        {receiptStatus ? <p role="status">{receiptStatus}</p> : null}
+        <button type="button" disabled={saving} onClick={() => void verifyOriginalReceipt()}>
+          Vérifier sur le serveur, sans nouvel envoi
+        </button>{' '}
         <button type="button" disabled={saving} onClick={() => void saveFailedAttemptLocally()}>
           Conserver cette tentative sur cet appareil
         </button>
