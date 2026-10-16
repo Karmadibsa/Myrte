@@ -351,7 +351,7 @@ function ScopedSessionEditPage() {
     }
   }
 
-  async function finishDraft(userId: string, id: string) {
+  async function finishDraft(userId: string, id: string): Promise<boolean> {
     finishedRef.current = true;
     revisionRef.current += 1;
     await writeQueueRef.current.catch(() => {});
@@ -360,13 +360,16 @@ function ScopedSessionEditPage() {
       if (outcome === 'conflict') {
         setLocalConflict(true);
         setDraftStatus('unavailable');
-        return;
+        return false;
       }
       if (outcome !== 'deleted') throw new Error('local_draft_privacy_changed');
       draftTokenRef.current = null;
       setDraftStatus(null);
+      return true;
     } catch {
+      setLocalConflict(true);
       setDraftStatus('unavailable');
+      return false;
     }
   }
 
@@ -513,7 +516,10 @@ function ScopedSessionEditPage() {
         setError('Le serveur n’a pas confirmé cette modification. Aucun nouvel envoi ne sera effectué automatiquement.');
         return;
       }
-      await finishDraft(owner, id);
+      if (!(await finishDraft(owner, id))) {
+        setError('La modification ou suppression est peut-être déjà enregistrée, mais le brouillon local n’a pas pu être nettoyé. Aucun autre envoi n’est autorisé.');
+        return;
+      }
       if (!sameEditor(owner, id)) return;
       navigate(`/seances/${id}`, { replace: true });
     } catch (cause) {
@@ -594,7 +600,10 @@ function ScopedSessionEditPage() {
         setError('La suppression n’a pas reçu de confirmation exploitable du serveur. Vérifiez la liste des séances.');
         return;
       }
-      await finishDraft(owner, id);
+      if (!(await finishDraft(owner, id))) {
+        setError('La modification ou suppression est peut-être déjà enregistrée, mais le brouillon local n’a pas pu être nettoyé. Aucun autre envoi n’est autorisé.');
+        return;
+      }
       if (!sameEditor(owner, id)) return;
       navigate('/semaine', { replace: true });
     } catch (cause) {
