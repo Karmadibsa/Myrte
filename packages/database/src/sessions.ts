@@ -129,3 +129,28 @@ export async function getSessionFeeling(client: SupabaseClient, sessionId: strin
 export async function getSessionReasons(client: SupabaseClient, sessionId: string) {
   return client.from('session_result_reasons').select('*, reason_catalog(*)').eq('session_id', sessionId).order('priority');
 }
+
+/**
+ * READ ONLY: locate a potentially accepted session request. An empty result
+ * is inconclusive, not proof the earlier RPC failed. Supabase RLS must still
+ * restrict sessions to the signed-in owner.
+ */
+export async function findOwnSessionReceipt(
+  client: SupabaseClient,
+  userId: string,
+  clientRequestId: string,
+  origin: 'planned' | 'spontaneous',
+) {
+  if (!userId || !clientRequestId) throw new Error('session_receipt_requires_identity');
+  const before = await client.auth.getSession();
+  if (before.error || before.data.session?.user.id !== userId) throw new Error('session_receipt_account_changed');
+  const receipt = await client.from('sessions')
+    .select('id,origin,client_request_id')
+    .eq('user_id', userId)
+    .eq('client_request_id', clientRequestId)
+    .eq('origin', origin)
+    .maybeSingle();
+  const after = await client.auth.getSession();
+  if (after.error || after.data.session?.user.id !== userId) throw new Error('session_receipt_account_changed');
+  return receipt;
+}
