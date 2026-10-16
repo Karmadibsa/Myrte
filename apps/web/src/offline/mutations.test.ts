@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { canMigrateLegacyWeeklyReview, canReplacePendingWeeklyReview, isOfflineMutationIdentityCollision, isReplayAccountValid, mutationId } from './mutations';
+import { canMigrateLegacyWeeklyReview, canReplacePendingWeeklyReview, isOfflineMutationIdentityCollision, isReplayAccountValid, mutationId, prepareLegacyWeeklyReviewMigration } from './mutations';
+import type { OfflineMutation } from './drafts';
+import { snapshotQueueAction } from './queue-action-guard';
 
 const review = {
   weekStart: '2026-10-05',
@@ -47,6 +49,66 @@ describe('legacy offline weekly review migration', () => {
     expect(canMigrateLegacyWeeklyReview('syncing', false)).toBe(false);
     expect(canMigrateLegacyWeeklyReview('pending', true)).toBe(false);
     expect(canMigrateLegacyWeeklyReview('conflict', true)).toBe(false);
+  });
+});
+
+describe('legacy weekly key migration retains genuine unsent work', () => {
+  const legacy: OfflineMutation = {
+    id: 'submit_weekly_review:2026-10-05',
+    userId: 'user-one',
+    kind: 'submit_weekly_review',
+    payload: review,
+    status: 'pending',
+    attemptCount: 0,
+    dispatchAttempted: false,
+    uncertainServerOutcome: false,
+    claimToken: undefined,
+    actionRevision: 'previous-local-revision',
+    lastError: undefined,
+    createdAt: '2026-10-06T08:00:00Z',
+    updatedAt: '2026-10-06T08:00:00Z',
+    expiresAt: '2026-10-13T08:00:00Z',
+  };
+  const targetId = 'submit_weekly_review:user-one:2026-10-05';
+
+  it('preserves a provably unsent request and its exact preflight revision', () => {
+    const migrated = prepareLegacyWeeklyReviewMigration(
+      legacy, targetId, 'offline', snapshotQueueAction(legacy), 'unused-random-revision',
+    );
+    expect(migrated).toEqual({
+      ...legacy, id: targetId,
+    });
+    expect(canReplacePendingWeeklyReview(migrated, 'offline')).toBe(true);
+  });
+
+  it('denies migration when the legacy version changed after preflight', () => {
+    const offered = snapshotQueueAction(legacy);
+    expect(() => prepareLegacyWeeklyReviewMigration(
+      { ...legacy, actionRevision: 'different-tab-wrote-first' },
+      targetId, 'offline', offered, 'new-revision',
+    )).toThrow('offline_mutation_id_reused_with_different_payload');
+    expect(() => prepareLegacyWeeklyReviewMigration(
+      legacy, targetId, 'offline', null, 'new-revision',
+    )).toThrow('offline_mutation_id_reused_with_different_payload');
+  });
+
+  it('does not turn unknown legacy dispatch history into a safe pending retry', () => {
+    for (const old of [
+      { ...legacy, dispatchAttempted: undefined },
+      { ...legacy, uncertainServerOutcome: undefined },
+      { ...legacy, dispatchAttempted: true },
+      { ...legacy, claimToken: 'old-claim' },
+      { ...legacy, attemptCount: 1 },
+      { ...legacy, status: 'failed' as const },
+    ]) {
+      const migrated = prepareLegacyWeeklyReviewMigration(
+        old, targetId, 'uncertain', undefined, 'replacement-revision',
+      );
+      expect(migrated.dispatchAttempted).toBe(true);
+      expect(migrated.actionRevision).toBe('replacement-revision');
+      expect(migrated.payload).toEqual(review);
+      expect(canReplacePendingWeeklyReview(migrated, 'offline')).toBe(false);
+    }
   });
 });
 
