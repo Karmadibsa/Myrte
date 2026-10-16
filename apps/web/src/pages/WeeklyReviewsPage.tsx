@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findOwnWeeklyReviewReceipt, getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
 import type { SubmitWeeklyReviewInput } from '@myrte/domain';
@@ -7,6 +8,7 @@ import { confirmedOwnWeeklyReviewReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { isValidReviewWeek } from '../week/review-week';
+import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
@@ -169,9 +171,15 @@ function AccountWeeklyReviewsPage() {
       if(userId){
         await clearExpiredLocalData();
         const stored=await getDraft(weeklyReviewFormDraftId(userId,week),userId);
-        recovered=readWeeklyReviewFormDraft(stored?.kind==='weekly_review'?stored.payload:null);
+        const inspected=inspectLocalDraft(stored,'weekly_review',
+          readWeeklyReviewFormDraft,(draft)=>draft.weekStart===week);
         recoveredToken=stored?.revisionToken??null;
-        if(recovered?.weekStart!==week) recovered=null;
+        if(inspected.status==='unreadable'){
+          // Do not synthesize a fresh sendable draft over an unknown payload.
+          setLocalConflictedWeeks(current=>new Set(current).add(week));
+          storageUnavailable=true;
+        }
+        if(inspected.status==='restored')recovered=inspected.draft;
       }
     }catch{
       storageUnavailable=true;
@@ -644,7 +652,8 @@ function AccountWeeklyReviewsPage() {
     {draftStatus==='saved'?<p role="status">Brouillon de bilan enregistré sur cet appareil.</p>:null}
     {draftStatus==='unavailable'?<p role="status">La sauvegarde locale du brouillon n’a pas pu être confirmée.</p>:null}
     {localConflict?<div>
-      <p role="alert">Ce bilan local a été modifié dans un autre onglet. La copie récente est protégée : aucun nouvel envoi ou effacement n’est possible depuis cet onglet.</p>
+      <p role="alert">Le brouillon local ne peut pas être remplacé en sécurité (modification dans un autre onglet ou données illisibles). Aucun nouvel envoi ou effacement n’est autorisé tant qu’une relecture sûre n’a pas réussi.</p>
+      <p><Link to="/parametres/donnees">Exporter les données locales</Link> avant toute réparation si nécessaire.</p>
       <button type="button" disabled={saving} onClick={()=>{
         if(!window.confirm('Recharger le brouillon local récent ? Les champs non sauvegardés ici seront abandonnés.'))return;
         editRevisionRef.current+=1;
