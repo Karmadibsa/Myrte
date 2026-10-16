@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getMyStudyActions, getMyStudyContext, withdrawFromStudy } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
-import { visibleAccountState } from '../lib/account-state';
+import { isCurrentPrivateSession, type PrivateSessionScope } from '../lib/private-read-state';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 
@@ -36,6 +36,7 @@ function safeStudyExternalUrl(value: string | null) {
 
 type StudyView = {
   userId: string | null;
+  authSession: object | null;
   context: StudyContext | null;
   actions: StudyAction[];
   loading: boolean;
@@ -44,41 +45,77 @@ type StudyView = {
   status: string | null;
 };
 
-function initialStudyView(userId: string | null): StudyView {
-  return { userId, context: null, actions: [], loading: true, busy: false, error: null, status: null };
+function initialStudyView(userId: string | null, authSession: object | null): StudyView {
+  return { userId, authSession, context: null, actions: [], loading: true, busy: false, error: null, status: null };
 }
 
 export function StudyPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const userId = user?.id ?? null;
-  const [stored, setStored] = useState<StudyView>(() => initialStudyView(null));
+  const activeSessionRef = useRef(session);
+  activeSessionRef.current = session;
+  const [stored, setStored] = useState<StudyView>(() => initialStudyView(null, null));
   const [reloadKey, setReloadKey] = useState(0);
   const lifecycleRef = useRef(0);
   const actionLockRef = useRef(false);
-  const visible = visibleAccountState(stored, userId, initialStudyView(userId));
+  // The user's Auth session may rotate before React runs the old effect
+  // cleanup. Never display the previous study code or actions in that frame.
+  const visible = userId && session && stored.userId === userId
+    && stored.authSession === session
+    ? stored
+    : initialStudyView(userId, session);
   const { context, actions, loading, busy, error, status } = visible;
 
   function commit(owner: string, lifecycle: number, change: (current: StudyView) => StudyView) {
     if (lifecycleRef.current !== lifecycle) return;
     setStored(previous =>
       lifecycleRef.current === lifecycle && previous.userId === owner
+        && previous.authSession === activeSessionRef.current
         ? change(previous) : previous);
+  }
+
+  async function isStillSameSession(scope: PrivateSessionScope, lifecycle: number) {
+    if (lifecycleRef.current !== lifecycle
+      || !isCurrentPrivateSession(scope, activeSessionRef.current)) return false;
+    try {
+      const current = await supabase.auth.getSession();
+      return lifecycleRef.current === lifecycle
+        && isCurrentPrivateSession(scope, activeSessionRef.current)
+        && !current.error && isCurrentPrivateSession(scope, current.data.session);
+    } catch {
+      return false;
+    }
   }
 
   useEffect(() => {
     const lifecycle = ++lifecycleRef.current;
     actionLockRef.current = false;
-    setStored(initialStudyView(userId));
-    if (!userId) return () => {
+    setStored(initialStudyView(userId, session));
+    if (!userId || !session) return () => {
       if (lifecycleRef.current === lifecycle) ++lifecycleRef.current;
     };
     let active = true;
+    const scope = { ownerId: userId, accessToken: session.access_token };
     void (async () => {
       try {
+        if (!(await isStillSameSession(scope, lifecycle))) {
+          commit(userId, lifecycle, previous => ({
+            ...previous, loading: false,
+            error: 'La session a changé. Reconnectez-vous pour vérifier votre participation.',
+          }));
+          return;
+        }
         const [contextResult, actionResult] = await Promise.all([
           getMyStudyContext(supabase), getMyStudyActions(supabase),
         ]);
         if (!active) return;
+        if (!(await isStillSameSession(scope, lifecycle))) {
+          commit(userId, lifecycle, previous => ({
+            ...previous, context: null, actions: [], loading: false,
+            error: 'La session a changé. Reconnectez-vous pour vérifier votre participation.',
+          }));
+          return;
+        }
         if (contextResult.error || actionResult.error) {
           commit(userId, lifecycle, previous => ({
             ...previous, context: null, actions: [], loading: false,
@@ -103,24 +140,30 @@ export function StudyPage() {
       active = false;
       if (lifecycleRef.current === lifecycle) ++lifecycleRef.current;
     };
-  }, [userId, reloadKey]);
+  }, [userId, session, reloadKey]);
 
   async function onWithdraw() {
     if (!userId || busy || loading || !context || context.withdrawn_at
       || actionLockRef.current) return;
+    if (!session) return;
+    // Capture the account/session BEFORE opening the native confirmation:
+    // another tab can sign out or switch accounts while it remains open.
+    const owner = userId;
+    const lifecycle = lifecycleRef.current;
+    const scope = { ownerId: owner, accessToken: session.access_token };
     if (!window.confirm(
       'Vous allez vous retirer de l’étude. Votre compte Myrte ne sera pas supprimé. Les actions de recherche futures ne seront plus proposées. Continuer ?',
     )) return;
+    if (!(await isStillSameSession(scope, lifecycle))) return;
 
-    const owner = userId;
-    const lifecycle = lifecycleRef.current;
     actionLockRef.current = true;
     commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null, status: null }));
     try {
+      if (!(await isStillSameSession(scope, lifecycle))) return;
       const result = await withdrawFromStudy(supabase);
-      // A request already accepted by the server cannot be undone on logout,
-      // but its result must not alter the next account's private UI.
-      if (lifecycleRef.current !== lifecycle) return;
+      // A request already accepted cannot be undone on logout, but no old
+      // result may update another session's private UI.
+      if (!(await isStillSameSession(scope, lifecycle))) return;
       if (result.error) {
         commit(owner, lifecycle, previous => ({
           ...previous, error: publicErrorMessage(result.error, 'study'),
@@ -148,10 +191,11 @@ export function StudyPage() {
         status: 'Votre retrait de l’étude est enregistré. Votre compte Myrte reste actif.',
       }));
 
+      if (!(await isStillSameSession(scope, lifecycle))) return;
       const [contextResult, actionResult] = await Promise.all([
         getMyStudyContext(supabase), getMyStudyActions(supabase),
       ]);
-      if (lifecycleRef.current !== lifecycle) return;
+      if (!(await isStillSameSession(scope, lifecycle))) return;
       if (contextResult.error || actionResult.error) {
         commit(owner, lifecycle, previous => ({
           ...previous,
