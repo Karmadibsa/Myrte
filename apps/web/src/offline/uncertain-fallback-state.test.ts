@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { uncertainFallbackAction } from './uncertain-fallback-state';
+import { canAcknowledgeExistingOfflineRequest, uncertainFallbackAction } from './uncertain-fallback-state';
 
 describe('lost direct RPC response colliding with the offline queue', () => {
   it('never changes the active replay claim, even if its payload is identical', () => {
@@ -63,5 +63,54 @@ describe('lost direct RPC response colliding with the offline queue', () => {
       uncertainServerOutcome: true,
       lastError: 'rpc_unconfirmed',
     })).toBe('unchanged');
+  });
+});
+
+describe('same idempotency UUID reused by an offline form', () => {
+  const neverSent = {
+    status: 'pending' as const,
+    attemptCount: 0,
+    dispatchAttempted: false,
+    uncertainServerOutcome: false,
+    lastError: undefined,
+  };
+
+  it('acknowledges only an unchanged request still known to be fully offline', () => {
+    expect(canAcknowledgeExistingOfflineRequest(neverSent)).toBe(true);
+  });
+
+  it('does not acknowledge claimed or committed-but-uncertain requests as pending', () => {
+    expect(canAcknowledgeExistingOfflineRequest({
+      ...neverSent, status: 'syncing',
+    })).toBe(false);
+    expect(canAcknowledgeExistingOfflineRequest({
+      ...neverSent, status: 'failed', attemptCount: 1,
+      dispatchAttempted: true, uncertainServerOutcome: true,
+      lastError: 'rpc_unconfirmed',
+    })).toBe(false);
+    expect(canAcknowledgeExistingOfflineRequest({
+      ...neverSent, status: 'pending', dispatchAttempted: true,
+    })).toBe(false);
+    expect(canAcknowledgeExistingOfflineRequest({
+      ...neverSent, status: 'pending', uncertainServerOutcome: true,
+    })).toBe(false);
+  });
+
+  it('rejects conflicts, incomplete legacy flags and rows with retry history', () => {
+    expect(canAcknowledgeExistingOfflineRequest({
+      ...neverSent, status: 'conflict',
+    })).toBe(false);
+    expect(canAcknowledgeExistingOfflineRequest({
+      ...neverSent, dispatchAttempted: undefined,
+    })).toBe(false);
+    expect(canAcknowledgeExistingOfflineRequest({
+      ...neverSent, uncertainServerOutcome: undefined,
+    })).toBe(false);
+    expect(canAcknowledgeExistingOfflineRequest({
+      ...neverSent, lastError: 'network_error',
+    })).toBe(false);
+    expect(canAcknowledgeExistingOfflineRequest({
+      ...neverSent, attemptCount: 1,
+    })).toBe(false);
   });
 });
