@@ -13,8 +13,11 @@ import {
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
-
-type GateState = 'loading' | 'allowed' | 'aal1' | 'forbidden' | 'error';
+import {
+  currentAdminGate,
+  type AdminGatePhase,
+  type AdminGateResolution,
+} from './admin-gate-state';
 
 const AdminRolesContext = createContext<AdminRole[] | null>(null);
 
@@ -37,35 +40,37 @@ export function AdminRoleGate({
 
 export function AdminAal2Gate({ children }: PropsWithChildren) {
   const { loading, user } = useAuth();
-  const [gate, setGate] = useState<GateState>('loading');
-  const [roles, setRoles] = useState<AdminRole[]>([]);
+  const [resolution, setResolution] = useState<AdminGateResolution>({
+    userId: null,
+    phase: 'loading',
+    roles: [],
+  });
 
   useEffect(() => {
     let cancelled = false;
-
     if (loading || !user) {
-      setRoles([]);
-      setGate('loading');
-      return () => {
-        cancelled = true;
-      };
+      setResolution({ userId: null, phase: 'loading', roles: [] });
+      return () => { cancelled = true; };
     }
 
-    setRoles([]);
-    setGate('loading');
+    const userId = user.id;
+    const update = (phase: AdminGatePhase, roles: AdminRole[] = []) => {
+      if (!cancelled) setResolution({ userId, phase, roles });
+    };
 
+    update('loading');
     void (async () => {
       try {
         const assurance = await getAdminAssuranceLevel(supabase);
         if (cancelled) return;
 
         if (assurance.error || !assurance.data) {
-          setGate('error');
+          update('error');
           return;
         }
 
         if (assurance.data.currentLevel !== 'aal2') {
-          setGate('aal1');
+          update('aal1');
           return;
         }
 
@@ -73,30 +78,31 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
         if (cancelled) return;
 
         if (admin.error) {
-          setGate('error');
+          update('error');
           return;
         }
 
-        setRoles(admin.roles);
-        setGate(admin.roles.length > 0 ? 'allowed' : 'forbidden');
+        update(admin.roles.length > 0 ? 'allowed' : 'forbidden', admin.roles);
       } catch {
-        if (!cancelled) setGate('error');
+        update('error');
       }
     })();
 
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [loading, user?.id]);
 
   if (loading) return <p role="status">Chargement…</p>;
   if (!user) return <Navigate to="/connexion" replace />;
-  if (gate === 'loading') return <p role="status">Vérification de la sécurité…</p>;
-  if (gate === 'aal1') return <Navigate to="/mfa" replace />;
-  if (gate === 'forbidden') return <p role="alert">Ce compte n’a pas de rôle administrateur actif.</p>;
-  if (gate === 'error') return <p role="alert">Impossible de vérifier les droits administrateur.</p>;
 
-  return <AdminRolesContext.Provider value={roles}>
+  // Render-time scoping is essential: useEffect cleanup happens AFTER React
+  // first renders with another account. Never flash the previous admin shell.
+  const current = currentAdminGate(user.id, resolution);
+  if (current.phase === 'loading') return <p role="status">Vérification de la sécurité…</p>;
+  if (current.phase === 'aal1') return <Navigate to="/mfa" replace />;
+  if (current.phase === 'forbidden') return <p role="alert">Ce compte n’a pas de rôle administrateur actif.</p>;
+  if (current.phase === 'error') return <p role="alert">Impossible de vérifier les droits administrateur.</p>;
+
+  return <AdminRolesContext.Provider value={current.roles}>
     {children}
   </AdminRolesContext.Provider>;
 }
