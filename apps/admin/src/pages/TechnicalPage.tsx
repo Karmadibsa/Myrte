@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
 import { useAuth } from '../auth/AuthProvider';
 import { isCurrentAdminRequestScope, mayConsumeSensitiveAdminResult, type AdminRequestScope } from '../auth/admin-request-scope';
+import { requireAdminRows, requireAdminSummary } from '../auth/admin-read-payload';
 
 type Summary = {
   unresolved_error_count: number;
@@ -89,9 +90,16 @@ export function TechnicalPage() {
         // Avoid presenting a partial snapshot as a complete health report.
         return;
       }
-      setSummary((((summaryResult.data ?? [])[0] ?? null) as Summary | null));
-      setNotificationHealth((((notificationResult.data ?? [])[0] ?? null) as NotificationHealth | null));
-      setEvents((eventResult.data ?? []) as TechnicalEvent[]);
+      const summary = requireAdminSummary<Summary>(summaryResult.data);
+      const health = requireAdminSummary<NotificationHealth>(notificationResult.data);
+      const recentEvents = requireAdminRows<TechnicalEvent>(eventResult.data);
+      if (!summary || !health) {
+        setError('Impossible de confirmer l’état technique du système.');
+        return;
+      }
+      setSummary(summary);
+      setNotificationHealth(health);
+      setEvents(recentEvents);
     } catch (cause) {
       if (generation === refreshGenerationRef.current
         && mountedRef.current && isCurrentAdminRequestScope(scope, sessionRef.current)) {
