@@ -81,7 +81,18 @@ test.describe('offline queue changes reach a tab without BroadcastChannel', () =
       await expect(status.getByText(/demande votre attention/)).toBeVisible();
       await expect(status.getByText('Création de séance')).toBeVisible();
       await expect(status.getByText('DO-NOT-EXPOSE-SYNTHETIC-NOTE')).toHaveCount(0);
-      await sender('remove');
+      // Deleting from the actual Myrte queue UI calls
+      // discardOfflineMutation -> notifyLocalQueueChanged. This exercises the
+      // real dual publisher (sender has BroadcastChannel) AND the receiver
+      // that relies on StorageEvent only, without a hand-written delete pulse.
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('myrte:offline-queue-changed'));
+      });
+      const senderStatus = page.getByRole('complementary', { name: 'État de synchronisation' });
+      await expect(senderStatus.getByRole('button', { name: 'Retirer la saisie locale' }))
+        .toBeVisible();
+      page.once('dialog', async (dialog) => { await dialog.accept(); });
+      await senderStatus.getByRole('button', { name: 'Retirer la saisie locale' }).click();
       await expect(status).toHaveCount(0);
     } finally {
       await sender('remove');
