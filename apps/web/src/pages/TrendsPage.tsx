@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   evaluateTrends,
   getTrendEvidenceDetails,
   getTrends,
   setTrendStatus,
 } from '@myrte/database';
+import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
+import { visibleAccountState } from '../lib/account-state';
 import { publicErrorMessage } from '../lib/user-errors';
 
 type Trend = {
@@ -37,117 +39,215 @@ function trendStatusLabel(status: string) {
   return 'À regarder';
 }
 
-export function TrendsPage() {
-  const [trends, setTrends] = useState<Trend[]>([]);
-  const [evidenceByTrend, setEvidenceByTrend] = useState<Record<string, Evidence[]>>({});
-  const [openTrendId, setOpenTrendId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [evidenceBusyId, setEvidenceBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+type TrendsViewState = {
+  userId: string | null;
+  trends: Trend[] | null;
+  evidenceByTrend: Record<string, Evidence[]>;
+  openTrendId: string | null;
+  evidenceBusyId: string | null;
+  evidenceErrorId: string | null;
+  busy: boolean;
+  loading: boolean;
+  error: string | null;
+};
 
-  async function refresh() {
+function emptyTrendsView(userId: string | null): TrendsViewState {
+  return {
+    userId, trends: null, evidenceByTrend: {}, openTrendId: null,
+    evidenceBusyId: null, evidenceErrorId: null,
+    busy: false, loading: true, error: null,
+  };
+}
+
+export function TrendsPage() {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [stored, setStored] = useState<TrendsViewState>(() => emptyTrendsView(null));
+  const [reload, setReload] = useState(0);
+  const lifecycleRef = useRef(0);
+  const listRequestRef = useRef(0);
+  const writeOwnerRef = useRef<string | null>(null);
+  const state = visibleAccountState(stored, userId, emptyTrendsView(userId));
+  const {
+    trends, evidenceByTrend, openTrendId, evidenceBusyId, evidenceErrorId,
+    busy, loading, error,
+  } = state;
+
+  function commit(owner: string, lifecycle: number, change: (prev: TrendsViewState) => TrendsViewState) {
+    if (lifecycleRef.current !== lifecycle) return;
+    setStored(current =>
+      current.userId === owner && lifecycleRef.current === lifecycle ? change(current) : current);
+  }
+
+  async function refresh(owner: string, lifecycle: number) {
+    const sequence = ++listRequestRef.current;
+    commit(owner, lifecycle, previous => ({
+      ...previous, loading: true, error: null,
+    }));
     try {
       const result = await getTrends(supabase);
-      if (result.error) setError(publicErrorMessage(result.error, 'trends'));
-      else setTrends((result.data ?? []) as Trend[]);
+      if (sequence !== listRequestRef.current) return;
+      if (result.error) {
+        commit(owner, lifecycle, previous => ({
+          ...previous, loading: false, trends: null,
+          evidenceByTrend: {}, openTrendId: null, evidenceErrorId: null,
+          error: publicErrorMessage(result.error, 'trends'),
+        }));
+      } else {
+        commit(owner, lifecycle, previous => ({
+          ...previous, loading: false, error: null,
+          trends: (result.data ?? []) as Trend[],
+          // Evidence can change after a fresh evaluation or status update.
+          evidenceByTrend: {}, openTrendId: null, evidenceErrorId: null,
+        }));
+      }
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'trends'));
+      if (sequence !== listRequestRef.current) return;
+      commit(owner, lifecycle, previous => ({
+        ...previous, loading: false, trends: null,
+        evidenceByTrend: {}, openTrendId: null, evidenceErrorId: null,
+        error: publicErrorMessage(cause, 'trends'),
+      }));
     }
   }
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {
+    const lifecycle = ++lifecycleRef.current;
+    setStored(emptyTrendsView(userId));
+    if (userId) void refresh(userId, lifecycle);
+    return () => {
+      if (lifecycleRef.current === lifecycle) ++lifecycleRef.current;
+    };
+  }, [userId, reload]);
 
-  async function evaluate() {
-    if (busy) return;
-    setBusy(true); setError(null);
+  async function performWrite(
+    write: () => ReturnType<typeof evaluateTrends>,
+  ) {
+    if (!userId || busy || loading || writeOwnerRef.current === userId) return;
+    const owner = userId;
+    const lifecycle = lifecycleRef.current;
+    writeOwnerRef.current = owner;
+    commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null }));
     try {
-      const result = await evaluateTrends(supabase);
+      const result = await write();
+      if (lifecycleRef.current !== lifecycle) return;
       if (result.error) {
-        setError(publicErrorMessage(result.error, 'trends'));
+        commit(owner, lifecycle, previous => ({
+          ...previous, error: publicErrorMessage(result.error, 'trends'),
+        }));
         return;
       }
-      await refresh();
+      await refresh(owner, lifecycle);
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'trends'));
+      commit(owner, lifecycle, previous => ({
+        ...previous, error: publicErrorMessage(cause, 'trends'),
+      }));
     } finally {
-      setBusy(false);
+      if (writeOwnerRef.current === owner) writeOwnerRef.current = null;
+      commit(owner, lifecycle, previous => ({ ...previous, busy: false }));
     }
   }
 
-  async function mark(id: string, status: 'relevant' | 'not_relevant' | 'unsure') {
-    if (busy) return;
-    setBusy(true); setError(null);
-    try {
-      const result = await setTrendStatus(supabase, { trendId: id, status });
-      if (result.error) {
-        setError(publicErrorMessage(result.error, 'trends'));
-        return;
-      }
-      await refresh();
-    } catch (cause) {
-      setError(publicErrorMessage(cause, 'trends'));
-    } finally {
-      setBusy(false);
-    }
+  function evaluate() {
+    void performWrite(() => evaluateTrends(supabase));
   }
 
-  async function toggleEvidence(trendId: string) {
-    if (openTrendId === trendId) {
-      setOpenTrendId(null);
-      return;
-    }
+  function mark(id: string, status: 'relevant' | 'not_relevant' | 'unsure') {
+    void performWrite(() => setTrendStatus(supabase, { trendId: id, status }));
+  }
 
-    setOpenTrendId(trendId);
-    if (evidenceByTrend[trendId]) return;
-
-    setEvidenceBusyId(trendId); setError(null);
+  async function loadEvidence(owner: string, lifecycle: number, trendId: string) {
+    commit(owner, lifecycle, previous => ({
+      ...previous, evidenceBusyId: trendId, evidenceErrorId: null, openTrendId: trendId,
+    }));
     try {
       const result = await getTrendEvidenceDetails(supabase, trendId);
       if (result.error) {
-        setError(publicErrorMessage(result.error, 'trends'));
+        commit(owner, lifecycle, previous => ({
+          ...previous, evidenceBusyId: null, evidenceErrorId: trendId,
+        }));
         return;
       }
-      setEvidenceByTrend((current) => ({
-        ...current,
-        [trendId]: (result.data ?? []) as Evidence[],
+      commit(owner, lifecycle, previous => ({
+        ...previous,
+        evidenceBusyId: null, evidenceErrorId: null,
+        evidenceByTrend: {
+          ...previous.evidenceByTrend,
+          [trendId]: (result.data ?? []) as Evidence[],
+        },
       }));
-    } catch (cause) {
-      setError(publicErrorMessage(cause, 'trends'));
-    } finally {
-      setEvidenceBusyId(null);
+    } catch {
+      commit(owner, lifecycle, previous => ({
+        ...previous, evidenceBusyId: null, evidenceErrorId: trendId,
+      }));
     }
+  }
+
+  function toggleEvidence(trendId: string) {
+    if (!userId || loading) return;
+    if (openTrendId === trendId) {
+      commit(userId, lifecycleRef.current, previous => ({
+        ...previous, openTrendId: null,
+      }));
+      return;
+    }
+    if (evidenceByTrend[trendId]) {
+      commit(userId, lifecycleRef.current, previous => ({
+        ...previous, openTrendId: trendId, evidenceErrorId: null,
+      }));
+      return;
+    }
+    void loadEvidence(userId, lifecycleRef.current, trendId);
   }
 
   return <section>
     <h1>Tendances</h1>
     <p>Les constats ci-dessous reposent sur des règles explicites, pas sur un modèle opaque.</p>
-    <button type="button" disabled={busy} onClick={() => void evaluate()}>
+    <button type="button" disabled={busy || loading} onClick={evaluate}>
       {busy ? 'Recalcul en cours…' : 'Recalculer les tendances'}
     </button>
-    {error ? <p role="alert">{error}</p> : null}
-    {trends.length===0 ? <p>Aucune tendance suffisamment étayée pour le moment.</p> : <ul>{trends.map((trend) => {
-      const evidence=evidenceByTrend[trend.id] ?? [];
-      const open=openTrendId===trend.id;
+    {loading ? <p role="status">Chargement des tendances…</p> : null}
+    {error ? <div>
+      <p role="alert">{error}</p>
+      <button type="button" disabled={busy}
+        onClick={() => setReload(value => value + 1)}>Réessayer le chargement</button>
+    </div> : null}
+    {!loading && !error && trends?.length === 0
+      ? <p>Aucune tendance suffisamment étayée pour le moment.</p> : null}
+    {!loading && !error && trends && trends.length > 0 ? <ul>{trends.map(trend => {
+      const evidence = evidenceByTrend[trend.id];
+      const open = openTrendId === trend.id;
+      const evidenceLoading = evidenceBusyId === trend.id;
+      const evidenceFailed = evidenceErrorId === trend.id;
       return <li key={trend.id}>
         <strong>{trend.title}</strong>
         <p>{trend.statement}</p>
         <p>Base du constat : {trend.numerator ?? '—'}{trend.denominator ? ` / ${trend.denominator}` : ''}</p>
         <p>Votre avis : <strong>{trendStatusLabel(trend.status)}</strong></p>
-        <button type="button" disabled={evidenceBusyId===trend.id} onClick={() => void toggleEvidence(trend.id)}>
-          {evidenceBusyId===trend.id ? 'Chargement des preuves…' : open ? 'Masquer les preuves' : 'Voir les preuves'}
+        <button type="button" disabled={evidenceLoading} onClick={() => toggleEvidence(trend.id)}>
+          {evidenceLoading ? 'Chargement des preuves…' : open ? 'Masquer les preuves' : 'Voir les preuves'}
         </button>{' '}
-        <button type="button" disabled={busy} onClick={() => void mark(trend.id,'relevant')}>Pertinent</button>{' '}
-        <button type="button" disabled={busy} onClick={() => void mark(trend.id,'not_relevant')}>Pas pertinent</button>{' '}
-        <button type="button" disabled={busy} onClick={() => void mark(trend.id,'unsure')}>Je ne sais pas encore</button>
+        <button type="button" disabled={busy || loading} onClick={() => mark(trend.id, 'relevant')}>Pertinent</button>{' '}
+        <button type="button" disabled={busy || loading} onClick={() => mark(trend.id, 'not_relevant')}>Pas pertinent</button>{' '}
+        <button type="button" disabled={busy || loading} onClick={() => mark(trend.id, 'unsure')}>Je ne sais pas encore</button>
         {open ? <section aria-label={`Preuves du constat : ${trend.title}`}>
-          {evidence.length===0 && evidenceBusyId!==trend.id ? <p>Aucun détail de preuve disponible.</p> : <ul>{evidence.map((item) => <li key={item.evidence_id}>
+          {evidenceLoading ? <p role="status">Recherche des éléments qui étayent ce constat…</p> : null}
+          {evidenceFailed ? <div>
+            <p role="alert">Impossible de vérifier les éléments de ce constat pour le moment.</p>
+            <button type="button" onClick={() => {
+              if (userId) void loadEvidence(userId, lifecycleRef.current, trend.id);
+            }}>Réessayer les preuves</button>
+          </div> : null}
+          {!evidenceLoading && !evidenceFailed && evidence?.length === 0
+            ? <p>Aucun détail de preuve disponible.</p> : null}
+          {evidence && evidence.length > 0 ? <ul>{evidence.map(item => <li key={item.evidence_id}>
             {item.session_date ? new Date(`${item.session_date}T12:00:00`).toLocaleDateString('fr-FR') : 'Date non disponible'}
             {item.activity_label ? ` — ${item.activity_label}` : ''}
             {item.reason_label ? ` — raison : ${item.reason_label}` : ''}
             {item.planning_event_type ? ` — organisation : ${item.planning_event_type}` : ''}
-          </li>)}</ul>}
+          </li>)}</ul> : null}
         </section> : null}
       </li>;
-    })}</ul>}
+    })}</ul> : null}
   </section>;
 }
