@@ -371,7 +371,9 @@ export function OfflineSyncStatus() {
             }
             setLocalActionErrorFor(null);
           } catch {
-            if (visibleUserRef.current === userId) setLocalActionErrorFor(userId);
+            if (visibleUserRef.current === userId && visibleSessionRef.current === scopedSession) {
+              setLocalActionErrorFor({ userId, authSession: scopedSession });
+            }
           }
           verificationVersionRef.current += 1;
           setServerVerification((current)=>current?.userId===userId && current.mutationId===item.id ? null : current);
