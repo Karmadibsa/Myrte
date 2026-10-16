@@ -10,7 +10,8 @@ const activity = '22222222-2222-4222-8222-222222222222';
 const session = '33333333-3333-4333-8333-333333333333';
 const week = '2026-10-12';
 type Candidate = Pick<OfflineMutation, 'id' | 'userId' | 'kind'
-  | 'payload' | 'status' | 'dispatchAttempted' | 'uncertainServerOutcome'>;
+  | 'payload' | 'status' | 'dispatchAttempted' | 'uncertainServerOutcome'
+  | 'attemptCount' | 'lastError' | 'claimToken'>;
 
 const planned: Candidate = {
   id: `create_planned_session:${request}`,
@@ -19,6 +20,9 @@ const planned: Candidate = {
   status: 'pending',
   dispatchAttempted: false,
   uncertainServerOutcome: false,
+  attemptCount: 0,
+  lastError: undefined,
+  claimToken: undefined,
   payload: {
     clientRequestId: request, activityTypeId: activity,
     planningPrecision: 'date', plannedDate: '2026-10-15',
@@ -88,6 +92,10 @@ describe('pre-dispatch validation of persisted queue data', () => {
       expect(isDispatchableQueuedMutation({ ...row, dispatchAttempted: true })).toBe(false);
       expect(isDispatchableQueuedMutation({ ...row, dispatchAttempted: undefined })).toBe(false);
       expect(isDispatchableQueuedMutation({ ...row, uncertainServerOutcome: true })).toBe(false);
+      expect(isDispatchableQueuedMutation({ ...row, uncertainServerOutcome: undefined })).toBe(false);
+      expect(isDispatchableQueuedMutation({ ...row, attemptCount: 1 })).toBe(false);
+      expect(isDispatchableQueuedMutation({ ...row, lastError: 'network_error' })).toBe(false);
+      expect(isDispatchableQueuedMutation({ ...row, claimToken: 'old-inflight-claim' })).toBe(false);
       expect(isDispatchableQueuedMutation({ ...row, status: 'syncing' })).toBe(false);
       expect(isDispatchableQueuedMutation({ ...row, status: 'failed' })).toBe(false);
     }
