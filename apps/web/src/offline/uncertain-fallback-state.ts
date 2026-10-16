@@ -25,3 +25,20 @@ export function uncertainFallbackAction(
   // that exact request for explicit read-only confirmation.
   return 'quarantine';
 }
+
+/**
+ * Reusing the same request UUID is safe only while it is an entirely local,
+ * undispatched pending intent. A finished/conflicting/uncertain queue row
+ * must never be acknowledged to the form as a fresh pending submission.
+ */
+export function canAcknowledgeExistingOfflineRequest(
+  row: Pick<OfflineMutation,
+    'status' | 'attemptCount' | 'lastError' | 'dispatchAttempted' | 'uncertainServerOutcome'
+  >,
+): boolean {
+  return row.status === 'pending'
+    && row.attemptCount === 0
+    && row.dispatchAttempted === false
+    && row.uncertainServerOutcome === false
+    && row.lastError === undefined;
+}
