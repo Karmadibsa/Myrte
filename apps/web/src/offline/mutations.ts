@@ -36,6 +36,7 @@ import {
 } from './replay-guard';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
 import { isCurrentQueueAction, mayWriteExpectedWeeklyReview, type QueueActionSnapshot } from './queue-action-guard';
+import { assertNoOtherQueuedSessionResult } from './queue-preflight-integrity';
 import { notifyLocalQueueChanged } from './queue-events';
 import { interruptedReplayReviewUpdate } from './interrupted-replay';
 import { invalidQueuedMutationUpdate, isDispatchableQueuedMutation } from './replay-dispatch-preflight';
@@ -264,6 +265,17 @@ export async function queueOfflineMutation(
   const stored = await localDb.transaction('rw', localDb.mutations, async () => {
     if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
       throw new Error('offline_mutation_cancelled_after_account_change');
+    }
+    if (normalized.kind === 'record_session_result') {
+      // The UUID-derived queue key alone is insufficient: two tabs can
+      // independently prepare distinct UUIDs for the same session. The
+      // read and write must share a Dexie readwrite transaction.
+      const sessionId = recordSessionResultSchema.parse(normalized.payload).sessionId;
+      const owned = await localDb.mutations.where('userId').equals(userId).toArray();
+      if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
+        throw new Error('offline_mutation_cancelled_after_account_change');
+      }
+      assertNoOtherQueuedSessionResult(owned, userId, id, sessionId);
     }
     // Migrate older week-only keys without losing an unsynced review.
     // If the old key belongs to another account, leave it untouched.
