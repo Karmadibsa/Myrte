@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { exportMyData } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { exportMyLocalData } from '../data-export/local';
-import { getLocalDataRisk, type LocalDataRisk } from '../offline/local-data-risk';
-import { LOCAL_QUEUE_CHANGED_EVENT } from '../offline/queue-events';
 import { isValidPersonalExport } from '../data-export/validate';
+import { visibleAccountState } from '../lib/account-state';
 import { supabase } from '../lib/supabase';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
+import { getLocalDataRisk, type LocalDataRisk } from '../offline/local-data-risk';
+import { LOCAL_QUEUE_CHANGED_EVENT } from '../offline/queue-events';
 
 function downloadJson(filename: string, payload: unknown) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -25,75 +26,118 @@ function downloadJson(filename: string, payload: unknown) {
   }
 }
 
+type DataView = {
+  userId: string | null;
+  busy: 'server' | 'local' | null;
+  error: PublicActionError | null;
+  status: string | null;
+  localRisk: LocalDataRisk | null;
+  riskError: boolean;
+};
+
+function initialView(userId: string | null): DataView {
+  return { userId, busy: null, error: null, status: null, localRisk: null, riskError: false };
+}
+
 export function DataSettingsPage() {
   const { user } = useAuth();
-  const [busy, setBusy] = useState<'server' | 'local' | null>(null);
-  const [error, setError] = useState<PublicActionError | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [localRisk, setLocalRisk] = useState<LocalDataRisk | null>(null);
+  const userId = user?.id ?? null;
+  const [stored, setStored] = useState<DataView>(() => initialView(null));
+  const generationRef = useRef(0);
+  const activeUserRef = useRef(userId);
+  activeUserRef.current = userId;
+  const actionLockRef = useRef(false);
+  const riskVersionRef = useRef(0);
+  const { busy, error, status, localRisk, riskError } =
+    visibleAccountState(stored, userId, initialView(userId));
+
+  function commit(owner: string, generation: number, update: (previous: DataView) => DataView) {
+    if (generationRef.current !== generation || activeUserRef.current !== owner) return;
+    setStored(previous =>
+      generationRef.current === generation && activeUserRef.current === owner
+        && previous.userId === owner ? update(previous) : previous);
+  }
 
   useEffect(() => {
-    let active = true;
-    const userId = user?.id;
-    if (!userId) return () => { active = false; };
+    const generation = ++generationRef.current;
+    actionLockRef.current = false;
+    const owner = userId;
+    setStored(initialView(owner));
+    if (!owner) return () => {
+      if (generationRef.current === generation) ++generationRef.current;
+    };
 
     function updateRisk() {
-      void getLocalDataRisk(userId!).then(
-        (risk) => { if (active) setLocalRisk(risk); },
-        () => { if (active) setLocalRisk(null); },
+      const version = ++riskVersionRef.current;
+      void getLocalDataRisk(owner!).then(
+        risk => {
+          if (version === riskVersionRef.current)
+            commit(owner!, generation, previous => ({ ...previous, localRisk: risk, riskError: false }));
+        },
+        () => {
+          if (version === riskVersionRef.current)
+            commit(owner!, generation, previous => ({ ...previous, localRisk: null, riskError: true }));
+        },
       );
     }
     updateRisk();
     window.addEventListener(LOCAL_QUEUE_CHANGED_EVENT, updateRisk);
+    window.addEventListener('focus', updateRisk);
     return () => {
-      active = false;
+      if (generationRef.current === generation) ++generationRef.current;
+      riskVersionRef.current += 1;
       window.removeEventListener(LOCAL_QUEUE_CHANGED_EVENT, updateRisk);
+      window.removeEventListener('focus', updateRisk);
     };
-  }, [user?.id]);
+  }, [userId]);
 
-  async function isStillSameAccount(userId: string) {
+  async function isStillSameAccount(owner: string, generation: number) {
+    if (generationRef.current !== generation || activeUserRef.current !== owner) return false;
     const { data, error: sessionError } = await supabase.auth.getSession();
-    return !sessionError && data.session?.user.id === userId;
+    return generationRef.current === generation && activeUserRef.current === owner
+      && !sessionError && data.session?.user.id === owner;
   }
 
-  async function onExport() {
-    if (busy || !user) return;
-    const userId = user.id;
-    setBusy('server');
-    setError(null);
-    setStatus(null);
+  async function performExport(kind: 'server' | 'local') {
+    if (!userId || busy || actionLockRef.current) return;
+    const owner = userId;
+    const generation = generationRef.current;
+    actionLockRef.current = true;
+    commit(owner, generation, previous => ({ ...previous, busy: kind, error: null, status: null }));
     try {
-      if (!(await isStillSameAccount(userId))) throw new Error('data_export_account_changed');
-      const result = await exportMyData(supabase);
-      if (result.error) {
-        setError(toPublicActionError(result.error, 'data_export'));
-        return;
+      if (!(await isStillSameAccount(owner, generation))) throw new Error('data_export_account_changed');
+      if (kind === 'server') {
+        const result = await exportMyData(supabase);
+        if (generationRef.current !== generation || activeUserRef.current !== owner) return;
+        if (result.error) throw result.error;
+        if (!(await isStillSameAccount(owner, generation))
+          || !isValidPersonalExport(result.data, owner)) {
+          throw new Error('data_export_invalid_or_account_changed');
+        }
+        // No asynchronous pause between this final owner check and the
+        // browser download. Do not publish another account's JSON.
+        if (activeUserRef.current !== owner || generationRef.current !== generation) return;
+        downloadJson(`myrte-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`, result.data);
+        commit(owner, generation, previous => ({
+          ...previous, status: 'Export du compte généré dans votre navigateur.',
+        }));
+      } else {
+        const data = await exportMyLocalData(supabase, owner);
+        if (!(await isStillSameAccount(owner, generation))) throw new Error('local_export_account_changed');
+        if (activeUserRef.current !== owner || generationRef.current !== generation) return;
+        downloadJson(`myrte-brouillons-locaux-${new Date().toISOString().slice(0, 10)}.json`, data);
+        commit(owner, generation, previous => ({
+          ...previous,
+          status: 'Copie des brouillons de cet appareil générée dans votre navigateur. Aucune synchronisation serveur n’est confirmée par cet export.',
+        }));
       }
-      if (!(await isStillSameAccount(userId)) || !isValidPersonalExport(result.data, userId)) {
-        throw new Error('data_export_invalid_or_account_changed');
-      }
-      downloadJson(`myrte-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`, result.data);
-      setStatus('Export du compte généré dans votre navigateur.');
     } catch (cause) {
-      setError(toPublicActionError(cause, 'data_export'));
+      commit(owner, generation, previous => ({
+        ...previous, error: toPublicActionError(cause, 'data_export'),
+      }));
     } finally {
-      setBusy(null);
-    }
-  }
-
-  async function onExportLocal() {
-    if (busy || !user) return;
-    setBusy('local');
-    setError(null);
-    setStatus(null);
-    try {
-      const data = await exportMyLocalData(supabase, user.id);
-      downloadJson(`myrte-brouillons-locaux-${new Date().toISOString().slice(0, 10)}.json`, data);
-      setStatus('Copie des brouillons de cet appareil générée dans votre navigateur. Aucune synchronisation serveur n’est confirmée par cet export.');
-    } catch (cause) {
-      setError(toPublicActionError(cause, 'data_export'));
-    } finally {
-      setBusy(null);
+      if (generationRef.current === generation) actionLockRef.current = false;
+      commit(owner, generation, previous => ({ ...previous, busy: null }));
     }
   }
 
@@ -102,7 +146,8 @@ export function DataSettingsPage() {
     <p>Myrte conserve notamment votre profil, vos séances, vos bilans, vos tendances, vos réglages de partage, vos interactions sociales et, si vous participez à l’expérimentation, vos informations de suivi d’étude.</p>
     <h2>Exporter les données du compte</h2>
     <p>L’export JSON contient les données disponibles sur le serveur pour votre compte. Il n’inclut pas les secrets techniques Push ni les saisies encore uniquement sur cet appareil.</p>
-    <button type="button" onClick={() => void onExport()} disabled={busy !== null}>
+    <button type="button" onClick={() => void performExport('server')}
+      disabled={busy !== null || !userId}>
       {busy === 'server' ? 'Préparation…' : 'Télécharger mon export JSON'}
     </button>
 
@@ -115,8 +160,10 @@ export function DataSettingsPage() {
         ? ` Attention : ${localRisk.expiringSoonCount} saisie(s) locale(s) arrivent à expiration dans les 24 heures.`
         : ''}
     </p> : null}
+    {riskError ? <p role="alert">Impossible de vérifier le nombre de saisies conservées localement. Vous pouvez tenter un export, mais aucune absence de données n’est confirmée.</p> : null}
     <p><strong>Confidentialité :</strong> les deux fichiers téléchargés peuvent contenir vos objectifs, commentaires et informations personnelles. Conservez-les dans un emplacement privé.</p>
-    <button type="button" onClick={() => void onExportLocal()} disabled={busy !== null}>
+    <button type="button" onClick={() => void performExport('local')}
+      disabled={busy !== null || !userId}>
       {busy === 'local' ? 'Préparation…' : 'Télécharger mes saisies locales'}
     </button>
 
