@@ -258,6 +258,7 @@ function ScopedSessionEditPage() {
           if (inspected.status === 'restored') recovered = inspected.draft;
         } catch {
           unavailable = true;
+          unreadable = true;
         }
       }
       if (version !== loadVersionRef.current || identityRef.current !== key) return;
