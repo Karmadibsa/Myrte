@@ -14,6 +14,7 @@ import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../of
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
 import { requireWeekSessions, visibleWeekRead, type WeekReadState, type WeekSessionRow } from '../week/week-read-state';
 import { spontaneousSessionDate } from '../week/week-date';
+import { inspectLocalDraft } from '../offline/draft-restore-validation';
 
 type Activity = { id: string; label: string };
 type SessionRow = WeekSessionRow;
@@ -155,9 +156,14 @@ function AccountWeekPage() {
         try {
           await clearExpiredLocalData();
           const stored = await getDraft(plannedFormDraftId(userId), userId);
-          const restored = readPlannedFormDraft(stored?.kind === 'planned_session' ? stored.payload : null);
+          const inspected = inspectLocalDraft(stored, 'planned_session', readPlannedFormDraft);
           if (active && !editedRef.current) draftTokenRef.current = stored?.revisionToken ?? null;
-          if (active && !editedRef.current && restored) {
+          if (active && !editedRef.current && inspected.status === 'unreadable') {
+            setLocalConflict(true);
+            setDraftStatus('unavailable');
+          }
+          if (active && !editedRef.current && inspected.status === 'restored') {
+            const restored = inspected.draft;
             setDraft(restored);
             if (restored.potentiallySent) {
               // No implicit RPC replay after refresh, even with the same
@@ -614,7 +620,8 @@ function AccountWeekPage() {
         <p>Votre formulaire est conservé localement sur cet appareil pendant au maximum sept jours, jusqu'à enregistrement ou déconnexion.</p>
         {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : null}
         {localConflict ? <div>
-          <p role="alert">Ce brouillon de séance a été modifié dans un autre onglet. Myrte protège la copie récente et bloque les nouveaux envois depuis cette page.</p>
+          <p role="alert">Ce brouillon ne peut pas être remplacé en sécurité (modification dans un autre onglet ou données locales illisibles). La copie existante reste protégée et les nouveaux envois sont bloqués.</p>
+          <p><Link to="/parametres/donnees">Exporter les données locales</Link> avant toute réparation si nécessaire.</p>
           <p>Conservez les champs visibles si nécessaire avant de charger la version enregistrée sur cet appareil.</p>
           <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => {
             if (!user?.id || !window.confirm('Charger le brouillon le plus récent de cet appareil ? Les champs non sauvegardés ici seront perdus.')) return;
@@ -623,11 +630,20 @@ function AccountWeekPage() {
             editedRef.current = false;
             void getDraft(plannedFormDraftId(userId), userId).then((stored) => {
               if (activeUserRef.current !== userId) return;
-              const restored = readPlannedFormDraft(stored?.kind === 'planned_session' ? stored.payload : null);
+              const inspected = inspectLocalDraft(stored, 'planned_session', readPlannedFormDraft);
               draftTokenRef.current = stored?.revisionToken ?? null;
-              if (restored) setDraft(restored);
-              setLocalConflict(false);
-              setDraftStatus(restored ? 'restored' : null);
+              if (inspected.status === 'restored') {
+                setDraft(inspected.draft);
+                if (inspected.draft.potentiallySent) {
+                  setFallbackInput(plannedDraftToCreateInput(inspected.draft));
+                }
+                setLocalConflict(false);
+                setDraftStatus('restored');
+              } else {
+                // Do not dismiss a corruption conflict by clicking reload.
+                setLocalConflict(inspected.status === 'unreadable');
+                setDraftStatus(inspected.status === 'unreadable' ? 'unavailable' : null);
+              }
             }).catch(() => setDraftStatus('unavailable'));
           }}>Recharger le brouillon de cet appareil</button>
         </div> : null}
