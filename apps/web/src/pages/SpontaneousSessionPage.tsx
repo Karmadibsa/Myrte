@@ -31,7 +31,7 @@ export function SpontaneousSessionPage() {
 }
 
 function AccountSpontaneousSessionPage() {
-  const { user } = useAuth();
+  const { user, session: authSession } = useAuth();
   const navigate = useNavigate();
   const [activities, setActivities] = useState<Activity[]>([]);
   const [formDraft, setFormDraft] = useState<SpontaneousFormDraft>(() => ({
@@ -49,6 +49,8 @@ function AccountSpontaneousSessionPage() {
   const draftRevisionRef = useRef(0);
   const completedRef = useRef(false);
   const currentUserRef = useRef<string | null>(user?.id ?? null);
+  const authSessionRef = useRef(authSession);
+  authSessionRef.current = authSession;
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const draftTokenRef = useRef<string | null>(null);
   const requestLockRef = useRef(false);
@@ -179,10 +181,18 @@ function AccountSpontaneousSessionPage() {
       && revision === draftRevisionRef.current;
   }
 
-  async function sameSession(owner: string) {
-    if (currentUserRef.current !== owner) return false;
-    const { data, error } = await supabase.auth.getSession();
-    return currentUserRef.current === owner && !error && data.session?.user.id === owner;
+  async function sameSession(owner: string, token: string) {
+    if (!owner || !token || currentUserRef.current !== owner
+      || authSessionRef.current?.access_token !== token) return false;
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      return !error && currentUserRef.current === owner
+        && authSessionRef.current?.access_token === token
+        && data.session?.user.id === owner
+        && data.session.access_token === token;
+    } catch {
+      return false;
+    }
   }
 
   async function clearFinishedDraft(userId: string | undefined) {
@@ -240,13 +250,16 @@ function AccountSpontaneousSessionPage() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (activities.length === 0) return;
-    setFormDraft((current) => (
-      activities.some((activity) => activity.id === current.activityTypeId)
-        ? current
-        : { ...current, activityTypeId: activities[0].id }
-    ));
-  }, [activities]);
+    if (activities.length === 0 || !draftReady || fallbackInput
+      || formDraft.potentiallySent || queued || localConflict
+      || requestLockRef.current) return;
+    setFormDraft((current) => {
+      // A restored or potentially dispatched request must preserve the
+      // original payload and idempotency key, even if its activity vanished.
+      if (current.potentiallySent || current.activityTypeId) return current;
+      return { ...current, activityTypeId: activities[0].id };
+    });
+  }, [activities, draftReady, fallbackInput, formDraft.potentiallySent, queued, localConflict]);
 
   async function saveDraftNow() {
     if (!user?.id || !draftReady || busy || queued || completedRef.current || localConflict
@@ -324,7 +337,8 @@ function AccountSpontaneousSessionPage() {
     const input: CreateSpontaneousSessionInput = spontaneousDraftToCreateInput(formDraft);
 
     const owner = user?.id;
-    if (!owner) {
+    const token = authSession?.access_token;
+    if (!owner || !token) {
       setError('Connexion requise pour enregistrer cette activité.');
       return;
     }
@@ -336,9 +350,9 @@ function AccountSpontaneousSessionPage() {
     setFallbackInput(null);
 
     try {
-      if (!(await sameSession(owner))) return;
+      if (!(await sameSession(owner, token))) return;
       if (!(await persistBeforeDispatch(formDraft, owner))) return;
-      if (!(await sameSession(owner))) return;
+      if (!(await sameSession(owner, token))) return;
       if (!user) {
         setError('Connexion requise pour enregistrer cette activité.');
         return;
@@ -348,7 +362,7 @@ function AccountSpontaneousSessionPage() {
         setError('Le brouillon a changé dans un autre onglet. Aucune activité n’a été envoyée.');
         return;
       }
-      if (!(await sameSession(owner))) return;
+      if (!(await sameSession(owner, token))) return;
       if (!navigator.onLine) {
         await queueOfflineMutation(owner, {
           kind: 'create_spontaneous_session',
@@ -366,12 +380,20 @@ function AccountSpontaneousSessionPage() {
       if (!(await persistBeforeDispatch(guarded, owner))) return;
       markedForDispatch = true;
       setFormDraft(guarded);
-      if (!(await sameSession(owner))) {
+      if (!(await sameSession(owner, token))) {
         if (currentUserRef.current === owner) setFallbackInput(input);
         return;
       }
+      if (!(await isDraftRevisionCurrent(
+        spontaneousFormDraftId(owner), owner, draftTokenRef.current,
+      ))) {
+        setLocalConflict(true);
+        setError('Le brouillon a changé dans un autre onglet. Aucun nouvel envoi n’a été lancé.');
+        return;
+      }
+      if (!(await sameSession(owner, token))) return;
       const result = await createSpontaneousSession(supabase, input);
-      if (currentUserRef.current !== owner) return;
+      if (!(await sameSession(owner, token))) return;
       if (result.error) {
         if (isUncertainNetworkFailure(result.error)) {
           setFallbackInput(input);
@@ -392,6 +414,7 @@ function AccountSpontaneousSessionPage() {
         return;
       }
 
+      if (!(await sameSession(owner, token))) return;
       const row = confirmedRpcRow(result.data);
       if (!row || !isConfirmedOfflineReplay({ kind: 'create_spontaneous_session', payload: input }, result.data, owner)) {
         setFallbackInput(input);
@@ -416,13 +439,16 @@ function AccountSpontaneousSessionPage() {
   async function verifyOriginalReceipt() {
     if (!fallbackInput || !user?.id || busy || queued || requestLockRef.current) return;
     const owner = user.id;
+    const token = authSession?.access_token;
+    if (!token) return;
     const originalRequestId = fallbackInput.clientRequestId;
     requestLockRef.current = true;
     setBusy(true);
     setReceiptStatus(null);
     try {
+      if (!(await sameSession(owner, token))) return;
       const result = await findOwnSessionReceipt(supabase, owner, originalRequestId, 'spontaneous');
-      if (currentUserRef.current !== owner) return;
+      if (!(await sameSession(owner, token))) return;
       if (result.error) {
         setReceiptStatus('Vérification serveur indisponible. La tentative initiale reste protégée.');
         return;
@@ -448,6 +474,8 @@ function AccountSpontaneousSessionPage() {
   async function saveFailedAttemptLocally() {
     if (!fallbackInput || !user || busy || queued || localConflict || requestLockRef.current) return;
     const owner = user.id;
+    const token = authSession?.access_token;
+    if (!token) return;
     requestLockRef.current = true;
     setBusy(true);
     setError(null);
@@ -457,12 +485,12 @@ function AccountSpontaneousSessionPage() {
         setError('Le brouillon a changé dans un autre onglet. Aucun nouvel envoi n’a été mis en file.');
         return;
       }
-      if (!(await sameSession(owner))) return;
+      if (!(await sameSession(owner, token))) return;
       await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'create_spontaneous_session',
         payload: fallbackInput,
       });
-      if (currentUserRef.current !== owner) return;
+      if (!(await sameSession(owner, token))) return;
       await clearFinishedDraft(owner);
       setFallbackInput(null);
       setNeedsServerVerification(true);
