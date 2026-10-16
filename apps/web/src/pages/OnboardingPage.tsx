@@ -14,6 +14,9 @@ import {
 import { supabase } from '../lib/supabase';
 import { LOCAL_QUEUE_CHANGED_EVENT } from '../offline/queue-events';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
+import { inspectLocalDraft } from '../offline/draft-restore-validation';
+import { cachedActivityCatalogSchema } from '../offline/activity-catalog';
 import { currentOnboardingActivityCatalog, type ScopedOnboardingActivityCatalog } from '../onboarding/activity-catalog-state';
 import {
   emptyOnboardingDraft,
@@ -26,9 +29,16 @@ import {
 
 type DraftStatus = 'restored' | 'saving' | 'saved' | 'unavailable' | null;
 export function OnboardingPage() {
+  const { user, session } = useAuth();
+  // An Auth refresh can replace the credential for the SAME user. Remount
+  // private onboarding fields without putting the credential in a React key.
+  return <ScopedOnboardingPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+}
+
+function ScopedOnboardingPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, session: authSession } = useAuth();
   const userId = user?.id ?? null;
   const [draft, setDraft] = useState<OnboardingDraft>({ ...emptyOnboardingDraft });
   const [draftOwnerId, setDraftOwnerId] = useState<string | null>(null);
@@ -48,6 +58,23 @@ export function OnboardingPage() {
   const editedRef = useRef(false);
   const completedRef = useRef(false);
   const currentUserRef = useRef(userId);
+  const currentAuthRef = useRef(authSession);
+  currentAuthRef.current = authSession;
+  const submitLockRef = useRef(false);
+
+  async function sameOnboardingSession(owner: string, token: string): Promise<boolean> {
+    if (!owner || !token || currentUserRef.current !== owner
+      || currentAuthRef.current?.access_token !== token) return false;
+    try {
+      const { data, error: authError } = await supabase.auth.getSession();
+      return !authError && currentUserRef.current === owner
+        && currentAuthRef.current?.access_token === token
+        && data.session?.user.id === owner
+        && data.session.access_token === token;
+    } catch {
+      return false;
+    }
+  }
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveVersionRef = useRef(0);
@@ -77,10 +104,18 @@ export function OnboardingPage() {
         await clearExpiredLocalData();
         const stored = await getDraft(onboardingDraftId(userId), userId);
         if (!active) return;
-        const restored = readOnboardingDraft(stored?.kind === 'onboarding' ? stored.payload : null);
+        const inspected = inspectLocalDraft(stored, 'onboarding', readOnboardingDraft);
         draftTokenRef.current = stored?.revisionToken ?? null;
-        setDraft(restored ?? { ...emptyOnboardingDraft });
-        if (restored) setDraftStatus('restored');
+        if (inspected.status === 'unreadable') {
+          // An existing malformed draft may contain the only saved "why".
+          // Never replace it with an empty onboarding form.
+          localConflictRef.current = true;
+          setLocalConflict(true);
+          setDraftStatus('unavailable');
+          return;
+        }
+        setDraft(inspected.status === 'restored' ? inspected.draft : { ...emptyOnboardingDraft });
+        if (inspected.status === 'restored') setDraftStatus('restored');
       } catch {
         // Private browsing can disable IndexedDB. Onboarding itself must still work.
         if (active) setDraftStatus('unavailable');
@@ -208,9 +243,17 @@ export function OnboardingPage() {
           });
           return;
         }
+        const catalog = cachedActivityCatalogSchema.safeParse(data);
+        if (!catalog.success) {
+          setCatalogState({
+            userId, status: 'error', activities: [],
+            error: 'La liste des activités ne peut pas être vérifiée. Réessayez avant de terminer la configuration.',
+          });
+          return;
+        }
         setCatalogState({
           userId, status: 'ready',
-          activities: (data ?? []) as ScopedOnboardingActivityCatalog['activities'],
+          activities: catalog.data,
           error: null,
         });
       })
@@ -225,6 +268,7 @@ export function OnboardingPage() {
   }, [activityRefresh, userId]);
 
   function updateDraft(patch: Partial<OnboardingDraft>) {
+    if (localConflictRef.current || submitLockRef.current || completedRef.current) return;
     editedRef.current = true;
     setDraft((current) => ({ ...current, ...patch }));
   }
@@ -257,7 +301,11 @@ export function OnboardingPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || !visibleDraftReady || !userId || localConflictRef.current || localConflict) return;
+    if (saving || !visibleDraftReady || !userId || localConflictRef.current || localConflict
+      || submitLockRef.current) return;
+    const token = authSession?.access_token;
+    if (!token) return;
+    submitLockRef.current = true;
     setError(null);
 
     if (Number(draft.realisticMin) > Number(draft.normalRhythm)) {
@@ -287,6 +335,7 @@ export function OnboardingPage() {
 
     setSaving(true);
     try {
+      if (!(await sameOnboardingSession(userId, token))) return;
       // Stop a scheduled write and join any active save before checking
       // the revision that the user is about to submit to the server.
       if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
@@ -348,10 +397,11 @@ export function OnboardingPage() {
       // Local persistence may be unavailable in private browsing, but a
       // sign-out privacy purge/lock is never an acceptable fallback path.
       if (currentUserRef.current !== userId || localConflictRef.current
-        || !isLocalPrivacyAvailable()) return;
+        || !isLocalPrivacyAvailable()
+        || !(await sameOnboardingSession(userId, token))) return;
       const result = await completeOnboarding(supabase, parsed.data);
       if (currentUserRef.current !== userId || !isLocalPrivacyAvailable()
-        || localConflictRef.current) return;
+        || localConflictRef.current || !(await sameOnboardingSession(userId, token))) return;
       if (result.error) {
         setError(toPublicActionError(result.error, 'onboarding'));
         return;
@@ -381,6 +431,7 @@ export function OnboardingPage() {
     } catch (cause) {
       setError(toPublicActionError(cause, 'onboarding'));
     } finally {
+      submitLockRef.current = false;
       setSaving(false);
     }
   }
@@ -399,8 +450,8 @@ export function OnboardingPage() {
     try {
       const stored = await getDraft(onboardingDraftId(ownerId), ownerId);
       if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current) return;
-      const recovered = readOnboardingDraft(stored?.kind === 'onboarding' ? stored.payload : null);
-      if (stored && !recovered) {
+      const inspected = inspectLocalDraft(stored, 'onboarding', readOnboardingDraft);
+      if (inspected.status === 'unreadable') {
         setError({ code: 'validation', message: 'Le brouillon enregistré est illisible. Aucune saisie n’a été remplacée.' });
         return;
       }
@@ -416,8 +467,8 @@ export function OnboardingPage() {
         return;
       }
       draftTokenRef.current = revision;
-      setDraft(recovered ?? { ...emptyOnboardingDraft });
-      setDraftStatus(recovered ? 'restored' : null);
+      setDraft(inspected.status === 'restored' ? inspected.draft : { ...emptyOnboardingDraft });
+      setDraftStatus(inspected.status === 'restored' ? 'restored' : null);
       localConflictRef.current = false;
       setLocalConflict(false);
       setError(null);
@@ -434,7 +485,7 @@ export function OnboardingPage() {
       {!visibleDraftReady ? <p role="status">Recherche d’un brouillon local…</p> : (
         <form onSubmit={(event) => void onSubmit(event)}>
           {localConflict ? <div>
-            <p role="alert">Ce brouillon a été modifié dans un autre onglet. La version la plus récente est protégée : cette page ne peut plus l’écraser ni terminer la configuration.</p>
+            <p role="alert">Ce brouillon local a changé dans un autre onglet ou ne peut plus être lu. Il reste protégé : la configuration ne sera ni écrasée ni renvoyée.</p>
             <p>Copiez les réponses non enregistrées si vous souhaitez les conserver avant de recharger.</p>
             <button type="button" disabled={saving} onClick={() => void reloadLocalDraft()}>
               Recharger le brouillon de cet appareil
