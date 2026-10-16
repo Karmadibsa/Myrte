@@ -64,6 +64,16 @@ test.describe('week summary recovery', () => {
     await page.route(url => url.pathname.endsWith('/rpc/get_week_sessions'), route =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
     let dispatches = 0;
+    let receiptReads = 0;
+    await page.route(url => url.pathname.endsWith('/rest/v1/sessions'), route => {
+      receiptReads += 1;
+      const filters = new URL(route.request().url()).searchParams;
+      expect(filters.get('client_request_id')).toMatch(/^eq\.[0-9a-f-]{36}$/i);
+      expect(filters.get('origin')).toBe('eq.planned');
+      return route.fulfill({
+        status: 200, contentType: 'application/vnd.pgrst.object+json', body: 'null',
+      });
+    });
     await page.route(url => url.pathname.endsWith('/rpc/create_planned_session'), route => {
       dispatches += 1;
       return route.abort('failed');
@@ -83,7 +93,12 @@ test.describe('week summary recovery', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }))
-      .toBeVisible();
+      .toBeEnabled();
+    await page.getByRole('button', { name: 'Vérifier sur le serveur, sans nouvel envoi' }).click();
+    await expect(page.getByText(/Cette lecture ne retrouve pas encore la séance/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }))
+      .toBeEnabled();
+    expect(receiptReads).toBe(1);
     expect(dispatches).toBe(1);
   });
 
