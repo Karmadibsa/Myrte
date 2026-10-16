@@ -318,7 +318,11 @@ export function OfflineSyncStatus() {
             if (authError || auth.session?.user.id !== userId
               || auth.session.access_token !== scopedSession.access_token
               || visibleSessionRef.current !== scopedSession) return;
-            const retried = await retryFailedMutation(userId, item.id, item.actionSnapshot);
+            const retried = await retryFailedMutation(
+              supabase,
+              { ownerId: userId, accessToken: scopedSession.access_token },
+              item.id, item.actionSnapshot,
+            );
             if (visibleUserRef.current !== userId
               || visibleSessionRef.current !== scopedSession) return;
             if (!retried) {
@@ -353,7 +357,11 @@ export function OfflineSyncStatus() {
             if (authError || auth.session?.user.id !== userId
               || auth.session.access_token !== scopedSession.access_token
               || visibleSessionRef.current !== scopedSession) return;
-            const removed = await discardOfflineMutation(userId, item.id, item.actionSnapshot);
+            const removed = await discardOfflineMutation(
+              supabase,
+              { ownerId: userId, accessToken: scopedSession.access_token },
+              item.id, item.actionSnapshot,
+            );
             if (visibleUserRef.current !== userId
               || visibleSessionRef.current !== scopedSession) return;
             if (!removed) {
