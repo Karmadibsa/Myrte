@@ -11,7 +11,7 @@ Dans `WeekPage.tsx`, `getWeekSessions` est un RPC `RETURNS SETOF public.sessions
 
 Autre risque : `sessions`, `loading`, `weekLoadError` et `sessionsVerified` étaient des états indépendants non liés au `weekStart`. Sur le premier rendu après navigation d'une semaine à l'autre, les anciennes lignes pouvaient apparaître sous le nouvel en-tête.
 
-**Correction :** `apps/web/src/week/week-read-state.ts` définit `WeekReadState` ({ compte, référence de session, semaine, `phase`, lignes, fuseau et erreur). `visibleWeekRead` refuse **au rendu** toute réponse d'un autre compte, d'une autre session ou d'une autre semaine. `requireWeekSessions` refuse `null`, une réponse hors tableau, les entrées malformées et les identifiants de séance en doublon. `WeekPage` vérifie via `supabase.auth.getSession()` le compte/JWT d'origine avant ET après la lecture. La réponse est rattachée à la date demandée, et non à une valeur obsolète du formulaire.
+**Correction :** `apps/web/src/week/week-read-state.ts` définit `WeekReadState` ({ compte, référence de session, semaine, `phase`, lignes, fuseau et erreur). `visibleWeekRead` refuse **au rendu** toute réponse d'un autre compte, d'une autre session ou d'une autre semaine. `requireWeekSessions` refuse `null`, une réponse hors tableau, les entrées malformées, les identifiants en doublon, les statuts inconnus et les séances spontanées sans date de début valide. `WeekPage` vérifie via `supabase.auth.getSession()` le compte/JWT d'origine avant ET après la lecture. La réponse est rattachée à la date demandée, et non à une valeur obsolète du formulaire.
 
 ### 2. Les activités spontanées pouvaient être affichées le mauvais jour
 
