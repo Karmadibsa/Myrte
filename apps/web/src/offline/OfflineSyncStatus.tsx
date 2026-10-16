@@ -240,29 +240,41 @@ export function OfflineSyncStatus() {
         <p><Link to={item.recovery.href}>{item.recovery.actionLabel}</Link></p>
         {item.confirmationMissing ? <div>
           <button type="button" disabled={!online || syncing || (serverVerification?.userId===userId
+            && serverVerification.authSession === session
             && serverVerification.mutationId===item.id && serverVerification.status==='checking')}
             onClick={async () => {
-              if (!userId || visibleUserRef.current !== userId) return;
+              if (!userId || !session || visibleUserRef.current !== userId
+                || visibleSessionRef.current !== session) return;
               const account = userId;
+              const scopedSession = session;
               const verificationVersion = ++verificationVersionRef.current;
-              setServerVerification({userId:account,mutationId:item.id,revision:item.revision,status:'checking'});
+              setServerVerification({
+                userId: account, authSession: scopedSession,
+                mutationId: item.id, revision: item.revision, status: 'checking',
+              });
               try {
                 const outcome = await verifyUnconfirmedOfflineMutation(supabase, account, item.id);
                 if (visibleUserRef.current !== account
+                  || visibleSessionRef.current !== scopedSession
                   || verificationVersion !== verificationVersionRef.current) return;
                 setServerVerification({
-                  userId:account,mutationId:item.id,revision:item.revision,
+                  userId:account,authSession:scopedSession,mutationId:item.id,revision:item.revision,
                   status:outcome === 'confirmed' ? 'confirmed'
                     : outcome === 'not_confirmed' ? 'not_confirmed' : 'unavailable',
                 });
               } catch {
                 if (visibleUserRef.current === account
+                  && visibleSessionRef.current === scopedSession
                   && verificationVersion === verificationVersionRef.current) {
-                  setServerVerification({userId:account,mutationId:item.id,revision:item.revision,status:'unavailable'});
+                  setServerVerification({
+                    userId:account,authSession:scopedSession,
+                    mutationId:item.id,revision:item.revision,status:'unavailable',
+                  });
                 }
               }
             }}>Vérifier cet enregistrement sur le serveur</button>
           {serverVerification?.userId===userId
+            && serverVerification.authSession === session
             && serverVerification.mutationId===item.id
             && serverVerification.revision===item.revision
             ? <p role="status">{serverVerification.status==='checking'
@@ -275,9 +287,12 @@ export function OfflineSyncStatus() {
             : null}
         </div> : null}
         {item.canRetry ? <button type="button" onClick={async () => {
+          if (!session || visibleUserRef.current !== userId
+            || visibleSessionRef.current !== session) return;
           try {
             const retried = await retryFailedMutation(userId, item.id, item.actionSnapshot);
-            if (visibleUserRef.current !== userId) return;
+            if (visibleUserRef.current !== userId
+              || visibleSessionRef.current !== session) return;
             if (!retried) {
               setStaleActionFor({ userId, mutationId: item.id });
               setLocalActionErrorFor(null);
@@ -292,16 +307,25 @@ export function OfflineSyncStatus() {
           }
         }}>Réessayer</button> : null}{' '}
         <button type="button" disabled={syncing} onClick={async () => {
+          const scopedSession = session;
+          if (!scopedSession || visibleUserRef.current !== userId
+            || visibleSessionRef.current !== scopedSession) return;
           const accepted = window.confirm(
             'Retirer définitivement cette saisie de cet appareil ? '
             + 'Elle ne pourra pas être récupérée dans Myrte. '
             + 'Une opération déjà reçue par le serveur ne sera pas annulée. '
             + 'Vous pouvez d’abord télécharger vos saisies locales dans Mes données.',
           );
-          if (!accepted) return;
+          if (!accepted || visibleUserRef.current !== userId
+            || visibleSessionRef.current !== scopedSession) return;
           try {
+            const { data: auth, error: authError } = await supabase.auth.getSession();
+            if (authError || auth.session?.user.id !== userId
+              || auth.session.access_token !== scopedSession.access_token
+              || visibleSessionRef.current !== scopedSession) return;
             const removed = await discardOfflineMutation(userId, item.id, item.actionSnapshot);
-            if (visibleUserRef.current !== userId) return;
+            if (visibleUserRef.current !== userId
+              || visibleSessionRef.current !== scopedSession) return;
             if (!removed) {
               setStaleActionFor({ userId, mutationId: item.id });
             } else {
