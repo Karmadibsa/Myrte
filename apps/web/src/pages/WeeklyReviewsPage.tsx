@@ -430,7 +430,7 @@ function AccountWeeklyReviewsPage() {
       }
       if (existingQueue || !navigator.onLine) {
         await queueOfflineMutation(
-          owner,
+          supabase, { ownerId: owner, accessToken: token },
           { kind: 'submit_weekly_review', payload: input },
           { expectedWeeklyReview: existingQueue?.actionSnapshot ?? null },
         );
@@ -591,7 +591,7 @@ function AccountWeeklyReviewsPage() {
       await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'submit_weekly_review',
         payload: original,
-      });
+      }, token);
       if (!(await sameReviewSession(owner,token)))return;
       setQueuedReview({week:original.weekStart,status:'failed',canRevise:false});
       if (!(await finishDraft(original.weekStart,owner,token))) {
