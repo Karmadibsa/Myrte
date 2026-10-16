@@ -9,6 +9,20 @@ const review = {
   clientRequestId: 'd51e75d8-e8d1-4a61-9dd3-cda590ee15d5',
 };
 
+describe('unknown legacy mutation kinds', () => {
+  it('never treats a different kind as a weekly review when computing a queue ID', () => {
+    const validReview = {
+      weekStart: '2026-10-12', wantsChange: 'unsure',
+      helpedOrComplicatedText: '', expectedUpdatedAt: null,
+      clientRequestId: '11111111-1111-4111-8111-111111111111',
+    };
+    expect(() => mutationId(
+      'unknown_old_mutation' as Parameters<typeof mutationId>[0],
+      validReview, 'user-one',
+    )).toThrow('offline_mutation_unknown_kind');
+  });
+});
+
 describe('offline weekly review identities', () => {
   it('keeps distinct users separate for the same week', () => {
     const first = mutationId('submit_weekly_review', review, 'user-one');
