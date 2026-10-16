@@ -36,3 +36,7 @@
 Aucune donnée réelle, token, `.env` ou dump utilisateur dans les tickets, tests ou rapport Codex. Les tests doivent employer uniquement les identités synthétiques locales. Une réponse serveur validée puis perdue côté navigateur peut entraîner une nouvelle tentative : l'idempotence **serveur** demeure obligatoire. La revue Codex doit contrôler ces invariants avant le gel technique. Claude peut changer totalement la présentation de `OfflineSyncStatus` mais ne doit pas supprimer l'affichage des états `pending/failed/conflict` ou les décisions explicites de l'utilisateur.
 
 **Non fait ici :** exécution des tests, déploiement, merge `dev` → `main`, décision de production.
+
+## Mise à jour — reprise des claims après crash (16 octobre 2026)
+
+Un claim `syncing` resté sans réponse plus de 30 minutes n'est plus réinséré en `pending`. Il passe désormais en `failed/rpc_unconfirmed` avec conservation du payload et du `clientRequestId`, pour vérification serveur strictement en lecture seule. Voir `OFFLINE-INTERRUPTED-REPLAY-HANDOFF.md`. L'ancien scénario « un nouveau claim après 30 minutes » doit être **remplacé** dans la recette par le contrôle de l'absence de second envoi.

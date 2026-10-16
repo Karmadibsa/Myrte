@@ -34,6 +34,7 @@ import { canFinalizeReplay, shouldContinueReplay } from './replay-guard';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
 import { isCurrentQueueAction, type QueueActionSnapshot } from './queue-action-guard';
 import { notifyLocalQueueChanged } from './queue-events';
+import { interruptedReplayReviewUpdate } from './interrupted-replay';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const STALE_SYNC_MS = 30 * 60 * 1000;
@@ -411,8 +412,9 @@ export async function flushOfflineMutations(
   await clearExpiredLocalData();
   if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
 
-  // Recover operations left in 'syncing' after a tab or browser crash.
-  // Do not immediately reclaim a request another tab may still be sending.
+  // After a crash an in-flight claim may have been accepted by the server.
+  // Wait 30 minutes for other tabs, then preserve the exact request for
+  // read-only reconciliation instead of automatically dispatching it again.
   const staleBefore = new Date(Date.now() - STALE_SYNC_MS).toISOString();
   const recovered = await localDb.transaction('rw', localDb.mutations, async () => {
     if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 0;
@@ -423,13 +425,9 @@ export async function flushOfflineMutations(
       .toArray();
     if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 0;
     for (const item of stale) {
-      await localDb.mutations.update(item.id, {
-        status: 'pending',
-        dispatchAttempted: true,
-        claimToken: undefined,
-        actionRevision: crypto.randomUUID(),
-        updatedAt: new Date().toISOString(),
-      });
+      await localDb.mutations.update(item.id, interruptedReplayReviewUpdate(
+        item, new Date().toISOString(), crypto.randomUUID(),
+      ));
     }
     return stale.length;
   });

@@ -211,7 +211,7 @@ export function OfflineSyncStatus() {
         {item.status === 'conflict'
           ? <p>Le serveur contient déjà un état incompatible avec cette saisie locale. Myrte n’a rien écrasé. Rouvrez l’élément pour vérifier l’état actuel avant de retirer la copie locale.</p>
           : item.confirmationMissing
-          ? <p>Le serveur a répondu, mais Myrte n’a pas pu confirmer que cette saisie a été enregistrée. La copie locale est conservée. Vérifiez l’élément sur le serveur avant de retirer cette copie ; aucun nouvel envoi automatique n’est effectué.</p>
+          ? <p>Myrte n’a pas pu confirmer que cette saisie a été enregistrée. La réponse a pu être perdue ou l’application fermée pendant l’envoi. La copie locale est conservée. Vérifiez l’élément sur le serveur avant tout retrait ; aucun nouvel envoi automatique n’est effectué.</p>
           : <p>Cette saisie n’a pas pu être synchronisée automatiquement.</p>}
         <p><Link to={item.recovery.href}>{item.recovery.actionLabel}</Link></p>
         {item.confirmationMissing ? <div>

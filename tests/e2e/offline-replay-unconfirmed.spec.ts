@@ -71,7 +71,7 @@ test.describe('offline replay response must confirm its write', () => {
       await expect(syncStatus.getByRole('button', { name: 'Synchroniser maintenant' })).toBeVisible();
       await syncStatus.getByRole('button', { name: 'Synchroniser maintenant' }).click();
 
-      await expect(syncStatus.getByText('Le serveur a répondu, mais Myrte n’a pas pu confirmer', {
+      await expect(syncStatus.getByText('Myrte n’a pas pu confirmer que cette saisie a été enregistrée', {
         exact: false,
       })).toBeVisible();
       await expect(syncStatus.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
