@@ -334,7 +334,8 @@ function AccountSpontaneousSessionPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draftReady || busy || queued || fallbackInput || localConflict || requestLockRef.current) return;
+    if (!draftReady || busy || queued || fallbackInput || formDraft.potentiallySent
+      || localConflict || requestLockRef.current) return;
 
     const startDate = new Date(formDraft.startedAt);
     if (!formDraft.startedAt || !Number.isFinite(startDate.getTime())) {
