@@ -70,6 +70,12 @@ export function OfflineSyncStatus() {
     verificationVersionRef.current += 1;
     setServerVerification(null);
     setStaleActionFor(null);
+    // Any previous spinner or error refers to a different auth context,
+    // even when a refreshed token belongs to the same account.
+    setSyncingFor(null);
+    setSyncErrorFor(null);
+    setLocalReadErrorFor(null);
+    setLocalActionErrorFor(null);
   }, [userId, session]);
 
   const visible = visibleSessionView(queueState, userId, session, {
@@ -160,7 +166,11 @@ export function OfflineSyncStatus() {
       if (visibleUserRef.current === userId && visibleSessionRef.current === session) setSyncErrorFor(userId);
     } finally {
       runningUsersRef.current.delete(userId);
-      if (visibleUserRef.current === userId && visibleSessionRef.current === session) setSyncingFor(null);
+      if (visibleUserRef.current === userId) {
+        // The old session must never leave the current account's indicator
+        // permanently stuck; a new explicit sync is always possible.
+        setSyncingFor(null);
+      }
     }
   }, [refresh, userId, session]);
 
