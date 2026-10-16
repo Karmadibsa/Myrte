@@ -63,6 +63,10 @@ test.describe('onboarding draft multi-tab safety', () => {
       await otherTab.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
       await expect(otherTab.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
 
+      // The first tab must already know it is stale without another click.
+      await expect(page.getByText(/Ce brouillon a été modifié dans un autre onglet/)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Continuer' })).toBeDisabled();
+
       // The initial editor is now stale, too. Neither tab may overwrite the
       // other's newer submission before deliberately reading the local copy.
       await page.getByLabel('Nom ou pseudo').fill('Ancienne version onglet A');

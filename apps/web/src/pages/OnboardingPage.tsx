@@ -397,7 +397,18 @@ export function OnboardingPage() {
         setError({ code: 'validation', message: 'Le brouillon enregistré est illisible. Aucune saisie n’a été remplacée.' });
         return;
       }
-      draftTokenRef.current = stored?.revisionToken ?? null;
+      // Another tab might save a newer revision while this reload is in
+      // flight. Do not release the conflict lock for an already stale read.
+      const revision = stored?.revisionToken ?? null;
+      const stillCurrent = await isDraftRevisionCurrent(
+        onboardingDraftId(ownerId), ownerId, revision,
+      );
+      if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current) return;
+      if (!stillCurrent) {
+        setError({ code: 'validation', message: 'Une version plus récente est apparue pendant le rechargement. Réessayez avant de continuer.' });
+        return;
+      }
+      draftTokenRef.current = revision;
       setDraft(recovered ?? { ...emptyOnboardingDraft });
       setDraftStatus(recovered ? 'restored' : null);
       localConflictRef.current = false;
