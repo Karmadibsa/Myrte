@@ -39,6 +39,9 @@ test.describe('read-only recovery of uncertain spontaneous session', () => {
       expect(query.get('origin')).toBe('eq.spontaneous');
       const ownerFilter = query.get('user_id');
       expect(ownerFilter).toMatch(/^eq\.[0-9a-f-]{36}$/i);
+      expect((query.get('select') ?? '').split(',')).toEqual(
+        expect.arrayContaining(['id', 'user_id', 'origin', 'client_request_id']),
+      );
       return route.fulfill({
         status: 200, contentType: 'application/vnd.pgrst.object+json',
         body: receiptMode === 'none' ? 'null' : JSON.stringify({
