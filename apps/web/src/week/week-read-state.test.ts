@@ -82,6 +82,8 @@ describe('week sessions server response', () => {
     expect(() => requireWeekSessions([row, row])).toThrow('week_sessions_unconfirmed');
     expect(() => requireWeekSessions([{ ...row, id: null }])).toThrow('week_sessions_unconfirmed');
     expect(() => requireWeekSessions([{ ...row, origin: 'unknown' }])).toThrow('week_sessions_unconfirmed');
+    expect(() => requireWeekSessions([{ ...row, result_status: 'unrecognized_status' }]))
+      .toThrow('week_sessions_unconfirmed');
     expect(() => requireWeekSessions([{ ...row, planned_week_start: 12 }]))
       .toThrow('week_sessions_unconfirmed');
   });
