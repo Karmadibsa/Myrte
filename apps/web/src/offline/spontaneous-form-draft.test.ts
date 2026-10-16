@@ -3,6 +3,7 @@ import {
   readSpontaneousFormDraft,
   spontaneousFormDraftId,
   spontaneousFormDraftSchema,
+  spontaneousDraftToCreateInput,
 } from './spontaneous-form-draft';
 
 const valid = {
@@ -23,6 +24,19 @@ describe('unfinished spontaneous activity draft', () => {
 
   it('restores all values and the original idempotency key', () => {
     expect(readSpontaneousFormDraft(valid)).toEqual(valid);
+  });
+
+  it('preserves a potentially sent creation without leaking its marker into the RPC', () => {
+    const guarded = { ...valid, potentiallySent: true };
+    expect(readSpontaneousFormDraft(guarded)).toEqual(guarded);
+    const input = spontaneousDraftToCreateInput(guarded);
+    expect(input.clientRequestId).toBe(valid.clientRequestId);
+    expect(input.actualStartedAt).toBe('2026-10-15T18:30:00.000Z');
+    expect(input.actualDurationMinutes).toBe(45);
+    expect(input.actualDistanceMeters).toBe(12000);
+    expect(input.feelingScore).toBe(-2);
+    expect(input).not.toHaveProperty('potentiallySent');
+    expect(readSpontaneousFormDraft({ ...valid, potentiallySent: 'true' })).toBeNull();
   });
 
   it('allows partial inputs while the user is still typing', () => {
