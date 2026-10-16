@@ -124,7 +124,11 @@ export function OfflineSyncStatus() {
           kind: item.kind,
           status: item.status as AttentionMutation['status'],
           recovery: getOfflineRecovery(item.kind, item.payload),
-          canRetry: item.status === 'failed' && canRetryOfflineFailure(item.lastError, item.dispatchAttempted, item.uncertainServerOutcome),
+          canRetry: item.status === 'failed'
+            && item.claimToken === undefined
+            && canRetryOfflineFailure(
+              item.lastError, item.dispatchAttempted, item.uncertainServerOutcome,
+            ),
           confirmationMissing: item.status === 'failed' && item.lastError === 'rpc_unconfirmed',
           payloadUnreadable: item.status === 'failed' && item.lastError === 'invalid_offline_payload',
           // A later queue revision cannot inherit the visible result of an
