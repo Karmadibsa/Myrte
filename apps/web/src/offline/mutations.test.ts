@@ -92,6 +92,23 @@ describe('legacy weekly key migration retains genuine unsent work', () => {
     )).toThrow('offline_mutation_id_reused_with_different_payload');
   });
 
+  it('rejects legacy keys that describe another week or an unrelated operation', () => {
+    for (const invalid of [
+      { ...legacy, id: 'submit_weekly_review:2026-10-12' },
+      { ...legacy, payload: { ...review, weekStart: '2026-10-12' } },
+      { ...legacy, kind: 'record_session_result' as const },
+      { ...legacy, payload: { weekStart: '2026-10-05' } },
+    ]) {
+      expect(() => prepareLegacyWeeklyReviewMigration(
+        invalid, targetId, 'offline', undefined, 'replacement-revision',
+      )).toThrow('offline_mutation_id_reused_with_different_payload');
+    }
+    expect(() => prepareLegacyWeeklyReviewMigration(
+      legacy, 'submit_weekly_review:another-user:2026-10-05',
+      'offline', undefined, 'replacement-revision',
+    )).toThrow('offline_mutation_id_reused_with_different_payload');
+  });
+
   it('does not turn unknown legacy dispatch history into a safe pending retry', () => {
     for (const old of [
       { ...legacy, dispatchAttempted: undefined },
