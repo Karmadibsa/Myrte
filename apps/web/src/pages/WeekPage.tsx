@@ -69,6 +69,13 @@ function sessionStatus(session: SessionRow) {
 
 export function WeekPage() {
   const { user } = useAuth();
+  // A new Auth identity must never inherit the previous person's week or
+  // locally restored draft for even one render.
+  return <AccountWeekPage key={user?.id ?? 'signed-out'} />;
+}
+
+function AccountWeekPage() {
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const initialWeek = toIsoDate(mondayOf(new Date()));
   const [draft, setDraft] = useState<PlannedFormDraft>(() =>
@@ -85,9 +92,14 @@ export function WeekPage() {
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const draftTokenRef = useRef<string | null>(null);
   const refreshRevisionRef = useRef(0);
+  const mountedRef = useRef(true);
+  const createLockRef = useRef(false);
+  const currentUserId = user?.id ?? null;
   const [activities, setActivities] = useState<Activity[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [weekLoadError, setWeekLoadError] = useState<string | null>(null);
+  const [sessionsVerified, setSessionsVerified] = useState(false);
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<CreatePlannedSessionInput | null>(null);
@@ -248,14 +260,18 @@ export function WeekPage() {
 
   async function refresh(targetWeek = weekStart) {
     const version = ++refreshRevisionRef.current;
+    const owner = currentUserId;
+    if (!owner) return;
     setLoading(true);
-    setError(null);
+    setWeekLoadError(null);
+    setSessionsVerified(false);
     try {
       const [activityResult, sessionResult] = await Promise.all([
         getSystemAndOwnActivityTypes(supabase),
         getWeekSessions(supabase, targetWeek),
       ]);
-      if (version !== refreshRevisionRef.current) return;
+      if (!mountedRef.current || version !== refreshRevisionRef.current
+        || activeUserRef.current !== owner) return;
 
       if (activityResult.error) {
         if (activities.length === 0) setError(publicErrorMessage(activityResult.error, 'session'));
@@ -266,20 +282,32 @@ export function WeekPage() {
       }
 
       if (sessionResult.error) {
-        setError(publicErrorMessage(sessionResult.error, 'session'));
+        setSessions([]);
+        setWeekLoadError(publicErrorMessage(sessionResult.error, 'session'));
       } else {
         setSessions((sessionResult.data ?? []) as SessionRow[]);
+        setSessionsVerified(true);
       }
     } catch (cause) {
-      if (version === refreshRevisionRef.current) {
-        setError(publicErrorMessage(cause, 'session'));
+      if (mountedRef.current && version === refreshRevisionRef.current
+        && activeUserRef.current === owner) {
+        setSessions([]);
+        setWeekLoadError(publicErrorMessage(cause, 'session'));
       }
     } finally {
-      if (version === refreshRevisionRef.current) setLoading(false);
+      if (mountedRef.current && version === refreshRevisionRef.current
+        && activeUserRef.current === owner) setLoading(false);
     }
   }
 
-  useEffect(() => { void refresh(weekStart); }, [weekStart, user?.id]);
+  useEffect(() => {
+    mountedRef.current = true;
+    void refresh(weekStart);
+    return () => {
+      mountedRef.current = false;
+      refreshRevisionRef.current += 1;
+    };
+  }, [weekStart, user?.id]);
 
   async function discardUnfinishedDraft() {
     if (!user?.id || !draftReady || submitting || localConflict) return;
@@ -491,16 +519,24 @@ export function WeekPage() {
 
       <h2>Semaine</h2>
       {loading ? <p role="status">Chargement de la semaine…</p> : null}
-      {!loading && sessions.length === 0 ? <p>Aucune séance prévue ou réalisée cette semaine.</p> : null}
+      {!loading && weekLoadError ? <div>
+        <p role="alert">{weekLoadError}</p>
+        <p>Impossible de vérifier les séances de cette semaine. Cela ne signifie pas qu'il n'y en a aucune.</p>
+        <button type="button" onClick={() => void refresh(weekStart)}>
+          Réessayer le chargement de la semaine
+        </button>
+      </div> : null}
+      {!loading && sessionsVerified && sessions.length === 0
+        ? <p>Aucune séance prévue ou réalisée cette semaine.</p> : null}
 
-      {!loading && toPlace.length > 0 ? <section aria-labelledby="to-place-title">
+      {!loading && sessionsVerified && toPlace.length > 0 ? <section aria-labelledby="to-place-title">
         <h3 id="to-place-title">À placer</h3>
         <ul>{toPlace.map((session) => <li key={session.id}>
           <Link to={`/seances/${session.id}`}>{activityLabels.get(session.activity_type_id) ?? 'Activité'} — {sessionStatus(session)}</Link>
         </li>)}</ul>
       </section> : null}
 
-      {!loading ? days.map((day) => {
+      {!loading && sessionsVerified ? days.map((day) => {
         const daySessions = sessions.filter((session) => {
           if (session.planning_precision === 'week') return false;
           if (session.origin === 'planned') return session.planned_date === day;
