@@ -55,6 +55,7 @@ export function OfflineSyncStatus() {
   const [localActionErrorFor, setLocalActionErrorFor] = useState<ScopedFlag | null>(null);
   const [staleActionFor, setStaleActionFor] = useState<{
     userId: string;
+    authSession: object;
     mutationId: string;
   } | null>(null);
   const [serverVerification, setServerVerification] = useState<{
@@ -247,7 +248,9 @@ export function OfflineSyncStatus() {
     {attention.length > 0 ? <div>
       <p role="alert">{attention.length} saisie{attention.length > 1 ? 's demandent' : ' demande'} votre attention.</p>
       {attention.map((item) => <div key={item.id}>
-        {staleActionFor?.userId === userId && staleActionFor.mutationId === item.id ? <div>
+        {staleActionFor?.userId === userId
+          && staleActionFor.authSession === session
+          && staleActionFor.mutationId === item.id ? <div>
           <p role="alert">Cette saisie a changé dans un autre onglet. Aucun réessai ni retrait n’a été effectué.</p>
           <button type="button" onClick={() => {
             setStaleActionFor(null);
@@ -330,7 +333,7 @@ export function OfflineSyncStatus() {
             if (visibleUserRef.current !== userId
               || visibleSessionRef.current !== scopedSession) return;
             if (!retried) {
-              setStaleActionFor({ userId, mutationId: item.id });
+              setStaleActionFor({ userId, authSession: scopedSession, mutationId: item.id });
               setLocalActionErrorFor(null);
               await refresh();
               return;
@@ -369,7 +372,7 @@ export function OfflineSyncStatus() {
             if (visibleUserRef.current !== userId
               || visibleSessionRef.current !== scopedSession) return;
             if (!removed) {
-              setStaleActionFor({ userId, mutationId: item.id });
+              setStaleActionFor({ userId, authSession: scopedSession, mutationId: item.id });
             } else {
               setStaleActionFor(null);
             }
