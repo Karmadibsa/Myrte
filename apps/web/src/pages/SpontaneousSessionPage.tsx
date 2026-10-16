@@ -9,7 +9,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { queueOfflineMutation } from '../offline/mutations';
 import { cacheActivityCatalog, readCachedActivityCatalog } from '../offline/activity-catalog';
 import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
-import { readSpontaneousFormDraft, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
+import { readSpontaneousFormDraft, spontaneousDraftToCreateInput, spontaneousFormDraftId, type SpontaneousFormDraft } from '../offline/spontaneous-form-draft';
 import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
 
 type Activity = { id: string; label: string };
@@ -24,6 +24,11 @@ function toLocalDateTimeInput(date: Date) {
 }
 
 export function SpontaneousSessionPage() {
+  const { user } = useAuth();
+  return <AccountSpontaneousSessionPage key={user?.id ?? 'signed-out'} />;
+}
+
+function AccountSpontaneousSessionPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -44,6 +49,8 @@ export function SpontaneousSessionPage() {
   const currentUserRef = useRef<string | null>(user?.id ?? null);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const draftTokenRef = useRef<string | null>(null);
+  const requestLockRef = useRef(false);
+  const remoteDispatchRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +75,7 @@ export function SpontaneousSessionPage() {
   }
 
   function changeDraft(patch: Partial<SpontaneousFormDraft>) {
+    if (requestLockRef.current) return;
     draftRevisionRef.current += 1;
     editedRef.current = true;
     setFormDraft((current) => ({
@@ -75,7 +83,9 @@ export function SpontaneousSessionPage() {
       ...patch,
       // If the original request may have reached the server, a deliberate
       // edit starts a new intent instead of reusing a key with new payload.
-      clientRequestId: fallbackInput ? crypto.randomUUID() : current.clientRequestId,
+      clientRequestId: fallbackInput || current.potentiallySent
+        ? crypto.randomUUID() : current.clientRequestId,
+      potentiallySent: false,
     }));
     setFallbackInput(null);
   }
@@ -103,6 +113,14 @@ export function SpontaneousSessionPage() {
           if (active && !editedRef.current) draftTokenRef.current = stored?.revisionToken ?? null;
           if (active && !editedRef.current && restored) {
             setFormDraft(restored);
+            if (restored.potentiallySent) {
+              // Never treat a dispatched but unconfirmed RPC as unsent after F5.
+              try {
+                setFallbackInput(spontaneousDraftToCreateInput(restored));
+              } catch {
+                setDraftStatus('unavailable');
+              }
+            }
             setDraftStatus('restored');
           }
         } catch {
@@ -120,14 +138,16 @@ export function SpontaneousSessionPage() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!draftReady || !user?.id || !editedRef.current || completedRef.current || queued || localConflict) return;
+    if (!draftReady || !user?.id || !editedRef.current || completedRef.current || queued
+      || localConflict || remoteDispatchRef.current) return;
     const userId = user.id;
     let active = true;
     const revision = draftRevisionRef.current;
     setDraftStatus('saving');
     const timer = setTimeout(() => {
       writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-        if (completedRef.current || currentUserRef.current !== userId || revision !== draftRevisionRef.current) return;
+        if (completedRef.current || currentUserRef.current !== userId || revision !== draftRevisionRef.current
+          || remoteDispatchRef.current) return;
         await persistDraft(formDraft, userId);
       });
       void writeQueueRef.current.then(
@@ -140,6 +160,24 @@ export function SpontaneousSessionPage() {
       clearTimeout(timer);
     };
   }, [draftReady, formDraft, user?.id, queued, localConflict]);
+
+  async function persistBeforeDispatch(snapshot: SpontaneousFormDraft, owner: string) {
+    const revision = draftRevisionRef.current;
+    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
+      if (completedRef.current || currentUserRef.current !== owner
+        || revision !== draftRevisionRef.current) return;
+      await persistDraft(snapshot, owner);
+    });
+    await writeQueueRef.current;
+    return !completedRef.current && currentUserRef.current === owner
+      && revision === draftRevisionRef.current;
+  }
+
+  async function sameSession(owner: string) {
+    if (currentUserRef.current !== owner) return false;
+    const { data, error } = await supabase.auth.getSession();
+    return currentUserRef.current === owner && !error && data.session?.user.id === owner;
+  }
 
   async function clearFinishedDraft(userId: string | undefined) {
     completedRef.current = true;
@@ -200,7 +238,8 @@ export function SpontaneousSessionPage() {
   }, [activities]);
 
   async function saveDraftNow() {
-    if (!user?.id || !draftReady || busy || queued || completedRef.current || localConflict) return;
+    if (!user?.id || !draftReady || busy || queued || completedRef.current || localConflict
+      || requestLockRef.current) return;
     const userId = user.id;
     const revision = draftRevisionRef.current;
     setDraftStatus('saving');
@@ -219,7 +258,7 @@ export function SpontaneousSessionPage() {
   }
 
   async function discardUnfinishedDraft() {
-    if (!user?.id || !draftReady || busy || queued || localConflict) return;
+    if (!user?.id || !draftReady || busy || queued || localConflict || requestLockRef.current) return;
     if (!window.confirm('Effacer le brouillon de cette activité sur cet appareil ? Cette action ne supprime aucune activité déjà enregistrée sur le serveur.')) return;
 
     const userId = user.id;
@@ -258,7 +297,7 @@ export function SpontaneousSessionPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draftReady || busy || queued || fallbackInput || localConflict) return;
+    if (!draftReady || busy || queued || fallbackInput || localConflict || requestLockRef.current) return;
 
     const startDate = new Date(formDraft.startedAt);
     if (!formDraft.startedAt || !Number.isFinite(startDate.getTime())) {
@@ -270,43 +309,70 @@ export function SpontaneousSessionPage() {
       return;
     }
 
-    const input: CreateSpontaneousSessionInput = {
-      activityTypeId: formDraft.activityTypeId,
-      actualStartedAt: startDate.toISOString(),
-      clientRequestId: formDraft.clientRequestId,
-      actualDurationMinutes: formDraft.duration === '' ? undefined : Number(formDraft.duration),
-      actualDistanceMeters: formDraft.distance === '' ? undefined : Number(formDraft.distance),
-      feelingScore: formDraft.feeling === '' ? undefined : Number(formDraft.feeling),
-    };
+    const input: CreateSpontaneousSessionInput = spontaneousDraftToCreateInput(formDraft);
 
+    const owner = user?.id;
+    if (!owner) {
+      setError('Connexion requise pour enregistrer cette activité.');
+      return;
+    }
+    requestLockRef.current = true;
+    remoteDispatchRef.current = true;
+    let dispatched = false;
     setBusy(true);
     setError(null);
     setFallbackInput(null);
 
     try {
+      if (!(await sameSession(owner))) return;
+      if (!(await persistBeforeDispatch(formDraft, owner))) return;
+      if (!(await sameSession(owner))) return;
       if (!user) {
         setError('Connexion requise pour enregistrer cette activité.');
         return;
       }
-      if (!(await isDraftRevisionCurrent(spontaneousFormDraftId(user.id), user.id, draftTokenRef.current))) {
+      if (!(await isDraftRevisionCurrent(spontaneousFormDraftId(owner), owner, draftTokenRef.current))) {
         setLocalConflict(true);
         setError('Le brouillon a changé dans un autre onglet. Aucune activité n’a été envoyée.');
         return;
       }
+      if (!(await sameSession(owner))) return;
       if (!navigator.onLine) {
-        await queueOfflineMutation(user.id, {
+        await queueOfflineMutation(owner, {
           kind: 'create_spontaneous_session',
           payload: input,
         });
-        await clearFinishedDraft(user.id);
+        if (currentUserRef.current !== owner) return;
+        await clearFinishedDraft(owner);
         setNeedsServerVerification(false);
         setQueued(true);
         return;
       }
 
+      // Write-ahead safety: mark the attempt before any online RPC.
+      const guarded = { ...formDraft, potentiallySent: true };
+      if (!(await persistBeforeDispatch(guarded, owner))) return;
+      if (!(await sameSession(owner))) return;
+      setFormDraft(guarded);
+      dispatched = true;
       const result = await createSpontaneousSession(supabase, input);
+      if (currentUserRef.current !== owner) return;
       if (result.error) {
-        if (isUncertainNetworkFailure(result.error)) setFallbackInput(input);
+        if (isUncertainNetworkFailure(result.error)) {
+          setFallbackInput(input);
+        } else {
+          // A definite server rejection permits a new intent only if the
+          // persisted dispatch marker was safely acknowledged locally.
+          if (!(await persistBeforeDispatch(formDraft, owner))) {
+            if (currentUserRef.current === owner) {
+              setFallbackInput(input);
+              setError('Impossible de lever le verrou local après le refus du serveur. Vérifiez l’activité avant un nouvel essai.');
+            }
+            return;
+          }
+          if (currentUserRef.current !== owner) return;
+          setFormDraft(formDraft);
+        }
         setError(publicErrorMessage(result.error, 'session'));
         return;
       }
@@ -318,38 +384,47 @@ export function SpontaneousSessionPage() {
         return;
       }
 
-      await clearFinishedDraft(user?.id);
+      await clearFinishedDraft(owner);
+      if (currentUserRef.current !== owner) return;
       navigate(`/seances/${row.id}`, { replace: true });
     } catch (cause) {
-      if (isUncertainNetworkFailure(cause)) setFallbackInput(input);
+      if (currentUserRef.current !== owner) return;
+      if (dispatched) setFallbackInput(input);
       setError(publicErrorMessage(cause, 'session'));
     } finally {
-      setBusy(false);
+      remoteDispatchRef.current = false;
+      requestLockRef.current = false;
+      if (currentUserRef.current === owner) setBusy(false);
     }
   }
 
   async function saveFailedAttemptLocally() {
-    if (!fallbackInput || !user || busy || queued || localConflict) return;
+    if (!fallbackInput || !user || busy || queued || localConflict || requestLockRef.current) return;
+    const owner = user.id;
+    requestLockRef.current = true;
     setBusy(true);
     setError(null);
     try {
-      if (!(await isDraftRevisionCurrent(spontaneousFormDraftId(user.id), user.id, draftTokenRef.current))) {
+      if (!(await isDraftRevisionCurrent(spontaneousFormDraftId(owner), owner, draftTokenRef.current))) {
         setLocalConflict(true);
         setError('Le brouillon a changé dans un autre onglet. Aucun nouvel envoi n’a été mis en file.');
         return;
       }
-      await saveUncertainSubmissionLocally(supabase, user.id, {
+      if (!(await sameSession(owner))) return;
+      await saveUncertainSubmissionLocally(supabase, owner, {
         kind: 'create_spontaneous_session',
         payload: fallbackInput,
       });
-      await clearFinishedDraft(user.id);
+      if (currentUserRef.current !== owner) return;
+      await clearFinishedDraft(owner);
       setFallbackInput(null);
       setNeedsServerVerification(true);
       setQueued(true);
     } catch (cause) {
       setError(publicErrorMessage(cause, 'session'));
     } finally {
-      setBusy(false);
+      requestLockRef.current = false;
+      if (currentUserRef.current === owner) setBusy(false);
     }
   }
 
