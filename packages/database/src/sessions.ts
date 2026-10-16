@@ -143,7 +143,9 @@ export async function findOwnSessionReceipt(
 ) {
   if (!userId || !clientRequestId) throw new Error('session_receipt_requires_identity');
   const before = await client.auth.getSession();
-  if (before.error || before.data.session?.user.id !== userId) throw new Error('session_receipt_account_changed');
+  if (before.error || before.data.session?.user.id !== userId
+    || !before.data.session.access_token) throw new Error('session_receipt_account_changed');
+  const originalToken = before.data.session.access_token;
   const receipt = await client.from('sessions')
     .select('id,user_id,origin,client_request_id')
     .eq('user_id', userId)
@@ -151,6 +153,9 @@ export async function findOwnSessionReceipt(
     .eq('origin', origin)
     .maybeSingle();
   const after = await client.auth.getSession();
-  if (after.error || after.data.session?.user.id !== userId) throw new Error('session_receipt_account_changed');
+  if (after.error || after.data.session?.user.id !== userId
+    || after.data.session.access_token !== originalToken) {
+    throw new Error('session_receipt_account_changed');
+  }
   return receipt;
 }
