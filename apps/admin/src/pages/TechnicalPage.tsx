@@ -206,7 +206,8 @@ export function TechnicalPage() {
     <section aria-labelledby="technical-events-title">
       <h2 id="technical-events-title">Événements techniques récents</h2>
       <p>Cette liste est volontairement limitée à des codes techniques génériques. Aucun utilisateur, endpoint Push ou texte métier n’y est affiché.</p>
-      {!loading&&events.length===0?<p>Aucun événement technique enregistré.</p>:<ul>{events.map(event=><li key={event.event_id}>
+      {!loading && !error && events.length === 0 ? <p>Aucun événement technique enregistré.</p> : null}
+      {!loading && !error && events.length > 0 ? <ul>{events.map(event=><li key={event.event_id}>
         <strong>{event.severity}</strong> — {event.source} — <code>{event.error_code}</code> — {new Date(event.occurred_at).toLocaleString('fr-FR')}
         {event.app_version?` — version ${event.app_version}`:''}
         {event.resolved_at
@@ -214,7 +215,7 @@ export function TechnicalPage() {
           : <> {' '}<button type="button" disabled={resolvingId!==null} onClick={()=>void resolveEvent(event.event_id)}>
               {resolvingId===event.event_id?'Résolution…':'Marquer résolu'}
             </button></>}
-      </li>)}</ul>}
+      </li>)}</ul> : null}
     </section>
   </section>;
 }
