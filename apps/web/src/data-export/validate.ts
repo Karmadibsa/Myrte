@@ -33,10 +33,30 @@ export function isValidPersonalExport(value: unknown, expectedUserId: string): v
       return false;
     }
   }
+  // This is the complete set of top-level array fields in SQL export v4
+  // (0090_user_export_blocked_users.sql). Omitted arrays are not equivalent
+  // to genuine empty arrays: we would otherwise offer a partial backup as
+  // a complete personal export.
+  const allCollections = [
+    ...ownedCollections,
+    'session_result_reasons', 'planning_event_reasons',
+    'session_adaptations', 'session_feelings', 'trend_evidence',
+    'friendships', 'close_friend_flags', 'blocked_users',
+    'sharing_presets', 'sharing_person_overrides',
+    'session_sharing_overrides', 'encouragements',
+    'support_requests_sent', 'support_requests_received',
+    'notification_preferences', 'notification_person_preferences',
+  ] as const;
   // Social peer records have deliberately minimized fields and MUST NOT
-  // be rejected simply because they do not expose their source's user_id.
-  for (const key of ['friendships', 'blocked_users']) {
+  // be rejected simply because they do not expose a source user_id.
+  for (const key of allCollections) {
     if (!Array.isArray(payload[key])) return false;
+  }
+  const study = payload.study;
+  if (study !== null
+    && (!study || typeof study !== 'object' || Array.isArray(study)
+      || !Array.isArray((study as Record<string, unknown>).actions))) {
+    return false;
   }
   return true;
 }
