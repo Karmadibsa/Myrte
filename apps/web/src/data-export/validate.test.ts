@@ -6,9 +6,13 @@ const valid = {
   export_version: 'myrte-user-export-v4',
   generated_at: '2026-10-15T14:00:00.000Z',
   profile: { user_id: accountId, display_name: 'Test' },
-  practice_profile: { current_situation: 'starting' },
+  practice_profile: { user_id: accountId, current_situation: 'starting' },
+  practice_profile_changes: [],
+  activity_preferences: [],
   sessions: [],
+  session_planning_events: [],
   weekly_reviews: [],
+  weekly_adjustments: [],
   trends: [],
   friendships: [],
   blocked_users: [],
@@ -31,6 +35,30 @@ describe('personal server export validation', () => {
     ];
     for (const payload of invalid) {
       expect(isValidPersonalExport(payload, accountId)).toBe(false);
+    }
+  });
+
+  it('rejects a mixed-account practice profile or direct-owned record before download', () => {
+    expect(isValidPersonalExport({
+      ...valid, practice_profile: { user_id: 'foreign-user', current_situation: 'stable' },
+    }, accountId)).toBe(false);
+    for (const key of [
+      'practice_profile_changes', 'activity_preferences', 'sessions',
+      'session_planning_events', 'weekly_reviews', 'weekly_adjustments', 'trends',
+    ]) {
+      expect(isValidPersonalExport({
+        ...valid, [key]: [{ user_id: 'foreign-user', id: 'synthetic' }],
+      }, accountId)).toBe(false);
+      expect(isValidPersonalExport({
+        ...valid, [key]: [{ user_id: accountId, id: 'synthetic' }],
+      }, accountId)).toBe(true);
+    }
+  });
+
+  it('does not mistake absent required account collections for an empty list', () => {
+    for (const key of ['practice_profile_changes', 'activity_preferences',
+      'session_planning_events', 'weekly_adjustments']) {
+      expect(isValidPersonalExport({ ...valid, [key]: null }, accountId)).toBe(false);
     }
   });
 
