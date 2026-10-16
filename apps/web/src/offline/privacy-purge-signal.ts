@@ -1,7 +1,9 @@
 /**
- * Cross-tab privacy cleanup signal. A fixed BroadcastChannel event is preferred.
- * Some browsers and restricted contexts disable BroadcastChannel while still
- * supporting StorageEvent, so use a fresh opaque localStorage pulse as backup.
+ * Cross-tab privacy cleanup signal.
+ *
+ * Publish the same privacy-safe event through BOTH browser mechanisms.
+ * A tab may have BroadcastChannel enabled while its peer has it disabled,
+ * and the sender cannot discover which mechanism the peer supports.
  *
  * NEVER include user IDs, credentials, draft contents or queue payloads.
  */
@@ -19,32 +21,49 @@ export function isRemotePrivacyPurgePulse(
     && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.newValue);
 }
 
-/** A notification is best effort; failure must not prevent the local purge. */
+export type PrivacyPurgeAnnouncement = 'both' | 'channel' | 'storage' | 'unavailable';
+
+/**
+ * Send via both transports, independently. The recipient coalesces a pair of
+ * notifications into one active purge; the original 'purge' channel signal
+ * remains compatible with earlier Myrte tabs.
+ *
+ * A transport failure must never interrupt the local cleanup itself.
+ */
 export function announcePrivacyPurge(
   channel: ChannelSender | null,
   storage: StorageSender | null,
   createPulse: () => string,
-): 'channel' | 'storage' | 'unavailable' {
+): PrivacyPurgeAnnouncement {
+  let viaChannel = false;
+  let viaStorage = false;
+
   if (channel) {
     try {
       channel.postMessage('purge');
-      return 'channel';
+      viaChannel = true;
     } catch {
-      // A disabled/closed channel may still have working localStorage.
+      // StorageEvent may still reach tabs whose channel was closed.
     }
   }
+
   if (storage) {
     try {
       const pulse = createPulse();
-      if (!isRemotePrivacyPurgePulse({
+      if (isRemotePrivacyPurgePulse({
         key: LOCAL_PRIVACY_PURGE_STORAGE_KEY,
         newValue: pulse,
-      })) return 'unavailable';
-      storage.setItem(LOCAL_PRIVACY_PURGE_STORAGE_KEY, pulse);
-      return 'storage';
+      })) {
+        storage.setItem(LOCAL_PRIVACY_PURGE_STORAGE_KEY, pulse);
+        viaStorage = true;
+      }
     } catch {
-      // Private/blocked storage must not throw sensitive browser details.
+      // A blocked localStorage cannot prevent either channel or local cleanup.
     }
   }
+
+  if (viaChannel && viaStorage) return 'both';
+  if (viaChannel) return 'channel';
+  if (viaStorage) return 'storage';
   return 'unavailable';
 }
