@@ -79,6 +79,10 @@ export function RelationPage() {
   const [stored, setStored] = useState<RelationView>(() => initialView(null, null));
   const [reload, setReload] = useState(0);
   const lifecycleRef = useRef(0);
+  const activeOwnerRef = useRef(userId);
+  const activeRelationRef = useRef(relationId);
+  activeOwnerRef.current = userId;
+  activeRelationRef.current = relationId;
   const writeLockRef = useRef(false);
   const view = visibleRelationState(stored, userId, relationId, initialView(userId, relationId));
   const {
@@ -88,9 +92,11 @@ export function RelationPage() {
 
   function commit(owner: string, requestedId: string, lifecycle: number,
     update: (current: RelationView) => RelationView) {
-    if (lifecycleRef.current !== lifecycle) return;
+    if (lifecycleRef.current !== lifecycle
+      || activeOwnerRef.current !== owner || activeRelationRef.current !== requestedId) return;
     setStored(current =>
-      lifecycleRef.current === lifecycle && current.userId === owner
+      lifecycleRef.current === lifecycle && activeOwnerRef.current === owner
+        && activeRelationRef.current === requestedId && current.userId === owner
         && current.relationId === requestedId ? update(current) : current);
   }
 
@@ -181,7 +187,8 @@ export function RelationPage() {
     }));
     try {
       const result = await action();
-      if (lifecycleRef.current !== lifecycle) return;
+      if (lifecycleRef.current !== lifecycle || activeOwnerRef.current !== owner
+        || activeRelationRef.current !== requestedId) return;
       if (navigateOnSuccess && !result.error) {
         navigate('/cercle', { replace: true });
         return;
@@ -205,7 +212,8 @@ export function RelationPage() {
           + ' Vérifiez les permissions actualisées avant de réessayer.',
       }));
     } finally {
-      if (lifecycleRef.current === lifecycle) writeLockRef.current = false;
+      if (lifecycleRef.current === lifecycle && activeOwnerRef.current === owner
+        && activeRelationRef.current === requestedId) writeLockRef.current = false;
       commit(owner, requestedId, lifecycle, previous => ({ ...previous, busy: false }));
     }
   }
