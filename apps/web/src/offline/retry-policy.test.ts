@@ -75,12 +75,14 @@ describe('offline retry policy', () => {
     const pending = classifyThrownOfflineFailure(new Error(networkMessage), 1);
     expect(pending.lastError).toBe('network_error');
     expect(pending.lastError).not.toContain(secret);
-    expect(canRetryOfflineFailure(pending.lastError)).toBe(true);
+    expect(canRetryOfflineFailure(pending.lastError)).toBe(false);
+    expect(canRetryOfflineFailure(pending.lastError, false)).toBe(true);
   });
 
   it('only offers manual retry for transport failures', () => {
-    expect(canRetryOfflineFailure('Failed to fetch')).toBe(true);
-    expect(canRetryOfflineFailure('network unavailable')).toBe(true);
+    expect(canRetryOfflineFailure('Failed to fetch')).toBe(false);
+    expect(canRetryOfflineFailure('network unavailable', true)).toBe(false);
+    expect(canRetryOfflineFailure('network unavailable', false)).toBe(true);
     expect(canRetryOfflineFailure('invalid_offline_payload')).toBe(false);
     expect(canRetryOfflineFailure('permission denied')).toBe(false);
     expect(canRetryOfflineFailure()).toBe(false);
