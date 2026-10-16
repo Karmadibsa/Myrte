@@ -14,21 +14,39 @@ export async function getBrowserPushSubscription() {
   return registration.pushManager.getSubscription();
 }
 
-export async function enableBrowserPush(vapidPublicKey: string) {
+async function assertPushAccount(expectedUserId: string) {
+  const { data, error } = await supabase.auth.getSession();
+  if (!expectedUserId || error || data.session?.user.id !== expectedUserId) {
+    throw new Error('push_account_changed');
+  }
+}
+
+export async function enableBrowserPush(vapidPublicKey: string, expectedUserId: string) {
   if (pushSupportState() === 'unsupported') throw new Error('push_unsupported');
   if (!vapidPublicKey) throw new Error('vapid_public_key_missing');
+  await assertPushAccount(expectedUserId);
 
   const registration = await navigator.serviceWorker.getRegistration();
   if (!registration) throw new Error('push_service_worker_unavailable');
 
+  // Permission requests can leave this tab suspended while Auth changes.
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return { permission, subscription: null };
+  await assertPushAccount(expectedUserId);
 
   const existing = await registration.pushManager.getSubscription();
   const subscription = existing ?? await registration.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
   });
+  try {
+    await assertPushAccount(expectedUserId);
+  } catch (cause) {
+    // Only undo a subscription that this request itself created; a pre-
+    // existing browser subscription could belong to another signed-in user.
+    if (!existing) await subscription.unsubscribe().catch(() => {});
+    throw cause;
+  }
   const key = subscription.getKey('p256dh');
   const auth = subscription.getKey('auth');
   if (!key || !auth) throw new Error('push_keys_missing');
