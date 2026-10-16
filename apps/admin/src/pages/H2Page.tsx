@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { getAdminH2Metrics } from '@myrte/database';
 import { supabase } from '../lib/supabase';
-import { publicErrorMessage } from '@myrte/domain';
+import { useAdminRead } from '../auth/useAdminRead';
 
 type Row = {
   participant_code: string;
@@ -13,25 +13,38 @@ type Row = {
   support_requests_received_count: number;
   support_requests_responded_count: number;
 };
+
 export function H2Page() {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => { void (async () => {
-    try {
-      const result = await getAdminH2Metrics(supabase);
-      if (result.error) setError(publicErrorMessage(result.error, 'administration'));
-      else setRows((result.data ?? []) as Row[]);
-    } catch (cause) {
-      setError(publicErrorMessage(cause, 'administration'));
-    } finally {
-      setLoading(false);
-    }
-  })(); }, []);
-  return <section><h1>H2 — soutien social</h1><p>Ces volumes décrivent l’usage ; ils ne constituent ni un score social ni une mesure de réussite.</p>
-    {error ? <p role="alert">{error}</p> : null}{loading ? <p role="status">Chargement…</p> : null}
-    {!loading && !error ? <table><thead><tr><th>Participant</th><th>Amis</th><th>Amis proches</th><th>Encouragements envoyés</th><th>Reçus</th><th>Demandes envoyées</th><th>Reçues</th><th>Répondues</th></tr></thead><tbody>{rows.map((row) => <tr key={row.participant_code}>
-      <td>{row.participant_code}</td><td>{row.accepted_friendships_count}</td><td>{row.close_friend_flags_count}</td><td>{row.encouragements_sent_count}</td><td>{row.encouragements_received_count}</td><td>{row.support_requests_sent_count}</td><td>{row.support_requests_received_count}</td><td>{row.support_requests_responded_count}</td>
-    </tr>)}</tbody></table> : null}
+  const load = useCallback(async (): Promise<Row[]> => {
+    const result = await getAdminH2Metrics(supabase);
+    if (result.error) throw result.error;
+    return (result.data ?? []) as Row[];
+  }, []);
+  const { phase, data, error, retry } = useAdminRead(load);
+
+  return <section>
+    <h1>H2 — soutien social</h1>
+    <p>Ces volumes décrivent l’usage ; ils ne constituent ni un score social ni une mesure de réussite.</p>
+    {phase === 'loading' ? <p role="status">Chargement…</p> : null}
+    {phase === 'error' ? <div>
+      <p role="alert">{error ?? 'Impossible de lire les données de soutien social.'}</p>
+      <button type="button" onClick={retry}>Réessayer</button>
+    </div> : null}
+    {phase === 'ready' && data?.length === 0 ? <p>Aucune donnée pour cette analyse.</p> : null}
+    {phase === 'ready' && data && data.length > 0
+      ? <table><thead><tr>
+        <th>Participant</th><th>Amis</th><th>Amis proches</th>
+        <th>Encouragements envoyés</th><th>Reçus</th>
+        <th>Demandes envoyées</th><th>Reçues</th><th>Répondues</th>
+      </tr></thead><tbody>{data.map((row) => <tr key={row.participant_code}>
+        <td>{row.participant_code}</td>
+        <td>{row.accepted_friendships_count}</td>
+        <td>{row.close_friend_flags_count}</td>
+        <td>{row.encouragements_sent_count}</td>
+        <td>{row.encouragements_received_count}</td>
+        <td>{row.support_requests_sent_count}</td>
+        <td>{row.support_requests_received_count}</td>
+        <td>{row.support_requests_responded_count}</td>
+      </tr>)}</tbody></table> : null}
   </section>;
 }
