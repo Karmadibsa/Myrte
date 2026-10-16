@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import {
   emptyOnboardingDraft,
   isOnboardingDraftVisible,
@@ -75,5 +76,28 @@ describe('first-use form account scoping', () => {
     expect(isOnboardingDraftVisible('account-a', null, true)).toBe(false);
     expect(isOnboardingDraftVisible(null, 'account-a', true)).toBe(false);
     expect(isOnboardingDraftVisible('account-a', 'account-a', false)).toBe(false);
+  });
+});
+
+describe('onboarding local recovery contract', () => {
+  it('never promotes a damaged existing why/goal draft into a new writable form', () => {
+    const damaged = {
+      kind: 'onboarding',
+      payload: { ...emptyOnboardingDraft, whyText: 77 },
+    };
+    expect(inspectLocalDraft(damaged, 'onboarding', readOnboardingDraft))
+      .toEqual({ status: 'unreadable' });
+    expect(inspectLocalDraft(null, 'onboarding', readOnboardingDraft))
+      .toEqual({ status: 'absent' });
+  });
+
+  it('preserves real user text from the stored draft when schema-valid', () => {
+    const original = {
+      ...emptyOnboardingDraft,
+      whyText: 'Je veux retrouver le plaisir de bouger.',
+      goalText: 'Sans contrainte rigide.',
+    };
+    expect(inspectLocalDraft({ kind: 'onboarding', payload: original },
+      'onboarding', readOnboardingDraft)).toEqual({ status: 'restored', draft: original });
   });
 });
