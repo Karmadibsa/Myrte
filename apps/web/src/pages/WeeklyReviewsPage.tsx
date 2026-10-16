@@ -363,8 +363,8 @@ function AccountWeeklyReviewsPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draftReady || saving || fallbackInput || potentiallySent || localConflict
-      || queueBlocksSubmit || submitLockRef.current) return;
+    if (!draftReady || saving || fallbackInput || potentiallySent
+      || draftConflict || localConflict || queueBlocksSubmit || submitLockRef.current) return;
     if (!reviewsVerified && navigator.onLine) {
       setError('Impossible de vérifier les bilans déjà enregistrés. Rechargez la liste avant un envoi en ligne.');
       return;
@@ -670,7 +670,7 @@ function AccountWeeklyReviewsPage() {
       <p>Consultez le suivi de synchronisation et sauvegardez vos données locales si nécessaire.</p>
       <button type="button" disabled={saving} onClick={()=>void refreshQueuedReview(selectedWeek)}>Vérifier l’état de ce bilan</button>
     </div>:null}
-    {draftConflict?<p role="alert">Le serveur possède une version différente de celle qui a servi à préparer ce brouillon. Vos réponses locales ont été conservées ; vérifiez le bilan avant de le soumettre. Un conflit sera détecté plutôt que de remplacer silencieusement la version du serveur.</p>:null}
+    {draftConflict?<p role="alert">Le serveur possède une version plus récente que celle du brouillon. Aucun nouvel envoi n’est autorisé tant que vous n’avez pas vérifié les deux versions. Vous pouvez sauvegarder votre brouillon local, ou l’abandonner pour reprendre la version du serveur.</p>:null}
     <form onSubmit={onSubmit} aria-busy={saving}>
       <p><label>Semaine du <input
         type="date"
@@ -708,7 +708,7 @@ function AccountWeeklyReviewsPage() {
         </button>
       </div>:null}
       {error?<p role="alert">{error}</p>:null}
-      <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)||potentiallySent||localConflict||queueBlocksSubmit}>{saving?'Enregistrement…':canReviseQueuedWeek?'Mettre à jour le bilan local':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
+      <button type="submit" disabled={!draftReady||saving||Boolean(fallbackInput)||potentiallySent||draftConflict||localConflict||queueBlocksSubmit}>{saving?'Enregistrement…':canReviseQueuedWeek?'Mettre à jour le bilan local':selectedReview?'Mettre à jour le bilan':'Enregistrer le bilan'}</button>
       {' '}
       <button type="button" disabled={!draftReady||saving||localConflict||potentiallySent
           ||Boolean(fallbackInput)} onClick={()=>void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
