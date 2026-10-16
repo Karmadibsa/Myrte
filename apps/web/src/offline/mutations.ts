@@ -77,10 +77,13 @@ function normalizeMutation(mutation: QueueableMutation): QueueableMutation {
     };
   }
 
-  return {
-    kind: mutation.kind,
-    payload: submitWeeklyReviewInputSchema.parse(mutation.payload),
-  };
+  if (mutation.kind === 'submit_weekly_review') {
+    return {
+      kind: mutation.kind,
+      payload: submitWeeklyReviewInputSchema.parse(mutation.payload),
+    };
+  }
+  throw new Error('offline_mutation_unknown_kind');
 }
 
 export function mutationId(kind: OfflineMutationKind, payload: unknown, userId: string) {
@@ -102,8 +105,11 @@ export function mutationId(kind: OfflineMutationKind, payload: unknown, userId: 
     return `record_session_result:${parsed.clientRequestId}`;
   }
 
-  const parsed = submitWeeklyReviewInputSchema.parse(payload);
-  return `submit_weekly_review:${userId}:${parsed.weekStart}`;
+  if (kind === 'submit_weekly_review') {
+    const parsed = submitWeeklyReviewInputSchema.parse(payload);
+    return `submit_weekly_review:${userId}:${parsed.weekStart}`;
+  }
+  throw new Error('offline_mutation_unknown_kind');
 }
 
 /**
