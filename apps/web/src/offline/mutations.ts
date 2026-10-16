@@ -636,6 +636,7 @@ export async function retryFailedMutation(
       !item
       || item.userId !== userId
       || item.status !== 'failed'
+      || item.claimToken !== undefined
       || !isCurrentQueueAction(item, userId, mutationIdValue, expected)
       || !canRetryOfflineFailure(item.lastError, item.dispatchAttempted, item.uncertainServerOutcome)
     ) {
@@ -645,6 +646,9 @@ export async function retryFailedMutation(
     await localDb.mutations.update(item.id, {
       status: 'pending',
       attemptCount: 0,
+      dispatchAttempted: false,
+      uncertainServerOutcome: false,
+      claimToken: undefined,
       actionRevision: crypto.randomUUID(),
       lastError: undefined,
       updatedAt: new Date().toISOString(),
