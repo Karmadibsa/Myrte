@@ -75,6 +75,14 @@ function Shell() {
   </main>;
 }
 
+function NotFoundPage() {
+  return <section aria-labelledby="admin-not-found-title">
+    <h1 id="admin-not-found-title">Page introuvable</h1>
+    <p>Cette adresse ne correspond à aucune page de l’administration Myrte.</p>
+    <Link to="/">Retourner à l’accueil de l’administration</Link>
+  </section>;
+}
+
 export const router = createBrowserRouter([
   { path: '/connexion', element: <SignInPage /> },
   { path: '/mfa', element: <MfaPage /> },
@@ -111,6 +119,7 @@ export const router = createBrowserRouter([
         element: <AdminRoleGate role="technical_admin"><TechnicalPage /></AdminRoleGate>,
       },
       { path: '/parametres', element: <AdminSettingsPage /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]);
