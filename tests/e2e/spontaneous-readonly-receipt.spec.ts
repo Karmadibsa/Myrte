@@ -44,7 +44,10 @@ test.describe('read-only recovery of uncertain spontaneous session', () => {
         body: receiptMode === 'none' ? 'null' : JSON.stringify({
           id: receiptSessionId,
           user_id: receiptMode === 'matching'
-            ? ownerFilter?.slice(3) : '11111111-1111-4111-8111-111111111111',
+            ? ownerFilter?.slice(3)
+            : (ownerFilter?.slice(3) === '11111111-1111-4111-8111-111111111111'
+              ? '22222222-2222-4222-8222-222222222222'
+              : '11111111-1111-4111-8111-111111111111'),
           origin: 'spontaneous',
           client_request_id: originalRequestId,
         }),
