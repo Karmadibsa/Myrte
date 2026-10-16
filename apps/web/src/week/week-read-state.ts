@@ -65,7 +65,8 @@ export function requireWeekSessions(value: unknown): WeekSessionRow[] {
         typeof row.actual_started_at !== 'string'
         || !Number.isFinite(new Date(row.actual_started_at).getTime())
       ))
-      || !isNullableText(row.result_status)
+      || ![null, 'completed_as_planned', 'completed_adapted',
+        'completed_spontaneous', 'cancelled'].includes(row.result_status as string | null)
       || !isNullableText(row.current_planning_state)
       || typeof row.created_at !== 'string'
       || !row.created_at) {
