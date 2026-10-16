@@ -7,6 +7,7 @@ import {
 } from '@myrte/domain';
 import { currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, type OfflineMutation } from './drafts';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
+import { isCurrentPrivateSession } from '../lib/private-read-state';
 
 type ReconciliationRow = Record<string, unknown>;
 
@@ -130,9 +131,12 @@ export async function verifyUnconfirmedOfflineMutation(
   if (!userId || !mutationId || !isLocalPrivacyAvailable()) return 'obsolete';
   const epoch = currentLocalPrivacyEpoch();
   const { data: authBefore, error: beforeError } = await client.auth.getSession();
-  if (beforeError || authBefore.session?.user.id !== userId || (epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable())) {
+  if (beforeError || authBefore.session?.user.id !== userId
+    || !authBefore.session.access_token
+    || epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     return 'obsolete';
   }
+  const scope = { ownerId: userId, accessToken: authBefore.session.access_token };
   const item = await localDb.mutations.get(mutationId);
   if ((epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable())) return 'obsolete';
   if (!item || item.userId !== userId || item.status !== 'failed'
@@ -140,14 +144,22 @@ export async function verifyUnconfirmedOfflineMutation(
 
   const serverRow = await readRecordedMutation(client, item, userId);
   const { data: authAfter, error: afterError } = await client.auth.getSession();
-  if (afterError || authAfter.session?.user.id !== userId || (epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable())) {
+  if (afterError || !isCurrentPrivateSession(scope, authAfter.session)
+    || epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     return 'obsolete';
   }
 
   // If another tab discarded, retried, changed or purged this operation
   // during the server read, its old answer cannot be applied to the UI.
   const current = await localDb.mutations.get(mutationId);
-  if ((epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) || !isSameUnconfirmedSnapshot(item, current)) {
+  if (epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()
+    || !isSameUnconfirmedSnapshot(item, current)) return 'obsolete';
+
+  // The IndexedDB read is asynchronous too: a new login for the SAME user
+  // must never inherit the old session's confirmed reconciliation.
+  const { data: finalAuth, error: finalError } = await client.auth.getSession();
+  if (finalError || !isCurrentPrivateSession(scope, finalAuth.session)
+    || epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     return 'obsolete';
   }
   return isRecordedOfflineMutation(item, serverRow, userId) ? 'confirmed' : 'not_confirmed';
