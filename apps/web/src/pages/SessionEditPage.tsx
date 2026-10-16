@@ -346,13 +346,16 @@ function ScopedSessionEditPage() {
   }
 
   async function discardDraft() {
-    if (!session || !user || busy || localConflict || !window.confirm(
+    if (!session || !user || busy || localConflict || mutationLockRef.current) return;
+    const userId = user.id;
+    const id = session.id;
+    const token = authSession?.access_token;
+    if (!token || !window.confirm(
       'Effacer uniquement le brouillon de modification sur cet appareil ? '
       + 'La séance enregistrée sur le serveur ne sera pas modifiée.',
     )) return;
-
-    const userId = user.id;
-    const id = session.id;
+    // Keep the original identity across a blocking confirmation dialog.
+    if (!(await sameServerAccount(userId, id, token))) return;
     const key = userId + ':' + id;
     setSubmitting(true);
     setError(null);
@@ -361,13 +364,14 @@ function ScopedSessionEditPage() {
       // this page cannot be trusted. Read the current server revision before
       // abandoning the local copy or allowing any subsequent mutation.
       const result = await getSession(supabase, id);
-      if (identityRef.current !== key) return;
+      if (!(await sameServerAccount(userId, id, token))) return;
       if (result.error || !result.data) {
         setError('Impossible de vérifier la séance actuelle. Votre brouillon n’a pas été effacé.');
         return;
       }
       const latest = result.data as SessionRow;
-      if (latest.id !== id || latest.origin !== 'planned' || latest.result_status) {
+      if (latest.id !== id || (latest as SessionRow & { user_id?: string }).user_id !== userId
+        || latest.origin !== 'planned' || latest.result_status) {
         setError('Cette séance ne peut plus être modifiée. Le brouillon local reste conservé.');
         return;
       }
