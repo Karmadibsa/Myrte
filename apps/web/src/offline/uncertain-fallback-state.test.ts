@@ -56,6 +56,15 @@ describe('lost direct RPC response colliding with the offline queue', () => {
     })).toBe('quarantine');
   });
 
+  it('rejects an unknown status from corrupt or old browser storage', () => {
+    expect(uncertainFallbackAction({
+      status: 'unknown-status' as 'pending',
+      dispatchAttempted: false,
+      uncertainServerOutcome: undefined,
+      lastError: undefined,
+    })).toBe('collision');
+  });
+
   it('leaves an already-protected exact request unchanged', () => {
     expect(uncertainFallbackAction({
       status: 'failed',
