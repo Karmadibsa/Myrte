@@ -30,7 +30,10 @@ import {
   canRetryOfflineFailure,
   isOfflineConflictError,
 } from './retry-policy';
-import { canFinalizeReplay, replayFinalizationFlags, shouldContinueReplay } from './replay-guard';
+import {
+  canFinalizeReplay, isCurrentReplayAuthSession,
+  replayFinalizationFlags, shouldContinueReplay, type ReplayAuthScope,
+} from './replay-guard';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
 import { isCurrentQueueAction, mayWriteExpectedWeeklyReview, type QueueActionSnapshot } from './queue-action-guard';
 import { notifyLocalQueueChanged } from './queue-events';
@@ -149,20 +152,35 @@ export function isReplayAccountValid(expectedUserId: string, sessionUserId: stri
   return expectedUserId.length > 0 && expectedUserId === sessionUserId;
 }
 
+async function captureReplaySession(
+  client: SupabaseClient, userId: string, startedEpoch: number,
+): Promise<ReplayAuthScope | null> {
+  if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return null;
+  try {
+    const { data, error } = await client.auth.getSession();
+    const session = data.session;
+    if (error || !session || !session.access_token
+      || !shouldContinueReplay(
+        userId, session.user.id, startedEpoch, currentLocalPrivacyEpoch(),
+      ) || !isLocalPrivacyAvailable()) return null;
+    // Captured only in this flush's memory, never in local storage.
+    return { ownerId: userId, accessToken: session.access_token };
+  } catch {
+    return null;
+  }
+}
+
 async function hasMatchingReplaySession(
-  client: SupabaseClient,
-  userId: string,
-  startedEpoch: number,
-) {
+  client: SupabaseClient, scope: ReplayAuthScope, startedEpoch: number,
+): Promise<boolean> {
   if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
   try {
     const { data, error } = await client.auth.getSession();
-    return !error && shouldContinueReplay(
-      userId,
-      data.session?.user.id,
-      startedEpoch,
-      currentLocalPrivacyEpoch(),
-    ) && isLocalPrivacyAvailable();
+    return !error && isCurrentReplayAuthSession(scope, data.session)
+      && shouldContinueReplay(
+        scope.ownerId, data.session?.user.id,
+        startedEpoch, currentLocalPrivacyEpoch(),
+      ) && isLocalPrivacyAvailable();
   } catch {
     return false;
   }
@@ -440,10 +458,12 @@ export async function flushOfflineMutations(
     || (typeof navigator !== 'undefined' && !navigator.onLine)) return empty;
 
   const startedEpoch = currentLocalPrivacyEpoch();
-  // A replay is aborted when the account changes or a sign-out purge starts.
-  if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
+  // Capture the exact JWT ONCE. A same-user refresh must not finalize an
+  // earlier uncertain RPC or dispatch another queued request.
+  const scope = await captureReplaySession(client, userId, startedEpoch);
+  if (!scope || !(await hasMatchingReplaySession(client, scope, startedEpoch))) return empty;
   await clearExpiredLocalData();
-  if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
+  if (!(await hasMatchingReplaySession(client, scope, startedEpoch))) return empty;
 
   // Upgrade rows saved by older app versions. An uncertain direct RPC
   // previously stayed 'pending' and could be replayed after reopening Myrte.
@@ -483,7 +503,7 @@ export async function flushOfflineMutations(
   });
   if (recovered > 0 && startedEpoch === currentLocalPrivacyEpoch()) notifyLocalQueueChanged();
 
-  if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
+  if (!(await hasMatchingReplaySession(client, scope, startedEpoch))) return empty;
   const items = await localDb.mutations
     .where('userId')
     .equals(userId)
@@ -494,12 +514,12 @@ export async function flushOfflineMutations(
 
   for (const snapshot of items) {
     // Stop before claiming more work if the account changed while replaying.
-    if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) break;
+    if (!(await hasMatchingReplaySession(client, scope, startedEpoch))) break;
     const claim = await claimPendingMutation(snapshot.id, userId, startedEpoch);
     if (!claim) continue;
 
     // A token is reserved before dispatch, so it cannot race with another tab.
-    if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) {
+    if (!(await hasMatchingReplaySession(client, scope, startedEpoch))) {
       await finalizeReplay(claim, startedEpoch, 'pending');
       break;
     }
@@ -509,7 +529,7 @@ export async function flushOfflineMutations(
 
       // A response can arrive after a logout or a stale claim was reclaimed.
       // Never mutate IndexedDB based on this now-obsolete network response.
-      if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) break;
+      if (!(await hasMatchingReplaySession(client, scope, startedEpoch))) break;
 
       if (!result.error) {
         // A transport-level success with null/malformed/unrelated RPC data
@@ -546,7 +566,9 @@ export async function flushOfflineMutations(
       if (decision.retriable) break;
       continue;
     } catch (error) {
-      if (startedEpoch !== currentLocalPrivacyEpoch()) break;
+      // A late exception can come from an earlier JWT. Leave its claim
+      // untouched for reconciliation rather than treating it as current.
+      if (!(await hasMatchingReplaySession(client, scope, startedEpoch))) break;
       const attemptCount = claim.attemptCount + 1;
       const decision = classifyThrownOfflineFailure(error, attemptCount);
       if (!(await finalizeReplay(
@@ -560,7 +582,7 @@ export async function flushOfflineMutations(
   }
 
   // Do not query another account's local queue after a sign-out started.
-  if (!(await hasMatchingReplaySession(client, userId, startedEpoch))) return empty;
+  if (!(await hasMatchingReplaySession(client, scope, startedEpoch))) return empty;
   const pending = await getPendingMutationCount(userId);
   if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return empty;
   return { synced, failed, pending };
