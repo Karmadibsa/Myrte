@@ -3,6 +3,7 @@ import {
   readWeeklyReviewFormDraft,
   weeklyReviewFormDraftId,
   weeklyReviewFormDraftSchema,
+  weeklyReviewDraftToInput,
 } from './weekly-review-form-draft';
 
 const baseline = {
@@ -24,6 +25,17 @@ describe('per-week resumable review drafts', () => {
 
   it('preserves the original request and expected server timestamp', () => {
     expect(readWeeklyReviewFormDraft(baseline)).toEqual(baseline);
+  });
+
+  it('keeps the same RPC identity but never exports its write-ahead marker', () => {
+    const guarded = { ...baseline, potentiallySent: true };
+    expect(readWeeklyReviewFormDraft(guarded)).toEqual(guarded);
+    const input = weeklyReviewDraftToInput(guarded);
+    expect(input.clientRequestId).toBe(baseline.clientRequestId);
+    expect(input.weekStart).toBe(baseline.weekStart);
+    expect(input.helpedOrComplicatedText).toBe(baseline.reflection);
+    expect(input).not.toHaveProperty('potentiallySent');
+    expect(readWeeklyReviewFormDraft({ ...baseline, potentiallySent: 'true' })).toBeNull();
   });
 
   it('accepts an unsent first review', () => {
