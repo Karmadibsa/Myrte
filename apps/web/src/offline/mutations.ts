@@ -195,6 +195,10 @@ async function finalizeReplay(
       await localDb.mutations.update(claim.id, {
         status: outcome,
         claimToken: undefined,
+        // 'pending' is only used when Auth became unavailable BEFORE the
+        // replay() call. That request never left the browser. Clearing this
+        // flag avoids mistaking an unsent claim for a lost server response.
+        dispatchAttempted: outcome === 'pending' ? false : current.dispatchAttempted,
         actionRevision: crypto.randomUUID(),
         attemptCount,
         lastError,
