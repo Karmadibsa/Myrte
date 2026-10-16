@@ -121,7 +121,8 @@ export function TrendsPage() {
   }, [userId, reload]);
 
   async function performWrite(
-    write: () => ReturnType<typeof evaluateTrends>,
+    operation: 'evaluate' | 'mark',
+    input?: { trendId: string; status: 'relevant' | 'not_relevant' | 'unsure' },
   ) {
     if (!userId || busy || loading || writeOwnerRef.current === userId) return;
     const owner = userId;
@@ -129,7 +130,9 @@ export function TrendsPage() {
     writeOwnerRef.current = owner;
     commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null }));
     try {
-      const result = await write();
+      const result = operation === 'evaluate'
+        ? await evaluateTrends(supabase)
+        : await setTrendStatus(supabase, input!);
       if (lifecycleRef.current !== lifecycle) return;
       if (result.error) {
         commit(owner, lifecycle, previous => ({
@@ -149,11 +152,11 @@ export function TrendsPage() {
   }
 
   function evaluate() {
-    void performWrite(() => evaluateTrends(supabase));
+    void performWrite('evaluate');
   }
 
   function mark(id: string, status: 'relevant' | 'not_relevant' | 'unsure') {
-    void performWrite(() => setTrendStatus(supabase, { trendId: id, status }));
+    void performWrite('mark', { trendId: id, status });
   }
 
   async function loadEvidence(owner: string, lifecycle: number, trendId: string) {
@@ -164,13 +167,16 @@ export function TrendsPage() {
       const result = await getTrendEvidenceDetails(supabase, trendId);
       if (result.error) {
         commit(owner, lifecycle, previous => ({
-          ...previous, evidenceBusyId: null, evidenceErrorId: trendId,
+          ...previous,
+          evidenceBusyId: previous.evidenceBusyId === trendId ? null : previous.evidenceBusyId,
+          evidenceErrorId: previous.openTrendId === trendId ? trendId : previous.evidenceErrorId,
         }));
         return;
       }
       commit(owner, lifecycle, previous => ({
         ...previous,
-        evidenceBusyId: null, evidenceErrorId: null,
+        evidenceBusyId: previous.evidenceBusyId === trendId ? null : previous.evidenceBusyId,
+        evidenceErrorId: previous.evidenceErrorId === trendId ? null : previous.evidenceErrorId,
         evidenceByTrend: {
           ...previous.evidenceByTrend,
           [trendId]: (result.data ?? []) as Evidence[],
@@ -178,13 +184,15 @@ export function TrendsPage() {
       }));
     } catch {
       commit(owner, lifecycle, previous => ({
-        ...previous, evidenceBusyId: null, evidenceErrorId: trendId,
+        ...previous,
+        evidenceBusyId: previous.evidenceBusyId === trendId ? null : previous.evidenceBusyId,
+        evidenceErrorId: previous.openTrendId === trendId ? trendId : previous.evidenceErrorId,
       }));
     }
   }
 
   function toggleEvidence(trendId: string) {
-    if (!userId || loading) return;
+    if (!userId || loading || busy) return;
     if (openTrendId === trendId) {
       commit(userId, lifecycleRef.current, previous => ({
         ...previous, openTrendId: null,
@@ -224,7 +232,7 @@ export function TrendsPage() {
         <p>{trend.statement}</p>
         <p>Base du constat : {trend.numerator ?? '—'}{trend.denominator ? ` / ${trend.denominator}` : ''}</p>
         <p>Votre avis : <strong>{trendStatusLabel(trend.status)}</strong></p>
-        <button type="button" disabled={evidenceLoading} onClick={() => toggleEvidence(trend.id)}>
+        <button type="button" disabled={busy || evidenceLoading} onClick={() => toggleEvidence(trend.id)}>
           {evidenceLoading ? 'Chargement des preuves…' : open ? 'Masquer les preuves' : 'Voir les preuves'}
         </button>{' '}
         <button type="button" disabled={busy || loading} onClick={() => mark(trend.id, 'relevant')}>Pertinent</button>{' '}
