@@ -186,7 +186,8 @@ function AccountTrendsPage() {
     const token = authSession?.access_token;
     const listGeneration = listRequestRef.current;
     if (!token || !trends?.some(trend => trend.id === trendId)
-      || !(await sameTrendsSession(owner, token))) return;
+      || !(await sameTrendsSession(owner, token))
+      || listGeneration !== listRequestRef.current) return;
     commit(owner, lifecycle, previous => ({
       ...previous, evidenceBusyId: trendId, evidenceErrorId: null, openTrendId: trendId,
     }));
@@ -236,7 +237,7 @@ function AccountTrendsPage() {
   return <section>
     <h1>Tendances</h1>
     <p>Les constats ci-dessous reposent sur des règles explicites, pas sur un modèle opaque.</p>
-    <button type="button" disabled={busy || loading} onClick={evaluate}>
+    <button type="button" disabled={busy || loading || !trends || Boolean(error)} onClick={evaluate}>
       {busy ? 'Recalcul en cours…' : 'Recalculer les tendances'}
     </button>
     {loading ? <p role="status">Chargement des tendances…</p> : null}
@@ -260,9 +261,9 @@ function AccountTrendsPage() {
         <button type="button" disabled={busy || evidenceLoading} onClick={() => toggleEvidence(trend.id)}>
           {evidenceLoading ? 'Chargement des preuves…' : open ? 'Masquer les preuves' : 'Voir les preuves'}
         </button>{' '}
-        <button type="button" disabled={busy || loading} onClick={() => mark(trend.id, 'relevant')}>Pertinent</button>{' '}
-        <button type="button" disabled={busy || loading} onClick={() => mark(trend.id, 'not_relevant')}>Pas pertinent</button>{' '}
-        <button type="button" disabled={busy || loading} onClick={() => mark(trend.id, 'unsure')}>Je ne sais pas encore</button>
+        <button type="button" disabled={busy || loading || Boolean(error)} onClick={() => mark(trend.id, 'relevant')}>Pertinent</button>{' '}
+        <button type="button" disabled={busy || loading || Boolean(error)} onClick={() => mark(trend.id, 'not_relevant')}>Pas pertinent</button>{' '}
+        <button type="button" disabled={busy || loading || Boolean(error)} onClick={() => mark(trend.id, 'unsure')}>Je ne sais pas encore</button>
         {open ? <section aria-label={`Preuves du constat : ${trend.title}`}>
           {evidenceLoading ? <p role="status">Recherche des éléments qui étayent ce constat…</p> : null}
           {evidenceFailed ? <div>
