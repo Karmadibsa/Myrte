@@ -61,6 +61,7 @@ Ce script :
 - se replace automatiquement à la racine du repo ;
 - vérifie Node 24.21.0 ;
 - vérifie que Docker répond ;
+- exécute avant tout reset les tests de pré-vol, y compris la garde des cibles de restauration PostgreSQL locales (`scripts/test-local-restore-guard.mjs`) ;
 - installe les dépendances ;
 - démarre et reset Supabase ;
 - régénère les types DB ;
