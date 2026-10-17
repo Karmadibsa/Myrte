@@ -52,4 +52,21 @@ describe('coalescing cross-tab privacy purge announcements', () => {
     expect(phases).toEqual(['start', 'failed']);
     expect(receive()).toBe(true);
   });
+  it('deduplicates a reentrant notification before cleanup begins', async () => {
+    let finish!: () => void;
+    const cleanup = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const phases: string[] = [];
+    let receive!: () => boolean;
+    receive = createRemotePurgeCoordinator(cleanup, (phase) => {
+      phases.push(phase);
+      if (phase === 'start') expect(receive()).toBe(false);
+    });
+
+    expect(receive()).toBe(true);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    finish();
+    await Promise.resolve();
+    expect(phases).toEqual(['start', 'complete']);
+  });
+
 });
