@@ -28,8 +28,6 @@ export function HomePage() {
   const { data, error, phase, retry } = usePrivateRead(loadHome, homeError);
   const loading = phase === 'loading';
 
-  return () => { active = false; };
-  }, [attempt, userId]);
 
   return (
     <section aria-labelledby="home-title">
