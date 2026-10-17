@@ -15,8 +15,11 @@ where corepack >nul 2>&1 || goto :missing_corepack
 if not exist package.json goto :failed
 
 echo [1/3] Verification pnpm du projet...
-call corepack pnpm --version
-if errorlevel 1 goto :failed
+for /f "delims=" %%V in ('corepack pnpm --version') do set "PNPM_VERSION=%%V"
+if not "%PNPM_VERSION%"=="12.9.1" (
+  echo [ERREUR] pnpm 12.9.1 requis par package.json. Version detectee : %PNPM_VERSION%
+  goto :failed
+)
 
 echo [2/3] Generation du lockfile uniquement...
 call corepack pnpm install --lockfile-only
