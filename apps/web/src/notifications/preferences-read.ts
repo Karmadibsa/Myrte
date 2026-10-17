@@ -89,3 +89,15 @@ export function summarizeNotificationQuietHours(
     end,
   };
 }
+
+/**
+ * Match the SQL RPC's paired/non-equal time constraints before dispatch.
+ * Browser time inputs can still be changed programmatically, so the form
+ * must not rely only on HTML's required attribute.
+ */
+export function validQuietHoursWindow(
+  start: string | null, end: string | null,
+): boolean {
+  if (start === null || end === null) return start === null && end === null;
+  return time(start) && time(end) && start.slice(0, 5) !== end.slice(0, 5);
+}
