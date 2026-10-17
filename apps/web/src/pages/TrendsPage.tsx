@@ -132,26 +132,41 @@ function AccountTrendsPage() {
     operation: 'evaluate' | 'mark',
     input?: { trendId: string; status: 'relevant' | 'not_relevant' | 'unsure' },
   ) {
-    if (!userId || busy || loading || writeOwnerRef.current === userId) return;
+    if (!userId || busy || loading || !trends || writeOwnerRef.current === userId
+      || (operation === 'mark' && (!input
+        || !trends.some(trend => trend.id === input.trendId)))) return;
     const owner = userId;
     const lifecycle = lifecycleRef.current;
+    const token = authSession?.access_token;
+    if (!token) return;
     writeOwnerRef.current = owner;
     commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null }));
     try {
+      if (!(await sameTrendsSession(owner, token))) return;
       const result = operation === 'evaluate'
         ? await evaluateTrends(supabase)
         : await setTrendStatus(supabase, input!);
-      if (lifecycleRef.current !== lifecycle) return;
+      if (!(await sameTrendsSession(owner, token))
+        || lifecycleRef.current !== lifecycle) return;
       if (result.error) {
+        // A failed transport does not prove the database ignored the write.
+        // Refresh the server state before presenting a retryable error.
+        await refresh(owner, lifecycle);
+        if (!(await sameTrendsSession(owner, token))) return;
         commit(owner, lifecycle, previous => ({
-          ...previous, error: publicErrorMessage(result.error, 'trends'),
+          ...previous, error: publicErrorMessage(result.error, 'trends')
+            + ' Vérifiez les constats rechargés avant de recommencer.',
         }));
         return;
       }
       await refresh(owner, lifecycle);
     } catch (cause) {
+      if (!(await sameTrendsSession(owner, token))) return;
+      await refresh(owner, lifecycle);
+      if (!(await sameTrendsSession(owner, token))) return;
       commit(owner, lifecycle, previous => ({
-        ...previous, error: publicErrorMessage(cause, 'trends'),
+        ...previous, error: publicErrorMessage(cause, 'trends')
+          + ' Vérifiez les constats rechargés avant de recommencer.',
       }));
     } finally {
       if (writeOwnerRef.current === owner) writeOwnerRef.current = null;
@@ -168,29 +183,31 @@ function AccountTrendsPage() {
   }
 
   async function loadEvidence(owner: string, lifecycle: number, trendId: string) {
+    const token = authSession?.access_token;
+    const listGeneration = listRequestRef.current;
+    if (!token || !trends?.some(trend => trend.id === trendId)
+      || !(await sameTrendsSession(owner, token))) return;
     commit(owner, lifecycle, previous => ({
       ...previous, evidenceBusyId: trendId, evidenceErrorId: null, openTrendId: trendId,
     }));
     try {
       const result = await getTrendEvidenceDetails(supabase, trendId);
-      if (result.error) {
-        commit(owner, lifecycle, previous => ({
-          ...previous,
-          evidenceBusyId: previous.evidenceBusyId === trendId ? null : previous.evidenceBusyId,
-          evidenceErrorId: previous.openTrendId === trendId ? trendId : previous.evidenceErrorId,
-        }));
-        return;
-      }
+      if (listGeneration !== listRequestRef.current
+        || !(await sameTrendsSession(owner, token))) return;
+      if (result.error) throw result.error;
+      const evidence = requireTrendEvidenceDetails(result.data);
       commit(owner, lifecycle, previous => ({
         ...previous,
         evidenceBusyId: previous.evidenceBusyId === trendId ? null : previous.evidenceBusyId,
         evidenceErrorId: previous.evidenceErrorId === trendId ? null : previous.evidenceErrorId,
         evidenceByTrend: {
           ...previous.evidenceByTrend,
-          [trendId]: (result.data ?? []) as Evidence[],
+          [trendId]: evidence,
         },
       }));
     } catch {
+      if (listGeneration !== listRequestRef.current
+        || !(await sameTrendsSession(owner, token))) return;
       commit(owner, lifecycle, previous => ({
         ...previous,
         evidenceBusyId: previous.evidenceBusyId === trendId ? null : previous.evidenceBusyId,
@@ -200,7 +217,7 @@ function AccountTrendsPage() {
   }
 
   function toggleEvidence(trendId: string) {
-    if (!userId || loading || busy) return;
+    if (!userId || loading || busy || !trends?.some(trend => trend.id === trendId)) return;
     if (openTrendId === trendId) {
       commit(userId, lifecycleRef.current, previous => ({
         ...previous, openTrendId: null,
