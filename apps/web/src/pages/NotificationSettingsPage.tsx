@@ -10,7 +10,8 @@ import { visibleAccountState } from '../lib/account-state';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import {
   confirmedQuietHours, requireNotificationPreferences,
-  summarizeNotificationQuietHours, type VerifiedNotificationPreference,
+  summarizeNotificationQuietHours, validQuietHoursWindow,
+  type VerifiedNotificationPreference,
 } from '../notifications/preferences-read';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -293,6 +294,13 @@ function ScopedNotificationSettingsPage() {
       event.preventDefault();
       const expectedStart = quietEnabled ? quietStart || null : null;
       const expectedEnd = quietEnabled ? quietEnd || null : null;
+      if (!validQuietHoursWindow(expectedStart, expectedEnd)) {
+        if (userId) commit(userId, lifecycleRef.current, previous => ({
+          ...previous, error: 'Choisissez deux heures valides et différentes pour la plage de silence.',
+          status: null,
+        }));
+        return;
+      }
       void perform(() => setNotificationQuietHours(
         supabase, expectedStart, expectedEnd,
       ), quietEnabled ? 'Plage de silence enregistrée.' : 'Plage de silence désactivée.',
