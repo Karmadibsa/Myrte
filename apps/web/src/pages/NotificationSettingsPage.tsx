@@ -39,6 +39,7 @@ type NotificationView = {
   quietEnd: string;
   quietEnabled: boolean;
   quietInconsistent: boolean;
+  quietInputError: string | null;
   loading: boolean;
   busy: boolean;
   error: string | null;
@@ -50,7 +51,8 @@ type NotificationView = {
 function initialView(userId: string | null): NotificationView {
   return {
     userId, preferences: null, quietStart: '22:00', quietEnd: '08:00',
-    quietEnabled: false, quietInconsistent: false, loading: true, busy: false,
+    quietEnabled: false, quietInconsistent: false, quietInputError: null,
+    loading: true, busy: false,
     error: null, status: null, browserSubscribed: null,
     pushPermission: pushSupportState(),
   };
@@ -88,7 +90,7 @@ function ScopedNotificationSettingsPage() {
   const {
     preferences, quietStart, quietEnd, quietEnabled,
     loading, busy, error, status, browserSubscribed, pushPermission,
-    quietInconsistent,
+    quietInconsistent, quietInputError,
   } = state;
 
   function commit(owner: string, lifecycle: number, change: (previous: NotificationView) => NotificationView) {
@@ -115,6 +117,7 @@ function ScopedNotificationSettingsPage() {
         ...previous, loading: false, preferences: rows, error: null,
         quietEnabled: quiet.enabled,
         quietInconsistent: quiet.inconsistent,
+        quietInputError: null,
         quietStart: quiet.start ?? '22:00',
         quietEnd: quiet.end ?? '08:00',
       }));
@@ -296,11 +299,14 @@ function ScopedNotificationSettingsPage() {
       const expectedEnd = quietEnabled ? quietEnd || null : null;
       if (!validQuietHoursWindow(expectedStart, expectedEnd)) {
         if (userId) commit(userId, lifecycleRef.current, previous => ({
-          ...previous, error: 'Choisissez deux heures valides et différentes pour la plage de silence.',
+          ...previous, quietInputError: 'Choisissez deux heures valides et différentes pour la plage de silence.',
           status: null,
         }));
         return;
       }
+      if (userId) commit(userId, lifecycleRef.current, previous => ({
+        ...previous, quietInputError: null,
+      }));
       void perform(() => setNotificationQuietHours(
         supabase, expectedStart, expectedEnd,
       ), quietEnabled ? 'Plage de silence enregistrée.' : 'Plage de silence désactivée.',
@@ -309,23 +315,24 @@ function ScopedNotificationSettingsPage() {
       <h2>Plage de silence</h2>
       <p>Pendant cette plage, aucune notification non essentielle n’est envoyée.</p>
       {quietInconsistent ? <p role="status">Les plages de silence enregistrées ne sont pas identiques pour toutes les catégories. Les heures affichées ne sont donc pas encore un réglage global confirmé. Enregistrez la plage souhaitée ci-dessous pour appliquer le même horaire à toutes les catégories.</p> : null}
+      {quietInputError ? <p role="alert">{quietInputError}</p> : null}
       <p><label><input type="checkbox" checked={quietEnabled} disabled={unavailable}
         onChange={event => {
           if (userId) commit(userId, lifecycleRef.current, previous => ({
-            ...previous, quietEnabled: event.target.checked,
+            ...previous, quietEnabled: event.target.checked, quietInputError: null,
           }));
         }} /> Utiliser une plage de silence</label></p>
       <label>Début <input type="time" value={quietStart}
         onChange={event => {
           if (userId) commit(userId, lifecycleRef.current, previous => ({
-            ...previous, quietStart: event.target.value,
+            ...previous, quietStart: event.target.value, quietInputError: null,
           }));
         }}
         required={quietEnabled} disabled={unavailable || !quietEnabled} /></label>{' '}
       <label>Fin <input type="time" value={quietEnd}
         onChange={event => {
           if (userId) commit(userId, lifecycleRef.current, previous => ({
-            ...previous, quietEnd: event.target.value,
+            ...previous, quietEnd: event.target.value, quietInputError: null,
           }));
         }}
         required={quietEnabled} disabled={unavailable || !quietEnabled} /></label>{' '}
