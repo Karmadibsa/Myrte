@@ -22,20 +22,29 @@ export function createRemotePurgeCoordinator(
     try {
       task = cleanup();
     } catch {
-      notify('failed');
-      inFlight = false;
+      try {
+        notify('failed');
+        inFlight = false;
+      } catch {
+        // Fail closed if publishing the failure also fails.
+      }
       return true;
     }
 
+    // Notification errors must not create unhandled Promise rejections.
+    // If notifying fails, keep the gate locked: unlocking without a
+    // successfully published terminal phase could expose local data.
+    const finish = (phase: RemotePrivacyPurgePhase) => {
+      try {
+        notify(phase);
+      } catch {
+        return;
+      }
+      inFlight = false;
+    };
     void task.then(
-      () => {
-        notify('complete');
-        inFlight = false;
-      },
-      () => {
-        notify('failed');
-        inFlight = false;
-      },
+      () => finish('complete'),
+      () => finish('failed'),
     );
     return true;
   };
