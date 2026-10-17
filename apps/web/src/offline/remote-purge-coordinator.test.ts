@@ -87,6 +87,7 @@ describe('coalescing cross-tab privacy purge announcements', () => {
     await Promise.resolve();
     expect(phases).toEqual(['start', 'complete']);
   });
+
   it('keeps local storage locked after a failed purge even when a retry succeeds', async () => {
     let failFirst!: (reason: Error) => void;
     let finishRetry!: () => void;
@@ -113,4 +114,36 @@ describe('coalescing cross-tab privacy purge announcements', () => {
     expect(canAccessLocalPrivacy(state, false)).toBe(false);
   });
 
+  it('does not start a second purge while reporting completion', async () => {
+    let finish!: () => void;
+    const cleanup = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const phases: string[] = [];
+    let receive!: () => boolean;
+    receive = createRemotePurgeCoordinator(cleanup, (phase) => {
+      phases.push(phase);
+      if (phase === 'complete') expect(receive()).toBe(false);
+    });
+
+    expect(receive()).toBe(true);
+    finish();
+    await Promise.resolve();
+    expect(phases).toEqual(['start', 'complete']);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(receive()).toBe(true);
+  });
+
+  it('does not start a second purge while reporting a synchronous failure', () => {
+    const phases: string[] = [];
+    let receive!: () => boolean;
+    const cleanup = vi.fn((): Promise<void> => { throw new Error('synthetic storage failure'); });
+    receive = createRemotePurgeCoordinator(cleanup, (phase) => {
+      phases.push(phase);
+      if (phase === 'failed') expect(receive()).toBe(false);
+    });
+
+    expect(receive()).toBe(true);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(phases).toEqual(['start', 'failed']);
+    expect(receive()).toBe(true);
+  });
 });
