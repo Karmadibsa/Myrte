@@ -167,7 +167,7 @@ Une fois les comptes synthétiques créés et les 4 variables renseignées dans 
 scripts\gate-e2e.bat
 ```
 
-Le script exige Node 24.21.0, Docker opérationnel et un Supabase local démarré, lance les auto-tests du précontrôle, vérifie les credentials web et admin, puis exécute `pnpm exec playwright install chromium` **avant toute modification des comptes synthétiques**. Cette étape peut nécessiter un téléchargement au premier lancement. Il provisionne ensuite les identités seedées locales avec `pnpm e2e:provision`, puis lance Playwright. Il échoue avant les tests si un credential manque ou si Supabase n'est pas local, afin d'empêcher un faux vert ou un provisioning accidentel hors environnement local.
+Le script exige Node 24.21.0, Docker opérationnel et un Supabase local démarré, lance les auto-tests du précontrôle (y compris la garde de restauration PostgreSQL, comme `gate-core.bat`), vérifie les credentials web et admin, puis exécute `pnpm exec playwright install chromium` **avant toute modification des comptes synthétiques**. Cette étape peut nécessiter un téléchargement au premier lancement. Il provisionne ensuite les identités seedées locales avec `pnpm e2e:provision`, puis lance Playwright. Il échoue avant les tests si un credential manque ou si Supabase n'est pas local, afin d'empêcher un faux vert ou un provisioning accidentel hors environnement local.
 
 Il exécute ensuite :
 
