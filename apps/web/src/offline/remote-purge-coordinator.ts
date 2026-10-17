@@ -22,19 +22,19 @@ export function createRemotePurgeCoordinator(
     try {
       task = cleanup();
     } catch {
-      inFlight = false;
       notify('failed');
+      inFlight = false;
       return true;
     }
 
     void task.then(
       () => {
-        inFlight = false;
         notify('complete');
+        inFlight = false;
       },
       () => {
-        inFlight = false;
         notify('failed');
+        inFlight = false;
       },
     );
     return true;
