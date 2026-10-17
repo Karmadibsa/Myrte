@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRemotePurgeCoordinator } from './remote-purge-coordinator';
+import { advanceRemotePrivacyPurge, canAccessLocalPrivacy } from './privacy-purge-state';
 
 describe('coalescing cross-tab privacy purge announcements', () => {
   it('runs cleanup only once while two transport signals overlap', async () => {
@@ -86,4 +87,30 @@ describe('coalescing cross-tab privacy purge announcements', () => {
     await Promise.resolve();
     expect(phases).toEqual(['start', 'complete']);
   });
+  it('keeps local storage locked after a failed purge even when a retry succeeds', async () => {
+    let failFirst!: (reason: Error) => void;
+    let finishRetry!: () => void;
+    const cleanup = vi.fn()
+      .mockImplementationOnce(() => new Promise<void>((_, reject) => { failFirst = reject; }))
+      .mockImplementationOnce(() => new Promise<void>((resolve) => { finishRetry = resolve; }));
+    let state = { pending: 0, failed: false };
+    const receive = createRemotePurgeCoordinator(cleanup, (phase) => {
+      state = advanceRemotePrivacyPurge(state, phase);
+    });
+
+    expect(receive()).toBe(true);
+    expect(canAccessLocalPrivacy(state, false)).toBe(false);
+    failFirst(new Error('synthetic deletion failure'));
+    await Promise.resolve();
+    expect(state).toEqual({ pending: 0, failed: true });
+    expect(canAccessLocalPrivacy(state, false)).toBe(false);
+
+    expect(receive()).toBe(true);
+    expect(state.pending).toBe(1);
+    finishRetry();
+    await Promise.resolve();
+    expect(state).toEqual({ pending: 0, failed: true });
+    expect(canAccessLocalPrivacy(state, false)).toBe(false);
+  });
+
 });
