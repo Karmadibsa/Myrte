@@ -146,6 +146,7 @@ describe('coalescing cross-tab privacy purge announcements', () => {
     expect(phases).toEqual(['start', 'failed']);
     expect(receive()).toBe(true);
   });
+
   it('fails closed when reporting asynchronous completion throws', async () => {
     let finish!: () => void;
     const cleanup = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
@@ -185,4 +186,15 @@ describe('coalescing cross-tab privacy purge announcements', () => {
     expect(cleanup).toHaveBeenCalledTimes(1);
   });
 
+  it('does not run cleanup if the initial privacy notification throws', () => {
+    const cleanup = vi.fn(() => Promise.resolve());
+    const receive = createRemotePurgeCoordinator(cleanup, (phase) => {
+      if (phase === 'start') throw new Error('synthetic gate failure');
+    });
+
+    expect(receive()).toBe(true);
+    expect(cleanup).not.toHaveBeenCalled();
+    expect(receive()).toBe(false);
+    expect(cleanup).not.toHaveBeenCalled();
+  });
 });
