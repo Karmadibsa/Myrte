@@ -14,29 +14,51 @@ export type HistoryRow = {
   reason_labels: string[];
 };
 
-function isNullableFiniteNumber(value: unknown) {
-  return value === null || (typeof value === 'number' && Number.isFinite(value));
+function actualIsoDay(value: unknown): boolean {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(day.getTime())
+    && day.toISOString().slice(0, 10) === value;
+}
+
+function nullablePositiveInteger(value: unknown): boolean {
+  return value === null || (typeof value === 'number'
+    && Number.isInteger(value) && value > 0);
+}
+
+function nullableFeeling(value: unknown): boolean {
+  // SQL session_feelings enforces -5 <= feeling_score <= 5.
+  return value === null || (typeof value === 'number'
+    && Number.isInteger(value) && value >= -5 && value <= 5);
 }
 
 export function requireHistoryRows(value: unknown): HistoryRow[] {
-  if (!Array.isArray(value) || !value.every((row: unknown) => {
-    if (typeof row !== 'object' || row === null || Array.isArray(row)) return false;
-    const item = row as Record<string, unknown>;
-    return typeof item.session_id === 'string' && item.session_id.length > 0
-      && typeof item.activity_label === 'string'
-      && (item.origin === 'planned' || item.origin === 'spontaneous')
-      && ['completed_as_planned', 'completed_adapted',
-        'completed_spontaneous', 'cancelled'].includes(String(item.result_status))
-      && typeof item.display_date === 'string'
-      && /^\d{4}-\d{2}-\d{2}$/.test(item.display_date)
-      && isNullableFiniteNumber(item.duration_minutes)
-      && isNullableFiniteNumber(item.distance_meters)
-      && isNullableFiniteNumber(item.feeling_score)
-      && typeof item.was_moved === 'boolean'
-      && Array.isArray(item.reason_labels)
-      && item.reason_labels.every((label: unknown) => typeof label === 'string');
-  })) {
+  if (!Array.isArray(value) || value.length > 100) {
     throw new Error('history_projection_unconfirmed');
+  }
+  const seen = new Set<string>();
+  for (const row of value) {
+    if (typeof row !== 'object' || row === null || Array.isArray(row)) {
+      throw new Error('history_projection_unconfirmed');
+    }
+    const item = row as Record<string, unknown>;
+    if (typeof item.session_id !== 'string' || !item.session_id
+      || seen.has(item.session_id)
+      || typeof item.activity_label !== 'string' || !item.activity_label.trim()
+      || (item.origin !== 'planned' && item.origin !== 'spontaneous')
+      || !['completed_as_planned', 'completed_adapted',
+        'completed_spontaneous', 'cancelled'].includes(String(item.result_status))
+      || !actualIsoDay(item.display_date)
+      || !nullablePositiveInteger(item.duration_minutes)
+      || !nullablePositiveInteger(item.distance_meters)
+      || !nullableFeeling(item.feeling_score)
+      || typeof item.was_moved !== 'boolean'
+      || !Array.isArray(item.reason_labels)
+      || !item.reason_labels.every((label: unknown) =>
+        typeof label === 'string' && Boolean(label.trim()))) {
+      throw new Error('history_projection_unconfirmed');
+    }
+    seen.add(item.session_id);
   }
   return value as HistoryRow[];
 }
