@@ -197,4 +197,19 @@ describe('coalescing cross-tab privacy purge announcements', () => {
     expect(receive()).toBe(false);
     expect(cleanup).not.toHaveBeenCalled();
   });
+  it('latches shared privacy failure when the initial notification cannot be delivered', () => {
+    const cleanup = vi.fn(() => Promise.resolve());
+    let state = { pending: 0, failed: false };
+    const receive = createRemotePurgeCoordinator(cleanup, (phase) => {
+      if (phase === 'start') throw new Error('synthetic start notification failure');
+      state = advanceRemotePrivacyPurge(state, phase);
+    });
+
+    expect(receive()).toBe(true);
+    expect(cleanup).not.toHaveBeenCalled();
+    expect(state).toEqual({ pending: 0, failed: true });
+    expect(canAccessLocalPrivacy(state, false)).toBe(false);
+    expect(receive()).toBe(false);
+  });
+
 });
