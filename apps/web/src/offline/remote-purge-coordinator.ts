@@ -14,7 +14,13 @@ export function createRemotePurgeCoordinator(
   return () => {
     if (inFlight) return false;
     inFlight = true;
-    notify('start');
+    try {
+      notify('start');
+    } catch {
+      // The privacy gate could not be announced. Do not start cleanup
+      // or accept later signals: leave this coordinator locked.
+      return true;
+    }
 
     // The existing cleanup starts synchronously and invalidates the privacy
     // epoch before its first IndexedDB await. Avoid postponing that step.
