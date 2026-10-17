@@ -17,8 +17,14 @@ export function createRemotePurgeCoordinator(
     try {
       notify('start');
     } catch {
-      // The privacy gate could not be announced. Do not start cleanup
-      // or accept later signals: leave this coordinator locked.
+      // If the initial gate notification fails, latch an explicit failure
+      // in the shared privacy state when possible. Never run cleanup or
+      // accept further signals from this coordinator.
+      try {
+        notify('failed');
+      } catch {
+        // The coordinator itself remains locked even if reporting fails.
+      }
       return true;
     }
 
