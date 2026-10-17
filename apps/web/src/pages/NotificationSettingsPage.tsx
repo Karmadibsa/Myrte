@@ -10,7 +10,7 @@ import { visibleAccountState } from '../lib/account-state';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import {
   confirmedQuietHours, requireNotificationPreferences,
-  type VerifiedNotificationPreference,
+  summarizeNotificationQuietHours, type VerifiedNotificationPreference,
 } from '../notifications/preferences-read';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -37,6 +37,7 @@ type NotificationView = {
   quietStart: string;
   quietEnd: string;
   quietEnabled: boolean;
+  quietInconsistent: boolean;
   loading: boolean;
   busy: boolean;
   error: string | null;
@@ -48,7 +49,7 @@ type NotificationView = {
 function initialView(userId: string | null): NotificationView {
   return {
     userId, preferences: null, quietStart: '22:00', quietEnd: '08:00',
-    quietEnabled: false, loading: true, busy: false,
+    quietEnabled: false, quietInconsistent: false, loading: true, busy: false,
     error: null, status: null, browserSubscribed: null,
     pushPermission: pushSupportState(),
   };
@@ -86,6 +87,7 @@ function ScopedNotificationSettingsPage() {
   const {
     preferences, quietStart, quietEnd, quietEnabled,
     loading, busy, error, status, browserSubscribed, pushPermission,
+    quietInconsistent,
   } = state;
 
   function commit(owner: string, lifecycle: number, change: (previous: NotificationView) => NotificationView) {
@@ -107,12 +109,13 @@ function ScopedNotificationSettingsPage() {
         || lifecycleRef.current !== lifecycle) return null;
       if (result.error) throw result.error;
       const rows = requireNotificationPreferences(result.data);
-      const withQuiet = rows.find(row => row.quiet_hours_start && row.quiet_hours_end);
+      const quiet = summarizeNotificationQuietHours(rows);
       commit(owner, lifecycle, previous => ({
         ...previous, loading: false, preferences: rows, error: null,
-        quietEnabled: Boolean(withQuiet),
-        quietStart: withQuiet?.quiet_hours_start?.slice(0, 5) ?? '22:00',
-        quietEnd: withQuiet?.quiet_hours_end?.slice(0, 5) ?? '08:00',
+        quietEnabled: quiet.enabled,
+        quietInconsistent: quiet.inconsistent,
+        quietStart: quiet.start ?? '22:00',
+        quietEnd: quiet.end ?? '08:00',
       }));
       return rows;
     } catch (cause) {
@@ -297,6 +300,7 @@ function ScopedNotificationSettingsPage() {
     }}>
       <h2>Plage de silence</h2>
       <p>Pendant cette plage, aucune notification non essentielle n’est envoyée.</p>
+      {quietInconsistent ? <p role="status">Les plages de silence enregistrées ne sont pas identiques pour toutes les catégories. Les heures affichées ne sont donc pas encore un réglage global confirmé. Enregistrez la plage souhaitée ci-dessous pour appliquer le même horaire à toutes les catégories.</p> : null}
       <p><label><input type="checkbox" checked={quietEnabled} disabled={unavailable}
         onChange={event => {
           if (userId) commit(userId, lifecycleRef.current, previous => ({
