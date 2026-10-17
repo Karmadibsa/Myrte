@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   confirmedQuietHours, notificationCategories, requireNotificationPreferences,
-  summarizeNotificationQuietHours,
+  summarizeNotificationQuietHours, validQuietHoursWindow,
 } from './preferences-read';
 
 const row = {
@@ -79,5 +79,22 @@ describe('global quiet-hours clarity for partially migrated preferences', () => 
       ...windowed.slice(0, 4),
       { ...windowed[4], quiet_hours_start: '23:00:00' },
     ]).inconsistent).toBe(true);
+  });
+});
+
+describe('silence-window client preflight matches the SQL contract', () => {
+  it('accepts disabled and legitimate overnight or daytime windows', () => {
+    expect(validQuietHoursWindow(null, null)).toBe(true);
+    expect(validQuietHoursWindow('22:00', '08:00')).toBe(true);
+    expect(validQuietHoursWindow('13:00', '14:00')).toBe(true);
+    expect(validQuietHoursWindow('22:00:00', '08:00:00')).toBe(true);
+  });
+  it('rejects partial, identical or impossible windows before RPC', () => {
+    expect(validQuietHoursWindow(null, '08:00')).toBe(false);
+    expect(validQuietHoursWindow('22:00', null)).toBe(false);
+    expect(validQuietHoursWindow('22:00', '22:00')).toBe(false);
+    expect(validQuietHoursWindow('22:00:00', '22:00')).toBe(false);
+    expect(validQuietHoursWindow('24:30', '08:00')).toBe(false);
+    expect(validQuietHoursWindow('22:00', '')).toBe(false);
   });
 });
