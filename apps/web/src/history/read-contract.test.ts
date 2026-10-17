@@ -32,11 +32,41 @@ describe('private session history read model', () => {
     expect(() => requireHistoryRows([{ ...row, display_date: 'broken' }]))
       .toThrow('history_projection_unconfirmed');
   });
+  it('refuses duplicate sessions, impossible dates and invalid SQL metric ranges', () => {
+    const invalidRows = [
+      [row, row],
+      [{ ...row, display_date: '2026-02-31' }],
+      [{ ...row, display_date: '2026-13-01' }],
+      [{ ...row, duration_minutes: -2 }],
+      [{ ...row, duration_minutes: 0 }],
+      [{ ...row, distance_meters: -100 }],
+      [{ ...row, distance_meters: 1.5 }],
+      [{ ...row, feeling_score: 6 }],
+      [{ ...row, feeling_score: -6 }],
+      [{ ...row, feeling_score: 0.5 }],
+      [{ ...row, reason_labels: [''] }],
+      [{ ...row, activity_label: '   ' }],
+    ];
+    for (const rows of invalidRows) {
+      expect(() => requireHistoryRows(rows))
+        .toThrow('history_projection_unconfirmed');
+    }
+  });
+
+  it('accepts the negative/neutral/positive feeling scale from SQL', () => {
+    expect(requireHistoryRows([
+      { ...row, session_id: 'negative', feeling_score: -5 },
+      { ...row, session_id: 'neutral', feeling_score: 0 },
+      { ...row, session_id: 'positive', feeling_score: 5 },
+    ])).toHaveLength(3);
+  });
+
   it('accepts valid spontaneous, cancelled and distance-only rows', () => {
     expect(requireHistoryRows([
       { ...row, origin: 'spontaneous', result_status: 'completed_spontaneous',
         duration_minutes: null, distance_meters: 2000, feeling_score: null, reason_labels: [] },
-      { ...row, result_status: 'cancelled', duration_minutes: null, feeling_score: null },
+      { ...row, session_id: 'other-synthetic-session',
+        result_status: 'cancelled', duration_minutes: null, feeling_score: null },
     ])).toHaveLength(2);
   });
 });
