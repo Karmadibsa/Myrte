@@ -55,3 +55,37 @@ export function confirmedQuietHours(
     (row.quiet_hours_start?.slice(0, 5) ?? null) === start
     && (row.quiet_hours_end?.slice(0, 5) ?? null) === end);
 }
+
+/**
+ * The settings form controls one shared quiet-hours window, but legacy or
+ * partial per-category rows can disagree. Do not silently describe a window
+ * found on only one category as applying to every notification.
+ *
+ * A mixed result is still readable: the user can save a chosen window using
+ * set_notification_quiet_hours, which updates all five categories atomically.
+ */
+export function summarizeNotificationQuietHours(
+  rows: readonly VerifiedNotificationPreference[],
+): {
+  enabled: boolean;
+  inconsistent: boolean;
+  start: string | null;
+  end: string | null;
+} {
+  const first = rows.find(row => row.quiet_hours_start !== null
+    && row.quiet_hours_end !== null);
+  if (!first) {
+    return { enabled: false, inconsistent: false, start: null, end: null };
+  }
+  const start = first.quiet_hours_start!.slice(0, 5);
+  const end = first.quiet_hours_end!.slice(0, 5);
+  return {
+    enabled: true,
+    inconsistent: rows.length !== notificationCategories.length
+      || rows.some(row =>
+        row.quiet_hours_start?.slice(0, 5) !== start
+        || row.quiet_hours_end?.slice(0, 5) !== end),
+    start,
+    end,
+  };
+}
