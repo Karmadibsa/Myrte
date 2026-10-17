@@ -52,6 +52,71 @@ describe('home summary JSONB contract', () => {
       .toThrow('home_summary_unconfirmed');
   });
 
+  it('rejects impossible dates and silently missing overdue dates', () => {
+    expect(() => requireHomeSummary({ ...valid, today: '2026-02-31' }))
+      .toThrow('home_summary_unconfirmed');
+    expect(() => requireHomeSummary({
+      ...valid, pending_results: [{ id: 'pending', planned_date: null, planned_time: null }],
+    })).toThrow('home_summary_unconfirmed');
+    expect(() => requireHomeSummary({
+      ...valid, planned_next: [{
+        id: 'planned', planned_date: null,
+        planned_week_start: null, planned_time: null,
+      }],
+    })).toThrow('home_summary_unconfirmed');
+    expect(() => requireHomeSummary({
+      ...valid, planned_next: [{
+        id: 'planned', planned_date: '2026-02-31',
+        planned_week_start: null, planned_time: null,
+      }],
+    })).toThrow('home_summary_unconfirmed');
+  });
+
+  it('rejects duplicate task identities and malformed available study actions', () => {
+    expect(() => requireHomeSummary({
+      ...valid,
+      planned_next: [{
+        id: 'duplicate', planned_date: '2026-10-18',
+        planned_time: null, planned_week_start: null,
+      }],
+      pending_results: [{
+        id: 'duplicate', planned_date: '2026-10-16', planned_time: null,
+      }],
+    })).toThrow('home_summary_unconfirmed');
+    expect(() => requireHomeSummary({
+      ...valid, study_actions: [
+        { id: 'study', action_type: 'checkin', status: 'available', due_at: null },
+        { id: 'study', action_type: 'checkin', status: 'available', due_at: null },
+      ],
+    })).toThrow('home_summary_unconfirmed');
+    expect(() => requireHomeSummary({
+      ...valid, study_actions: [
+        { id: 'study', action_type: 'checkin', status: 'done', due_at: null },
+      ],
+    })).toThrow('home_summary_unconfirmed');
+    expect(() => requireHomeSummary({
+      ...valid, study_actions: [
+        { id: 'study', action_type: 'checkin', status: 'available', due_at: 'invalid' },
+      ],
+    })).toThrow('home_summary_unconfirmed');
+  });
+
+  it('never confirms non-finite trend measures or invalid planned times', () => {
+    expect(() => requireHomeSummary({
+      ...valid,
+      latest_new_trend: {
+        id: 'trend', title: 'Title', statement: 'Text',
+        numerator: Number.NaN, denominator: 4,
+      },
+    })).toThrow('home_summary_unconfirmed');
+    expect(() => requireHomeSummary({
+      ...valid, planned_next: [{
+        id: 'planned', planned_date: '2026-10-18',
+        planned_week_start: null, planned_time: '25:42',
+      }],
+    })).toThrow('home_summary_unconfirmed');
+  });
+
   it('rejects missing trend statements and incomplete upcoming session rows', () => {
     expect(() => requireHomeSummary({
       ...valid, latest_new_trend: { id: 'trend', statement: null },
