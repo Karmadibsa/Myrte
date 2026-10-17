@@ -46,6 +46,13 @@ describe('private profile server projections', () => {
     }
     for (const data of [null, {}, { ...practice, user_id: 'another' },
       { ...practice, realistic_min_sessions_per_week: 4 },
+      { ...practice, realistic_min_sessions_per_week: -1 },
+      { ...practice, realistic_min_sessions_per_week: 22,
+        normal_sessions_per_week: 22 },
+      { ...practice, realistic_min_sessions_per_week: -2, normal_sessions_per_week: -1 },
+      { ...practice, normal_sessions_per_week: -1,
+        realistic_min_sessions_per_week: -1 },
+      { ...practice, normal_sessions_per_week: 22 },
       { ...practice, normal_sessions_per_week: '2' }]) {
       expect(() => requireOwnPracticeProfile(data, owner))
         .toThrow('practice_profile_read_unconfirmed');
