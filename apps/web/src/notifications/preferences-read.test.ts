@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   confirmedQuietHours, notificationCategories, requireNotificationPreferences,
+  summarizeNotificationQuietHours,
 } from './preferences-read';
 
 const row = {
@@ -42,5 +43,41 @@ describe('notification preferences read envelope', () => {
     expect(confirmedQuietHours(all.map(x => ({
       ...x, quiet_hours_start: null, quiet_hours_end: null,
     })), null, null)).toBe(true);
+  });
+});
+
+describe('global quiet-hours clarity for partially migrated preferences', () => {
+  const allCategories = notificationCategories.map(category => ({
+    ...row, category,
+  }));
+  const windowed = allCategories.map(r => ({
+    ...r, quiet_hours_start: '22:00:00',
+    quiet_hours_end: '08:00:00',
+  }));
+
+  it('reports globally disabled when no stored category has a window', () => {
+    expect(summarizeNotificationQuietHours([])).toEqual({
+      enabled: false, inconsistent: false, start: null, end: null,
+    });
+    expect(summarizeNotificationQuietHours(allCategories)).toEqual({
+      enabled: false, inconsistent: false, start: null, end: null,
+    });
+  });
+
+  it('only calls the global window consistent when all categories agree', () => {
+    expect(summarizeNotificationQuietHours(windowed)).toEqual({
+      enabled: true, inconsistent: false, start: '22:00', end: '08:00',
+    });
+  });
+
+  it('exposes mixed legacy windows rather than implying all categories are protected', () => {
+    expect(summarizeNotificationQuietHours(windowed.slice(0, 1)).inconsistent).toBe(true);
+    expect(summarizeNotificationQuietHours([
+      ...windowed.slice(0, 4), allCategories[4],
+    ]).inconsistent).toBe(true);
+    expect(summarizeNotificationQuietHours([
+      ...windowed.slice(0, 4),
+      { ...windowed[4], quiet_hours_start: '23:00:00' },
+    ]).inconsistent).toBe(true);
   });
 });
