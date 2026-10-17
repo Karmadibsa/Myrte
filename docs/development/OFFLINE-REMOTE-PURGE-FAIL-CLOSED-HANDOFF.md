@@ -46,3 +46,21 @@ Un message de purge `BroadcastChannel('myrte-local-purge-v1')` supprimait les do
 - Après une purge IndexedDB inter-onglets **réussie**, un `auth.getSession()` rejeté ou un objet `error` suspend les routes protégées et laisse une session **non authentifiée**. Cette erreur réseau/stockage de session ne crée pas la sentinelle durable indiquant à tort un échec de suppression IndexedDB.
 - La sentinelle persistante et le blocage complet restent réservés à une **purge effectivement rejetée** (ou à un verrou déjà posé). Si le compte est différent lors d'une nouvelle vérification valide, une nouvelle purge est demandée avant publication.
 - Codex : simuler `getSession()` rejeté **après purge réussie**, vérifier l'absence de blocage durable et l'absence de réapparition d'anciennes routes ; distinguer de `clearAllLocalData()` rejeté, qui doit persister le verrou. Vérifier les événements de connexion concurrents.
+
+## Revue statique d'intégration — 17 octobre 2026 (non validée en navigateur)
+
+Contrôle croisé des sources `offline/remote-purge-coordinator.ts`, `offline/privacy-purge-state.ts`, `offline/drafts.ts`, `offline/privacy-cleanup-lock.ts` et `auth/AuthProvider.tsx` sur `dev` :
+
+- Le signal `start` incrémente l'état `pending` de façon synchrone dans `drafts.ts`, avant le déclenchement de la suppression IndexedDB.
+- Les lectures locales sont refusées si `pending > 0`, `failed` ou si la sentinelle durable existe.
+- Le signal `failed` tente d'écrire la sentinelle puis verrouille aussi l'état en mémoire ; les mutations de la sentinelle sont best-effort lorsque `localStorage` n'est pas disponible.
+- `AuthProvider` invalide les sessions en cours durant la purge ; après une purge réussie, il reconsulte Auth avant de rendre des routes privées.
+- Les exceptions synchrones et asynchrones des notifications sont désormais traitées par le coordinateur, lequel reste verrouillé si la publication de l'état terminal échoue.
+- **Limite importante :** ce contrôle est une lecture de code, pas une exécution des tests Vitest, TypeScript du monorepo, migrations, ni E2E. La confirmation du fonctionnement inter-onglets et du verrou après rechargement demeure ouverte.
+
+### Ordre conseillé de validation
+
+1. Exécuter `pnpm check` sur la branche `dev` réelle et conserver le code de retour et les résultats détaillés.
+2. Exécuter les tests ciblés `remote-purge-coordinator.test.ts`, `privacy-purge-state.test.ts`, `privacy-cleanup-lock.test.ts`.
+3. Exécuter `tests/e2e/offline-remote-purge-failure.spec.ts` avec deux onglets et rechargement, sans données réelles.
+4. Rejouer les cas de changement de compte, de refus de `localStorage` et de purge rejetée. Ne promouvoir `dev` vers `main` qu'après validation complète et revue.
