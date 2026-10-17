@@ -100,6 +100,19 @@ Le script refuse de s'exécuter si l'URL Supabase n'est pas strictement locale (
 
 ## 2. Installer et figer les dépendances
 
+### Préparer uniquement le lockfile sous Windows (sans Docker)
+
+Pour débloquer la dépendance CI au fichier `pnpm-lock.yaml` indépendamment de Supabase, lancer depuis la racine du dépôt :
+
+```bat
+scripts\prepare-lockfile.bat
+```
+
+Ce lanceur vérifie Node 24.21.0 et Corepack, utilise la version pnpm déclarée par `packageManager`, exécute `pnpm install --lockfile-only`, puis vérifie la cohérence du lockfile avec `--frozen-lockfile`. Il ne démarre pas Docker, ne reset aucune base et n'exécute ni Vitest ni les builds. Un accès au registre npm reste nécessaire et **le script Windows lui-même n'a pas encore été exécuté dans un environnement Windows réel**.
+
+Après succès, examiner le diff et committer `pnpm-lock.yaml` sur `dev`. Il faut ensuite exécuter `pnpm install --frozen-lockfile` ainsi que la gate locale complète ; la simple présence d'un lockfile ne prouve aucun test vert.
+
+
 ```bash
 pnpm install
 ```
