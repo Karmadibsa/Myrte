@@ -146,4 +146,43 @@ describe('coalescing cross-tab privacy purge announcements', () => {
     expect(phases).toEqual(['start', 'failed']);
     expect(receive()).toBe(true);
   });
+  it('fails closed when reporting asynchronous completion throws', async () => {
+    let finish!: () => void;
+    const cleanup = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const receive = createRemotePurgeCoordinator(cleanup, (phase) => {
+      if (phase === 'complete') throw new Error('synthetic notification failure');
+    });
+
+    expect(receive()).toBe(true);
+    finish();
+    await Promise.resolve();
+    expect(receive()).toBe(false);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed when reporting an asynchronous failure throws', async () => {
+    let reject!: (error: Error) => void;
+    const cleanup = vi.fn(() => new Promise<void>((_, fail) => { reject = fail; }));
+    const receive = createRemotePurgeCoordinator(cleanup, (phase) => {
+      if (phase === 'failed') throw new Error('synthetic notification failure');
+    });
+
+    expect(receive()).toBe(true);
+    reject(new Error('synthetic deletion failure'));
+    await Promise.resolve();
+    expect(receive()).toBe(false);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed when reporting a synchronous failure throws', () => {
+    const cleanup = vi.fn((): Promise<void> => { throw new Error('synthetic storage failure'); });
+    const receive = createRemotePurgeCoordinator(cleanup, (phase) => {
+      if (phase === 'failed') throw new Error('synthetic notification failure');
+    });
+
+    expect(receive()).toBe(true);
+    expect(receive()).toBe(false);
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
 });
