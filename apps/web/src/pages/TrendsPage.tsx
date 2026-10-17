@@ -9,25 +9,12 @@ import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { visibleAccountState } from '../lib/account-state';
 import { publicErrorMessage } from '../lib/user-errors';
+import { authSessionInstanceKey } from '../lib/auth-session-instance';
+import { requireOwnTrends, requireTrendEvidenceDetails,
+  type OwnedTrend, type TrendEvidenceDetail } from '../trends/read-contract';
 
-type Trend = {
-  id: string;
-  title: string;
-  statement: string;
-  numerator: number | null;
-  denominator: number | null;
-  status: string;
-};
-
-type Evidence = {
-  evidence_id: string;
-  evidence_type: string;
-  session_id: string | null;
-  activity_label: string | null;
-  session_date: string | null;
-  planning_event_type: string | null;
-  reason_label: string | null;
-};
+type Trend = OwnedTrend;
+type Evidence = TrendEvidenceDetail;
 
 function trendStatusLabel(status: string) {
   if (status === 'relevant') return 'Pertinent';
@@ -60,8 +47,15 @@ function emptyTrendsView(userId: string | null): TrendsViewState {
 }
 
 export function TrendsPage() {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
+  return <AccountTrendsPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+}
+
+function AccountTrendsPage() {
+  const { user, session: authSession } = useAuth();
   const userId = user?.id ?? null;
+  const authRef = useRef(authSession);
+  authRef.current = authSession;
   const [stored, setStored] = useState<TrendsViewState>(() => emptyTrendsView(null));
   const [reload, setReload] = useState(0);
   const lifecycleRef = useRef(0);
@@ -73,6 +67,20 @@ export function TrendsPage() {
     busy, loading, error,
   } = state;
 
+  async function sameTrendsSession(owner: string, token: string): Promise<boolean> {
+    if (!owner || !token || userId !== owner
+      || authRef.current?.access_token !== token) return false;
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      return !error && userId === owner
+        && authRef.current?.access_token === token
+        && data.session?.user.id === owner
+        && data.session.access_token === token;
+    } catch {
+      return false;
+    }
+  }
+
   function commit(owner: string, lifecycle: number, change: (prev: TrendsViewState) => TrendsViewState) {
     if (lifecycleRef.current !== lifecycle) return;
     setStored(current =>
@@ -81,31 +89,31 @@ export function TrendsPage() {
 
   async function refresh(owner: string, lifecycle: number) {
     const sequence = ++listRequestRef.current;
+    const token = authSession?.access_token;
     commit(owner, lifecycle, previous => ({
       ...previous, loading: true, error: null,
     }));
+    if (!token || !(await sameTrendsSession(owner, token))) return;
     try {
       const result = await getTrends(supabase);
-      if (sequence !== listRequestRef.current) return;
-      if (result.error) {
-        commit(owner, lifecycle, previous => ({
-          ...previous, loading: false, trends: null,
-          evidenceByTrend: {}, openTrendId: null, evidenceErrorId: null,
-          error: publicErrorMessage(result.error, 'trends'),
-        }));
-      } else {
-        commit(owner, lifecycle, previous => ({
-          ...previous, loading: false, error: null,
-          trends: (result.data ?? []) as Trend[],
-          // Evidence can change after a fresh evaluation or status update.
-          evidenceByTrend: {}, openTrendId: null, evidenceErrorId: null,
-        }));
-      }
+      if (sequence !== listRequestRef.current
+        || !(await sameTrendsSession(owner, token))) return;
+      if (result.error) throw result.error;
+      const rows = requireOwnTrends(result.data, owner);
+      commit(owner, lifecycle, previous => ({
+        ...previous, loading: false, error: null,
+        trends: rows,
+        // An evaluation or a new server read may invalidate prior evidence.
+        evidenceByTrend: {}, openTrendId: null, evidenceBusyId: null,
+        evidenceErrorId: null,
+      }));
     } catch (cause) {
-      if (sequence !== listRequestRef.current) return;
+      if (sequence !== listRequestRef.current
+        || !(await sameTrendsSession(owner, token))) return;
       commit(owner, lifecycle, previous => ({
         ...previous, loading: false, trends: null,
-        evidenceByTrend: {}, openTrendId: null, evidenceErrorId: null,
+        evidenceByTrend: {}, openTrendId: null, evidenceBusyId: null,
+        evidenceErrorId: null,
         error: publicErrorMessage(cause, 'trends'),
       }));
     }
