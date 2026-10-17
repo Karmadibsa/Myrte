@@ -53,6 +53,8 @@ export function requireOwnPracticeProfile(data: unknown, owner: string): MyrtePr
     || !Number.isInteger(data.realistic_min_sessions_per_week)
     || !Number.isInteger(data.normal_sessions_per_week)
     || data.realistic_min_sessions_per_week < 0
+    || data.realistic_min_sessions_per_week > 21
+    || data.normal_sessions_per_week < 0
     || data.normal_sessions_per_week > 21
     || data.realistic_min_sessions_per_week > data.normal_sessions_per_week) {
     throw new Error('practice_profile_read_unconfirmed');
