@@ -45,4 +45,29 @@ describe('public-facing error classification', () => {
     expect(toPublicActionError(new Error('unknown'), 'data_export').message)
       .toContain('n’a pas été créé');
   });
+  it('normalizes numeric HTTP status strings from external SDKs', () => {
+    expect(classifyPublicError({ status: '401', message: 'private credential' })).toBe('unauthorized');
+    expect(classifyPublicError({ status: '403', message: 'private relation' })).toBe('forbidden');
+    expect(classifyPublicError({ status: '409', message: 'private conflict data' })).toBe('conflict');
+    expect(classifyPublicError({ status: '422', message: 'private input' })).toBe('validation');
+    expect(classifyPublicError({ status: '4010', message: 'bad status' })).toBe('unknown');
+  });
+
+  it('never publishes a raw backend message for any supported user action', () => {
+    const actions = [
+      'onboarding', 'activity_catalog', 'data_export', 'profile', 'activities',
+      'privacy', 'notifications', 'session', 'weekly_review', 'study', 'social',
+      'history', 'trends', 'home', 'administration', 'research_export', 'mfa',
+    ] as const;
+    const canary = 'PRIVATE_SYNTHETIC_ACCESS_TOKEN_123';
+    const serverError = { code: '42501', message: `SQL denied: ${canary}` };
+    for (const action of actions) {
+      const result = toPublicActionError(serverError, action);
+      expect(result.code).toBe('forbidden');
+      expect(result.message).not.toContain(canary);
+      expect(result.message).not.toContain('SQL');
+      expect(result.message).toContain('autorisation');
+    }
+  });
+
 });
