@@ -45,6 +45,12 @@ Le sous-dossier `archives/` conserve les documents existants **sans les présent
 
 La « 90 — Annexe facultative — Livrable 2 — v0.70.docx » sur Drive est **identique octet pour octet** au fichier L2 v0.70 récupéré. Elle n'est pas recopiée une seconde fois.
 
+## Archives techniques complémentaires
+
+Les documents de cadrage technique précédents sont regroupés dans [`archives/drive-2026/`](archives/drive-2026/) : consentement, architecture, sécurité, données, RGPD, modèle métier, QA, synthèse UX pré-Figma, catalogue d'issues et scénarios synthétiques. Ce sont des copies textuelles **historiques**, distinctes du code `dev` actuel.
+
+Le document historique [Plan de développement et backlog v0.1](https://docs.google.com/document/d/1gcJ5bB1RVEf3GvecxYhpSt2BeacOAffpvKtEIm2CthA/edit) reste consultable sur Drive mais n'a pas été archivé ici. Son contenu n'est pas requis pour la reprise KISS du mémoire ; les issues GitHub et le code `dev` font foi pour la partie technique.
+
 ## Règles de travail
 
 - `dev` : branche d'intégration du code. `main` reste inchangée tant que les validations ne sont pas faites.
