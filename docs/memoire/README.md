@@ -12,14 +12,14 @@
 
 ## État et prochaine échéance
 
-| Étape                         | État                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| L1 — note de cadrage          | Rendu le 18/09/2026 ; version Word et copie textuelle archivées ci-dessous |
-| Questionnaire exploratoire    | 19 réponses exploitables ; ne constitue pas un test du MVP                 |
-| L2 — littérature et protocole | Brouillon v0.70 archivé ; **à harmoniser** avec le protocole de 4 semaines |
-| L2 — dépôt Epitech            | **02/12/2026 à 23 h 42**, 15 à 20 pages                                    |
-| L3 — mi-parcours              | 10/02/2027                                                                 |
-| L4 — mémoire final            | 04/07/2027                                                                 |
+| Étape                         | État                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| L1 — note de cadrage          | Rendu le 18/09/2026 ; version Word et copie textuelle archivées ci-dessous            |
+| Questionnaire exploratoire    | 19 réponses exploitables ; ne constitue pas un test du MVP                            |
+| L2 — littérature et protocole | **Version consolidée prête à relire dans `livrable-2/`** (brouillon v0.70 archivé)    |
+| L2 — dépôt Epitech            | **02/12/2026 à 23 h 42**, 15 à 20 pages (`Page 1` à `Page 20` obtenu, 18 p. hors bib) |
+| L3 — mi-parcours              | 10/02/2027                                                                            |
+| L4 — mémoire final            | 04/07/2027                                                                            |
 
 Le protocole retenu et les points de contrôle se trouvent dans [PROTOCOLE-4-SEMAINES.md](PROTOCOLE-4-SEMAINES.md).
 
@@ -34,6 +34,13 @@ Le protocole retenu et les points de contrôle se trouvent dans [PROTOCOLE-4-SEM
 - **État du code et sources :** [INVENTAIRE.md](INVENTAIRE.md).
 
 ## Documents conservés ici
+
+Le sous-dossier `livrable-2/` contient la version révisée et consolidée du Livrable 2 (alignée sur le protocole de 4 semaines et les exigences Epitech) :
+
+- `06 — Livrable 2 — Revue de littérature et protocole méthodologique.docx` : version Word complète et modifiable (18 pages de corps `Page 1` à `Page 18` + 2 pages de bibliographie APA 7 `Page 19` à `Page 20` + 10 pages d'annexes `Annexes · Page 1` à `Page 10`).
+- `06 — Livrable 2 — Revue de littérature et protocole méthodologique.pdf` : version PDF de relecture générée depuis Word.
+- `Annexes — Protocole méthodologique 4 semaines.docx` : tiré à part opérationnel des annexes méthodologiques (consentement, questionnaires T0 / J14 / T1, grille d'analyse, registre RGPD).
+- `SYNTHESE-REVISION-L2.md` : synthèse de l'audit académique de la v0.70, des corrections appliquées et de la conformité Epitech.
 
 Le sous-dossier `references/` conserve les consignes Epitech officielles et les fichiers du Livrable 1 déposé :
 
