@@ -7,6 +7,7 @@
 ### Confirmation RPC liée au compte et à la tentative
 
 `apps/web/src/offline/replay-confirmation.ts` doit maintenant exiger, pour chaque replay :
+
 - une ligne RPC composite unique portant un UUID valide ;
 - si le propriétaire est fourni par le runner, `user_id` égal au compte Auth actif ;
 - une **création planifiée** avec `origin = planned` et `client_request_id` exact ;

@@ -37,8 +37,10 @@ export function plannedDraftToCreateInput(draft: PlannedFormDraft): CreatePlanne
       return { ...common, planningPrecision: 'date', plannedDate: draft.plannedDate };
     case 'datetime':
       return {
-        ...common, planningPrecision: 'datetime',
-        plannedDate: draft.plannedDate, plannedTime: draft.plannedTime,
+        ...common,
+        planningPrecision: 'datetime',
+        plannedDate: draft.plannedDate,
+        plannedTime: draft.plannedTime,
       };
   }
 }

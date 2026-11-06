@@ -7,31 +7,48 @@ test.describe('notification settings load and recovery', () => {
   test.skip(!email || !password, 'Synthetic local E2E credentials required');
 
   test('does not treat failed preference loading as disabled notifications', async ({ page }) => {
-    await page.route(url => url.pathname.endsWith('/rest/v1/profiles'), route =>
-      route.fulfill({
-        status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({ onboarding_completed_at: '2026-10-16T09:00:00.000Z' }),
-      }));
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/profiles'),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({ onboarding_completed_at: '2026-10-16T09:00:00.000Z' }),
+        }),
+    );
 
     let reads = 0;
     let updates = 0;
-    await page.route(url => url.pathname.endsWith('/rpc/get_my_notification_preferences'), route => {
-      reads += 1;
-      if (reads === 1) return route.abort('failed');
-      return route.fulfill({
-        status: 200, contentType: 'application/json',
-        body: JSON.stringify([{
-          category: 'session_reminder', enabled: true,
-          quiet_hours_start: '22:00:00', quiet_hours_end: '08:00:00',
-        }]),
-      });
-    });
-    await page.route(url => url.pathname.endsWith('/rpc/set_notification_preference'), route => {
-      updates += 1;
-      return route.fulfill({
-        status: 200, contentType: 'application/json', body: 'true',
-      });
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/get_my_notification_preferences'),
+      (route) => {
+        reads += 1;
+        if (reads === 1) return route.abort('failed');
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify([
+            {
+              category: 'session_reminder',
+              enabled: true,
+              quiet_hours_start: '22:00:00',
+              quiet_hours_end: '08:00:00',
+            },
+          ]),
+        });
+      },
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/set_notification_preference'),
+      (route) => {
+        updates += 1;
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: 'true',
+        });
+      },
+    );
 
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
@@ -47,7 +64,9 @@ test.describe('notification settings load and recovery', () => {
     await page.getByRole('button', { name: 'Réessayer le chargement' }).click();
     await expect(reminder).toBeChecked();
     await expect(reminder).toBeEnabled();
-    await expect(page.getByRole('checkbox', { name: 'Utiliser une plage de silence' })).toBeChecked();
+    await expect(
+      page.getByRole('checkbox', { name: 'Utiliser une plage de silence' }),
+    ).toBeChecked();
 
     await reminder.uncheck();
     await expect(page.getByText('Préférence enregistrée.')).toBeVisible();

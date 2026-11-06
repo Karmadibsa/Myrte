@@ -44,25 +44,31 @@ test.describe('offline privacy across account transitions', () => {
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion$/);
 
-    await expect.poll(() => otherTab.evaluate(async () => {
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('myrte-local');
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
-      });
-      const found = await new Promise<unknown>((resolve, reject) => {
-        const tx = db.transaction('drafts', 'readonly');
-        const request = tx.objectStore('drafts').get('synthetic-cross-tab-draft');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      db.close();
-      return found == null;
-    })).toBe(true);
+    await expect
+      .poll(() =>
+        otherTab.evaluate(async () => {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open('myrte-local');
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => resolve(request.result);
+          });
+          const found = await new Promise<unknown>((resolve, reject) => {
+            const tx = db.transaction('drafts', 'readonly');
+            const request = tx.objectStore('drafts').get('synthetic-cross-tab-draft');
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          db.close();
+          return found == null;
+        }),
+      )
+      .toBe(true);
     await otherTab.close();
   });
 
-  test('purges prior account drafts and unsent operations before exposing the next account', async ({ page }) => {
+  test('purges prior account drafts and unsent operations before exposing the next account', async ({
+    page,
+  }) => {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(firstEmail!);
     await page.getByLabel('Mot de passe').fill(password!);
@@ -126,7 +132,9 @@ test.describe('offline privacy across account transitions', () => {
       const found = await new Promise<Array<unknown>>((resolve, reject) => {
         const transaction = db.transaction(['drafts', 'mutations'], 'readonly');
         const drafts = transaction.objectStore('drafts').get('synthetic-account-switch-draft');
-        const mutations = transaction.objectStore('mutations').get('synthetic-account-switch-mutation');
+        const mutations = transaction
+          .objectStore('mutations')
+          .get('synthetic-account-switch-mutation');
         transaction.oncomplete = () => resolve([drafts.result, mutations.result]);
         transaction.onerror = () => reject(transaction.error);
         transaction.onabort = () => reject(transaction.error);

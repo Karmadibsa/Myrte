@@ -18,7 +18,9 @@ const fixture = {
 function run(overrides = {}, writeEnv = true, overlay = null, inherited = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'myrte-e2e-env-'));
   try {
-    const lines = Object.entries({ ...fixture, ...overrides }).map(([key, value]) => `${key}=${value}`);
+    const lines = Object.entries({ ...fixture, ...overrides }).map(
+      ([key, value]) => `${key}=${value}`,
+    );
     if (writeEnv) writeFileSync(resolve(directory, '.env'), lines.join('\n'), 'utf8');
     if (overlay) {
       const overlayFile = resolve(directory, overlay.filename);
@@ -106,23 +108,32 @@ test('rejects URL credentials and unexpected paths', () => {
   }
 });
 
-
 test('rejects duplicate synthetic credentials', () => {
-  const result = run({ MYRTE_E2E_EMAIL: 'ptest01@myrte.local\nMYRTE_E2E_EMAIL=someone@example.org' });
+  const result = run({
+    MYRTE_E2E_EMAIL: 'ptest01@myrte.local\nMYRTE_E2E_EMAIL=someone@example.org',
+  });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Variables E2E dupliquees/);
   assert.match(result.stderr, /MYRTE_E2E_EMAIL/);
 });
 
 test('rejects duplicate Supabase URLs even if the last one is local', () => {
-  const result = run({ VITE_SUPABASE_URL: 'https://example.supabase.co\nVITE_SUPABASE_URL=http://127.0.0.1:54321' });
+  const result = run({
+    VITE_SUPABASE_URL: 'https://example.supabase.co\nVITE_SUPABASE_URL=http://127.0.0.1:54321',
+  });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Variables E2E dupliquees/);
   assert.match(result.stderr, /VITE_SUPABASE_URL/);
 });
 
 test('rejects E2E credentials shadowed by mode-specific env files', () => {
-  for (const filename of ['.env.local', '.env.development', '.env.development.local', '.env.test', '.env.test.local']) {
+  for (const filename of [
+    '.env.local',
+    '.env.development',
+    '.env.development.local',
+    '.env.test',
+    '.env.test.local',
+  ]) {
     const result = run({}, true, { filename, content: 'MYRTE_E2E_EMAIL=other@example.org' });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /redefinit des variables E2E protegees/);
@@ -152,15 +163,26 @@ test('allows inherited E2E variables matching .env', () => {
 });
 
 test('rejects app-local web/admin env files that shadow the E2E database', () => {
-  for (const filename of ['apps/web/.env', 'apps/web/.env.development.local', 'apps/admin/.env', 'apps/admin/.env.local']) {
-    const result = run({}, true, { filename, content: 'VITE_SUPABASE_URL=https://example.supabase.co' });
+  for (const filename of [
+    'apps/web/.env',
+    'apps/web/.env.development.local',
+    'apps/admin/.env',
+    'apps/admin/.env.local',
+  ]) {
+    const result = run({}, true, {
+      filename,
+      content: 'VITE_SUPABASE_URL=https://example.supabase.co',
+    });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /redefinit des variables E2E protegees/);
   }
 });
 
 test('allows unrelated app-local overrides', () => {
-  const result = run({}, true, { filename: 'apps/web/.env.local', content: 'VITE_APP_VERSION=0.1.0' });
+  const result = run({}, true, {
+    filename: 'apps/web/.env.local',
+    content: 'VITE_APP_VERSION=0.1.0',
+  });
   assert.equal(result.status, 0);
 });
 
@@ -174,7 +196,9 @@ test('rejects export-prefixed credentials shadowed by app env files', () => {
 });
 
 test('rejects duplicates using mixed export syntax', () => {
-  const result = run({ MYRTE_E2E_EMAIL: 'ptest01@myrte.local\nexport MYRTE_E2E_EMAIL=someone@example.org' });
+  const result = run({
+    MYRTE_E2E_EMAIL: 'ptest01@myrte.local\nexport MYRTE_E2E_EMAIL=someone@example.org',
+  });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Variables E2E dupliquees/);
 });

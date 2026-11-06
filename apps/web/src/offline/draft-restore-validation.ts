@@ -5,9 +5,7 @@
  * UUID or destroying the original note.
  */
 export type LocalDraftRestore<T> =
-  | { status: 'absent' }
-  | { status: 'restored'; draft: T }
-  | { status: 'unreadable' };
+  { status: 'absent' } | { status: 'restored'; draft: T } | { status: 'unreadable' };
 
 export function inspectLocalDraft<T>(
   stored: { kind: string; payload: unknown } | null | undefined,

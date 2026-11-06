@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-export const currentSituationSchema = z.enum(['starting', 'restarting', 'irregular', 'stable', 'other']);
+export const currentSituationSchema = z.enum([
+  'starting',
+  'restarting',
+  'irregular',
+  'stable',
+  'other',
+]);
 
 export const socialHandleSchema = z
   .string()

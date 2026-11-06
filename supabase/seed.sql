@@ -2,15 +2,15 @@
 -- These auth.users rows are placeholder identities for FK/RLS/demo data and have no password.
 -- Login-capable E2E users must be created through the local Auth Admin API or Studio.
 
-insert into auth.users(id,email,raw_user_meta_data) values
-('00000000-0000-4000-8000-000000000001','ptest01@myrte.local','{}'::jsonb),
-('00000000-0000-4000-8000-000000000002','ptest02@myrte.local','{}'::jsonb),
-('00000000-0000-4000-8000-000000000003','ptest03@myrte.local','{}'::jsonb),
-('00000000-0000-4000-8000-000000000004','ptest04@myrte.local','{}'::jsonb),
-('00000000-0000-4000-8000-000000000005','ptest05@myrte.local','{}'::jsonb),
-('00000000-0000-4000-8000-000000000006','ptest06@myrte.local','{}'::jsonb),
-('00000000-0000-4000-8000-000000000007','ptest07@myrte.local','{}'::jsonb),
-('00000000-0000-4000-8000-000000000008','ptest08@myrte.local','{}'::jsonb)
+insert into auth.users(instance_id,id,aud,role,email,encrypted_password,confirmation_token,recovery_token,email_change_token_new,email_change,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
+('00000000-0000-0000-0000-000000000000','00000000-0000-4000-8000-000000000001','authenticated','authenticated','ptest01@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now()),
+('00000000-0000-0000-0000-000000000000','00000000-0000-4000-8000-000000000002','authenticated','authenticated','ptest02@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now()),
+('00000000-0000-0000-0000-000000000000','00000000-0000-4000-8000-000000000003','authenticated','authenticated','ptest03@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now()),
+('00000000-0000-0000-0000-000000000000','00000000-0000-4000-8000-000000000004','authenticated','authenticated','ptest04@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now()),
+('00000000-0000-0000-0000-000000000000','00000000-0000-4000-8000-000000000005','authenticated','authenticated','ptest05@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now()),
+('00000000-0000-0000-0000-000000000000','00000000-0000-4000-8000-000000000006','authenticated','authenticated','ptest06@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now()),
+('00000000-0000-0000-0000-000000000000','00000000-0000-4000-8000-000000000007','authenticated','authenticated','ptest07@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now()),
+('00000000-0000-0000-0000-000000000000','00000000-0000-4000-8000-000000000008','authenticated','authenticated','ptest08@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now())
 on conflict (id) do nothing;
 
 insert into public.profiles(user_id,display_name,social_handle,onboarding_completed_at,review_day_of_week,review_time_local) values
@@ -140,9 +140,9 @@ values('00000000-0000-4000-8000-000000000005','support_request_received',true)
 on conflict (user_id,category) do update set enabled=excluded.enabled;
 
 -- Synthetic admin identities, not study participants and not login-capable by password.
-insert into auth.users(id,email,raw_user_meta_data) values
-('90000000-0000-4000-8000-000000000001','research-admin@myrte.local','{}'::jsonb),
-('90000000-0000-4000-8000-000000000002','technical-admin@myrte.local','{}'::jsonb)
+insert into auth.users(instance_id,id,aud,role,email,encrypted_password,confirmation_token,recovery_token,email_change_token_new,email_change,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
+('00000000-0000-0000-0000-000000000000','90000000-0000-4000-8000-000000000001','authenticated','authenticated','research-admin@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now()),
+('00000000-0000-0000-0000-000000000000','90000000-0000-4000-8000-000000000002','authenticated','authenticated','technical-admin@myrte.local','','','','','','{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb,now(),now())
 on conflict (id) do nothing;
 insert into private.admin_roles(user_id,role,active) values
 ('90000000-0000-4000-8000-000000000001','researcher_admin',true),

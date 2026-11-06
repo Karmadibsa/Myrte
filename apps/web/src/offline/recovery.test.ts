@@ -16,8 +16,9 @@ describe('offline recovery targets', () => {
   });
 
   it('falls back to history for an unreadable stale result payload', () => {
-    expect(getOfflineRecovery('record_session_result', { stale: true }).href)
-      .toBe('/suivi/historique');
+    expect(getOfflineRecovery('record_session_result', { stale: true }).href).toBe(
+      '/suivi/historique',
+    );
   });
 
   it('routes weekly review attention back to reviews', () => {

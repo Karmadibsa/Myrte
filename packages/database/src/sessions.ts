@@ -8,7 +8,10 @@ import type {
   UpdatePlannedSessionInput,
 } from '@myrte/domain';
 
-export async function createPlannedSession(client: SupabaseClient, input: CreatePlannedSessionInput) {
+export async function createPlannedSession(
+  client: SupabaseClient,
+  input: CreatePlannedSessionInput,
+) {
   return client.rpc('create_planned_session', {
     p_activity_type_id: input.activityTypeId,
     p_planning_precision: input.planningPrecision,
@@ -22,7 +25,10 @@ export async function createPlannedSession(client: SupabaseClient, input: Create
   });
 }
 
-export async function createSpontaneousSession(client: SupabaseClient, input: CreateSpontaneousSessionInput) {
+export async function createSpontaneousSession(
+  client: SupabaseClient,
+  input: CreateSpontaneousSessionInput,
+) {
   return client.rpc('create_spontaneous_session_idempotent', {
     p_activity_type_id: input.activityTypeId,
     p_actual_started_at: input.actualStartedAt,
@@ -44,7 +50,10 @@ export async function rescheduleSession(client: SupabaseClient, input: Reschedul
   });
 }
 
-export async function updatePlannedSession(client: SupabaseClient, input: UpdatePlannedSessionInput) {
+export async function updatePlannedSession(
+  client: SupabaseClient,
+  input: UpdatePlannedSessionInput,
+) {
   return client.rpc('update_planned_session', {
     p_session_id: input.sessionId,
     p_expected_updated_at: input.expectedUpdatedAt,
@@ -62,7 +71,10 @@ export async function updatePlannedSession(client: SupabaseClient, input: Update
   });
 }
 
-export async function deletePlannedSession(client: SupabaseClient, input: DeletePlannedSessionInput) {
+export async function deletePlannedSession(
+  client: SupabaseClient,
+  input: DeletePlannedSessionInput,
+) {
   return client.rpc('delete_planned_session', {
     p_session_id: input.sessionId,
     p_expected_updated_at: input.expectedUpdatedAt,
@@ -115,7 +127,12 @@ export async function getWeekSessions(client: SupabaseClient, weekStart: string)
 }
 
 export async function getSystemAndOwnActivityTypes(client: SupabaseClient) {
-  return client.from('activity_types').select('*').is('hidden_at', null).order('is_system', { ascending: false }).order('label');
+  return client
+    .from('activity_types')
+    .select('*')
+    .is('hidden_at', null)
+    .order('is_system', { ascending: false })
+    .order('label');
 }
 
 export async function getReasonCatalog(client: SupabaseClient) {
@@ -127,7 +144,11 @@ export async function getSessionFeeling(client: SupabaseClient, sessionId: strin
 }
 
 export async function getSessionReasons(client: SupabaseClient, sessionId: string) {
-  return client.from('session_result_reasons').select('*, reason_catalog(*)').eq('session_id', sessionId).order('priority');
+  return client
+    .from('session_result_reasons')
+    .select('*, reason_catalog(*)')
+    .eq('session_id', sessionId)
+    .order('priority');
 }
 
 /**
@@ -144,10 +165,16 @@ export async function findOwnSessionReceipt(
   if (!userId || !clientRequestId) throw new Error('session_receipt_requires_identity');
   const before = await client.auth.getSession();
   const beforeSession = before.data.session;
-  if (before.error || !beforeSession || beforeSession.user.id !== userId
-    || !beforeSession.access_token) throw new Error('session_receipt_account_changed');
+  if (
+    before.error ||
+    !beforeSession ||
+    beforeSession.user.id !== userId ||
+    !beforeSession.access_token
+  )
+    throw new Error('session_receipt_account_changed');
   const originalToken = beforeSession.access_token;
-  const receipt = await client.from('sessions')
+  const receipt = await client
+    .from('sessions')
     .select('id,user_id,origin,client_request_id')
     .eq('user_id', userId)
     .eq('client_request_id', clientRequestId)
@@ -155,8 +182,12 @@ export async function findOwnSessionReceipt(
     .maybeSingle();
   const after = await client.auth.getSession();
   const afterSession = after.data.session;
-  if (after.error || !afterSession || afterSession.user.id !== userId
-    || afterSession.access_token !== originalToken) {
+  if (
+    after.error ||
+    !afterSession ||
+    afterSession.user.id !== userId ||
+    afterSession.access_token !== originalToken
+  ) {
     throw new Error('session_receipt_account_changed');
   }
   return receipt;

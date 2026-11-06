@@ -11,9 +11,18 @@ describe('confirmation of user-visible RPC saves', () => {
 
   it('rejects HTTP-200 bodies that do not prove a save occurred', () => {
     for (const bad of [
-      null, undefined, false, '', [], [{ id }, { id }],
-      { id: null }, { id: 1 }, { status: 'ok' },
-      { id: 'not-a-uuid' }, [{ id: '' }],
-    ]) expect(confirmedRpcRow(bad)).toBeNull();
+      null,
+      undefined,
+      false,
+      '',
+      [],
+      [{ id }, { id }],
+      { id: null },
+      { id: 1 },
+      { status: 'ok' },
+      { id: 'not-a-uuid' },
+      [{ id: '' }],
+    ])
+      expect(confirmedRpcRow(bad)).toBeNull();
   });
 });

@@ -13,16 +13,25 @@ export function ForgotPasswordPage() {
     setError(null);
     setStatus(null);
     const email = emailSchema.safeParse(new FormData(event.currentTarget).get('email'));
-    if (!email.success) { setError('Adresse e-mail invalide.'); return; }
+    if (!email.success) {
+      setError('Adresse e-mail invalide.');
+      return;
+    }
     if (pending) return;
     setPending(true);
     try {
-      const result = await requestPasswordReset(supabase, email.data, `${window.location.origin}/nouveau-mot-de-passe`);
+      const result = await requestPasswordReset(
+        supabase,
+        email.data,
+        `${window.location.origin}/nouveau-mot-de-passe`,
+      );
       if (result.error) {
         setError('Impossible d’envoyer le lien pour le moment.');
         return;
       }
-      setStatus('Si un compte correspond à cette adresse, un lien de réinitialisation a été envoyé.');
+      setStatus(
+        'Si un compte correspond à cette adresse, un lien de réinitialisation a été envoyé.',
+      );
     } catch {
       setError('Impossible d’envoyer le lien pour le moment.');
     } finally {
@@ -38,7 +47,9 @@ export function ForgotPasswordPage() {
         <input id="reset-email" name="email" type="email" autoComplete="email" required />
         {error ? <p role="alert">{error}</p> : null}
         {status ? <p role="status">{status}</p> : null}
-        <button type="submit" disabled={pending}>{pending ? 'Envoi…' : 'Envoyer le lien'}</button>
+        <button type="submit" disabled={pending}>
+          {pending ? 'Envoi…' : 'Envoyer le lien'}
+        </button>
       </form>
     </section>
   );

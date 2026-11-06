@@ -6,8 +6,13 @@ import { normalizeFriendInviteToken } from '../lib/friend-invite';
  * Never forward external URLs, protocol-relative paths or arbitrary hashes.
  */
 export function safePostAuthDestination(value: unknown): string {
-  if (typeof value !== 'string' || value.length > 2048
-    || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
+  if (
+    typeof value !== 'string' ||
+    value.length > 2048 ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.includes('\\')
+  ) {
     return '/accueil';
   }
 
@@ -16,8 +21,13 @@ export function safePostAuthDestination(value: unknown): string {
     if (parsed.origin !== 'https://myrte.invalid') return '/accueil';
 
     const path = parsed.pathname;
-    if (path === '/connexion' || path === '/inscription' || path === '/onboarding'
-      || path === '/mot-de-passe-oublie' || path === '/nouveau-mot-de-passe') {
+    if (
+      path === '/connexion' ||
+      path === '/inscription' ||
+      path === '/onboarding' ||
+      path === '/mot-de-passe-oublie' ||
+      path === '/nouveau-mot-de-passe'
+    ) {
       return '/accueil';
     }
 
@@ -47,5 +57,7 @@ export function postAuthDestinationFromLocation(location: {
   search?: string;
   hash?: string;
 }) {
-  return safePostAuthDestination(location.pathname + (location.search ?? '') + (location.hash ?? ''));
+  return safePostAuthDestination(
+    location.pathname + (location.search ?? '') + (location.hash ?? ''),
+  );
 }

@@ -14,15 +14,22 @@ test.describe('trend evidence and feedback', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
   });
 
-  test('recalculates an explainable trend, opens its evidence and records feedback', async ({ page }) => {
+  test('recalculates an explainable trend, opens its evidence and records feedback', async ({
+    page,
+  }) => {
     await page.goto('/suivi/tendances');
     await expect(page.getByRole('heading', { name: 'Tendances' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Recalculer les tendances' }).click();
 
-    const trendItem = page.locator('li').filter({
-      has: page.getByRole('button', { name: 'Voir les preuves' }),
-    }).first();
+    const trendItem = page
+      .locator('li')
+      .filter({
+        has: page.getByRole('button', {
+          name: /Voir les preuves|Masquer les preuves|Chargement des preuves/,
+        }),
+      })
+      .first();
 
     await expect(trendItem).toBeVisible();
 
@@ -31,10 +38,12 @@ test.describe('trend evidence and feedback', () => {
     await expect(evidenceRegion).toBeVisible();
     await expect(evidenceRegion.locator('li').first()).toBeVisible();
 
-    await trendItem.getByRole('button', { name: 'Pertinent' }).click();
+    await trendItem.getByRole('button', { name: 'Pertinent', exact: true }).click();
     await expect(trendItem.getByText('Votre avis :', { exact: false })).toContainText('Pertinent');
 
     await trendItem.getByRole('button', { name: 'Je ne sais pas encore' }).click();
-    await expect(trendItem.getByText('Votre avis :', { exact: false })).toContainText('Je ne sais pas encore');
+    await expect(trendItem.getByText('Votre avis :', { exact: false })).toContainText(
+      'Je ne sais pas encore',
+    );
   });
 });

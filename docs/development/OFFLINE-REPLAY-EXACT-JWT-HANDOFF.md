@@ -6,12 +6,14 @@
 ## Défaut identifié dans le moteur existant
 
 Le moteur `apps/web/src/offline/mutations.ts` possédait déjà :
+
 - l'isolation par `userId`, `currentLocalPrivacyEpoch()` et la disponibilité locale ;
 - une réservation atomique Dexie par `claimToken`/status `syncing` ;
 - la quarantaine au bout de 30 minutes des demandes dont le serveur a peut-être traité l'appel RPC ;
 - les marqueurs `dispatchAttempted` et `uncertainServerOutcome`, interdisant toute réémission automatique d'une tentative possiblement envoyée.
 
 Mais `hasMatchingReplaySession(client,userId,epoch)` n'inspectait que **l'UID**. Un renouvellement Auth ou une déconnexion/reconnexion du **même compte** avec un nouveau `access_token` laissait potentiellement l'ancien lot :
+
 1. envoyer une autre mutation sous la nouvelle session ;
 2. interpréter un succès réseau tardif comme reçu valide et **supprimer** une ligne Dexie de l'ancienne session ;
 3. transformer une exception de l'ancien RPC en échec de la file courante.
@@ -23,10 +25,12 @@ Ces erreurs n'exigent pas de changer de compte pour se produire : une rotation J
 ### Scope de synchronisation
 
 `apps/web/src/offline/replay-guard.ts` ajoute :
+
 - `ReplayAuthScope = { ownerId, accessToken }` ;
 - `isCurrentReplayAuthSession(scope, session)`, comparant **UID exact et JWT exact**. Ne conserve aucun secret dans IndexedDB, dans un `localStorage`, dans une clé React ou dans un journal.
 
 `apps/web/src/offline/mutations.ts` :
+
 - `captureReplaySession(client,userId,startedEpoch)` capture l'UID et le JWT **une seule fois au début du lot** après le contrôle de l'époque privée et de la présence d'une session valide ;
 - chaque `hasMatchingReplaySession` vérifie à présent cette même valeur JWT, ainsi que les contrôles UID, epoch et disponibilité ;
 - les vérifications couvrent le début, le nettoyage de rétention, la récupération des claims, l'énumération de la file, **avant la réservation**, **après la réservation et avant dispatch**, et **après la réponse RPC** ;

@@ -68,52 +68,61 @@ export const rescheduleSessionSchema = z.discriminatedUnion('planningPrecision',
   }),
 ]);
 
-
-export const updatePlannedSessionSchema = z.discriminatedUnion('planningPrecision', [
-  z.object({
-    ...commonPlan,
-    sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime({ offset: true }),
-    planningPrecision: z.literal('datetime'),
-    plannedDate: isoDate,
-    plannedTime: localTime,
-    plannedWeekStart: z.null().optional(),
-    primaryReasonId: z.number().int().positive().nullable().optional(),
-    secondaryReasonIds: z.array(z.number().int().positive()).max(2).default([]),
-    reasonFreeText: z.string().max(280).nullable().optional(),
-  }),
-  z.object({
-    ...commonPlan,
-    sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime({ offset: true }),
-    planningPrecision: z.literal('date'),
-    plannedDate: isoDate,
-    plannedTime: z.null().optional(),
-    plannedWeekStart: z.null().optional(),
-    primaryReasonId: z.number().int().positive().nullable().optional(),
-    secondaryReasonIds: z.array(z.number().int().positive()).max(2).default([]),
-    reasonFreeText: z.string().max(280).nullable().optional(),
-  }),
-  z.object({
-    ...commonPlan,
-    sessionId: uuid,
-    expectedUpdatedAt: z.string().datetime({ offset: true }),
-    planningPrecision: z.literal('week'),
-    plannedDate: z.null().optional(),
-    plannedTime: z.null().optional(),
-    plannedWeekStart: isoDate,
-    primaryReasonId: z.number().int().positive().nullable().optional(),
-    secondaryReasonIds: z.array(z.number().int().positive()).max(2).default([]),
-    reasonFreeText: z.string().max(280).nullable().optional(),
-  }),
-]).superRefine((value, ctx) => {
-  if (value.primaryReasonId != null && value.secondaryReasonIds.includes(value.primaryReasonId)) {
-    ctx.addIssue({ code: 'custom', message: 'A reason cannot be both primary and secondary', path: ['secondaryReasonIds'] });
-  }
-  if (new Set(value.secondaryReasonIds).size !== value.secondaryReasonIds.length) {
-    ctx.addIssue({ code: 'custom', message: 'Secondary reasons must be unique', path: ['secondaryReasonIds'] });
-  }
-});
+export const updatePlannedSessionSchema = z
+  .discriminatedUnion('planningPrecision', [
+    z.object({
+      ...commonPlan,
+      sessionId: uuid,
+      expectedUpdatedAt: z.string().datetime({ offset: true }),
+      planningPrecision: z.literal('datetime'),
+      plannedDate: isoDate,
+      plannedTime: localTime,
+      plannedWeekStart: z.null().optional(),
+      primaryReasonId: z.number().int().positive().nullable().optional(),
+      secondaryReasonIds: z.array(z.number().int().positive()).max(2).default([]),
+      reasonFreeText: z.string().max(280).nullable().optional(),
+    }),
+    z.object({
+      ...commonPlan,
+      sessionId: uuid,
+      expectedUpdatedAt: z.string().datetime({ offset: true }),
+      planningPrecision: z.literal('date'),
+      plannedDate: isoDate,
+      plannedTime: z.null().optional(),
+      plannedWeekStart: z.null().optional(),
+      primaryReasonId: z.number().int().positive().nullable().optional(),
+      secondaryReasonIds: z.array(z.number().int().positive()).max(2).default([]),
+      reasonFreeText: z.string().max(280).nullable().optional(),
+    }),
+    z.object({
+      ...commonPlan,
+      sessionId: uuid,
+      expectedUpdatedAt: z.string().datetime({ offset: true }),
+      planningPrecision: z.literal('week'),
+      plannedDate: z.null().optional(),
+      plannedTime: z.null().optional(),
+      plannedWeekStart: isoDate,
+      primaryReasonId: z.number().int().positive().nullable().optional(),
+      secondaryReasonIds: z.array(z.number().int().positive()).max(2).default([]),
+      reasonFreeText: z.string().max(280).nullable().optional(),
+    }),
+  ])
+  .superRefine((value, ctx) => {
+    if (value.primaryReasonId != null && value.secondaryReasonIds.includes(value.primaryReasonId)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'A reason cannot be both primary and secondary',
+        path: ['secondaryReasonIds'],
+      });
+    }
+    if (new Set(value.secondaryReasonIds).size !== value.secondaryReasonIds.length) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Secondary reasons must be unique',
+        path: ['secondaryReasonIds'],
+      });
+    }
+  });
 
 export const deletePlannedSessionSchema = z.object({
   sessionId: uuid,
@@ -158,9 +167,7 @@ export const recordSessionResultSchema = z
   .superRefine((value, ctx) => {
     const reasonText = value.reasonFreeText?.trim() ?? '';
     const hasReasons =
-      value.primaryReasonId != null
-      || value.secondaryReasonIds.length > 0
-      || reasonText.length > 0;
+      value.primaryReasonId != null || value.secondaryReasonIds.length > 0 || reasonText.length > 0;
 
     if (new Set(value.secondaryReasonIds).size !== value.secondaryReasonIds.length) {
       ctx.addIssue({
@@ -170,10 +177,7 @@ export const recordSessionResultSchema = z
       });
     }
 
-    if (
-      value.primaryReasonId != null
-      && value.secondaryReasonIds.includes(value.primaryReasonId)
-    ) {
+    if (value.primaryReasonId != null && value.secondaryReasonIds.includes(value.primaryReasonId)) {
       ctx.addIssue({
         code: 'custom',
         message: 'A reason cannot be both primary and secondary',
@@ -206,9 +210,9 @@ export const recordSessionResultSchema = z
     }
 
     if (
-      value.actualActivityTypeId != null
-      && value.resultStatus === 'completed_adapted'
-      && !value.adaptation?.changedActivity
+      value.actualActivityTypeId != null &&
+      value.resultStatus === 'completed_adapted' &&
+      !value.adaptation?.changedActivity
     ) {
       ctx.addIssue({
         code: 'custom',
@@ -220,8 +224,8 @@ export const recordSessionResultSchema = z
     if (value.resultStatus === 'completed_adapted') {
       const a = value.adaptation;
       if (
-        !a
-        || ![
+        !a ||
+        ![
           a.changedDuration,
           a.changedDistance,
           a.changedActivity,

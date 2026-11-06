@@ -20,6 +20,7 @@ Ce fragment est syntaxiquement invalide : une migration partielle vers `usePriva
 ### Accueil : éviter les faux états vides
 
 `apps/web/src/home/summary-contract.ts` correspond à `get_home_summary()` dans `0014_home_study_actions.sql` :
+
 - vérifie que `today` et les dates de séances sont des jours calendaires réels, pas simplement des chaînes ressemblant à `YYYY-MM-DD` ;
 - impose que chaque séance `pending_results` ait une `planned_date` réelle, comme le SQL `s.planned_date IS NOT NULL` ;
 - impose à `planned_next` un jour de planification ou une semaine planifiée ;
@@ -33,6 +34,7 @@ Ce fragment est syntaxiquement invalide : une migration partielle vers `usePriva
 ## Historique : contrat conforme aux contraintes SQL
 
 `apps/web/src/history/read-contract.ts` valide la projection de `0052_session_history_projection.sql` :
+
 - réponse array de 0 à 100 lignes ; aucune projection `null` transformée en « aucune séance » ;
 - identifiant de séance unique, activité non vide, date réelle ;
 - `actual_duration_minutes` et `actual_distance_meters` : entiers positifs ou NULL, comme `0002_core_schema.sql` ;
@@ -46,6 +48,7 @@ Ce fragment est syntaxiquement invalide : une migration partielle vers `usePriva
 ### Défauts antérieurs
 
 `TrendsPage.tsx` :
+
 - reconnaissait `result.data ?? []` comme **absence confirmée de tendances/preuves**, même si le résultat RPC était absent ou malformé ;
 - gardait son state uniquement par UID, sans remonter le composant sur renouvellement du JWT du même compte ;
 - n'inspectait ni JWT ni propriétaire des tendances après `getTrends`, `evaluateTrends`, `setTrendStatus` ou `getTrendEvidenceDetails` ;

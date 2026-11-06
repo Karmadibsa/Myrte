@@ -4,7 +4,7 @@
 
 Une erreur de sauvegarde IndexedDB **avant** l'écriture du marqueur de dispatch ne doit jamais être présentée comme un RPC possiblement envoyé. Dans `WeekPage`, un ancien contrôle utilisait `draftTokenRef.current !== null`, vrai pour presque tout brouillon sauvegardé. La détection est maintenant liée à `markedForDispatch`, actif seulement après validation de la sauvegarde `potentiallySent`. L'identité et le brouillon ne changent pas et aucun nouvel RPC n'est créé automatiquement.
 
-Le bouton « Conserver cette tentative sur cet appareil » était également bloqué par une condition incluant `fallbackInput`, toujours défini précisément lorsque l'action était pertinente. Le bouton est à nouveau accessible hors traitement/conflit ; c'est un transfert *local* de la tentative d'origine, pas un nouvel envoi.
+Le bouton « Conserver cette tentative sur cet appareil » était également bloqué par une condition incluant `fallbackInput`, toujours défini précisément lorsque l'action était pertinente. Le bouton est à nouveau accessible hors traitement/conflit ; c'est un transfert _local_ de la tentative d'origine, pas un nouvel envoi.
 
 Les trois formulaires (prévu, spontané, bilan) bloquent l'enregistrement manuel du brouillon tant qu'un envoi déjà tenté n'est pas résolu : cela évite qu'un ancien snapshot de formulaire ne réécrive accidentellement l'état de sécurité.
 

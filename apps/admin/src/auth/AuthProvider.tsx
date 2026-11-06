@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type PropsWithChildren,
+} from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -22,23 +29,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
       });
     });
 
-    void supabase.auth.getSession().then(({ data: sessionData, error }) => {
-      if (!active || authEventSeen) return;
-      // A failed initial read is not evidence of a logged-in user. Prefer
-      // the public sign-in screen to leaving a perpetual loading state.
-      if (error || !sessionData) {
+    void supabase.auth
+      .getSession()
+      .then(({ data: sessionData, error }) => {
+        if (!active || authEventSeen) return;
+        // A failed initial read is not evidence of a logged-in user. Prefer
+        // the public sign-in screen to leaving a perpetual loading state.
+        if (error || !sessionData) {
+          setState({ loading: false, session: null, user: null });
+          return;
+        }
+        setState({
+          loading: false,
+          session: sessionData.session,
+          user: sessionData.session?.user ?? null,
+        });
+      })
+      .catch(() => {
+        if (!active || authEventSeen) return;
         setState({ loading: false, session: null, user: null });
-        return;
-      }
-      setState({
-        loading: false,
-        session: sessionData.session,
-        user: sessionData.session?.user ?? null,
       });
-    }).catch(() => {
-      if (!active || authEventSeen) return;
-      setState({ loading: false, session: null, user: null });
-    });
 
     return () => {
       active = false;

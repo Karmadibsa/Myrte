@@ -19,7 +19,9 @@ async function logout(page: Page) {
 test.describe('Circle block privacy', () => {
   test.skip(!password, 'MYRTE_E2E_PASSWORD is required');
 
-  test('does not reveal an incoming block and lets the blocker undo their own block', async ({ page }) => {
+  test('does not reveal an incoming block and lets the blocker undo their own block', async ({
+    page,
+  }) => {
     await login(page, 'ptest07@myrte.local');
     await page.goto('/cercle');
 

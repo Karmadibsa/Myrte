@@ -5,7 +5,12 @@ import {
   recordSessionResultSchema,
   submitWeeklyReviewInputSchema,
 } from '@myrte/domain';
-import { currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, type OfflineMutation } from './drafts';
+import {
+  currentLocalPrivacyEpoch,
+  isLocalPrivacyAvailable,
+  localDb,
+  type OfflineMutation,
+} from './drafts';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
 import { isCurrentPrivateSession } from '../lib/private-read-state';
 
@@ -49,24 +54,26 @@ export function isSameUnconfirmedSnapshot(
   before: OfflineMutation,
   after: OfflineMutation | undefined,
 ): boolean {
-  return Boolean(after
-    && before.id === after.id
-    && before.userId === after.userId
-    && before.kind === after.kind
-    && before.status === 'failed'
-    && after.status === 'failed'
-    && before.lastError === 'rpc_unconfirmed'
-    && after.lastError === 'rpc_unconfirmed'
-    && before.createdAt === after.createdAt
-    && before.updatedAt === after.updatedAt
-    && before.attemptCount === after.attemptCount
-    && before.dispatchAttempted === after.dispatchAttempted
-    && before.uncertainServerOutcome === after.uncertainServerOutcome
-    && before.claimToken === after.claimToken
+  return Boolean(
+    after &&
+    before.id === after.id &&
+    before.userId === after.userId &&
+    before.kind === after.kind &&
+    before.status === 'failed' &&
+    after.status === 'failed' &&
+    before.lastError === 'rpc_unconfirmed' &&
+    after.lastError === 'rpc_unconfirmed' &&
+    before.createdAt === after.createdAt &&
+    before.updatedAt === after.updatedAt &&
+    before.attemptCount === after.attemptCount &&
+    before.dispatchAttempted === after.dispatchAttempted &&
+    before.uncertainServerOutcome === after.uncertainServerOutcome &&
+    before.claimToken === after.claimToken &&
     // Timestamp resolution may coincide across tabs; the per-mutation opaque
     // action revision must still match (legacy rows can omit this field).
-    && before.actionRevision === after.actionRevision
-    && JSON.stringify(before.payload) === JSON.stringify(after.payload));
+    before.actionRevision === after.actionRevision &&
+    JSON.stringify(before.payload) === JSON.stringify(after.payload),
+  );
 }
 
 async function readRecordedMutation(client: SupabaseClient, item: OfflineMutation, userId: string) {
@@ -74,7 +81,8 @@ async function readRecordedMutation(client: SupabaseClient, item: OfflineMutatio
     case 'create_planned_session': {
       const parsed = createPlannedSessionSchema.safeParse(item.payload);
       if (!parsed.success || !parsed.data.clientRequestId) return null;
-      const { data, error } = await client.from('sessions')
+      const { data, error } = await client
+        .from('sessions')
         .select('id,user_id,origin,client_request_id')
         .eq('user_id', userId)
         .eq('client_request_id', parsed.data.clientRequestId)
@@ -85,7 +93,8 @@ async function readRecordedMutation(client: SupabaseClient, item: OfflineMutatio
     case 'create_spontaneous_session': {
       const parsed = createSpontaneousSessionSchema.safeParse(item.payload);
       if (!parsed.success) return null;
-      const { data, error } = await client.from('sessions')
+      const { data, error } = await client
+        .from('sessions')
         .select('id,user_id,origin,client_request_id')
         .eq('user_id', userId)
         .eq('client_request_id', parsed.data.clientRequestId)
@@ -96,7 +105,8 @@ async function readRecordedMutation(client: SupabaseClient, item: OfflineMutatio
     case 'record_session_result': {
       const parsed = recordSessionResultSchema.safeParse(item.payload);
       if (!parsed.success) return null;
-      const { data, error } = await client.from('sessions')
+      const { data, error } = await client
+        .from('sessions')
         .select('id,user_id,result_status,result_client_request_id')
         .eq('user_id', userId)
         .eq('id', parsed.data.sessionId)
@@ -107,7 +117,8 @@ async function readRecordedMutation(client: SupabaseClient, item: OfflineMutatio
     case 'submit_weekly_review': {
       const parsed = submitWeeklyReviewInputSchema.safeParse(item.payload);
       if (!parsed.success) return null;
-      const { data, error } = await client.from('weekly_reviews')
+      const { data, error } = await client
+        .from('weekly_reviews')
         .select('id,user_id,week_start,last_client_request_id')
         .eq('user_id', userId)
         .eq('week_start', parsed.data.weekStart)
@@ -131,35 +142,56 @@ export async function verifyUnconfirmedOfflineMutation(
   if (!userId || !mutationId || !isLocalPrivacyAvailable()) return 'obsolete';
   const epoch = currentLocalPrivacyEpoch();
   const { data: authBefore, error: beforeError } = await client.auth.getSession();
-  if (beforeError || authBefore.session?.user.id !== userId
-    || !authBefore.session.access_token
-    || epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
+  if (
+    beforeError ||
+    authBefore.session?.user.id !== userId ||
+    !authBefore.session.access_token ||
+    epoch !== currentLocalPrivacyEpoch() ||
+    !isLocalPrivacyAvailable()
+  ) {
     return 'obsolete';
   }
   const scope = { ownerId: userId, accessToken: authBefore.session.access_token };
   const item = await localDb.mutations.get(mutationId);
-  if ((epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable())) return 'obsolete';
-  if (!item || item.userId !== userId || item.status !== 'failed'
-    || item.lastError !== 'rpc_unconfirmed') return 'obsolete';
+  if (epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 'obsolete';
+  if (
+    !item ||
+    item.userId !== userId ||
+    item.status !== 'failed' ||
+    item.lastError !== 'rpc_unconfirmed'
+  )
+    return 'obsolete';
 
   const serverRow = await readRecordedMutation(client, item, userId);
   const { data: authAfter, error: afterError } = await client.auth.getSession();
-  if (afterError || !isCurrentPrivateSession(scope, authAfter.session)
-    || epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
+  if (
+    afterError ||
+    !isCurrentPrivateSession(scope, authAfter.session) ||
+    epoch !== currentLocalPrivacyEpoch() ||
+    !isLocalPrivacyAvailable()
+  ) {
     return 'obsolete';
   }
 
   // If another tab discarded, retried, changed or purged this operation
   // during the server read, its old answer cannot be applied to the UI.
   const current = await localDb.mutations.get(mutationId);
-  if (epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()
-    || !isSameUnconfirmedSnapshot(item, current)) return 'obsolete';
+  if (
+    epoch !== currentLocalPrivacyEpoch() ||
+    !isLocalPrivacyAvailable() ||
+    !isSameUnconfirmedSnapshot(item, current)
+  )
+    return 'obsolete';
 
   // The IndexedDB read is asynchronous too: a new login for the SAME user
   // must never inherit the old session's confirmed reconciliation.
   const { data: finalAuth, error: finalError } = await client.auth.getSession();
-  if (finalError || !isCurrentPrivateSession(scope, finalAuth.session)
-    || epoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
+  if (
+    finalError ||
+    !isCurrentPrivateSession(scope, finalAuth.session) ||
+    epoch !== currentLocalPrivacyEpoch() ||
+    !isLocalPrivacyAvailable()
+  ) {
     return 'obsolete';
   }
   return isRecordedOfflineMutation(item, serverRow, userId) ? 'confirmed' : 'not_confirmed';

@@ -12,7 +12,12 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
 import { useAuth } from '../auth/AuthProvider';
 import { safeMfaQrCodeSrc } from '../auth/mfa-qr';
-import { isCurrentMfaPageScope, isSameMfaPreparationSession, nextMfaPageScope, type MfaPageScope } from '../auth/mfa-page-scope';
+import {
+  isCurrentMfaPageScope,
+  isSameMfaPreparationSession,
+  nextMfaPageScope,
+  type MfaPageScope,
+} from '../auth/mfa-page-scope';
 
 type Enrollment = {
   factorId: string;
@@ -29,21 +34,36 @@ type ReadyState =
 export function MfaPage() {
   const { loading, session, user } = useAuth();
   const [scope, setScope] = useState<MfaPageScope>({
-    userId: null, authSession: null, revision: 0,
+    userId: null,
+    authSession: null,
+    revision: 0,
   });
 
   useEffect(() => {
     setScope((previous) => nextMfaPageScope(previous, user?.id ?? null, session));
   }, [user?.id, session]);
 
-  if (loading) return <p role="status">Chargement…</p>;
+  if (loading)
+    return (
+      <main id="main-content">
+        <p role="status">Chargement…</p>
+      </main>
+    );
   if (!user || !session) return <Navigate to="/connexion" replace />;
   // Hide the old QR/secret synchronously on the FIRST render after a changed
   // account OR refreshed session, before the effect installs the new child.
   if (!isCurrentMfaPageScope(scope, user.id, session)) {
-    return <p role="status">Préparation du deuxième facteur…</p>;
+    return (
+      <main id="main-content">
+        <p role="status">Préparation du deuxième facteur…</p>
+      </main>
+    );
   }
-  return <AccountMfaPage key={scope.revision} userId={user.id} authSession={session} />;
+  return (
+    <main id="main-content">
+      <AccountMfaPage key={scope.revision} userId={user.id} authSession={session} />
+    </main>
+  );
 }
 
 function AccountMfaPage({ userId, authSession }: { userId: string; authSession: Session }) {
@@ -56,7 +76,9 @@ function AccountMfaPage({ userId, authSession }: { userId: string; authSession: 
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -70,9 +92,10 @@ function AccountMfaPage({ userId, authSession }: { userId: string; authSession: 
       if (cancelled) return false;
       const current = await supabase.auth.getSession();
       if (cancelled) return false;
-      if (current.error || !isSameMfaPreparationSession(
-        userId, authSession.access_token, current.data.session,
-      )) {
+      if (
+        current.error ||
+        !isSameMfaPreparationSession(userId, authSession.access_token, current.data.session)
+      ) {
         setError('La session a changé. Reconnectez-vous avant de poursuivre.');
         setState({ kind: 'error' });
         return false;
@@ -104,17 +127,14 @@ function AccountMfaPage({ userId, authSession }: { userId: string; authSession: 
           return;
         }
 
-        const verifiedTotp = factors.data.totp?.find(
-          (factor) => factor.status === 'verified',
-        );
+        const verifiedTotp = factors.data.totp?.find((factor) => factor.status === 'verified');
         if (verifiedTotp) {
           setState({ kind: 'verify', factorId: verifiedTotp.id });
           return;
         }
 
-        const abandonedTotp = factors.data.totp?.filter(
-          (factor) => factor.status !== 'verified',
-        ) ?? [];
+        const abandonedTotp =
+          factors.data.totp?.filter((factor) => factor.status !== 'verified') ?? [];
 
         for (const factor of abandonedTotp) {
           if (!(await requireOriginalSession())) return;
@@ -160,24 +180,30 @@ function AccountMfaPage({ userId, authSession }: { userId: string; authSession: 
     };
   }, [authSession, navigate, retryVersion, userId]);
   if (state.kind === 'loading') return <p role="status">Préparation du deuxième facteur…</p>;
-  if (state.kind === 'error') return <section>
-    <h1>Authentification renforcée</h1>
-    <p role="alert">{error ?? 'Impossible de préparer l’authentification renforcée.'}</p>
-    <button type="button" onClick={() => {
-      setError(null);
-      setState({ kind: 'loading' });
-      setRetryVersion((version) => version + 1);
-    }}>Réessayer</button>
-  </section>;
+  if (state.kind === 'error')
+    return (
+      <section>
+        <h1>Authentification renforcée</h1>
+        <p role="alert">{error ?? 'Impossible de préparer l’authentification renforcée.'}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            setState({ kind: 'loading' });
+            setRetryVersion((version) => version + 1);
+          }}
+        >
+          Réessayer
+        </button>
+      </section>
+    );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(pending)return;
+    if (pending) return;
 
     setError(null);
-    const code = String(
-      new FormData(event.currentTarget).get('code') ?? '',
-    ).replace(/\s/g, '');
+    const code = String(new FormData(event.currentTarget).get('code') ?? '').replace(/\s/g, '');
 
     if (!/^\d{6}$/.test(code)) {
       setError('Saisissez le code à 6 chiffres de votre application d’authentification.');
@@ -186,18 +212,16 @@ function AccountMfaPage({ userId, authSession }: { userId: string; authSession: 
 
     if (state.kind !== 'verify' && state.kind !== 'enroll') return;
 
-    const factorId =
-      state.kind === 'verify'
-        ? state.factorId
-        : state.enrollment.factorId;
+    const factorId = state.kind === 'verify' ? state.factorId : state.enrollment.factorId;
 
     setPending(true);
     try {
       const before = await supabase.auth.getSession();
       if (!mountedRef.current) return;
-      if (before.error || !isSameMfaPreparationSession(
-        userId, authSession.access_token, before.data.session,
-      )) {
+      if (
+        before.error ||
+        !isSameMfaPreparationSession(userId, authSession.access_token, before.data.session)
+      ) {
         setError('La session a changé. Reconnectez-vous avant de vérifier le code.');
         setState({ kind: 'error' });
         return;
@@ -227,26 +251,25 @@ function AccountMfaPage({ userId, authSession }: { userId: string; authSession: 
     }
   }
 
-  const qrCodeSrc =
-    state.kind === 'enroll'
-      ? safeMfaQrCodeSrc(state.enrollment.qrCode)
-      : null;
+  const qrCodeSrc = state.kind === 'enroll' ? safeMfaQrCodeSrc(state.enrollment.qrCode) : null;
 
   return (
     <section aria-labelledby="mfa-title">
       <h1 id="mfa-title">Authentification renforcée</h1>
       {state.kind === 'enroll' ? (
         <>
-          <p>Ajoutez Myrte Admin dans votre application d’authentification, puis saisissez le code généré.</p>
+          <p>
+            Ajoutez Myrte Admin dans votre application d’authentification, puis saisissez le code
+            généré.
+          </p>
           {qrCodeSrc ? (
-            <img
-              src={qrCodeSrc}
-              alt="QR code pour configurer le deuxième facteur Myrte Admin"
-            />
+            <img src={qrCodeSrc} alt="QR code pour configurer le deuxième facteur Myrte Admin" />
           ) : (
             <p>Le QR code n’a pas pu être affiché. Utilisez la clé manuelle ci-dessous.</p>
           )}
-          <p>Clé manuelle : <code>{state.enrollment.secret}</code></p>
+          <p>
+            Clé manuelle : <code>{state.enrollment.secret}</code>
+          </p>
         </>
       ) : (
         <p>Saisissez le code généré par votre application d’authentification.</p>

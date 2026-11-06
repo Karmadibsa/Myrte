@@ -8,6 +8,7 @@ Code et tests écrits/poussés. **Aucune exécution de lint, test, typecheck, bu
 Les pages de création planifiée, création spontanée, enregistrement du résultat, édition de séance et bilan hebdomadaire utilisent des brouillons IndexedDB et des jetons de révision anti-écrasement.
 
 Plusieurs restaurations interprétaient `read*Draft(payload) === null` comme **« aucun brouillon »**. Or cela peut signifier :
+
 - une ligne Dexie existe, mais son `kind` n'est pas celui attendu ;
 - la structure du `payload` est devenue invalide (ancienne version, données tronquées, schéma désynchronisé) ;
 - une ligne enregistrée pour une autre séance/semaine porte la même clé ;
@@ -22,6 +23,7 @@ Dans ces cas, certains écrans recréaient un brouillon neuf avec un nouvel iden
 Nouveau `apps/web/src/offline/draft-restore-validation.ts` :
 
 `inspectLocalDraft(stored, expectedKind, parser, accepts?)` distingue strictement trois issues :
+
 - `absent` : aucune ligne connue dans le stockage pour cette clé ;
 - `restored` : ligne existante, type, schéma et identité métier valides ; restitue **l'objet et le request ID d'origine** ;
 - `unreadable` : ligne existante mais type, schéma, identité ou parsing invalide (y compris exception du parseur).
@@ -41,6 +43,7 @@ Les messages d'alerte expliquent désormais que le problème peut provenir **soi
 ### Tests rédigés, non exécutés
 
 Nouveau `apps/web/src/offline/draft-restore-validation.test.ts` :
+
 1. absence réelle vs présence illisible ;
 2. restauration d'une tentative déjà potentiellement envoyée en conservant le `clientRequestId` original ;
 3. mauvais type de brouillon, mauvaise identité de séance/semaine ;

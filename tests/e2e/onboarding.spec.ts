@@ -7,20 +7,25 @@ const email = 'ptest08@myrte.local';
 test.describe('first onboarding', () => {
   test.skip(!password, 'MYRTE_E2E_PASSWORD is required');
 
-  test('gates a pending user, validates the rhythm, then completes onboarding once', async ({ page }) => {
+  test('gates a pending user, validates the rhythm, then completes onboarding once', async ({
+    page,
+  }) => {
     await page.goto('/connexion');
 
     // A transient profile fetch failure must not bypass onboarding, and
     // retrying must recover without refreshing or revealing server details.
     let failProfileOnce = true;
-    await page.route((url) => url.pathname.endsWith('/rest/v1/profiles'), async (route) => {
-      if (failProfileOnce) {
-        failProfileOnce = false;
-        await route.abort('failed');
-      } else {
-        await route.continue();
-      }
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/profiles'),
+      async (route) => {
+        if (failProfileOnce) {
+          failProfileOnce = false;
+          await route.abort('failed');
+        } else {
+          await route.continue();
+        }
+      },
+    );
 
     await page.getByLabel('Adresse e-mail').fill(email);
     await page.getByLabel('Mot de passe').fill(password!);
@@ -37,12 +42,12 @@ test.describe('first onboarding', () => {
     await page.getByLabel('Nom ou pseudo').fill('Sam E2E');
     await page.getByLabel('Identifiant social').fill('PTEST08_E2E');
     await page.getByLabel('Situation actuelle').selectOption('irregular');
-    await page.getByLabel('Pourquoi souhaitez-vous bouger davantage ?').fill(
-      'Trouver une pratique qui reste réaliste même quand la semaine change.',
-    );
-    await page.getByLabel('Votre objectif personnel').fill(
-      'Bouger régulièrement sans transformer Myrte en programme imposé.',
-    );
+    await page
+      .getByLabel('Pourquoi souhaitez-vous bouger davantage ?')
+      .fill('Trouver une pratique qui reste réaliste même quand la semaine change.');
+    await page
+      .getByLabel('Votre objectif personnel')
+      .fill('Bouger régulièrement sans transformer Myrte en programme imposé.');
 
     // Resume the first-use form without sending any data to the server.
     await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
@@ -50,10 +55,12 @@ test.describe('first onboarding', () => {
     await expect(page.getByLabel('Nom ou pseudo')).toHaveValue('Sam E2E');
     await expect(page.getByLabel('Identifiant social')).toHaveValue('PTEST08_E2E');
     await expect(page.getByLabel('Situation actuelle')).toHaveValue('irregular');
-    await expect(page.getByLabel('Pourquoi souhaitez-vous bouger davantage ?'))
-      .toHaveValue('Trouver une pratique qui reste réaliste même quand la semaine change.');
-    await expect(page.getByLabel('Votre objectif personnel'))
-      .toHaveValue('Bouger régulièrement sans transformer Myrte en programme imposé.');
+    await expect(page.getByLabel('Pourquoi souhaitez-vous bouger davantage ?')).toHaveValue(
+      'Trouver une pratique qui reste réaliste même quand la semaine change.',
+    );
+    await expect(page.getByLabel('Votre objectif personnel')).toHaveValue(
+      'Bouger régulièrement sans transformer Myrte en programme imposé.',
+    );
 
     await page.getByLabel('Minimum réaliste de séances/semaine').fill('3');
     await page.getByLabel('Rythme normal souhaité').fill('2');
@@ -76,8 +83,12 @@ test.describe('first onboarding', () => {
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('group', { name: 'Activités pratiquées ou envisagées' })
-      .getByRole('checkbox').first()).toBeChecked();
+    await expect(
+      page
+        .getByRole('group', { name: 'Activités pratiquées ou envisagées' })
+        .getByRole('checkbox')
+        .first(),
+    ).toBeChecked();
 
     await page.getByRole('button', { name: 'Continuer' }).click();
 
@@ -86,9 +97,13 @@ test.describe('first onboarding', () => {
 
     // First-time use must offer an actual, optional next step rather than
     // redirecting a beginner into a mandatory coaching program.
-    const flexiblePlan = page.getByRole('link', { name: 'Prévoir une activité sans fixer de date' });
+    const flexiblePlan = page.getByRole('link', {
+      name: 'Prévoir une activité sans fixer de date',
+    });
     await expect(flexiblePlan).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Noter une activité déjà réalisée' })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Noter une activité déjà réalisée' }),
+    ).toBeVisible();
     await flexiblePlan.click();
     await expect(page).toHaveURL(/\/semaine\?mode=souple$/);
     await expect(page.getByLabel('Précision')).toHaveValue('week');
@@ -97,21 +112,26 @@ test.describe('first onboarding', () => {
     await page.goto('/accueil');
 
     // Completion must clear any personal onboarding draft on this device.
-    const storedOnboardingDrafts = await page.evaluate(() => new Promise<number>((resolve, reject) => {
-      const open = indexedDB.open('myrte-local');
-      open.onerror = () => reject(open.error);
-      open.onsuccess = () => {
-        const db = open.result;
-        const transaction = db.transaction('drafts', 'readonly');
-        const all = transaction.objectStore('drafts').getAll();
-        all.onerror = () => reject(all.error);
-        all.onsuccess = () => {
-          const count = all.result.filter((row: { kind: string }) => row.kind === 'onboarding').length;
-          db.close();
-          resolve(count);
-        };
-      };
-    }));
+    const storedOnboardingDrafts = await page.evaluate(
+      () =>
+        new Promise<number>((resolve, reject) => {
+          const open = indexedDB.open('myrte-local');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const transaction = db.transaction('drafts', 'readonly');
+            const all = transaction.objectStore('drafts').getAll();
+            all.onerror = () => reject(all.error);
+            all.onsuccess = () => {
+              const count = all.result.filter(
+                (row: { kind: string }) => row.kind === 'onboarding',
+              ).length;
+              db.close();
+              resolve(count);
+            };
+          };
+        }),
+    );
     expect(storedOnboardingDrafts).toBe(0);
 
     await page.goto('/onboarding');

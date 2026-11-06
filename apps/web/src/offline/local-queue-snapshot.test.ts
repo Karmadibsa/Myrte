@@ -25,12 +25,16 @@ function entry(
 
 describe('offline queue single-read snapshot', () => {
   it('produces counts and actionable rows from the same set of operations', () => {
-    const snapshot = summarizeLocalQueueSnapshot([
-      entry('pending-a', 'a', 'pending', '2026-10-18T10:00:00.000Z'),
-      entry('failed-a', 'a', 'failed', '2026-10-16T08:00:00.000Z'),
-      entry('conflict-a', 'a', 'conflict', '2026-10-16T11:00:00.000Z'),
-      entry('syncing-a', 'a', 'syncing', '2026-10-16T09:00:00.000Z'),
-    ], 'a', now);
+    const snapshot = summarizeLocalQueueSnapshot(
+      [
+        entry('pending-a', 'a', 'pending', '2026-10-18T10:00:00.000Z'),
+        entry('failed-a', 'a', 'failed', '2026-10-16T08:00:00.000Z'),
+        entry('conflict-a', 'a', 'conflict', '2026-10-16T11:00:00.000Z'),
+        entry('syncing-a', 'a', 'syncing', '2026-10-16T09:00:00.000Z'),
+      ],
+      'a',
+      now,
+    );
 
     expect(snapshot.unsyncedCount).toBe(4);
     expect(snapshot.conflictCount).toBe(2);
@@ -41,10 +45,14 @@ describe('offline queue single-read snapshot', () => {
   });
 
   it('never includes entries from a different account, even if passed mixed rows', () => {
-    const snapshot = summarizeLocalQueueSnapshot([
-      entry('failed-other', 'other', 'failed', '2026-10-15T11:00:00.000Z'),
-      entry('pending-current', 'current', 'pending', 'invalid-old-expiry'),
-    ], 'current', now);
+    const snapshot = summarizeLocalQueueSnapshot(
+      [
+        entry('failed-other', 'other', 'failed', '2026-10-15T11:00:00.000Z'),
+        entry('pending-current', 'current', 'pending', 'invalid-old-expiry'),
+      ],
+      'current',
+      now,
+    );
 
     expect(snapshot.unsyncedCount).toBe(1);
     expect(snapshot.conflictCount).toBe(0);
@@ -55,9 +63,11 @@ describe('offline queue single-read snapshot', () => {
   });
 
   it('returns a safe empty view when there are no entries for the active account', () => {
-    const snapshot = summarizeLocalQueueSnapshot([
-      entry('conflict-other', 'other', 'conflict', '2026-10-15T11:00:00.000Z'),
-    ], 'current', now);
+    const snapshot = summarizeLocalQueueSnapshot(
+      [entry('conflict-other', 'other', 'conflict', '2026-10-15T11:00:00.000Z')],
+      'current',
+      now,
+    );
 
     expect(snapshot).toEqual({
       unsyncedCount: 0,
@@ -95,8 +105,12 @@ describe('approaching expiration of personal local drafts', () => {
   });
 
   it('does not warn on an already expired draft, which cleanup handles separately', () => {
-    expect(countExpiringPersonalDrafts([
-      { userId: 'a', kind: 'session_result', updatedAt: '2026-10-01T10:00:00.000Z' },
-    ], 'a', now)).toBe(0);
+    expect(
+      countExpiringPersonalDrafts(
+        [{ userId: 'a', kind: 'session_result', updatedAt: '2026-10-01T10:00:00.000Z' }],
+        'a',
+        now,
+      ),
+    ).toBe(0);
   });
 });

@@ -33,6 +33,7 @@ Le formulaire de `ProfilePage` utilise des champs `defaultValue` non contrôlés
 ### 2. Tests de migration écrits, pas exécutés
 
 `apps/web/src/offline/mutations.test.ts` :
+
 - bilan hérité valide, 100 % hors ligne, avec révision de prélecture exacte : migration validable sans inventer de départ réseau ;
 - ancien snapshot devenu obsolète ou snapshot `null` : collision ;
 - ancien `kind` différent, semaine incohérente entre payload/clé, schéma invalide et nouvelle clé d'un autre utilisateur : collision **avant modification Dexie** ;

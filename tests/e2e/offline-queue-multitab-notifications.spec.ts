@@ -7,7 +7,10 @@ const mutationId = 'synthetic-queue-change-tab-notification';
 test.describe('queue invalidation between browser tabs', () => {
   test.skip(!email || !password, 'Synthetic E2E account required');
 
-  test('another tab sees pending and removed queue entries without receiving private payloads', async ({ page, context }) => {
+  test('another tab sees pending and removed queue entries without receiving private payloads', async ({
+    page,
+    context,
+  }) => {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
@@ -23,8 +26,13 @@ test.describe('queue invalidation between browser tabs', () => {
       for (let i = 0; i < localStorage.length; i += 1) {
         try {
           const data = JSON.parse(localStorage.getItem(localStorage.key(i) ?? '') ?? 'null');
-          if (typeof data?.user?.id === 'string') { userId = data.user.id; break; }
-        } catch { /* Not an auth entry. */ }
+          if (typeof data?.user?.id === 'string') {
+            userId = data.user.id;
+            break;
+          }
+        } catch {
+          /* Not an auth entry. */
+        }
       }
       if (!userId) throw new Error('synthetic_auth_session_required');
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -35,10 +43,14 @@ test.describe('queue invalidation between browser tabs', () => {
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction('mutations', 'readwrite');
         tx.objectStore('mutations').put({
-          id, userId, kind: 'create_planned_session',
+          id,
+          userId,
+          kind: 'create_planned_session',
           payload: { synthetic: true },
-          status: 'failed', lastError: 'offline_mutation_replay_failed',
-          attemptCount: 1, dispatchAttempted: true,
+          status: 'failed',
+          lastError: 'offline_mutation_replay_failed',
+          attemptCount: 1,
+          dispatchAttempted: true,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           expiresAt: new Date(Date.now() + 86400000).toISOString(),
@@ -78,7 +90,9 @@ test.describe('queue invalidation between browser tabs', () => {
       }, mutationId);
     }
 
-    await expect(tabB.getByRole('complementary', { name: 'État de synchronisation' })).toHaveCount(0);
+    await expect(tabB.getByRole('complementary', { name: 'État de synchronisation' })).toHaveCount(
+      0,
+    );
     await tabB.close();
   });
 });

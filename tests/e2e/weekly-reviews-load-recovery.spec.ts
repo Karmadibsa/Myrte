@@ -8,19 +8,27 @@ test.describe('weekly review fail-closed loading', () => {
 
   test('an interrupted list load does not imply zero weekly reviews', async ({ page }) => {
     let attempts = 0;
-    await page.route(url => url.pathname.endsWith('/rest/v1/profiles'), route =>
-      route.fulfill({
-        status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({ onboarding_completed_at: '2026-10-16T09:00:00.000Z' }),
-      }));
-    await page.route(url => url.pathname.endsWith('/rest/v1/weekly_reviews'), route => {
-      attempts += 1;
-      if (attempts === 1) return route.abort('failed');
-      return route.fulfill({
-        status: 200, contentType: 'application/json',
-        body: '[]',
-      });
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/profiles'),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({ onboarding_completed_at: '2026-10-16T09:00:00.000Z' }),
+        }),
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/weekly_reviews'),
+      (route) => {
+        attempts += 1;
+        if (attempts === 1) return route.abort('failed');
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: '[]',
+        });
+      },
+    );
 
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);

@@ -7,7 +7,9 @@ test('protected home redirects unauthenticated users to sign in', async ({ page 
   await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
 });
 
-test('public stable pages have no automatically detectable accessibility violations', async ({ page }) => {
+test('public stable pages have no automatically detectable accessibility violations', async ({
+  page,
+}) => {
   for (const route of [
     '/connexion',
     '/inscription',

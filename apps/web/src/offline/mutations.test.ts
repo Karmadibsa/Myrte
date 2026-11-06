@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { canMigrateLegacyWeeklyReview, canReplacePendingWeeklyReview, isOfflineMutationIdentityCollision, isReplayAccountValid, mutationId, prepareLegacyWeeklyReviewMigration } from './mutations';
+import {
+  canMigrateLegacyWeeklyReview,
+  canReplacePendingWeeklyReview,
+  isOfflineMutationIdentityCollision,
+  isReplayAccountValid,
+  mutationId,
+  prepareLegacyWeeklyReviewMigration,
+} from './mutations';
 import type { OfflineMutation } from './drafts';
 import { snapshotQueueAction } from './queue-action-guard';
 
@@ -14,14 +21,19 @@ const review = {
 describe('unknown legacy mutation kinds', () => {
   it('never treats a different kind as a weekly review when computing a queue ID', () => {
     const validReview = {
-      weekStart: '2026-10-12', wantsChange: 'unsure',
-      helpedOrComplicatedText: '', expectedUpdatedAt: null,
+      weekStart: '2026-10-12',
+      wantsChange: 'unsure',
+      helpedOrComplicatedText: '',
+      expectedUpdatedAt: null,
       clientRequestId: '11111111-1111-4111-8111-111111111111',
     };
-    expect(() => mutationId(
-      'unknown_old_mutation' as Parameters<typeof mutationId>[0],
-      validReview, 'user-one',
-    )).toThrow('offline_mutation_unknown_kind');
+    expect(() =>
+      mutationId(
+        'unknown_old_mutation' as Parameters<typeof mutationId>[0],
+        validReview,
+        'user-one',
+      ),
+    ).toThrow('offline_mutation_unknown_kind');
   });
 });
 
@@ -35,8 +47,9 @@ describe('offline weekly review identities', () => {
 
   it('keeps revisions in the same user/week queue entry', () => {
     const changed = { ...review, wantsChange: 'yes' as const };
-    expect(mutationId('submit_weekly_review', changed, 'user-one'))
-      .toBe(mutationId('submit_weekly_review', review, 'user-one'));
+    expect(mutationId('submit_weekly_review', changed, 'user-one')).toBe(
+      mutationId('submit_weekly_review', review, 'user-one'),
+    );
   });
 });
 
@@ -73,23 +86,33 @@ describe('legacy weekly key migration retains genuine unsent work', () => {
 
   it('preserves a provably unsent request and its exact preflight revision', () => {
     const migrated = prepareLegacyWeeklyReviewMigration(
-      legacy, targetId, 'offline', snapshotQueueAction(legacy), 'unused-random-revision',
+      legacy,
+      targetId,
+      'offline',
+      snapshotQueueAction(legacy),
+      'unused-random-revision',
     );
     expect(migrated).toEqual({
-      ...legacy, id: targetId,
+      ...legacy,
+      id: targetId,
     });
     expect(canReplacePendingWeeklyReview(migrated, 'offline')).toBe(true);
   });
 
   it('denies migration when the legacy version changed after preflight', () => {
     const offered = snapshotQueueAction(legacy);
-    expect(() => prepareLegacyWeeklyReviewMigration(
-      { ...legacy, actionRevision: 'different-tab-wrote-first' },
-      targetId, 'offline', offered, 'new-revision',
-    )).toThrow('offline_mutation_id_reused_with_different_payload');
-    expect(() => prepareLegacyWeeklyReviewMigration(
-      legacy, targetId, 'offline', null, 'new-revision',
-    )).toThrow('offline_mutation_id_reused_with_different_payload');
+    expect(() =>
+      prepareLegacyWeeklyReviewMigration(
+        { ...legacy, actionRevision: 'different-tab-wrote-first' },
+        targetId,
+        'offline',
+        offered,
+        'new-revision',
+      ),
+    ).toThrow('offline_mutation_id_reused_with_different_payload');
+    expect(() =>
+      prepareLegacyWeeklyReviewMigration(legacy, targetId, 'offline', null, 'new-revision'),
+    ).toThrow('offline_mutation_id_reused_with_different_payload');
   });
 
   it('rejects legacy keys that describe another week or an unrelated operation', () => {
@@ -99,14 +122,25 @@ describe('legacy weekly key migration retains genuine unsent work', () => {
       { ...legacy, kind: 'record_session_result' as const },
       { ...legacy, payload: { weekStart: '2026-10-05' } },
     ]) {
-      expect(() => prepareLegacyWeeklyReviewMigration(
-        invalid, targetId, 'offline', undefined, 'replacement-revision',
-      )).toThrow('offline_mutation_id_reused_with_different_payload');
+      expect(() =>
+        prepareLegacyWeeklyReviewMigration(
+          invalid,
+          targetId,
+          'offline',
+          undefined,
+          'replacement-revision',
+        ),
+      ).toThrow('offline_mutation_id_reused_with_different_payload');
     }
-    expect(() => prepareLegacyWeeklyReviewMigration(
-      legacy, 'submit_weekly_review:another-user:2026-10-05',
-      'offline', undefined, 'replacement-revision',
-    )).toThrow('offline_mutation_id_reused_with_different_payload');
+    expect(() =>
+      prepareLegacyWeeklyReviewMigration(
+        legacy,
+        'submit_weekly_review:another-user:2026-10-05',
+        'offline',
+        undefined,
+        'replacement-revision',
+      ),
+    ).toThrow('offline_mutation_id_reused_with_different_payload');
   });
 
   it('does not turn unknown legacy dispatch history into a safe pending retry', () => {
@@ -119,7 +153,11 @@ describe('legacy weekly key migration retains genuine unsent work', () => {
       { ...legacy, status: 'failed' as const },
     ]) {
       const migrated = prepareLegacyWeeklyReviewMigration(
-        old, targetId, 'uncertain', undefined, 'replacement-revision',
+        old,
+        targetId,
+        'uncertain',
+        undefined,
+        'replacement-revision',
       );
       expect(migrated.dispatchAttempted).toBe(true);
       expect(migrated.actionRevision).toBe('replacement-revision');
@@ -159,71 +197,132 @@ describe('uncertain weekly review replay immutability', () => {
   });
 
   it('never changes a review known to have been sent before a response was lost', () => {
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      uncertainServerOutcome: true,
-    }, 'offline')).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          uncertainServerOutcome: true,
+        },
+        'offline',
+      ),
+    ).toBe(false);
     expect(canReplacePendingWeeklyReview(freshOffline, 'uncertain')).toBe(false);
   });
 
   it('freezes a review as soon as it may have reached the server', () => {
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      dispatchAttempted: true,
-    }, 'offline')).toBe(false);
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      attemptCount: 1,
-    }, 'offline')).toBe(false);
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      status: 'syncing',
-    }, 'offline')).toBe(false);
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      status: 'failed',
-    }, 'offline')).toBe(false);
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      status: 'conflict',
-    }, 'offline')).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          dispatchAttempted: true,
+        },
+        'offline',
+      ),
+    ).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          attemptCount: 1,
+        },
+        'offline',
+      ),
+    ).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          status: 'syncing',
+        },
+        'offline',
+      ),
+    ).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          status: 'failed',
+        },
+        'offline',
+      ),
+    ).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          status: 'conflict',
+        },
+        'offline',
+      ),
+    ).toBe(false);
   });
 
   it('treats legacy entries and unexplained errors as unsafe to replace', () => {
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      dispatchAttempted: undefined,
-    }, 'offline')).toBe(false);
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      uncertainServerOutcome: undefined,
-    }, 'offline')).toBe(false);
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      lastError: 'network_error',
-    }, 'offline')).toBe(false);
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      kind: 'record_session_result',
-    }, 'offline')).toBe(false);
-    expect(canReplacePendingWeeklyReview({
-      ...freshOffline,
-      payload: { weekStart: review.weekStart, clientRequestId: 'invalid-uuid' },
-    }, 'offline')).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          dispatchAttempted: undefined,
+        },
+        'offline',
+      ),
+    ).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          uncertainServerOutcome: undefined,
+        },
+        'offline',
+      ),
+    ).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          lastError: 'network_error',
+        },
+        'offline',
+      ),
+    ).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          kind: 'record_session_result',
+        },
+        'offline',
+      ),
+    ).toBe(false);
+    expect(
+      canReplacePendingWeeklyReview(
+        {
+          ...freshOffline,
+          payload: { weekStart: review.weekStart, clientRequestId: 'invalid-uuid' },
+        },
+        'offline',
+      ),
+    ).toBe(false);
   });
 });
 
 describe('safe offline queue collision classification', () => {
   it('recognizes the internal immutable-request identity error', () => {
-    expect(isOfflineMutationIdentityCollision(
-      new Error('offline_mutation_id_reused_with_different_payload'),
-    )).toBe(true);
+    expect(
+      isOfflineMutationIdentityCollision(
+        new Error('offline_mutation_id_reused_with_different_payload'),
+      ),
+    ).toBe(true);
   });
 
   it('does not confuse network failures, authorization or arbitrary errors with queue collisions', () => {
     expect(isOfflineMutationIdentityCollision(new Error('network_error'))).toBe(false);
     expect(isOfflineMutationIdentityCollision(new Error('permission denied'))).toBe(false);
-    expect(isOfflineMutationIdentityCollision({ message: 'offline_mutation_id_reused_with_different_payload' })).toBe(false);
+    expect(
+      isOfflineMutationIdentityCollision({
+        message: 'offline_mutation_id_reused_with_different_payload',
+      }),
+    ).toBe(false);
     expect(isOfflineMutationIdentityCollision(null)).toBe(false);
   });
 });

@@ -114,7 +114,7 @@ revoke all on function public.set_trend_status(uuid,public.trend_status) from pu
 grant execute on function public.set_trend_status(uuid,public.trend_status) to authenticated;
 
 -- Explicit, deterministic MVP trend engine. No ML/opaque model.
-create or replace function public.evaluate_trends(p_as_of date default current_date)
+create or replace function public.evaluate_trends(p_as_of date)
 returns setof public.trends
 language plpgsql
 security definer

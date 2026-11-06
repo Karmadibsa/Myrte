@@ -29,7 +29,9 @@ describe('private trends server read contract', () => {
 
   it('rejects another user, null envelope, duplicated ids and missing statements', () => {
     for (const rows of [
-      null, undefined, {},
+      null,
+      undefined,
+      {},
       [{ ...trend, user_id: 'other-account' }],
       [trend, trend],
       [{ ...trend, title: '' }],
@@ -46,12 +48,26 @@ describe('private trends server read contract', () => {
 
   it('accepts the supported user-feedback statuses and nullable counts', () => {
     const statuses = [
-      'new', 'viewed', 'relevant', 'not_relevant',
-      'unsure', 'adjusted', 'archived',
+      'new',
+      'viewed',
+      'relevant',
+      'not_relevant',
+      'unsure',
+      'adjusted',
+      'archived',
     ];
-    expect(requireOwnTrends(statuses.map((status, i) => ({
-      ...trend, id: `trend-${i}`, status, numerator: null, denominator: null,
-    })), owner)).toHaveLength(statuses.length);
+    expect(
+      requireOwnTrends(
+        statuses.map((status, i) => ({
+          ...trend,
+          id: `trend-${i}`,
+          status,
+          numerator: null,
+          denominator: null,
+        })),
+        owner,
+      ),
+    ).toHaveLength(statuses.length);
   });
 });
 
@@ -73,15 +89,21 @@ describe('read-only trend evidence RPC contract', () => {
       [{ ...evidence, planning_event_type: [] }],
       [{ ...evidence, reason_label: false }],
     ]) {
-      expect(() => requireTrendEvidenceDetails(rows))
-        .toThrow('trend_evidence_read_unconfirmed');
+      expect(() => requireTrendEvidenceDetails(rows)).toThrow('trend_evidence_read_unconfirmed');
     }
   });
 
   it('allows a planning-event-only proof with an omitted session label', () => {
-    expect(requireTrendEvidenceDetails([{
-      ...evidence, session_id: null, activity_label: null, session_date: null,
-      planning_event_type: 'moved',
-    }])).toHaveLength(1);
+    expect(
+      requireTrendEvidenceDetails([
+        {
+          ...evidence,
+          session_id: null,
+          activity_label: null,
+          session_date: null,
+          planning_event_type: 'moved',
+        },
+      ]),
+    ).toHaveLength(1);
   });
 });

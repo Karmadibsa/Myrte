@@ -40,18 +40,28 @@ describe('unfinished spontaneous activity draft', () => {
   });
 
   it('allows partial inputs while the user is still typing', () => {
-    expect(spontaneousFormDraftSchema.safeParse({
-      ...valid, activityTypeId: '', duration: '', distance: '', feeling: '',
-    }).success).toBe(true);
+    expect(
+      spontaneousFormDraftSchema.safeParse({
+        ...valid,
+        activityTypeId: '',
+        duration: '',
+        distance: '',
+        feeling: '',
+      }).success,
+    ).toBe(true);
   });
 
   it('refuses malformed or excessively large local records', () => {
     for (const bad of [
-      null, undefined, {}, { ...valid, clientRequestId: 'not-uuid' },
+      null,
+      undefined,
+      {},
+      { ...valid, clientRequestId: 'not-uuid' },
       { ...valid, activityTypeId: 'not-uuid' },
       { ...valid, startedAt: 'x'.repeat(1000) },
       { ...valid, distance: '9'.repeat(300) },
       { ...valid, feeling: 'SYNTHETIC-SECRET' },
-    ]) expect(readSpontaneousFormDraft(bad)).toBeNull();
+    ])
+      expect(readSpontaneousFormDraft(bad)).toBeNull();
   });
 });

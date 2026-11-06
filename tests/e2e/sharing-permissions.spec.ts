@@ -19,8 +19,8 @@ test.describe('sharing permissions', () => {
     await page.goto('/parametres/confidentialite');
     await expect(page.getByRole('heading', { name: 'Confidentialité et partage' })).toBeVisible();
 
-    const friends = page.getByLabel('Ressenti — Amis');
-    const closeFriends = page.getByLabel('Ressenti — Amis proches');
+    const friends = page.getByLabel('Ressenti — Amis', { exact: true });
+    const closeFriends = page.getByLabel('Ressenti — Amis proches', { exact: true });
 
     await expect(friends).toBeVisible();
     const initialFriends = await friends.isChecked();
@@ -34,7 +34,8 @@ test.describe('sharing permissions', () => {
         await expect(closeFriends).toBeEnabled();
       } else {
         await expect(friends).toBeChecked();
-        await expect(closeFriends).toBeDisabled();
+        await expect(closeFriends).toBeChecked();
+        await expect(closeFriends).toBeEnabled();
       }
     } finally {
       // Restore the original setting even if an assertion failed after mutation.
@@ -43,7 +44,7 @@ test.describe('sharing permissions', () => {
         try {
           await page.goto('/parametres/confidentialite');
           await expect(friends).toBeVisible();
-          if (await friends.isChecked() !== initialFriends) {
+          if ((await friends.isChecked()) !== initialFriends) {
             await friends.click();
             await expect.poll(() => friends.isChecked()).toBe(initialFriends);
           }

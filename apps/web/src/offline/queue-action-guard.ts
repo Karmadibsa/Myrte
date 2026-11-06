@@ -4,9 +4,9 @@ import type { OfflineMutation } from './drafts';
  * Minimal opaque proof of which local queue revision an action was offered for.
  * Never include a payload or account identifier in a rendered label.
  */
-export type QueueActionSnapshot = Pick<OfflineMutation,
-  'kind' | 'status' | 'createdAt' | 'updatedAt' | 'attemptCount'
-  | 'lastError' | 'actionRevision'
+export type QueueActionSnapshot = Pick<
+  OfflineMutation,
+  'kind' | 'status' | 'createdAt' | 'updatedAt' | 'attemptCount' | 'lastError' | 'actionRevision'
 >;
 
 /**
@@ -31,17 +31,19 @@ export function isCurrentQueueAction(
   id: string,
   offered: QueueActionSnapshot,
 ): boolean {
-  return Boolean(current
-    && userId.length > 0
-    && current.userId === userId
-    && current.id === id
-    && current.kind === offered.kind
-    && current.status === offered.status
-    && current.createdAt === offered.createdAt
-    && current.updatedAt === offered.updatedAt
-    && current.attemptCount === offered.attemptCount
-    && current.lastError === offered.lastError
-    && current.actionRevision === offered.actionRevision);
+  return Boolean(
+    current &&
+    userId.length > 0 &&
+    current.userId === userId &&
+    current.id === id &&
+    current.kind === offered.kind &&
+    current.status === offered.status &&
+    current.createdAt === offered.createdAt &&
+    current.updatedAt === offered.updatedAt &&
+    current.attemptCount === offered.attemptCount &&
+    current.lastError === offered.lastError &&
+    current.actionRevision === offered.actionRevision,
+  );
 }
 
 /**

@@ -44,7 +44,11 @@ export function DataSettingsPage() {
   const { user, session } = useAuth();
   // Private downloads must not reuse state from a previous Auth instance,
   // including a new JWT for the same user ID.
-  return <ScopedDataSettingsPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+  return (
+    <ScopedDataSettingsPage
+      key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`}
+    />
+  );
 }
 
 function ScopedDataSettingsPage() {
@@ -58,14 +62,21 @@ function ScopedDataSettingsPage() {
   authSessionRef.current = authSession;
   const actionLockRef = useRef(false);
   const riskVersionRef = useRef(0);
-  const { busy, error, status, localRisk, riskError } =
-    visibleAccountState(stored, userId, initialView(userId));
+  const { busy, error, status, localRisk, riskError } = visibleAccountState(
+    stored,
+    userId,
+    initialView(userId),
+  );
 
   function commit(owner: string, generation: number, update: (previous: DataView) => DataView) {
     if (generationRef.current !== generation || activeUserRef.current !== owner) return;
-    setStored(previous =>
-      generationRef.current === generation && activeUserRef.current === owner
-        && previous.userId === owner ? update(previous) : previous);
+    setStored((previous) =>
+      generationRef.current === generation &&
+      activeUserRef.current === owner &&
+      previous.userId === owner
+        ? update(previous)
+        : previous,
+    );
   }
 
   useEffect(() => {
@@ -73,28 +84,37 @@ function ScopedDataSettingsPage() {
     actionLockRef.current = false;
     const owner = userId;
     setStored(initialView(owner));
-    if (!owner) return () => {
-      if (generationRef.current === generation) ++generationRef.current;
-    };
+    if (!owner)
+      return () => {
+        if (generationRef.current === generation) ++generationRef.current;
+      };
 
     function updateRisk() {
       const version = ++riskVersionRef.current;
       const token = authSession?.access_token;
       if (!token) return;
       void getLocalDataRisk(owner!).then(
-        async risk => {
-          if (version === riskVersionRef.current
-            && await isStillSameAccount(owner!, generation, token)) {
-            commit(owner!, generation, previous => ({
-              ...previous, localRisk: risk, riskError: false,
+        async (risk) => {
+          if (
+            version === riskVersionRef.current &&
+            (await isStillSameAccount(owner!, generation, token))
+          ) {
+            commit(owner!, generation, (previous) => ({
+              ...previous,
+              localRisk: risk,
+              riskError: false,
             }));
           }
         },
         async () => {
-          if (version === riskVersionRef.current
-            && await isStillSameAccount(owner!, generation, token)) {
-            commit(owner!, generation, previous => ({
-              ...previous, localRisk: null, riskError: true,
+          if (
+            version === riskVersionRef.current &&
+            (await isStillSameAccount(owner!, generation, token))
+          ) {
+            commit(owner!, generation, (previous) => ({
+              ...previous,
+              localRisk: null,
+              riskError: true,
             }));
           }
         },
@@ -112,15 +132,24 @@ function ScopedDataSettingsPage() {
   }, [userId, authSession]);
 
   async function isStillSameAccount(owner: string, generation: number, token: string) {
-    if (!owner || !token || generationRef.current !== generation
-      || activeUserRef.current !== owner
-      || authSessionRef.current?.access_token !== token) return false;
+    if (
+      !owner ||
+      !token ||
+      generationRef.current !== generation ||
+      activeUserRef.current !== owner ||
+      authSessionRef.current?.access_token !== token
+    )
+      return false;
     try {
       const { data, error: sessionError } = await supabase.auth.getSession();
-      return generationRef.current === generation && activeUserRef.current === owner
-        && authSessionRef.current?.access_token === token
-        && !sessionError && data.session?.user.id === owner
-        && data.session.access_token === token;
+      return (
+        generationRef.current === generation &&
+        activeUserRef.current === owner &&
+        authSessionRef.current?.access_token === token &&
+        !sessionError &&
+        data.session?.user.id === owner &&
+        data.session.access_token === token
+      );
     } catch {
       return false;
     }
@@ -133,75 +162,138 @@ function ScopedDataSettingsPage() {
     const token = authSession?.access_token;
     if (!token) return;
     actionLockRef.current = true;
-    commit(owner, generation, previous => ({ ...previous, busy: kind, error: null, status: null }));
+    commit(owner, generation, (previous) => ({
+      ...previous,
+      busy: kind,
+      error: null,
+      status: null,
+    }));
     try {
-      if (!(await isStillSameAccount(owner, generation, token))) throw new Error('data_export_account_changed');
+      if (!(await isStillSameAccount(owner, generation, token)))
+        throw new Error('data_export_account_changed');
       if (kind === 'server') {
         const result = await exportMyData(supabase);
         if (generationRef.current !== generation || activeUserRef.current !== owner) return;
         if (result.error) throw result.error;
-        if (!(await isStillSameAccount(owner, generation, token))
-          || !isValidPersonalExport(result.data, owner)) {
+        if (
+          !(await isStillSameAccount(owner, generation, token)) ||
+          !isValidPersonalExport(result.data, owner)
+        ) {
           throw new Error('data_export_invalid_or_account_changed');
         }
         // No asynchronous pause between this final owner check and the
         // browser download. Do not publish another account's JSON.
-        if (activeUserRef.current !== owner || generationRef.current !== generation
-          || authSessionRef.current?.access_token !== token) return;
-        downloadJson(`myrte-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`, result.data);
-        commit(owner, generation, previous => ({
-          ...previous, status: 'Export du compte généré dans votre navigateur.',
+        if (
+          activeUserRef.current !== owner ||
+          generationRef.current !== generation ||
+          authSessionRef.current?.access_token !== token
+        )
+          return;
+        downloadJson(
+          `myrte-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`,
+          result.data,
+        );
+        commit(owner, generation, (previous) => ({
+          ...previous,
+          status: 'Export du compte généré dans votre navigateur.',
         }));
       } else {
         const data = await exportMyLocalData(supabase, owner, token);
-        if (!(await isStillSameAccount(owner, generation, token))) throw new Error('local_export_account_changed');
-        if (activeUserRef.current !== owner || generationRef.current !== generation
-          || authSessionRef.current?.access_token !== token) return;
+        if (!(await isStillSameAccount(owner, generation, token)))
+          throw new Error('local_export_account_changed');
+        if (
+          activeUserRef.current !== owner ||
+          generationRef.current !== generation ||
+          authSessionRef.current?.access_token !== token
+        )
+          return;
         downloadJson(`myrte-brouillons-locaux-${new Date().toISOString().slice(0, 10)}.json`, data);
-        commit(owner, generation, previous => ({
+        commit(owner, generation, (previous) => ({
           ...previous,
-          status: 'Copie des brouillons de cet appareil générée dans votre navigateur. Aucune synchronisation serveur n’est confirmée par cet export.',
+          status:
+            'Copie des brouillons de cet appareil générée dans votre navigateur. Aucune synchronisation serveur n’est confirmée par cet export.',
         }));
       }
     } catch (cause) {
-      commit(owner, generation, previous => ({
-        ...previous, error: toPublicActionError(cause, 'data_export'),
+      commit(owner, generation, (previous) => ({
+        ...previous,
+        error: toPublicActionError(cause, 'data_export'),
       }));
     } finally {
       if (generationRef.current === generation) actionLockRef.current = false;
-      commit(owner, generation, previous => ({ ...previous, busy: null }));
+      commit(owner, generation, (previous) => ({ ...previous, busy: null }));
     }
   }
 
-  return <section aria-labelledby="data-title">
-    <h1 id="data-title">Mes données</h1>
-    <p>Myrte conserve notamment votre profil, vos séances, vos bilans, vos tendances, vos réglages de partage, vos interactions sociales et, si vous participez à l’expérimentation, vos informations de suivi d’étude.</p>
-    <h2>Exporter les données du compte</h2>
-    <p>L’export JSON contient les données disponibles sur le serveur pour votre compte. Il n’inclut pas les secrets techniques Push ni les saisies encore uniquement sur cet appareil.</p>
-    <button type="button" onClick={() => void performExport('server')}
-      disabled={busy !== null || !userId}>
-      {busy === 'server' ? 'Préparation…' : 'Télécharger mon export JSON'}
-    </button>
+  return (
+    <section aria-labelledby="data-title">
+      <h1 id="data-title">Mes données</h1>
+      <p>
+        Myrte conserve notamment votre profil, vos séances, vos bilans, vos tendances, vos réglages
+        de partage, vos interactions sociales et, si vous participez à l’expérimentation, vos
+        informations de suivi d’étude.
+      </p>
+      <h2>Exporter les données du compte</h2>
+      <p>
+        L’export JSON contient les données disponibles sur le serveur pour votre compte. Il n’inclut
+        pas les secrets techniques Push ni les saisies encore uniquement sur cet appareil.
+      </p>
+      <button
+        type="button"
+        onClick={() => void performExport('server')}
+        disabled={busy !== null || !userId}
+      >
+        {busy === 'server' ? 'Préparation…' : 'Télécharger mon export JSON'}
+      </button>
 
-    <h2>Exporter mes saisies locales</h2>
-    <p>Ce fichier distinct contient vos brouillons et opérations en attente, conservés uniquement sur ce navigateur. Certaines données peuvent ne pas encore être synchronisées. Il n’est ni envoyé au serveur ni partagé automatiquement.</p>
-    {localRisk ? <p role="status">
-      Cet appareil contient actuellement {localRisk.draftCount} brouillon{localRisk.draftCount > 1 ? 's' : ''}
-      {' '}et {localRisk.unsyncedCount} saisie{localRisk.unsyncedCount > 1 ? 's' : ''} non synchronisée{localRisk.unsyncedCount > 1 ? 's' : ''}.
-      {localRisk.expiringSoonCount > 0
-        ? ` Attention : ${localRisk.expiringSoonCount} saisie(s) locale(s) arrivent à expiration dans les 24 heures.`
-        : ''}
-    </p> : null}
-    {riskError ? <p role="alert">Impossible de vérifier le nombre de saisies conservées localement. Vous pouvez tenter un export, mais aucune absence de données n’est confirmée.</p> : null}
-    <p><strong>Confidentialité :</strong> les deux fichiers téléchargés peuvent contenir vos objectifs, commentaires et informations personnelles. Conservez-les dans un emplacement privé.</p>
-    <button type="button" onClick={() => void performExport('local')}
-      disabled={busy !== null || !userId}>
-      {busy === 'local' ? 'Préparation…' : 'Télécharger mes saisies locales'}
-    </button>
+      <h2>Exporter mes saisies locales</h2>
+      <p>
+        Ce fichier distinct contient vos brouillons et opérations en attente, conservés uniquement
+        sur ce navigateur. Certaines données peuvent ne pas encore être synchronisées. Il n’est ni
+        envoyé au serveur ni partagé automatiquement.
+      </p>
+      {localRisk ? (
+        <p role="status">
+          Cet appareil contient actuellement {localRisk.draftCount} brouillon
+          {localRisk.draftCount > 1 ? 's' : ''} et {localRisk.unsyncedCount} saisie
+          {localRisk.unsyncedCount > 1 ? 's' : ''} non synchronisée
+          {localRisk.unsyncedCount > 1 ? 's' : ''}.
+          {localRisk.expiringSoonCount > 0
+            ? ` Attention : ${localRisk.expiringSoonCount} saisie(s) locale(s) arrivent à expiration dans les 24 heures.`
+            : ''}
+        </p>
+      ) : null}
+      {riskError ? (
+        <p role="alert">
+          Impossible de vérifier le nombre de saisies conservées localement. Vous pouvez tenter un
+          export, mais aucune absence de données n’est confirmée.
+        </p>
+      ) : null}
+      <p>
+        <strong>Confidentialité :</strong> les deux fichiers téléchargés peuvent contenir vos
+        objectifs, commentaires et informations personnelles. Conservez-les dans un emplacement
+        privé.
+      </p>
+      <button
+        type="button"
+        onClick={() => void performExport('local')}
+        disabled={busy !== null || !userId}
+      >
+        {busy === 'local' ? 'Préparation…' : 'Télécharger mes saisies locales'}
+      </button>
 
-    {status ? <p role="status">{status}</p> : null}
-    {error ? <p role="alert">{error.message} (Code : {error.code})</p> : null}
-    <h2>Suppression du compte</h2>
-    <p>La suppression complète du compte reste volontairement indisponible dans ce WIP tant que la règle de conservation des données de recherche après retrait ou suppression n’est pas juridiquement validée. Elle ne sera pas simulée côté client.</p>
-  </section>;
+      {status ? <p role="status">{status}</p> : null}
+      {error ? (
+        <p role="alert">
+          {error.message} (Code : {error.code})
+        </p>
+      ) : null}
+      <h2>Suppression du compte</h2>
+      <p>
+        La suppression complète du compte reste volontairement indisponible dans ce WIP tant que la
+        règle de conservation des données de recherche après retrait ou suppression n’est pas
+        juridiquement validée. Elle ne sera pas simulée côté client.
+      </p>
+    </section>
+  );
 }

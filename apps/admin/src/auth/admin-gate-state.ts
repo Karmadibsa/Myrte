@@ -21,9 +21,12 @@ export function currentAdminGate(
   activeSession: object | null,
   resolution: AdminGateResolution,
 ): AdminGateResolution {
-  if (!activeUserId || !activeSession
-    || resolution.userId !== activeUserId
-    || resolution.authSession !== activeSession) {
+  if (
+    !activeUserId ||
+    !activeSession ||
+    resolution.userId !== activeUserId ||
+    resolution.authSession !== activeSession
+  ) {
     return {
       userId: activeUserId || null,
       authSession: activeSession,

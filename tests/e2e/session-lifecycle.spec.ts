@@ -24,13 +24,17 @@ test.describe('planned session lifecycle', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
   });
 
-  test('shows an error for an unavailable edit target instead of loading forever', async ({ page }) => {
+  test('shows an error for an unavailable edit target instead of loading forever', async ({
+    page,
+  }) => {
     await page.goto('/seances/11111111-1111-4111-8111-111111111111/modifier');
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByText('Chargement…')).toHaveCount(0);
   });
 
-  test('create, move, update and delete a planned session through the real UI', async ({ page }) => {
+  test('create, move, update and delete a planned session through the real UI', async ({
+    page,
+  }) => {
     await page.goto('/semaine');
     await expect(page.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
 
@@ -52,15 +56,17 @@ test.describe('planned session lifecycle', () => {
 
     let sessionHref: string | null = null;
 
-    await expect.poll(async () => {
-      const currentHrefs = await sessionLinks.evaluateAll((nodes) =>
-        nodes
-          .map((node) => node.getAttribute('href'))
-          .filter((href): href is string => Boolean(href)),
-      );
-      sessionHref = currentHrefs.find((href) => !beforeHrefs.includes(href)) ?? null;
-      return sessionHref;
-    }).not.toBeNull();
+    await expect
+      .poll(async () => {
+        const currentHrefs = await sessionLinks.evaluateAll((nodes) =>
+          nodes
+            .map((node) => node.getAttribute('href'))
+            .filter((href): href is string => Boolean(href)),
+        );
+        sessionHref = currentHrefs.find((href) => !beforeHrefs.includes(href)) ?? null;
+        return sessionHref;
+      })
+      .not.toBeNull();
 
     if (!sessionHref) throw new Error('e2e_created_session_link_not_found');
     const sessionId = sessionHref.split('/').filter(Boolean).at(-1);
@@ -68,18 +74,22 @@ test.describe('planned session lifecycle', () => {
 
     try {
       await page.goto(sessionHref);
-      await expect(page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' }),
+      ).toBeVisible();
 
       await page.getByLabel('Déplacée / reportée').check();
       await page.getByRole('button', { name: 'Choisir le nouveau moment' }).click();
 
-      await expect(page.getByRole('heading', { name: 'Déplacer / reporter la séance' })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Déplacer / reporter la séance' }),
+      ).toBeVisible();
 
       const targetDate = tomorrowIsoDate();
       await page.getByLabel('Précision').selectOption({ label: 'Jour' });
       await page.getByLabel('Date').fill(targetDate);
       await page.getByLabel('Durée prévue (min)').fill('40');
-      await page.getByRole('button', { name: 'Enregistrer' }).click();
+      await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 
       await expect(page).toHaveURL(new RegExp(`/seances/${sessionId}$`));
       await expect(page.getByText(targetDate, { exact: false })).toBeVisible();

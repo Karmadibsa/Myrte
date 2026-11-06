@@ -10,7 +10,6 @@ Les tables `sessions` et `weekly_reviews` conservent déjà les clés d'idempote
 
 Codex : auditer la typage Supabase et les projections en base, tester les deux comptes, la concurrence, les réponses vides, les refus RLS et les requêtes de session à origine incorrecte. Aucune écriture métier n'est exécutée par ces fonctions.
 
-
 ## Complément — confirmation UI stricte du reçu (16 octobre 2026)
 
 Les sélecteurs en lecture seule contiennent désormais `user_id` dans leur **projection**, en plus du filtre `.eq('user_id', userId)` et des vérifications d'Auth avant/après lecture. Ce champ permet au navigateur de **revalider** le propriétaire de la ligne retournée au lieu de se contenter d'un UUID valide.

@@ -1,16 +1,6 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type PropsWithChildren,
-} from 'react';
+import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 import { Navigate } from 'react-router';
-import {
-  getAdminAssuranceLevel,
-  getMyAdminRoles,
-  type AdminRole,
-} from '@myrte/database';
+import { getAdminAssuranceLevel, getMyAdminRoles, type AdminRole } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
 import { isCurrentAdminRequestScope } from './admin-request-scope';
@@ -30,10 +20,7 @@ export function useAdminRoles() {
   return roles;
 }
 
-export function AdminRoleGate({
-  role,
-  children,
-}: PropsWithChildren<{ role: AdminRole }>) {
+export function AdminRoleGate({ role, children }: PropsWithChildren<{ role: AdminRole }>) {
   const roles = useAdminRoles();
   if (!roles.includes(role)) return <Navigate to="/" replace />;
   return <>{children}</>;
@@ -52,7 +39,9 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
     let cancelled = false;
     if (loading || !user || !session) {
       setResolution({ userId: null, authSession: null, phase: 'loading', roles: [] });
-      return () => { cancelled = true; };
+      return () => {
+        cancelled = true;
+      };
     }
 
     const userId = user.id;
@@ -65,8 +54,9 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
       if (cancelled) return false;
       try {
         const active = await supabase.auth.getSession();
-        return !cancelled && !active.error
-          && isCurrentAdminRequestScope(scope, active.data.session);
+        return (
+          !cancelled && !active.error && isCurrentAdminRequestScope(scope, active.data.session)
+        );
       } catch {
         return false;
       }
@@ -127,7 +117,9 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [loading, session, user?.id]);
 
   if (loading) return <p role="status">Chargement…</p>;
@@ -139,10 +131,10 @@ export function AdminAal2Gate({ children }: PropsWithChildren) {
   const current = currentAdminGate(user.id, session, resolution);
   if (current.phase === 'loading') return <p role="status">Vérification de la sécurité…</p>;
   if (current.phase === 'aal1') return <Navigate to="/mfa" replace />;
-  if (current.phase === 'forbidden') return <p role="alert">Ce compte n’a pas de rôle administrateur actif.</p>;
-  if (current.phase === 'error') return <p role="alert">Impossible de vérifier les droits administrateur.</p>;
+  if (current.phase === 'forbidden')
+    return <p role="alert">Ce compte n’a pas de rôle administrateur actif.</p>;
+  if (current.phase === 'error')
+    return <p role="alert">Impossible de vérifier les droits administrateur.</p>;
 
-  return <AdminRolesContext.Provider value={current.roles}>
-    {children}
-  </AdminRolesContext.Provider>;
+  return <AdminRolesContext.Provider value={current.roles}>{children}</AdminRolesContext.Provider>;
 }

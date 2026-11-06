@@ -1,18 +1,48 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { createPlannedSession, findOwnSessionReceipt, getMyProfile, getSystemAndOwnActivityTypes, getWeekSessions } from '@myrte/database';
+import {
+  createPlannedSession,
+  findOwnSessionReceipt,
+  getMyProfile,
+  getSystemAndOwnActivityTypes,
+  getWeekSessions,
+} from '@myrte/database';
 import type { CreatePlannedSessionInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
 import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
-import { cacheActivityCatalog, cachedActivityCatalogSchema, readCachedActivityCatalog } from '../offline/activity-catalog';
-import { clearExpiredLocalData, getDraft, isDraftRevisionCurrent, removeDraftGuarded, saveDraftGuarded } from '../offline/drafts';
-import { defaultPlannedFormDraft, plannedDraftToCreateInput, plannedFormDraftId, readPlannedFormDraft, type PlannedFormDraft } from '../offline/planned-form-draft';
-import { isUncertainNetworkFailure, saveUncertainSubmissionLocally } from '../offline/network-fallback';
+import {
+  cacheActivityCatalog,
+  cachedActivityCatalogSchema,
+  readCachedActivityCatalog,
+} from '../offline/activity-catalog';
+import {
+  clearExpiredLocalData,
+  getDraft,
+  isDraftRevisionCurrent,
+  removeDraftGuarded,
+  saveDraftGuarded,
+} from '../offline/drafts';
+import {
+  defaultPlannedFormDraft,
+  plannedDraftToCreateInput,
+  plannedFormDraftId,
+  readPlannedFormDraft,
+  type PlannedFormDraft,
+} from '../offline/planned-form-draft';
+import {
+  isUncertainNetworkFailure,
+  saveUncertainSubmissionLocally,
+} from '../offline/network-fallback';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
-import { requireWeekSessions, visibleWeekRead, type WeekReadState, type WeekSessionRow } from '../week/week-read-state';
+import {
+  requireWeekSessions,
+  visibleWeekRead,
+  type WeekReadState,
+  type WeekSessionRow,
+} from '../week/week-read-state';
 import { spontaneousSessionDate } from '../week/week-date';
 import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
@@ -42,8 +72,11 @@ function addDays(isoDate: string, days: number) {
 }
 
 function formatDay(isoDate: string) {
-  return new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-    .format(new Date(`${isoDate}T12:00:00`));
+  return new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(`${isoDate}T12:00:00`));
 }
 
 function sessionStatus(session: SessionRow) {
@@ -73,12 +106,18 @@ function AccountWeekPage() {
   const [searchParams] = useSearchParams();
   const initialWeek = toIsoDate(mondayOf(new Date()));
   const [draft, setDraft] = useState<PlannedFormDraft>(() =>
-    defaultPlannedFormDraft(initialWeek, searchParams.get('mode') === 'souple' ? 'week' : 'datetime'));
+    defaultPlannedFormDraft(
+      initialWeek,
+      searchParams.get('mode') === 'souple' ? 'week' : 'datetime',
+    ),
+  );
   const weekStart = draft.weekStart;
   const precision = draft.precision;
   const [draftReady, setDraftReady] = useState(false);
   const [localConflict, setLocalConflict] = useState(false);
-  const [draftStatus, setDraftStatus] = useState<'restored' | 'saving' | 'saved' | 'unavailable' | null>(null);
+  const [draftStatus, setDraftStatus] = useState<
+    'restored' | 'saving' | 'saved' | 'unavailable' | null
+  >(null);
   const editedRef = useRef(false);
   const draftRevisionRef = useRef(0);
   const finishedRef = useRef(false);
@@ -94,8 +133,13 @@ function AccountWeekPage() {
   const currentUserId = user?.id ?? null;
   const [activities, setActivities] = useState<Activity[]>([]);
   const [weekRead, setWeekRead] = useState<WeekReadState>({
-    ownerId: null, authSession: null, weekStart: null,
-    phase: 'loading', rows: [], timezone: null, error: null,
+    ownerId: null,
+    authSession: null,
+    weekStart: null,
+    phase: 'loading',
+    rows: [],
+    timezone: null,
+    error: null,
   });
   // This is derived at render time, before effects from a changed week or
   // refreshed auth session can clear an old result.
@@ -112,9 +156,15 @@ function AccountWeekPage() {
   const [error, setError] = useState<string | null>(null);
 
   async function persistDraft(snapshot: PlannedFormDraft, userId: string) {
-    const outcome = await saveDraftGuarded({
-      id: plannedFormDraftId(userId), userId, kind: 'planned_session', payload: snapshot,
-    }, draftTokenRef.current);
+    const outcome = await saveDraftGuarded(
+      {
+        id: plannedFormDraftId(userId),
+        userId,
+        kind: 'planned_session',
+        payload: snapshot,
+      },
+      draftTokenRef.current,
+    );
     if (outcome.status === 'saved') {
       draftTokenRef.current = outcome.revisionToken;
       return;
@@ -135,7 +185,8 @@ function AccountWeekPage() {
       ...patch,
       // A modified request after an uncertain server response is a new
       // explicit intention, not a replay with a mismatched payload.
-      clientRequestId: fallbackInput || current.potentiallySent ? crypto.randomUUID() : current.clientRequestId,
+      clientRequestId:
+        fallbackInput || current.potentiallySent ? crypto.randomUUID() : current.clientRequestId,
       potentiallySent: false,
     }));
     setFallbackInput(null);
@@ -194,65 +245,135 @@ function AccountWeekPage() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!draftReady || !user?.id || !editedRef.current || finishedRef.current
-      || localConflict || remoteCreatePendingRef.current) return;
+    if (
+      !draftReady ||
+      !user?.id ||
+      !editedRef.current ||
+      finishedRef.current ||
+      localConflict ||
+      remoteCreatePendingRef.current
+    )
+      return;
     const userId = user.id;
     let active = true;
     const revision = draftRevisionRef.current;
     setDraftStatus('saving');
     const timer = setTimeout(() => {
-      writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-        if (finishedRef.current || activeUserRef.current !== userId || revision !== draftRevisionRef.current
-          || remoteCreatePendingRef.current) return;
-        await persistDraft(draft, userId);
-      });
+      writeQueueRef.current = writeQueueRef.current
+        .catch(() => {})
+        .then(async () => {
+          if (
+            finishedRef.current ||
+            activeUserRef.current !== userId ||
+            revision !== draftRevisionRef.current ||
+            remoteCreatePendingRef.current
+          )
+            return;
+          await persistDraft(draft, userId);
+        });
       void writeQueueRef.current.then(
-        () => { if (active && !finishedRef.current && revision === draftRevisionRef.current && activeUserRef.current === userId) setDraftStatus('saved'); },
-        () => { if (active && !finishedRef.current && revision === draftRevisionRef.current && activeUserRef.current === userId) setDraftStatus('unavailable'); },
+        () => {
+          if (
+            active &&
+            !finishedRef.current &&
+            revision === draftRevisionRef.current &&
+            activeUserRef.current === userId
+          )
+            setDraftStatus('saved');
+        },
+        () => {
+          if (
+            active &&
+            !finishedRef.current &&
+            revision === draftRevisionRef.current &&
+            activeUserRef.current === userId
+          )
+            setDraftStatus('unavailable');
+        },
       );
     }, 250);
-    return () => { active = false; clearTimeout(timer); };
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [draftReady, draft, user?.id, localConflict]);
 
   async function persistBeforeCreate(snapshot: PlannedFormDraft, owner: string) {
     const version = draftRevisionRef.current;
-    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-      if (activeUserRef.current !== owner || finishedRef.current
-        || draftRevisionRef.current !== version) return;
-      await persistDraft(snapshot, owner);
-    });
+    writeQueueRef.current = writeQueueRef.current
+      .catch(() => {})
+      .then(async () => {
+        if (
+          activeUserRef.current !== owner ||
+          finishedRef.current ||
+          draftRevisionRef.current !== version
+        )
+          return;
+        await persistDraft(snapshot, owner);
+      });
     await writeQueueRef.current;
     return activeUserRef.current === owner && draftRevisionRef.current === version;
   }
 
   async function sameSession(owner: string, token: string) {
-    if (!owner || !token || activeUserRef.current !== owner || !mountedRef.current
-      || currentAuthRef.current?.access_token !== token) return false;
+    if (
+      !owner ||
+      !token ||
+      activeUserRef.current !== owner ||
+      !mountedRef.current ||
+      currentAuthRef.current?.access_token !== token
+    )
+      return false;
     try {
       const { data, error: authError } = await supabase.auth.getSession();
-      return activeUserRef.current === owner && mountedRef.current
-        && !authError && currentAuthRef.current?.access_token === token
-        && data.session?.user.id === owner && data.session.access_token === token;
+      return (
+        activeUserRef.current === owner &&
+        mountedRef.current &&
+        !authError &&
+        currentAuthRef.current?.access_token === token &&
+        data.session?.user.id === owner &&
+        data.session.access_token === token
+      );
     } catch {
       return false;
     }
   }
 
   async function saveDraftNow() {
-    if (!user?.id || !draftReady || submitting || finishedRef.current || localConflict
-      || createLockRef.current) return;
+    if (
+      !user?.id ||
+      !draftReady ||
+      submitting ||
+      finishedRef.current ||
+      localConflict ||
+      createLockRef.current
+    )
+      return;
     const userId = user.id;
     const revision = draftRevisionRef.current;
     setDraftStatus('saving');
-    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-      if (finishedRef.current || activeUserRef.current !== userId || revision !== draftRevisionRef.current) return;
-      await persistDraft(draft, userId);
-    });
+    writeQueueRef.current = writeQueueRef.current
+      .catch(() => {})
+      .then(async () => {
+        if (
+          finishedRef.current ||
+          activeUserRef.current !== userId ||
+          revision !== draftRevisionRef.current
+        )
+          return;
+        await persistDraft(draft, userId);
+      });
     try {
       await writeQueueRef.current;
-      if (activeUserRef.current === userId && !finishedRef.current && revision === draftRevisionRef.current) setDraftStatus('saved');
+      if (
+        activeUserRef.current === userId &&
+        !finishedRef.current &&
+        revision === draftRevisionRef.current
+      )
+        setDraftStatus('saved');
     } catch {
-      if (activeUserRef.current === userId && revision === draftRevisionRef.current) setDraftStatus('unavailable');
+      if (activeUserRef.current === userId && revision === draftRevisionRef.current)
+        setDraftStatus('unavailable');
     }
   }
 
@@ -262,7 +383,11 @@ function AccountWeekPage() {
     await writeQueueRef.current.catch(() => {});
     if (!userId) return false;
     try {
-      const result = await removeDraftGuarded(plannedFormDraftId(userId), userId, draftTokenRef.current);
+      const result = await removeDraftGuarded(
+        plannedFormDraftId(userId),
+        userId,
+        draftTokenRef.current,
+      );
       if (result === 'conflict') {
         setLocalConflict(true);
         setDraftStatus('unavailable');
@@ -294,23 +419,34 @@ function AccountWeekPage() {
     const userId = user?.id;
     if (!userId) return;
     let active = true;
-    void readCachedActivityCatalog(userId).then((cached) => {
-      if (active && cached) setActivities((current) => current.length ? current : cached);
-    }).catch(() => {
-      // A denied IndexedDB store must not prevent online use.
-    });
-    return () => { active = false; };
+    void readCachedActivityCatalog(userId)
+      .then((cached) => {
+        if (active && cached) setActivities((current) => (current.length ? current : cached));
+      })
+      .catch(() => {
+        // A denied IndexedDB store must not prevent online use.
+      });
+    return () => {
+      active = false;
+    };
   }, [user?.id]);
 
   useEffect(() => {
-    if (activities.length === 0) return;
-    setDraft((current) => current.activityTypeId
-      ? current
-      : { ...current, activityTypeId: activities[0].id });
+    const firstActivity = activities[0];
+    if (!firstActivity) return;
+    setDraft((current) =>
+      current.activityTypeId ? current : { ...current, activityTypeId: firstActivity.id },
+    );
   }, [activities]);
 
-  const activityLabels = useMemo(() => new Map(activities.map((activity) => [activity.id, activity.label])), [activities]);
-  const days = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)), [weekStart]);
+  const activityLabels = useMemo(
+    () => new Map(activities.map((activity) => [activity.id, activity.label])),
+    [activities],
+  );
+  const days = useMemo(
+    () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
+    [weekStart],
+  );
 
   async function refresh(targetWeek = weekStart) {
     const version = ++refreshRevisionRef.current;
@@ -324,23 +460,40 @@ function AccountWeekPage() {
       error: string | null = null,
       timezone: string | null = null,
     ) => {
-      if (!mountedRef.current || version !== refreshRevisionRef.current
-        || activeUserRef.current !== owner) return;
+      if (
+        !mountedRef.current ||
+        version !== refreshRevisionRef.current ||
+        activeUserRef.current !== owner
+      )
+        return;
       setWeekRead({
-        ownerId: owner, authSession: startedSession, weekStart: targetWeek,
-        phase, rows, timezone, error,
+        ownerId: owner,
+        authSession: startedSession,
+        weekStart: targetWeek,
+        phase,
+        rows,
+        timezone,
+        error,
       });
     };
 
     const stillOriginalSession = async () => {
-      if (!mountedRef.current || activeUserRef.current !== owner
-        || version !== refreshRevisionRef.current) return false;
+      if (
+        !mountedRef.current ||
+        activeUserRef.current !== owner ||
+        version !== refreshRevisionRef.current
+      )
+        return false;
       try {
         const current = await supabase.auth.getSession();
-        return mountedRef.current && version === refreshRevisionRef.current
-          && activeUserRef.current === owner && !current.error
-          && current.data.session?.user.id === owner
-          && current.data.session.access_token === startedSession.access_token;
+        return (
+          mountedRef.current &&
+          version === refreshRevisionRef.current &&
+          activeUserRef.current === owner &&
+          !current.error &&
+          current.data.session?.user.id === owner &&
+          current.data.session.access_token === startedSession.access_token
+        );
       } catch {
         return false;
       }
@@ -376,16 +529,20 @@ function AccountWeekPage() {
       }
 
       if (sessionResult.error || profileResult.error) {
-        setWeekStatus('error', [], publicErrorMessage(
-          sessionResult.error ?? profileResult.error, 'session',
-        ));
+        setWeekStatus(
+          'error',
+          [],
+          publicErrorMessage(sessionResult.error ?? profileResult.error, 'session'),
+        );
       } else {
         // SQL uses COALESCE(profiles.timezone, 'Europe/Paris').
         // A null profile has the same server fallback; invalid IANA zones
         // cannot silently shift a spontaneous session to another calendar day.
         const timezone = profileResult.data?.timezone ?? 'Europe/Paris';
-        if (typeof timezone !== 'string'
-          || !spontaneousSessionDate('2026-01-01T12:00:00Z', timezone)) {
+        if (
+          typeof timezone !== 'string' ||
+          !spontaneousSessionDate('2026-01-01T12:00:00Z', timezone)
+        ) {
           throw new Error('week_profile_timezone_unconfirmed');
         }
         // RETURNS SETOF sessions. Null is not proof of an empty week.
@@ -407,13 +564,25 @@ function AccountWeekPage() {
   }, [weekStart, user?.id, authSession]);
 
   async function discardUnfinishedDraft() {
-    if (!user?.id || !draftReady || submitting || localConflict || createLockRef.current
-      || fallbackInput || draft.potentiallySent) return;
+    if (
+      !user?.id ||
+      !draftReady ||
+      submitting ||
+      localConflict ||
+      createLockRef.current ||
+      fallbackInput ||
+      draft.potentiallySent
+    )
+      return;
     const userId = user.id;
     const token = authSession?.access_token;
-    if (!token || !window.confirm(
-      'Effacer le brouillon de cette séance sur cet appareil ? Cette action est définitive et ne supprime aucune séance déjà enregistrée sur le serveur.',
-    )) return;
+    if (
+      !token ||
+      !window.confirm(
+        'Effacer le brouillon de cette séance sur cet appareil ? Cette action est définitive et ne supprime aucune séance déjà enregistrée sur le serveur.',
+      )
+    )
+      return;
     // A native dialog can stay open while another tab rotates Auth.
     if (!(await sameSession(userId, token))) return;
     finishedRef.current = true;
@@ -422,7 +591,11 @@ function AccountWeekPage() {
     try {
       await writeQueueRef.current.catch(() => {});
       if (!(await sameSession(userId, token))) return;
-      const removed = await removeDraftGuarded(plannedFormDraftId(userId), userId, draftTokenRef.current);
+      const removed = await removeDraftGuarded(
+        plannedFormDraftId(userId),
+        userId,
+        draftTokenRef.current,
+      );
       if (removed === 'conflict') {
         setLocalConflict(true);
         setError('Le brouillon a changé dans un autre onglet. Il n’a pas été effacé.');
@@ -439,7 +612,9 @@ function AccountWeekPage() {
     } catch {
       setLocalConflict(true);
       setDraftStatus('unavailable');
-      setError('La suppression locale ne peut pas être vérifiée. Le brouillon reste bloqué jusqu’à une relecture sûre.');
+      setError(
+        'La suppression locale ne peut pas être vérifiée. Le brouillon reste bloqué jusqu’à une relecture sûre.',
+      );
     } finally {
       finishedRef.current = false;
       setSubmitting(false);
@@ -448,8 +623,15 @@ function AccountWeekPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draftReady || submitting || fallbackInput || draft.potentiallySent
-      || localConflict || createLockRef.current) return;
+    if (
+      !draftReady ||
+      submitting ||
+      fallbackInput ||
+      draft.potentiallySent ||
+      localConflict ||
+      createLockRef.current
+    )
+      return;
     if (!user) {
       setError('Reconnectez-vous pour enregistrer cette séance.');
       return;
@@ -478,7 +660,9 @@ function AccountWeekPage() {
       // Queue the current edited values before any possible server mutation.
       // Offline submissions also need their latest local snapshot.
       if (!(await persistBeforeCreate(draft, owner))) return;
-      if (!(await isDraftRevisionCurrent(plannedFormDraftId(owner), owner, draftTokenRef.current))) {
+      if (
+        !(await isDraftRevisionCurrent(plannedFormDraftId(owner), owner, draftTokenRef.current))
+      ) {
         setLocalConflict(true);
         setError('Le brouillon a changé dans un autre onglet. La séance n’a pas été envoyée.');
         return;
@@ -489,27 +673,41 @@ function AccountWeekPage() {
       let existingCreation: Awaited<ReturnType<typeof getPendingCreationRequestStatus>>;
       try {
         existingCreation = await getPendingCreationRequestStatus(
-          owner, 'create_planned_session', input.clientRequestId,
+          owner,
+          'create_planned_session',
+          input.clientRequestId ?? draft.clientRequestId,
         );
       } catch {
         setLocalConflict(true);
-        setError('Impossible de vérifier la file locale. Aucun nouvel envoi de cette séance n’a été lancé.');
+        setError(
+          'Impossible de vérifier la file locale. Aucun nouvel envoi de cette séance n’a été lancé.',
+        );
         return;
       }
       if (!(await sameSession(owner, token))) return;
       if (existingCreation !== null) {
         setLocalConflict(true);
-        setError('Cette tentative existe déjà dans le suivi de synchronisation. Vérifiez-la avant un nouvel envoi.');
+        setError(
+          'Cette tentative existe déjà dans le suivi de synchronisation. Vérifiez-la avant un nouvel envoi.',
+        );
         return;
       }
       if (!navigator.onLine) {
-        await queueOfflineMutation(supabase, { ownerId: owner, accessToken: token }, { kind: 'create_planned_session', payload: input });
+        await queueOfflineMutation(
+          supabase,
+          { ownerId: owner, accessToken: token },
+          { kind: 'create_planned_session', payload: input },
+        );
         if (!(await sameSession(owner, token))) return;
         if (!(await finishDraft(owner))) {
-          setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
+          setError(
+            'La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.',
+          );
           return;
         }
-        setQueuedMessage('Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.');
+        setQueuedMessage(
+          'Séance conservée sur cet appareil. Elle sera envoyée au retour de la connexion.',
+        );
         resetAfterAcceptance();
         return;
       }
@@ -526,9 +724,9 @@ function AccountWeekPage() {
       }
       // IndexedDB could have changed in another tab after the write-ahead
       // record was persisted. Do not dispatch a stale request.
-      if (!(await isDraftRevisionCurrent(
-        plannedFormDraftId(owner), owner, draftTokenRef.current,
-      ))) {
+      if (
+        !(await isDraftRevisionCurrent(plannedFormDraftId(owner), owner, draftTokenRef.current))
+      ) {
         setLocalConflict(true);
         setError('Une autre copie du brouillon a changé. Aucun nouvel envoi n’a été lancé.');
         return;
@@ -544,7 +742,9 @@ function AccountWeekPage() {
           // applied. Only a successful local acknowledgement may unlock.
           if (!(await persistBeforeCreate(draft, owner))) {
             setFallbackInput(input);
-            setError('Impossible de lever le verrou local après le refus du serveur. Vérifiez la séance avant tout nouvel envoi.');
+            setError(
+              'Impossible de lever le verrou local après le refus du serveur. Vérifiez la séance avant tout nouvel envoi.',
+            );
             return;
           }
           setDraft(draft);
@@ -553,16 +753,26 @@ function AccountWeekPage() {
         return;
       }
 
-      if (!isConfirmedOfflineReplay({ kind: 'create_planned_session', payload: input }, result.data, owner)) {
+      if (
+        !isConfirmedOfflineReplay(
+          { kind: 'create_planned_session', payload: input },
+          result.data,
+          owner,
+        )
+      ) {
         setFallbackInput(input);
-        setError('Le serveur n’a pas confirmé la création de cette séance. Vous pouvez conserver la tentative initiale sur cet appareil.');
+        setError(
+          'Le serveur n’a pas confirmé la création de cette séance. Vous pouvez conserver la tentative initiale sur cet appareil.',
+        );
         return;
       }
 
       if (!(await finishDraft(owner))) {
-          setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
-          return;
-        }
+        setError(
+          'La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.',
+        );
+        return;
+      }
       if (!(await sameSession(owner, token))) return;
       setQueuedMessage(null);
       resetAfterAcceptance();
@@ -588,26 +798,34 @@ function AccountWeekPage() {
     const token = authSession?.access_token;
     if (!token) return;
     const original = fallbackInput;
+    const requestId = original.clientRequestId;
+    if (!requestId) return;
     createLockRef.current = true;
     setSubmitting(true);
     setReceiptStatus(null);
     try {
       if (!(await sameSession(owner, token))) return;
-      const result = await findOwnSessionReceipt(supabase, owner, original.clientRequestId, 'planned');
+      const result = await findOwnSessionReceipt(supabase, owner, requestId, 'planned');
       if (!(await sameSession(owner, token))) return;
       if (result.error) {
-        setReceiptStatus('Impossible de vérifier cette séance sur le serveur. La tentative reste protégée.');
+        setReceiptStatus(
+          'Impossible de vérifier cette séance sur le serveur. La tentative reste protégée.',
+        );
         return;
       }
-      const row = confirmedOwnSessionReceipt(result.data, owner, original.clientRequestId, 'planned');
+      const row = confirmedOwnSessionReceipt(result.data, owner, requestId, 'planned');
       if (!row) {
-        setReceiptStatus('Cette lecture ne retrouve pas encore la séance. Cela ne confirme pas un échec : aucun nouvel envoi n’a été effectué.');
+        setReceiptStatus(
+          'Cette lecture ne retrouve pas encore la séance. Cela ne confirme pas un échec : aucun nouvel envoi n’a été effectué.',
+        );
         return;
       }
       if (!(await finishDraft(owner))) {
-          setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
-          return;
-        }
+        setError(
+          'La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.',
+        );
+        return;
+      }
       if (!(await sameSession(owner, token))) return;
       setFallbackInput(null);
       resetAfterAcceptance();
@@ -632,28 +850,44 @@ function AccountWeekPage() {
     setSubmitting(true);
     setError(null);
     try {
-      if (!(await isDraftRevisionCurrent(plannedFormDraftId(user.id), user.id, draftTokenRef.current))) {
+      if (
+        !(await isDraftRevisionCurrent(plannedFormDraftId(user.id), user.id, draftTokenRef.current))
+      ) {
         setLocalConflict(true);
-        setError('Le brouillon a changé dans un autre onglet. Aucun nouvel envoi n’a été placé en file.');
+        setError(
+          'Le brouillon a changé dans un autre onglet. Aucun nouvel envoi n’a été placé en file.',
+        );
         return;
       }
       if (!(await sameSession(owner, token))) return;
-      await saveUncertainSubmissionLocally(supabase, owner, {
-        kind: 'create_planned_session', payload: fallbackInput,
-      }, token);
+      await saveUncertainSubmissionLocally(
+        supabase,
+        owner,
+        {
+          kind: 'create_planned_session',
+          payload: fallbackInput,
+        },
+        token,
+      );
       if (!(await sameSession(owner, token))) return;
       if (!(await finishDraft(owner))) {
-          setError('La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.');
-          return;
-        }
+        setError(
+          'La tentative a été conservée ou acceptée, mais son brouillon local n’a pas pu être nettoyé. Vérifiez la synchronisation et les données locales avant une autre saisie.',
+        );
+        return;
+      }
       setFallbackInput(null);
-      setQueuedMessage('Tentative conservée sur cet appareil. Vérifiez sa présence sur le serveur dans le suivi de synchronisation : aucun nouvel envoi automatique ne sera effectué.');
+      setQueuedMessage(
+        'Tentative conservée sur cet appareil. Vérifiez sa présence sur le serveur dans le suivi de synchronisation : aucun nouvel envoi automatique ne sera effectué.',
+      );
       resetAfterAcceptance();
     } catch (cause) {
       if (activeUserRef.current === owner) {
-        setError(isOfflineMutationIdentityCollision(cause)
-          ? 'Une tentative avec cet identifiant existe déjà sur cet appareil. Sa version et son état ont été conservés. Vérifiez le suivi de synchronisation avant toute autre action.'
-          : publicErrorMessage(cause, 'session'));
+        setError(
+          isOfflineMutationIdentityCollision(cause)
+            ? 'Une tentative avec cet identifiant existe déjà sur cet appareil. Sa version et son état ont été conservés. Vérifiez le suivi de synchronisation avant toute autre action.'
+            : publicErrorMessage(cause, 'session'),
+        );
       }
     } finally {
       createLockRef.current = false;
@@ -673,134 +907,402 @@ function AccountWeekPage() {
     changeDraft({ weekStart: currentWeek, plannedDate: currentWeek });
   }
 
-
-  const toPlace = sessions.filter((session) => session.origin === 'planned' && session.planning_precision === 'week');
+  const toPlace = sessions.filter(
+    (session) => session.origin === 'planned' && session.planning_precision === 'week',
+  );
 
   return (
     <section aria-labelledby="week-title">
       <h1 id="week-title">Ma semaine</h1>
-      <p><Link to="/seances/spontanee">Ajouter une activité spontanée</Link></p>
+      <p>
+        <Link to="/seances/spontanee">Ajouter une activité spontanée</Link>
+      </p>
 
       <nav aria-label="Changer de semaine">
-        <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => moveWeek(-7)}>Semaine précédente</button>{' '}
-        <strong>{formatDay(weekStart)} → {formatDay(addDays(weekStart, 6))}</strong>{' '}
-        <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => moveWeek(7)}>Semaine suivante</button>{' '}
-        <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={chooseCurrentWeek}>Cette semaine</button>
+        <button
+          type="button"
+          disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+          onClick={() => moveWeek(-7)}
+        >
+          Semaine précédente
+        </button>{' '}
+        <strong>
+          {formatDay(weekStart)} → {formatDay(addDays(weekStart, 6))}
+        </strong>{' '}
+        <button
+          type="button"
+          disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+          onClick={() => moveWeek(7)}
+        >
+          Semaine suivante
+        </button>{' '}
+        <button
+          type="button"
+          disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+          onClick={chooseCurrentWeek}
+        >
+          Cette semaine
+        </button>
       </nav>
 
       <form onSubmit={onSubmit} aria-busy={submitting}>
         <h2>Prévoir une séance</h2>
-        <p>Votre formulaire est conservé localement sur cet appareil pendant au maximum sept jours, jusqu'à enregistrement ou déconnexion.</p>
+        <p>
+          Votre formulaire est conservé localement sur cet appareil pendant au maximum sept jours,
+          jusqu'à enregistrement ou déconnexion.
+        </p>
         {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : null}
-        {localConflict ? <div>
-          <p role="alert">Ce brouillon ne peut pas être remplacé en sécurité (modification dans un autre onglet ou données locales illisibles). La copie existante reste protégée et les nouveaux envois sont bloqués.</p>
-          <p><Link to="/parametres/donnees">Exporter les données locales</Link> avant toute réparation si nécessaire.</p>
-          <p>Conservez les champs visibles si nécessaire avant de charger la version enregistrée sur cet appareil.</p>
-          <button type="button" disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => {
-            if (!user?.id || !window.confirm('Charger le brouillon le plus récent de cet appareil ? Les champs non sauvegardés ici seront perdus.')) return;
-            const userId = user.id;
-            draftRevisionRef.current += 1;
-            editedRef.current = false;
-            void getDraft(plannedFormDraftId(userId), userId).then((stored) => {
-              if (activeUserRef.current !== userId) return;
-              const inspected = inspectLocalDraft(stored, 'planned_session', readPlannedFormDraft);
-              draftTokenRef.current = stored?.revisionToken ?? null;
-              if (inspected.status === 'restored') {
-                setDraft(inspected.draft);
-                if (inspected.draft.potentiallySent) {
-                  setFallbackInput(plannedDraftToCreateInput(inspected.draft));
-                }
-                setLocalConflict(false);
-                setDraftStatus('restored');
-              } else {
-                // Do not dismiss a corruption conflict by clicking reload.
-                setLocalConflict(inspected.status === 'unreadable');
-                setDraftStatus(inspected.status === 'unreadable' ? 'unavailable' : null);
-              }
-            }).catch(() => setDraftStatus('unavailable'));
-          }}>Recharger le brouillon de cet appareil</button>
-        </div> : null}
-        {draftStatus === 'restored' ? <p role="status">Brouillon de séance récupéré sur cet appareil.</p> : null}
+        {localConflict ? (
+          <div>
+            <p role="alert">
+              Ce brouillon ne peut pas être remplacé en sécurité (modification dans un autre onglet
+              ou données locales illisibles). La copie existante reste protégée et les nouveaux
+              envois sont bloqués.
+            </p>
+            <p>
+              <Link to="/parametres/donnees">Exporter les données locales</Link> avant toute
+              réparation si nécessaire.
+            </p>
+            <p>
+              Conservez les champs visibles si nécessaire avant de charger la version enregistrée
+              sur cet appareil.
+            </p>
+            <button
+              type="button"
+              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+              onClick={() => {
+                if (
+                  !user?.id ||
+                  !window.confirm(
+                    'Charger le brouillon le plus récent de cet appareil ? Les champs non sauvegardés ici seront perdus.',
+                  )
+                )
+                  return;
+                const userId = user.id;
+                draftRevisionRef.current += 1;
+                editedRef.current = false;
+                void getDraft(plannedFormDraftId(userId), userId)
+                  .then((stored) => {
+                    if (activeUserRef.current !== userId) return;
+                    const inspected = inspectLocalDraft(
+                      stored,
+                      'planned_session',
+                      readPlannedFormDraft,
+                    );
+                    draftTokenRef.current = stored?.revisionToken ?? null;
+                    if (inspected.status === 'restored') {
+                      setDraft(inspected.draft);
+                      if (inspected.draft.potentiallySent) {
+                        setFallbackInput(plannedDraftToCreateInput(inspected.draft));
+                      }
+                      setLocalConflict(false);
+                      setDraftStatus('restored');
+                    } else {
+                      // Do not dismiss a corruption conflict by clicking reload.
+                      setLocalConflict(inspected.status === 'unreadable');
+                      setDraftStatus(inspected.status === 'unreadable' ? 'unavailable' : null);
+                    }
+                  })
+                  .catch(() => setDraftStatus('unavailable'));
+              }}
+            >
+              Recharger le brouillon de cet appareil
+            </button>
+          </div>
+        ) : null}
+        {draftStatus === 'restored' ? (
+          <p role="status">Brouillon de séance récupéré sur cet appareil.</p>
+        ) : null}
         {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
-        {draftStatus === 'saved' ? <p role="status">Brouillon de séance enregistré sur cet appareil.</p> : null}
-        {draftStatus === 'unavailable' ? <p role="status">Le brouillon local n’a pas pu être enregistré. Évitez de quitter cette page avant d’avoir enregistré la séance.</p> : null}
-        {!loading && activities.length === 0 ? <p>Aucune activité disponible sur cet appareil. Connectez-vous au moins une fois pour récupérer votre liste avant une utilisation hors ligne.</p> : null}
-        {!navigator.onLine && activities.length > 0 ? <p>Activités disponibles depuis cet appareil. La saisie restera locale jusqu’à synchronisation.</p> : null}
-        {precision === 'week' ? <p>Vous pouvez simplement la placer dans cette semaine. Vous choisirez un jour plus tard, si vous le souhaitez.</p> : null}
-        <p><label>Activité <select name="activityTypeId" required value={draft.activityTypeId}
-          onChange={(event) => changeDraft({ activityTypeId: event.target.value })}
-          disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent) || activities.length === 0}>{draft.activityTypeId && !activities.some((activity) => activity.id === draft.activityTypeId) ? <option value={draft.activityTypeId}>Activité indisponible — choisissez une autre activité</option> : null}
-          {activities.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}</select></label></p>
-        <p><label>Précision <select value={precision} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onChange={(event) => changeDraft({ precision: event.target.value as PlannedFormDraft['precision'] })}>
-          <option value="datetime">Jour et heure</option>
-          <option value="date">Jour</option>
-          <option value="week">À placer dans la semaine</option>
-        </select></label></p>
-        {precision !== 'week' ? <p><label>Date <input name="plannedDate" type="date" value={draft.plannedDate} onChange={(event) => changeDraft({ plannedDate: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} required /></label></p> : <p>Cette séance restera à placer dans la semaine affichée.</p>}
-        {precision === 'datetime' ? <p><label>Heure <input name="plannedTime" type="time" value={draft.plannedTime} onChange={(event) => changeDraft({ plannedTime: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} required /></label></p> : null}
-        <p><label>Durée prévue (min) <input name="duration" type="number" min={1} max={10080} value={draft.duration} onChange={(event) => changeDraft({ duration: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} /></label></p>
-        <p><label>Distance prévue (m) <input name="distance" type="number" min={1} max={10000000} value={draft.distance} onChange={(event) => changeDraft({ distance: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} /></label></p>
-        <p><label>Note d’intention <textarea name="intentionNote" rows={2} maxLength={500} value={draft.intentionNote} onChange={(event) => changeDraft({ intentionNote: event.target.value })} disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} /></label></p>
+        {draftStatus === 'saved' ? (
+          <p role="status">Brouillon de séance enregistré sur cet appareil.</p>
+        ) : null}
+        {draftStatus === 'unavailable' ? (
+          <p role="status">
+            Le brouillon local n’a pas pu être enregistré. Évitez de quitter cette page avant
+            d’avoir enregistré la séance.
+          </p>
+        ) : null}
+        {!loading && activities.length === 0 ? (
+          <p>
+            Aucune activité disponible sur cet appareil. Connectez-vous au moins une fois pour
+            récupérer votre liste avant une utilisation hors ligne.
+          </p>
+        ) : null}
+        {!navigator.onLine && activities.length > 0 ? (
+          <p>
+            Activités disponibles depuis cet appareil. La saisie restera locale jusqu’à
+            synchronisation.
+          </p>
+        ) : null}
+        {precision === 'week' ? (
+          <p>
+            Vous pouvez simplement la placer dans cette semaine. Vous choisirez un jour plus tard,
+            si vous le souhaitez.
+          </p>
+        ) : null}
+        <p>
+          <label>
+            Activité{' '}
+            <select
+              name="activityTypeId"
+              required
+              value={draft.activityTypeId}
+              onChange={(event) => changeDraft({ activityTypeId: event.target.value })}
+              disabled={
+                submitting ||
+                Boolean(fallbackInput) ||
+                Boolean(draft.potentiallySent) ||
+                activities.length === 0
+              }
+            >
+              {draft.activityTypeId &&
+              !activities.some((activity) => activity.id === draft.activityTypeId) ? (
+                <option value={draft.activityTypeId}>
+                  Activité indisponible — choisissez une autre activité
+                </option>
+              ) : null}
+              {activities.map((activity) => (
+                <option key={activity.id} value={activity.id}>
+                  {activity.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </p>
+        <p>
+          <label>
+            Précision{' '}
+            <select
+              value={precision}
+              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+              onChange={(event) =>
+                changeDraft({ precision: event.target.value as PlannedFormDraft['precision'] })
+              }
+            >
+              <option value="datetime">Jour et heure</option>
+              <option value="date">Jour</option>
+              <option value="week">À placer dans la semaine</option>
+            </select>
+          </label>
+        </p>
+        {precision !== 'week' ? (
+          <p>
+            <label>
+              Date{' '}
+              <input
+                name="plannedDate"
+                type="date"
+                value={draft.plannedDate}
+                onChange={(event) => changeDraft({ plannedDate: event.target.value })}
+                disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+                required
+              />
+            </label>
+          </p>
+        ) : (
+          <p>Cette séance restera à placer dans la semaine affichée.</p>
+        )}
+        {precision === 'datetime' ? (
+          <p>
+            <label>
+              Heure{' '}
+              <input
+                name="plannedTime"
+                type="time"
+                value={draft.plannedTime}
+                onChange={(event) => changeDraft({ plannedTime: event.target.value })}
+                disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+                required
+              />
+            </label>
+          </p>
+        ) : null}
+        <p>
+          <label>
+            Durée prévue (min){' '}
+            <input
+              name="duration"
+              type="number"
+              min={1}
+              max={10080}
+              value={draft.duration}
+              onChange={(event) => changeDraft({ duration: event.target.value })}
+              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+            />
+          </label>
+        </p>
+        <p>
+          <label>
+            Distance prévue (m){' '}
+            <input
+              name="distance"
+              type="number"
+              min={1}
+              max={10000000}
+              value={draft.distance}
+              onChange={(event) => changeDraft({ distance: event.target.value })}
+              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+            />
+          </label>
+        </p>
+        <p>
+          <label>
+            Note d’intention{' '}
+            <textarea
+              name="intentionNote"
+              rows={2}
+              maxLength={500}
+              value={draft.intentionNote}
+              onChange={(event) => changeDraft({ intentionNote: event.target.value })}
+              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+            />
+          </label>
+        </p>
         {queuedMessage ? <p role="status">{queuedMessage}</p> : null}
-        {verifiedSessionId ? <p><Link to={`/seances/${verifiedSessionId}`}>Voir la séance confirmée</Link></p> : null}
-        {fallbackInput ? <div>
-          <p role="status">Cette tentative est protégée : pour éviter un doublon, conservez-la localement avant de préparer une autre séance.</p>
-          <p>Cette séance n’a pas été confirmée par le serveur. Pour éviter une nouvelle création involontaire, vous pouvez conserver la tentative d’origine sur cet appareil, avec son identifiant initial.</p>
-          {receiptStatus ? <p role="status">{receiptStatus}</p> : null}
-          <button type="button" disabled={submitting || localConflict}
-            onClick={() => void verifyOriginalReceipt()}>Vérifier sur le serveur, sans nouvel envoi</button>{' '}
-          <button type="button" disabled={submitting || localConflict} onClick={() => void saveFailedAttemptLocally()}>
-            Conserver cette tentative sur cet appareil
-          </button>
-        </div> : null}
+        {verifiedSessionId ? (
+          <p>
+            <Link to={`/seances/${verifiedSessionId}`}>Voir la séance confirmée</Link>
+          </p>
+        ) : null}
+        {fallbackInput ? (
+          <div>
+            <p role="status">
+              Cette tentative est protégée : pour éviter un doublon, conservez-la localement avant
+              de préparer une autre séance.
+            </p>
+            <p>
+              Cette séance n’a pas été confirmée par le serveur. Pour éviter une nouvelle création
+              involontaire, vous pouvez conserver la tentative d’origine sur cet appareil, avec son
+              identifiant initial.
+            </p>
+            {receiptStatus ? <p role="status">{receiptStatus}</p> : null}
+            <button
+              type="button"
+              disabled={submitting || localConflict}
+              onClick={() => void verifyOriginalReceipt()}
+            >
+              Vérifier sur le serveur, sans nouvel envoi
+            </button>{' '}
+            <button
+              type="button"
+              disabled={submitting || localConflict}
+              onClick={() => void saveFailedAttemptLocally()}
+            >
+              Conserver cette tentative sur cet appareil
+            </button>
+          </div>
+        ) : null}
         {error ? <p role="alert">{error}</p> : null}
-        <button type="submit" disabled={!draftReady || submitting || Boolean(fallbackInput) || localConflict || activities.length === 0 || !activities.some((a) => a.id === draft.activityTypeId)}>{submitting ? 'Ajout…' : 'Ajouter'}</button>
-        {' '}
-        <button type="button" disabled={!draftReady || submitting || localConflict
-          || Boolean(fallbackInput) || Boolean(draft.potentiallySent)} onClick={() => void saveDraftNow()}>Enregistrer le brouillon maintenant</button>
-        {' '}
-        <button type="button" disabled={!draftReady || submitting || localConflict || Boolean(fallbackInput)
-          || Boolean(draft.potentiallySent)} onClick={() => void discardUnfinishedDraft()}>Effacer le brouillon de séance</button>
+        <button
+          type="submit"
+          disabled={
+            !draftReady ||
+            submitting ||
+            Boolean(fallbackInput) ||
+            localConflict ||
+            activities.length === 0 ||
+            !activities.some((a) => a.id === draft.activityTypeId)
+          }
+        >
+          {submitting ? 'Ajout…' : 'Ajouter'}
+        </button>{' '}
+        <button
+          type="button"
+          disabled={
+            !draftReady ||
+            submitting ||
+            localConflict ||
+            Boolean(fallbackInput) ||
+            Boolean(draft.potentiallySent)
+          }
+          onClick={() => void saveDraftNow()}
+        >
+          Enregistrer le brouillon maintenant
+        </button>{' '}
+        <button
+          type="button"
+          disabled={
+            !draftReady ||
+            submitting ||
+            localConflict ||
+            Boolean(fallbackInput) ||
+            Boolean(draft.potentiallySent)
+          }
+          onClick={() => void discardUnfinishedDraft()}
+        >
+          Effacer le brouillon de séance
+        </button>
       </form>
 
       <h2>Semaine</h2>
       {loading ? <p role="status">Chargement de la semaine…</p> : null}
-      {!loading && weekLoadError ? <div>
-        <p role="alert">{weekLoadError}</p>
-        <p>Impossible de vérifier les séances de cette semaine. Cela ne signifie pas qu'il n'y en a aucune.</p>
-        <button type="button" onClick={() => void refresh(weekStart)}>
-          Réessayer le chargement de la semaine
-        </button>
-      </div> : null}
-      {!loading && sessionsVerified && sessions.length === 0
-        ? <p>Aucune séance prévue ou réalisée cette semaine.</p> : null}
+      {!loading && weekLoadError ? (
+        <div>
+          <p role="alert">{weekLoadError}</p>
+          <p>
+            Impossible de vérifier les séances de cette semaine. Cela ne signifie pas qu'il n'y en a
+            aucune.
+          </p>
+          <button type="button" onClick={() => void refresh(weekStart)}>
+            Réessayer le chargement de la semaine
+          </button>
+        </div>
+      ) : null}
+      {!loading && sessionsVerified && sessions.length === 0 ? (
+        <p>Aucune séance prévue ou réalisée cette semaine.</p>
+      ) : null}
 
-      {!loading && sessionsVerified && toPlace.length > 0 ? <section aria-labelledby="to-place-title">
-        <h3 id="to-place-title">À placer</h3>
-        <ul>{toPlace.map((session) => <li key={session.id}>
-          <Link to={`/seances/${session.id}`}>{activityLabels.get(session.activity_type_id) ?? 'Activité'} — {sessionStatus(session)}</Link>
-        </li>)}</ul>
-      </section> : null}
+      {!loading && sessionsVerified && toPlace.length > 0 ? (
+        <section aria-labelledby="to-place-title">
+          <h3 id="to-place-title">À placer</h3>
+          <ul>
+            {toPlace.map((session) => (
+              <li key={session.id}>
+                <Link to={`/seances/${session.id}`}>
+                  {activityLabels.get(session.activity_type_id) ?? 'Activité'} —{' '}
+                  {sessionStatus(session)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-      {!loading && sessionsVerified ? days.map((day) => {
-        const daySessions = sessions.filter((session) => {
-          if (session.planning_precision === 'week') return false;
-          if (session.origin === 'planned') return session.planned_date === day;
-          return session.actual_started_at !== null
-            && currentWeek.timezone !== null
-            && spontaneousSessionDate(session.actual_started_at, currentWeek.timezone) === day;
-        });
-        return <section key={day} aria-labelledby={`day-${day}`}>
-          <h3 id={`day-${day}`}>{formatDay(day)}</h3>
-          {daySessions.length === 0 ? <p>Aucune séance.</p> : <ul>{daySessions.map((session) => <li key={session.id}>
-            <Link to={`/seances/${session.id}`}>
-              {activityLabels.get(session.activity_type_id) ?? 'Activité'}
-              {session.planned_time ? ` à ${session.planned_time.slice(0, 5)}` : ''}
-              {' — '}{sessionStatus(session)}
-            </Link>
-          </li>)}</ul>}
-        </section>;
-      }) : null}
+      {!loading && sessionsVerified
+        ? days.map((day) => {
+            const daySessions = sessions.filter((session) => {
+              if (session.planning_precision === 'week') return false;
+              if (session.origin === 'planned') return session.planned_date === day;
+              return (
+                session.actual_started_at !== null &&
+                currentWeek.timezone !== null &&
+                spontaneousSessionDate(session.actual_started_at, currentWeek.timezone) === day
+              );
+            });
+            return (
+              <section key={day} aria-labelledby={`day-${day}`}>
+                <h3 id={`day-${day}`}>{formatDay(day)}</h3>
+                {daySessions.length === 0 ? (
+                  <p>Aucune séance.</p>
+                ) : (
+                  <ul>
+                    {daySessions.map((session) => (
+                      <li key={session.id}>
+                        <Link to={`/seances/${session.id}`}>
+                          {activityLabels.get(session.activity_type_id) ?? 'Activité'}
+                          {session.planned_time ? ` à ${session.planned_time.slice(0, 5)}` : ''}
+                          {' — '}
+                          {sessionStatus(session)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })
+        : null}
     </section>
   );
 }

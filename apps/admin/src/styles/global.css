@@ -11,6 +11,15 @@
   --radius-md: 0.5rem;
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--color-bg-canvas); color: var(--color-text-primary); }
-:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 3px; }
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+}
+:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}

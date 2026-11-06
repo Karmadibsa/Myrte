@@ -50,7 +50,10 @@ export async function setPersonNotificationPreference(
   });
 }
 
-export async function getPersonNotificationPreferences(client: SupabaseClient, sourceUserId: string) {
+export async function getPersonNotificationPreferences(
+  client: SupabaseClient,
+  sourceUserId: string,
+) {
   return client.rpc('get_my_person_notification_preferences', { p_source_user_id: sourceUserId });
 }
 

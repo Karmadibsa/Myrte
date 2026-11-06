@@ -42,7 +42,10 @@ export function readSessionEditDraft(raw: unknown): SessionEditDraft | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function toUpdateSessionInput(draft: SessionEditDraft, planningChanged: boolean): UpdatePlannedSessionInput {
+export function toUpdateSessionInput(
+  draft: SessionEditDraft,
+  planningChanged: boolean,
+): UpdatePlannedSessionInput {
   const common = {
     sessionId: draft.sessionId,
     expectedUpdatedAt: draft.expectedUpdatedAt,
@@ -50,7 +53,8 @@ export function toUpdateSessionInput(draft: SessionEditDraft, planningChanged: b
     plannedDurationMinutes: draft.duration === '' ? undefined : Number(draft.duration),
     plannedDistanceMeters: draft.distance === '' ? undefined : Number(draft.distance),
     intentionNote: draft.intentionNote || undefined,
-    primaryReasonId: planningChanged && draft.primaryReasonId !== '' ? draft.primaryReasonId : undefined,
+    primaryReasonId:
+      planningChanged && draft.primaryReasonId !== '' ? draft.primaryReasonId : undefined,
     secondaryReasonIds: planningChanged ? draft.secondaryReasonIds : [],
     reasonFreeText: planningChanged ? draft.reasonFreeText || undefined : undefined,
   };

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  initialSessionResultFormDraft, readSessionResultFormDraft,
-  sessionResultFormDraftId, toSessionResultInput,
+  initialSessionResultFormDraft,
+  readSessionResultFormDraft,
+  sessionResultFormDraftId,
+  toSessionResultInput,
 } from './session-result-form-draft';
 
 const sessionId = '11111111-1111-4111-8111-111111111111';
@@ -11,10 +13,12 @@ const activityId = '22222222-2222-4222-8222-222222222222';
 
 describe('per-session result draft', () => {
   it('keeps drafts separated by both user and session', () => {
-    expect(sessionResultFormDraftId('user-a', sessionId))
-      .toBe('session-result-form:user-a:' + sessionId);
-    expect(sessionResultFormDraftId('user-a', sessionId))
-      .not.toBe(sessionResultFormDraftId('user-b', sessionId));
+    expect(sessionResultFormDraftId('user-a', sessionId)).toBe(
+      'session-result-form:user-a:' + sessionId,
+    );
+    expect(sessionResultFormDraftId('user-a', sessionId)).not.toBe(
+      sessionResultFormDraftId('user-b', sessionId),
+    );
     expect(() => sessionResultFormDraftId('user-a', 'invalid')).toThrow();
   });
 
@@ -23,10 +27,14 @@ describe('per-session result draft', () => {
     const draft = {
       ...original,
       status: 'completed_adapted' as const,
-      actualDuration: '31', actualDistance: '4900', feeling: '3',
-      changedDuration: true, changedActivity: true,
+      actualDuration: '31',
+      actualDistance: '4900',
+      feeling: '3',
+      changedDuration: true,
+      changedActivity: true,
       actualActivityTypeId: activityId,
-      primaryReason: String(reasonId), secondaryReasons: [9, 11],
+      primaryReason: String(reasonId),
+      secondaryReasons: [9, 11],
       reasonFreeText: 'J’ai raccourci la sortie',
       adaptationOtherText: '',
     };
@@ -34,13 +42,16 @@ describe('per-session result draft', () => {
     expect(restored).toEqual(draft);
     const input = toSessionResultInput(restored!);
     expect(input).toMatchObject({
-      sessionId, expectedUpdatedAt: updatedAt,
+      sessionId,
+      expectedUpdatedAt: updatedAt,
       clientRequestId: original.clientRequestId,
       resultStatus: 'completed_adapted',
       actualDurationMinutes: 31,
       actualDistanceMeters: 4900,
-      feelingScore: 3, actualActivityTypeId: activityId,
-      primaryReasonId: reasonId, secondaryReasonIds: [9, 11],
+      feelingScore: 3,
+      actualActivityTypeId: activityId,
+      primaryReasonId: reasonId,
+      secondaryReasonIds: [9, 11],
       adaptation: { changedDuration: true, changedActivity: true },
     });
   });
@@ -48,8 +59,11 @@ describe('per-session result draft', () => {
   it('omits invisible adaptation/reason fields after choosing as planned', () => {
     const original = initialSessionResultFormDraft(sessionId, updatedAt);
     const payload = toSessionResultInput({
-      ...original, status: 'completed_as_planned', changedOther: true,
-      primaryReason: '12', secondaryReasons: [5],
+      ...original,
+      status: 'completed_as_planned',
+      changedOther: true,
+      primaryReason: '12',
+      secondaryReasons: [5],
       reasonFreeText: 'Should not be sent',
       adaptationOtherText: 'Should not be sent',
     });
@@ -62,7 +76,10 @@ describe('per-session result draft', () => {
   it('does not send duration or feeling for a cancelled session', () => {
     const input = toSessionResultInput({
       ...initialSessionResultFormDraft(sessionId, updatedAt),
-      status: 'cancelled', actualDuration: '45', actualDistance: '6000', feeling: '-2',
+      status: 'cancelled',
+      actualDuration: '45',
+      actualDistance: '6000',
+      feeling: '-2',
     });
     expect(input.actualDurationMinutes).toBeUndefined();
     expect(input.actualDistanceMeters).toBeUndefined();
@@ -72,14 +89,17 @@ describe('per-session result draft', () => {
   it('refuses malformed, excessive or cross-session draft values', () => {
     const draft = initialSessionResultFormDraft(sessionId, updatedAt);
     for (const invalid of [
-      null, {}, { ...draft, sessionId: 'x' },
+      null,
+      {},
+      { ...draft, sessionId: 'x' },
       { ...draft, clientRequestId: 'x' },
       { ...draft, expectedUpdatedAt: 'invalid' },
       { ...draft, status: 'completed_spontaneous' },
       { ...draft, actualDistance: '2'.repeat(100) },
       { ...draft, secondaryReasons: [1, 2, 3] },
       { ...draft, adaptationOtherText: 'a'.repeat(281) },
-    ]) expect(readSessionResultFormDraft(invalid)).toBeNull();
+    ])
+      expect(readSessionResultFormDraft(invalid)).toBeNull();
   });
 
   it('restores an uncertain pre-dispatch marker and preserves its idempotency key', () => {
@@ -111,9 +131,11 @@ describe('per-session result draft', () => {
   });
 
   it('routes a moved session through rescheduling rather than result RPC', () => {
-    expect(() => toSessionResultInput({
-      ...initialSessionResultFormDraft(sessionId, updatedAt),
-      status: 'moved',
-    })).toThrow('moved_session_uses_reschedule_route');
+    expect(() =>
+      toSessionResultInput({
+        ...initialSessionResultFormDraft(sessionId, updatedAt),
+        status: 'moved',
+      }),
+    ).toThrow('moved_session_uses_reschedule_route');
   });
 });

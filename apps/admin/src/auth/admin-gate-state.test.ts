@@ -18,10 +18,16 @@ describe('admin gate is always scoped to the current account', () => {
 
   it('never displays old roles during the first React render after a switch', () => {
     expect(currentAdminGate('synthetic-technician', sessionA, verified)).toEqual({
-      userId: 'synthetic-technician', authSession: sessionA, phase: 'loading', roles: [],
+      userId: 'synthetic-technician',
+      authSession: sessionA,
+      phase: 'loading',
+      roles: [],
     });
     expect(currentAdminGate('', sessionA, verified)).toEqual({
-      userId: null, authSession: sessionA, phase: 'loading', roles: [],
+      userId: null,
+      authSession: sessionA,
+      phase: 'loading',
+      roles: [],
     });
   });
 
@@ -48,12 +54,15 @@ describe('admin gate is always scoped to the current account', () => {
 
   it('does not pass non-authorized or incoherent role states to descendants', () => {
     for (const phase of ['loading', 'aal1', 'forbidden', 'error'] as const) {
-      expect(currentAdminGate('synthetic-researcher', sessionA, { ...verified, phase }).roles)
-        .toEqual([]);
+      expect(
+        currentAdminGate('synthetic-researcher', sessionA, { ...verified, phase }).roles,
+      ).toEqual([]);
     }
-    expect(currentAdminGate('synthetic-researcher', sessionA, { ...verified, roles: [] }))
-      .toEqual({
-        userId: 'synthetic-researcher', authSession: sessionA, phase: 'forbidden', roles: [],
-      });
+    expect(currentAdminGate('synthetic-researcher', sessionA, { ...verified, roles: [] })).toEqual({
+      userId: 'synthetic-researcher',
+      authSession: sessionA,
+      phase: 'forbidden',
+      roles: [],
+    });
   });
 });

@@ -7,7 +7,8 @@ import type { OfflineMutation } from './drafts';
  * expiry remain untouched.
  */
 export function uncertainFallbackAction(
-  row: Pick<OfflineMutation,
+  row: Pick<
+    OfflineMutation,
     'status' | 'lastError' | 'dispatchAttempted' | 'uncertainServerOutcome'
   >,
 ): 'quarantine' | 'unchanged' | 'collision' {
@@ -15,10 +16,12 @@ export function uncertainFallbackAction(
   // Unknown legacy/corrupt statuses must never be promoted into a valid row.
   if (row.status !== 'pending' && row.status !== 'failed') return 'collision';
 
-  if (row.status === 'failed'
-    && row.lastError === 'rpc_unconfirmed'
-    && row.dispatchAttempted === true
-    && row.uncertainServerOutcome === true) {
+  if (
+    row.status === 'failed' &&
+    row.lastError === 'rpc_unconfirmed' &&
+    row.dispatchAttempted === true &&
+    row.uncertainServerOutcome === true
+  ) {
     return 'unchanged';
   }
 
@@ -34,13 +37,16 @@ export function uncertainFallbackAction(
  * must never be acknowledged to the form as a fresh pending submission.
  */
 export function canAcknowledgeExistingOfflineRequest(
-  row: Pick<OfflineMutation,
+  row: Pick<
+    OfflineMutation,
     'status' | 'attemptCount' | 'lastError' | 'dispatchAttempted' | 'uncertainServerOutcome'
   >,
 ): boolean {
-  return row.status === 'pending'
-    && row.attemptCount === 0
-    && row.dispatchAttempted === false
-    && row.uncertainServerOutcome === false
-    && row.lastError === undefined;
+  return (
+    row.status === 'pending' &&
+    row.attemptCount === 0 &&
+    row.dispatchAttempted === false &&
+    row.uncertainServerOutcome === false &&
+    row.lastError === undefined
+  );
 }

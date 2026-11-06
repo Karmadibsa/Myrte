@@ -13,9 +13,8 @@ const received = {
   result_status: resultStatus,
 };
 
-const read = (data: unknown) => confirmedOwnSessionResultReceipt(
-  data, owner, sessionId, clientRequestId, resultStatus,
-);
+const read = (data: unknown) =>
+  confirmedOwnSessionResultReceipt(data, owner, sessionId, clientRequestId, resultStatus);
 
 describe('read-only session result idempotency receipt', () => {
   it('confirms only the exact original account, resource, request and status', () => {
@@ -42,11 +41,14 @@ describe('read-only session result idempotency receipt', () => {
   });
 
   it('requires nonempty identity fields before acknowledging a private result', () => {
-    expect(confirmedOwnSessionResultReceipt(received, '', sessionId, clientRequestId, resultStatus))
-      .toBeNull();
-    expect(confirmedOwnSessionResultReceipt(received, owner, '', clientRequestId, resultStatus))
-      .toBeNull();
-    expect(confirmedOwnSessionResultReceipt(received, owner, sessionId, '', resultStatus))
-      .toBeNull();
+    expect(
+      confirmedOwnSessionResultReceipt(received, '', sessionId, clientRequestId, resultStatus),
+    ).toBeNull();
+    expect(
+      confirmedOwnSessionResultReceipt(received, owner, '', clientRequestId, resultStatus),
+    ).toBeNull();
+    expect(
+      confirmedOwnSessionResultReceipt(received, owner, sessionId, '', resultStatus),
+    ).toBeNull();
   });
 });

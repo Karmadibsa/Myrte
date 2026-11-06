@@ -34,19 +34,23 @@ describe('completed session RPC read model', () => {
   });
 
   it('rejects an unrelated session or different server result status', () => {
-    expect(() => requireCompletedSessionDetail(
-      [{ ...row, session_id: '22222222-2222-4222-8222-222222222222' }],
-      id, 'completed_adapted',
-    )).toThrow('session_detail_unconfirmed');
-    expect(() => requireCompletedSessionDetail(
-      [row], id, 'completed_as_planned',
-    )).toThrow('session_detail_unconfirmed');
+    expect(() =>
+      requireCompletedSessionDetail(
+        [{ ...row, session_id: '22222222-2222-4222-8222-222222222222' }],
+        id,
+        'completed_adapted',
+      ),
+    ).toThrow('session_detail_unconfirmed');
+    expect(() => requireCompletedSessionDetail([row], id, 'completed_as_planned')).toThrow(
+      'session_detail_unconfirmed',
+    );
   });
 
   it('does not interpret missing, double or malformed RPC rows as success', () => {
     for (const data of [null, undefined, [], [row, row], {}, [{ ...row, session_id: null }]]) {
-      expect(() => requireCompletedSessionDetail(data, id, 'completed_adapted'))
-        .toThrow('session_detail_unconfirmed');
+      expect(() => requireCompletedSessionDetail(data, id, 'completed_adapted')).toThrow(
+        'session_detail_unconfirmed',
+      );
     }
   });
 
@@ -58,21 +62,47 @@ describe('completed session RPC read model', () => {
       { ...row, display_date: null },
       { ...row, feeling_score: 'great' },
     ]) {
-      expect(() => requireCompletedSessionDetail([invalid], id, 'completed_adapted'))
-        .toThrow('session_detail_unconfirmed');
+      expect(() => requireCompletedSessionDetail([invalid], id, 'completed_adapted')).toThrow(
+        'session_detail_unconfirmed',
+      );
     }
   });
 
   it('permits a confirmed spontaneous or cancelled session with nullable measurements', () => {
-    expect(requireCompletedSessionDetail([{
-      ...row, origin: 'spontaneous', result_status: 'completed_spontaneous',
-      planned_date: null, planned_time: null, actual_distance_meters: null,
-      adaptation_labels: [], secondary_reason_labels: [],
-    }], id, 'completed_spontaneous').origin).toBe('spontaneous');
-    expect(requireCompletedSessionDetail([{
-      ...row, result_status: 'cancelled', actual_duration_minutes: null,
-      actual_distance_meters: null, feeling_score: null,
-      adaptation_labels: [], secondary_reason_labels: [],
-    }], id, 'cancelled').result_status).toBe('cancelled');
+    expect(
+      requireCompletedSessionDetail(
+        [
+          {
+            ...row,
+            origin: 'spontaneous',
+            result_status: 'completed_spontaneous',
+            planned_date: null,
+            planned_time: null,
+            actual_distance_meters: null,
+            adaptation_labels: [],
+            secondary_reason_labels: [],
+          },
+        ],
+        id,
+        'completed_spontaneous',
+      ).origin,
+    ).toBe('spontaneous');
+    expect(
+      requireCompletedSessionDetail(
+        [
+          {
+            ...row,
+            result_status: 'cancelled',
+            actual_duration_minutes: null,
+            actual_distance_meters: null,
+            feeling_score: null,
+            adaptation_labels: [],
+            secondary_reason_labels: [],
+          },
+        ],
+        id,
+        'cancelled',
+      ).result_status,
+    ).toBe('cancelled');
   });
 });

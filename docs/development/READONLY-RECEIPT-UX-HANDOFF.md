@@ -6,7 +6,7 @@ Le nouveau bouton « Vérifier sur le serveur, sans nouvel envoi » est disponib
 
 Une correspondance est traitée comme confirmation : pour les séances, le brouillon peut être nettoyé et la séance affichée (spontanée) ou liée (prévue). Pour les bilans, l'état local est réconcilié avec le serveur. Si le SELECT ne trouve rien, renvoie un refus ou échoue, **aucun second RPC métier n'est lancé**, aucun brouillon n'est effacé et la personne peut conserver la tentative initiale dans le suivi de synchronisation.
 
-**Limite fondamentale :** une lecture vide ne suffit jamais à prouver que la première mutation n'a pas été appliquée. Pour le bilan, `last_client_request_id` représente seulement la *dernière* écriture : une nouvelle modification peut remplacer cette clé. Un résultat négatif doit donc rester inconclusif.
+**Limite fondamentale :** une lecture vide ne suffit jamais à prouver que la première mutation n'a pas été appliquée. Pour le bilan, `last_client_request_id` représente seulement la _dernière_ écriture : une nouvelle modification peut remplacer cette clé. Un résultat négatif doit donc rester inconclusif.
 
 **Tests fournis :** `packages/database/src/receipt-lookups.test.ts` couvre les filtres exacts, les changements de compte avant/après requête et les lectures sans mutation. Codex doit vérifier TypeScript/ESLint/Vitest, ajouter Playwright sur les trois boutons avec lecture positive/vide/erreur, changer de compte pendant le SELECT, vérifier la RLS finale et confirmer que l'accès aux colonnes est accordé. Le code n'a pas été compilé ni exécuté durant cette passe. Pas de refonte DA ni promotion `main`.
 

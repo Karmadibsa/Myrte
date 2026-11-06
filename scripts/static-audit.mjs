@@ -10,9 +10,10 @@ const failures = [];
 async function walk(dir) {
   const out = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (['node_modules', '.git', 'dist', 'playwright-report', 'test-results'].includes(entry.name)) continue;
+    if (['node_modules', '.git', 'dist', 'playwright-report', 'test-results'].includes(entry.name))
+      continue;
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...await walk(path));
+    if (entry.isDirectory()) out.push(...(await walk(path)));
     else out.push(path);
   }
   return out;
@@ -23,8 +24,10 @@ const files = await walk(root);
 // This is a lexical fail-fast guard; unit/E2E reviews remain mandatory.
 for (const file of files) {
   const name = portablePath(relative(root, file));
-  const isUiFile = (name.startsWith('apps/web/src/') || name.startsWith('apps/admin/src/'))
-    && (name.includes('/pages/') || name.includes('/auth/')) && name.endsWith('.tsx');
+  const isUiFile =
+    (name.startsWith('apps/web/src/') || name.startsWith('apps/admin/src/')) &&
+    (name.includes('/pages/') || name.includes('/auth/')) &&
+    name.endsWith('.tsx');
   if (!isUiFile) continue;
   const source = await readFile(file, 'utf8');
   if (/setError\(\s*(?:[A-Za-z_$][\w$]*\.)?error\.message\s*\)/.test(source)) {
@@ -35,10 +38,13 @@ for (const file of files) {
   }
 }
 
-const sqlFiles = files.filter((f) => portablePath(f).includes('/supabase/migrations/') && f.endsWith('.sql')).sort();
+const sqlFiles = files
+  .filter((f) => portablePath(f).includes('/supabase/migrations/') && f.endsWith('.sql'))
+  .sort();
 
-
-const pgTapFiles = files.filter((f) => portablePath(f).includes('/supabase/tests/') && f.endsWith('.sql')).sort();
+const pgTapFiles = files
+  .filter((f) => portablePath(f).includes('/supabase/tests/') && f.endsWith('.sql'))
+  .sort();
 if (sqlFiles.length === 0) {
   failures.push('supabase/migrations: no SQL migrations discovered; check path handling');
 }
@@ -67,14 +73,18 @@ const pgTapAssertionNames = [
   'policies_are',
 ];
 
-const pgTapNumbers = pgTapFiles.map((file) => {
-  const match = basename(file).match(/^(\d{4})_/);
-  if (!match) {
-    failures.push(`${relative(root, file)}: pgTAP filename must start with a four-digit sequence`);
-    return null;
-  }
-  return Number(match[1]);
-}).filter((value) => value !== null);
+const pgTapNumbers = pgTapFiles
+  .map((file) => {
+    const match = basename(file).match(/^(\d{4})_/);
+    if (!match) {
+      failures.push(
+        `${relative(root, file)}: pgTAP filename must start with a four-digit sequence`,
+      );
+      return null;
+    }
+    return Number(match[1]);
+  })
+  .filter((value) => value !== null);
 
 const seenPgTapNumbers = new Set();
 for (const number of pgTapNumbers) {
@@ -111,31 +121,44 @@ for (const file of pgTapFiles) {
   }
 
   if (detected !== expected) {
-    failures.push(`${relative(root, file)}: pgTAP plan expects ${expected} assertions but static audit detected ${detected}`);
+    failures.push(
+      `${relative(root, file)}: pgTAP plan expects ${expected} assertions but static audit detected ${detected}`,
+    );
   }
 }
 
-const migrationNumbers = sqlFiles.map((file) => {
-  const match = basename(file).match(/^(\d{4})_/);
-  if (!match) {
-    failures.push(`${relative(root, file)}: migration filename must start with a four-digit sequence`);
-    return null;
-  }
-  return Number(match[1]);
-}).filter((value) => value !== null);
+const migrationNumbers = sqlFiles
+  .map((file) => {
+    const match = basename(file).match(/^(\d{4})_/);
+    if (!match) {
+      failures.push(
+        `${relative(root, file)}: migration filename must start with a four-digit sequence`,
+      );
+      return null;
+    }
+    return Number(match[1]);
+  })
+  .filter((value) => value !== null);
 
 const seenMigrationNumbers = new Set();
 for (const number of migrationNumbers) {
-  if (seenMigrationNumbers.has(number)) failures.push(`supabase/migrations: duplicate migration number ${String(number).padStart(4, '0')}`);
+  if (seenMigrationNumbers.has(number))
+    failures.push(
+      `supabase/migrations: duplicate migration number ${String(number).padStart(4, '0')}`,
+    );
   seenMigrationNumbers.add(number);
 }
 for (let expected = 1; expected <= Math.max(0, ...migrationNumbers); expected += 1) {
   if (!seenMigrationNumbers.has(expected)) {
-    failures.push(`supabase/migrations: missing migration number ${String(expected).padStart(4, '0')}`);
+    failures.push(
+      `supabase/migrations: missing migration number ${String(expected).padStart(4, '0')}`,
+    );
   }
 }
 
-const combinedMigrations = (await Promise.all(sqlFiles.map((file) => readFile(file, 'utf8')))).join('\n');
+const combinedMigrations = (await Promise.all(sqlFiles.map((file) => readFile(file, 'utf8')))).join(
+  '\n',
+);
 
 function latestFunctionBlock(source, signature) {
   const start = source.lastIndexOf(signature);
@@ -155,7 +178,9 @@ if (!latestResearchExport) {
   failures.push('supabase/migrations: admin_export_research() definition is missing');
 } else {
   if (/to_jsonb\s*\(/i.test(latestResearchExport)) {
-    failures.push('supabase/migrations: research export must use explicit field allowlists, not to_jsonb(row)');
+    failures.push(
+      'supabase/migrations: research export must use explicit field allowlists, not to_jsonb(row)',
+    );
   }
   for (const key of [
     'helped_or_complicated_text',
@@ -193,11 +218,13 @@ if (!latestUserExport) {
     }
   }
   if (!latestUserExport.includes("'myrte-user-export-v4'")) {
-    failures.push('supabase/migrations: latest personal export must keep explicit v4 schema marker');
+    failures.push(
+      'supabase/migrations: latest personal export must keep explicit v4 schema marker',
+    );
   }
   if (
-    !latestUserExport.includes("'blocked_users'")
-    || !latestUserExport.includes('where x.blocker_user_id=v_user_id')
+    !latestUserExport.includes("'blocked_users'") ||
+    !latestUserExport.includes('where x.blocker_user_id=v_user_id')
   ) {
     failures.push('supabase/migrations: personal export must include only caller-created blocks');
   }
@@ -208,7 +235,9 @@ if (!latestUserExport) {
     'last_client_request_id',
   ]) {
     if (new RegExp(`['"]${technicalKey}['"]\\s*,`, 'i').test(latestUserExport)) {
-      failures.push(`supabase/migrations: personal export exposes internal idempotency key ${technicalKey}`);
+      failures.push(
+        `supabase/migrations: personal export exposes internal idempotency key ${technicalKey}`,
+      );
     }
   }
 }
@@ -217,9 +246,12 @@ if (anonFunctionGrant.test(combinedMigrations)) {
   failures.push('supabase/migrations: anon must never receive direct EXECUTE on application RPCs');
 }
 
-const privateTableGrant = /grant\s+(?:select|insert|update|delete|all)(?:\s*,\s*(?:select|insert|update|delete|all))*\s+on\s+(?:table\s+)?private\.[^;]+\bto\s+(?:authenticated|anon)\b/gi;
+const privateTableGrant =
+  /grant\s+(?:select|insert|update|delete|all)(?:\s*,\s*(?:select|insert|update|delete|all))*\s+on\s+(?:table\s+)?private\.[^;]+\bto\s+(?:authenticated|anon)\b/gi;
 if (privateTableGrant.test(combinedMigrations)) {
-  failures.push('supabase/migrations: browser roles must never receive direct private-schema table grants');
+  failures.push(
+    'supabase/migrations: browser roles must never receive direct private-schema table grants',
+  );
 }
 
 function lastRegexIndex(source, regex) {
@@ -237,13 +269,24 @@ const legacyWeeklyRevoke = lastRegexIndex(
   /revoke\s+(?:all|execute)\s+on\s+function\s+public\.submit_weekly_review\s*\(\s*date\s*,\s*text\s*,\s*public\.weekly_change_answer\s*\)[^;]*\bfrom\b[^;]*\bauthenticated\b/gi,
 );
 if (legacyWeeklyGrant >= 0 && legacyWeeklyRevoke < legacyWeeklyGrant) {
-  failures.push('supabase/migrations: legacy three-argument weekly review RPC is still executable by authenticated');
+  failures.push(
+    'supabase/migrations: legacy three-argument weekly review RPC is still executable by authenticated',
+  );
 }
 
 for (const [signature, label] of [
-  ['send_encouragement\\s*\\(\\s*uuid\\s*,\\s*text\\s*,\\s*uuid\\s*\\)', 'legacy non-idempotent encouragement RPC'],
-  ['create_support_request\\s*\\(\\s*uuid\\[\\]\\s*\\)', 'legacy non-idempotent support-request RPC'],
-  ['create_spontaneous_session\\s*\\(\\s*uuid\\s*,\\s*timestamptz\\s*,\\s*integer\\s*,\\s*integer\\s*\\)', 'legacy non-idempotent spontaneous-session RPC'],
+  [
+    'send_encouragement\\s*\\(\\s*uuid\\s*,\\s*text\\s*,\\s*uuid\\s*\\)',
+    'legacy non-idempotent encouragement RPC',
+  ],
+  [
+    'create_support_request\\s*\\(\\s*uuid\\[\\]\\s*\\)',
+    'legacy non-idempotent support-request RPC',
+  ],
+  [
+    'create_spontaneous_session\\s*\\(\\s*uuid\\s*,\\s*timestamptz\\s*,\\s*integer\\s*,\\s*integer\\s*\\)',
+    'legacy non-idempotent spontaneous-session RPC',
+  ],
 ]) {
   const grantIndex = lastRegexIndex(
     combinedMigrations,
@@ -288,50 +331,106 @@ if (directPushSelectGrant >= 0 && guardedPushSelectRevoke < directPushSelectGran
   failures.push('supabase/migrations: authenticated can read raw push subscription key material');
 }
 
-const directSessionGrant = combinedMigrations.lastIndexOf('grant select, insert, update, delete on public.sessions to authenticated');
-const guardedSessionRevoke = combinedMigrations.lastIndexOf('revoke insert, update, delete on public.sessions from authenticated');
+const directSessionGrant = combinedMigrations.lastIndexOf(
+  'grant select, insert, update, delete on public.sessions to authenticated',
+);
+const guardedSessionRevoke = combinedMigrations.lastIndexOf(
+  'revoke insert, update, delete on public.sessions from authenticated',
+);
 if (directSessionGrant >= 0 && guardedSessionRevoke < directSessionGrant) {
-  failures.push('supabase/migrations: authenticated retains direct session mutation grants after the latest migration');
+  failures.push(
+    'supabase/migrations: authenticated retains direct session mutation grants after the latest migration',
+  );
 }
 
-const directWeeklyGrant = combinedMigrations.lastIndexOf('grant select, insert, update, delete on public.weekly_reviews to authenticated');
-const guardedWeeklyRevoke = combinedMigrations.lastIndexOf('revoke insert, update, delete on public.weekly_reviews from authenticated');
+const directWeeklyGrant = combinedMigrations.lastIndexOf(
+  'grant select, insert, update, delete on public.weekly_reviews to authenticated',
+);
+const guardedWeeklyRevoke = combinedMigrations.lastIndexOf(
+  'revoke insert, update, delete on public.weekly_reviews from authenticated',
+);
 if (directWeeklyGrant >= 0 && guardedWeeklyRevoke < directWeeklyGrant) {
-  failures.push('supabase/migrations: authenticated retains direct weekly review mutation grants after the latest migration');
+  failures.push(
+    'supabase/migrations: authenticated retains direct weekly review mutation grants after the latest migration',
+  );
 }
 
 const guardedMutationSurfaces = [
   ['profiles', 'revoke insert, update, delete on public.profiles from authenticated'],
-  ['practice_profiles', 'revoke insert, update, delete on public.practice_profiles from authenticated'],
-  ['close_friend_flags', 'revoke insert, update, delete on public.close_friend_flags from authenticated'],
+  [
+    'practice_profiles',
+    'revoke insert, update, delete on public.practice_profiles from authenticated',
+  ],
+  [
+    'close_friend_flags',
+    'revoke insert, update, delete on public.close_friend_flags from authenticated',
+  ],
   ['user_blocks', 'revoke insert, update, delete on public.user_blocks from authenticated'],
   ['activity_types', 'revoke insert, update, delete on public.activity_types from authenticated'],
-  ['user_activity_preferences', 'revoke insert, update, delete on public.user_activity_preferences from authenticated'],
+  [
+    'user_activity_preferences',
+    'revoke insert, update, delete on public.user_activity_preferences from authenticated',
+  ],
   ['sharing_presets', 'revoke insert, update, delete on public.sharing_presets from authenticated'],
-  ['sharing_person_overrides', 'revoke insert, update, delete on public.sharing_person_overrides from authenticated'],
-  ['session_sharing_overrides', 'revoke insert, update, delete on public.session_sharing_overrides from authenticated'],
-  ['notification_preferences', 'revoke insert, update, delete on public.notification_preferences from authenticated'],
-  ['notification_person_preferences', 'revoke insert, update, delete on public.notification_person_preferences from authenticated'],
-  ['push_subscriptions', 'revoke insert, update, delete on public.push_subscriptions from authenticated'],
+  [
+    'sharing_person_overrides',
+    'revoke insert, update, delete on public.sharing_person_overrides from authenticated',
+  ],
+  [
+    'session_sharing_overrides',
+    'revoke insert, update, delete on public.session_sharing_overrides from authenticated',
+  ],
+  [
+    'notification_preferences',
+    'revoke insert, update, delete on public.notification_preferences from authenticated',
+  ],
+  [
+    'notification_person_preferences',
+    'revoke insert, update, delete on public.notification_person_preferences from authenticated',
+  ],
+  [
+    'push_subscriptions',
+    'revoke insert, update, delete on public.push_subscriptions from authenticated',
+  ],
 ];
 
 for (const [table, revokeStatement] of guardedMutationSurfaces) {
-  const lastGrant = combinedMigrations.lastIndexOf(`on public.${table} to authenticated`);
+  const lastGrant = lastRegexIndex(
+    combinedMigrations,
+    new RegExp(
+      `grant\\s+[^;]*\\b(?:insert|update|delete|all)\\b[^;]*\\bon\\s+(?:table\\s+)?public\\.${table}\\s+to\\s+authenticated`,
+      'gi',
+    ),
+  );
   const lastRevoke = combinedMigrations.lastIndexOf(revokeStatement);
   if (lastGrant >= 0 && lastRevoke < lastGrant) {
-    failures.push(`supabase/migrations: authenticated may retain direct mutation access on public.${table}`);
+    failures.push(
+      `supabase/migrations: authenticated may retain direct mutation access on public.${table}`,
+    );
   }
 }
 
 const guardedReadSurfaces = [
   ['sharing_presets', 'revoke select on public.sharing_presets from authenticated'],
-  ['sharing_person_overrides', 'revoke select on public.sharing_person_overrides from authenticated'],
+  [
+    'sharing_person_overrides',
+    'revoke select on public.sharing_person_overrides from authenticated',
+  ],
   ['friendships', 'revoke select on public.friendships from authenticated'],
   ['close_friend_flags', 'revoke select on public.close_friend_flags from authenticated'],
   ['user_blocks', 'revoke select on public.user_blocks from authenticated'],
-  ['session_sharing_overrides', 'revoke select on public.session_sharing_overrides from authenticated'],
-  ['notification_preferences', 'revoke select on public.notification_preferences from authenticated'],
-  ['notification_person_preferences', 'revoke select on public.notification_person_preferences from authenticated'],
+  [
+    'session_sharing_overrides',
+    'revoke select on public.session_sharing_overrides from authenticated',
+  ],
+  [
+    'notification_preferences',
+    'revoke select on public.notification_preferences from authenticated',
+  ],
+  [
+    'notification_person_preferences',
+    'revoke select on public.notification_person_preferences from authenticated',
+  ],
 ];
 
 for (const [table, revokeStatement] of guardedReadSurfaces) {
@@ -341,7 +440,9 @@ for (const [table, revokeStatement] of guardedReadSurfaces) {
   );
   const lastSelectRevoke = combinedMigrations.lastIndexOf(revokeStatement);
   if (lastSelectGrant >= 0 && lastSelectRevoke < lastSelectGrant) {
-    failures.push(`supabase/migrations: authenticated may retain direct read access on public.${table}`);
+    failures.push(
+      `supabase/migrations: authenticated may retain direct read access on public.${table}`,
+    );
   }
 }
 
@@ -351,9 +452,7 @@ function latestPublicFunctionDefinition(functionName) {
   const start = lower.lastIndexOf(marker);
   if (start < 0) return '';
   const end = combinedMigrations.indexOf('$;', start);
-  return end < 0
-    ? combinedMigrations.slice(start)
-    : combinedMigrations.slice(start, end + 3);
+  return end < 0 ? combinedMigrations.slice(start) : combinedMigrations.slice(start, end + 3);
 }
 
 for (const functionName of ['request_friendship_by_handle', 'accept_friend_invite']) {
@@ -367,7 +466,9 @@ for (const functionName of ['request_friendship_by_handle', 'accept_friend_invit
 
 const latestFriendshipRequest = latestPublicFunctionDefinition('request_friendship_by_handle');
 if (
-  !/blocker_user_id\s*=\s*v_target_id[\s\S]*blocked_user_id\s*=\s*v_user_id[\s\S]*profile_not_found/i.test(latestFriendshipRequest)
+  !/blocker_user_id\s*=\s*v_target_id[\s\S]*blocked_user_id\s*=\s*v_user_id[\s\S]*profile_not_found/i.test(
+    latestFriendshipRequest,
+  )
 ) {
   failures.push(
     'supabase/migrations: request_friendship_by_handle must preserve incoming block privacy',
@@ -376,11 +477,11 @@ if (
 
 const latestInviteAcceptance = latestPublicFunctionDefinition('accept_friend_invite');
 if (
-  !/blocker_user_id\s*=\s*v_invite\.creator_user_id[\s\S]*blocked_user_id\s*=\s*v_user_id[\s\S]*invite_unavailable/i.test(latestInviteAcceptance)
+  !/blocker_user_id\s*=\s*v_invite\.creator_user_id[\s\S]*blocked_user_id\s*=\s*v_user_id[\s\S]*invite_unavailable/i.test(
+    latestInviteAcceptance,
+  )
 ) {
-  failures.push(
-    'supabase/migrations: accept_friend_invite must preserve incoming block privacy',
-  );
+  failures.push('supabase/migrations: accept_friend_invite must preserve incoming block privacy');
 }
 
 for (const functionName of [
@@ -404,8 +505,11 @@ for (const functionName of [
 }
 
 for (const file of sqlFiles) {
-  const text = await readFile(file, 'utf8');
-  const functionBlocks = [...text.matchAll(/create\s+or\s+replace\s+function[\s\S]*?\$\$\s*;/gi)].map((m) => m[0]);
+  const rawText = await readFile(file, 'utf8');
+  const text = rawText.replace(/^\s*--[^\r\n]*/gm, '');
+  const functionBlocks = [
+    ...text.matchAll(/create\s+or\s+replace\s+function[\s\S]*?\$\$\s*;/gi),
+  ].map((m) => m[0]);
   for (const block of functionBlocks) {
     if (/security\s+definer/i.test(block) && !/set\s+search_path\s*=/i.test(block)) {
       failures.push(`${relative(root, file)}: SECURITY DEFINER function without fixed search_path`);
@@ -414,19 +518,29 @@ for (const file of sqlFiles) {
   const definerCount = (text.match(/security\s+definer/gi) ?? []).length;
   const revokeFunctionCount = (text.match(/revoke\s+all\s+on\s+function/gi) ?? []).length;
   if (definerCount > revokeFunctionCount) {
-    failures.push(`${relative(root, file)}: ${definerCount} SECURITY DEFINER functions but only ${revokeFunctionCount} function revokes`);
+    failures.push(
+      `${relative(root, file)}: ${definerCount} SECURITY DEFINER functions but only ${revokeFunctionCount} function revokes`,
+    );
   }
 }
 
-for (const file of files.filter((f) => /\/apps\/(web|admin)\//.test(portablePath(f)) && /\.(ts|tsx|js|jsx)$/.test(f))) {
+for (const file of files.filter(
+  (f) => /\/apps\/(web|admin)\//.test(portablePath(f)) && /\.(ts|tsx|js|jsx)$/.test(f),
+)) {
   const text = await readFile(file, 'utf8');
-  if (/service[_-]?role/i.test(text)) failures.push(`${relative(root, file)}: service role reference in browser app`);
-  if (/dangerouslySetInnerHTML/.test(text)) failures.push(`${relative(root, file)}: dangerouslySetInnerHTML is forbidden in browser apps`);
-  if (/\beval\s*\(/.test(text)) failures.push(`${relative(root, file)}: eval() is forbidden in browser apps`);
-  if (/\bnew\s+Function\s*\(/.test(text)) failures.push(`${relative(root, file)}: new Function() is forbidden in browser apps`);
+  if (/service[_-]?role/i.test(text))
+    failures.push(`${relative(root, file)}: service role reference in browser app`);
+  if (/dangerouslySetInnerHTML/.test(text))
+    failures.push(`${relative(root, file)}: dangerouslySetInnerHTML is forbidden in browser apps`);
+  if (/\beval\s*\(/.test(text))
+    failures.push(`${relative(root, file)}: eval() is forbidden in browser apps`);
+  if (/\bnew\s+Function\s*\(/.test(text))
+    failures.push(`${relative(root, file)}: new Function() is forbidden in browser apps`);
 
   if (/\bwindow\.open\s*\(/.test(text)) {
-    failures.push(`${relative(root, file)}: window.open() requires explicit security review; prefer normal links`);
+    failures.push(
+      `${relative(root, file)}: window.open() requires explicit security review; prefer normal links`,
+    );
   }
 
   for (const match of text.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/gi)) {
@@ -439,7 +553,10 @@ for (const file of files.filter((f) => /\/apps\/(web|admin)\//.test(portablePath
     }
   }
 
-  if (/\/cercle\?invite=/.test(text)) failures.push(`${relative(root, file)}: private invite token must use URL fragment, never query string`);
+  if (/\/cercle\?invite=/.test(text))
+    failures.push(
+      `${relative(root, file)}: private invite token must use URL fragment, never query string`,
+    );
 }
 
 if (files.some((file) => relative(root, file) === '.env')) {
@@ -478,7 +595,11 @@ for (const configPath of deploymentConfigs) {
     }
   }
 
-  if (!/for\s*=\s*"\/sw\.js"[\s\S]*?Cache-Control\s*=\s*"no-cache, no-store, must-revalidate"/i.test(config)) {
+  if (
+    !/for\s*=\s*"\/sw\.js"[\s\S]*?Cache-Control\s*=\s*"no-cache, no-store, must-revalidate"/i.test(
+      config,
+    )
+  ) {
     failures.push(`${configPath}: service worker must not be served from stale HTTP cache`);
   }
 }
@@ -486,7 +607,9 @@ for (const configPath of deploymentConfigs) {
 const browserPushPath = join(root, 'apps/web/src/notifications/push-codec.ts');
 const browserPush = await readFile(browserPushPath, 'utf8');
 if (!browserPush.includes("replace(/\\+/g, '-').replace(/\\//g, '_')")) {
-  failures.push('apps/web/src/notifications/push-codec.ts: Base64URL encoding must replace + and / safely');
+  failures.push(
+    'apps/web/src/notifications/push-codec.ts: Base64URL encoding must replace + and / safely',
+  );
 }
 
 const webServiceWorkerPath = join(root, 'apps/web/src/sw.ts');
@@ -500,7 +623,9 @@ if (!/candidate\.origin\s*===\s*self\.location\.origin/.test(webServiceWorker)) 
 
 const supabaseConfig = await readFile(join(root, 'supabase/config.toml'), 'utf8');
 if (!/\[functions\.send-notifications\][\s\S]*verify_jwt\s*=\s*false/i.test(supabaseConfig)) {
-  failures.push('supabase/config.toml: send-notifications must use its dedicated worker secret auth');
+  failures.push(
+    'supabase/config.toml: send-notifications must use its dedicated worker secret auth',
+  );
 }
 
 const pushWorkerPath = join(root, 'supabase/functions/send-notifications/index.ts');
@@ -511,25 +636,46 @@ if (!/request\.method\s*!==\s*'POST'/.test(pushWorker)) {
 if (!/x-myrte-worker-secret/i.test(pushWorker)) {
   failures.push('supabase/functions/send-notifications: worker secret header check missing');
 }
-if (!/JSON\.stringify\(\{\s*category:\s*job\.category,\s*url:\s*routeFor\(job\.category\)\s*\}\)/s.test(pushWorker)) {
-  failures.push('supabase/functions/send-notifications: Push payload must stay limited to category + internal URL');
+if (
+  !/JSON\.stringify\(\{\s*category:\s*job\.category,\s*url:\s*routeFor\(job\.category\)\s*\}\)/s.test(
+    pushWorker,
+  )
+) {
+  failures.push(
+    'supabase/functions/send-notifications: Push payload must stay limited to category + internal URL',
+  );
 }
-for (const forbidden of ['why_text', 'goal_text', 'helped_or_complicated_text', 'free_text', 'feeling', 'reason_text', 'note_text']) {
+for (const forbidden of [
+  'why_text',
+  'goal_text',
+  'helped_or_complicated_text',
+  'free_text',
+  'feeling',
+  'reason_text',
+  'note_text',
+]) {
   if (pushWorker.includes(forbidden)) {
-    failures.push(`supabase/functions/send-notifications: forbidden personal field referenced in Push worker: ${forbidden}`);
+    failures.push(
+      `supabase/functions/send-notifications: forbidden personal field referenced in Push worker: ${forbidden}`,
+    );
   }
 }
 
 const seed = await readFile(join(root, 'supabase/seed.sql'), 'utf8');
-if (!/PTEST0[1-8]/.test(seed)) failures.push('supabase/seed.sql: expected PTEST01–PTEST08 synthetic participants');
-if (/@(gmail|outlook|yahoo|icloud|hotmail)\./i.test(seed)) failures.push('supabase/seed.sql: public email provider found; seed must remain synthetic');
+if (!/PTEST0[1-8]/.test(seed))
+  failures.push('supabase/seed.sql: expected PTEST01–PTEST08 synthetic participants');
+if (/@(gmail|outlook|yahoo|icloud|hotmail)\./i.test(seed))
+  failures.push('supabase/seed.sql: public email provider found; seed must remain synthetic');
 
 const envExample = await readFile(join(root, '.env.example'), 'utf8');
-if (/service[_-]?role/i.test(envExample)) failures.push('.env.example: service role must not be exposed to Vite/browser env');
+if (/service[_-]?role/i.test(envExample))
+  failures.push('.env.example: service role must not be exposed to Vite/browser env');
 
 const dbTypes = await readFile(join(root, 'packages/database/src/database.types.ts'), 'utf8');
 if (/export\\s+type\\s+Database\\s*=\\s*Record\\s*<\\s*string\\s*,\\s*never\\s*>/.test(dbTypes)) {
-  failures.push('packages/database/src/database.types.ts: placeholder detected; run pnpm db:types against local Supabase before validating');
+  failures.push(
+    'packages/database/src/database.types.ts: placeholder detected; run pnpm db:types against local Supabase before validating',
+  );
 }
 
 if (failures.length) {
@@ -537,4 +683,6 @@ if (failures.length) {
   for (const failure of failures) console.error(`- ${failure}`);
   process.exit(1);
 }
-console.log(`Static audit passed (${sqlFiles.length} migrations, ${pgTapFiles.length} pgTAP files checked).`);
+console.log(
+  `Static audit passed (${sqlFiles.length} migrations, ${pgTapFiles.length} pgTAP files checked).`,
+);

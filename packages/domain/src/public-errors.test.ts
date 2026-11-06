@@ -1,10 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { classifyPublicError, publicErrorMessage, toPublicActionError, type PublicAction } from './public-errors';
+import {
+  classifyPublicError,
+  publicErrorMessage,
+  toPublicActionError,
+  type PublicAction,
+} from './public-errors';
 
 const actions: PublicAction[] = [
-  'onboarding', 'activity_catalog', 'data_export', 'profile', 'activities',
-  'privacy', 'notifications', 'session', 'weekly_review', 'study', 'social',
-  'history', 'trends', 'home', 'administration', 'research_export', 'mfa',
+  'onboarding',
+  'activity_catalog',
+  'data_export',
+  'profile',
+  'activities',
+  'privacy',
+  'notifications',
+  'session',
+  'weekly_review',
+  'study',
+  'social',
+  'history',
+  'trends',
+  'home',
+  'administration',
+  'research_export',
+  'mfa',
 ];
 
 describe('shared public error messages for Web and Admin', () => {
@@ -32,19 +51,27 @@ describe('shared public error messages for Web and Admin', () => {
         expect(result.message).not.toContain('public.research_export');
         expect(result.message).not.toContain('https://example.test');
         expect(result.message.length).toBeGreaterThan(20);
-        expect(['network', 'unauthorized', 'forbidden', 'conflict', 'validation', 'unknown'])
-          .toContain(result.code);
+        expect([
+          'network',
+          'unauthorized',
+          'forbidden',
+          'conflict',
+          'validation',
+          'unknown',
+        ]).toContain(result.code);
       }
     }
   });
 
   it('does not pretend a research export succeeded after an error', () => {
-    expect(publicErrorMessage({ message: 'Server crashed' }, 'research_export'))
-      .toContain('n’a pas été créé');
+    expect(publicErrorMessage({ message: 'Server crashed' }, 'research_export')).toContain(
+      'n’a pas été créé',
+    );
   });
 
   it('does not reveal MFA internals or technical identifiers', () => {
-    expect(publicErrorMessage({ code: '42501', message: 'factor id: FAKE-FACTOR' }, 'mfa'))
-      .not.toContain('FAKE-FACTOR');
+    expect(
+      publicErrorMessage({ code: '42501', message: 'factor id: FAKE-FACTOR' }, 'mfa'),
+    ).not.toContain('FAKE-FACTOR');
   });
 });

@@ -43,43 +43,78 @@ export function OverviewPage() {
     if (cohortResult?.error) throw cohortResult.error;
     if (technicalResult?.error) throw technicalResult.error;
     return {
-      cohort: researcher
-        ? requireAdminSummary<CohortOverview>(cohortResult?.data)
-        : null,
-      technical: technician
-        ? requireAdminSummary<TechnicalSummary>(technicalResult?.data)
-        : null,
+      cohort: researcher ? requireAdminSummary<CohortOverview>(cohortResult?.data) : null,
+      technical: technician ? requireAdminSummary<TechnicalSummary>(technicalResult?.data) : null,
     };
   }, [researcher, technician]);
   const { phase, data, error, retry } = useAdminRead(load);
   const cohort = phase === 'ready' ? data?.cohort : null;
   const technical = phase === 'ready' ? data?.technical : null;
 
-  return <section aria-labelledby="overview-title">
-    <h1 id="overview-title">Vue d’ensemble</h1>
-    {phase === 'loading' ? <p role="status">Chargement de l’administration…</p> : null}
-    {phase === 'error' ? <div>
-      <p role="alert">{error ?? 'Impossible de charger la vue d’ensemble.'}</p>
-      <button type="button" onClick={retry}>Réessayer</button>
-    </div> : null}
-    {phase === 'ready' ? <p>Rôles actifs avec AAL2 : {roles.join(', ') || 'aucun'}.</p> : null}
-    {phase === 'ready' && !cohort && !technical
-      ? <p>Aucune donnée récapitulative disponible.</p> : null}
-    {cohort ? <section aria-labelledby="cohort-title"><h2 id="cohort-title">Recherche</h2><dl>
-      <dt>Participants</dt><dd>{cohort.participants_count}</dd>
-      <dt>Onboarding terminé</dt><dd>{cohort.onboarding_completed_count}</dd>
-      <dt>Actifs sur 7 jours</dt><dd>{cohort.active_last_7_days_count}</dd>
-      <dt>Bilans hebdomadaires sur 7 jours</dt><dd>{cohort.weekly_reviews_last_7_days_count}</dd>
-      <dt>Séances sur 7 jours</dt><dd>{cohort.sessions_last_7_days_count}</dd>
-      <dt>Tendances sur 42 jours</dt><dd>{cohort.trends_last_42_days_count}</dd>
-      <dt>Encouragements sur 42 jours</dt><dd>{cohort.encouragements_last_42_days_count}</dd>
-      <dt>Demandes de soutien sur 42 jours</dt><dd>{cohort.support_requests_last_42_days_count}</dd>
-    </dl><p><Link to="/participants">Voir les participants pseudonymisés</Link></p></section> : null}
-    {technical ? <section aria-labelledby="technical-summary-title"><h2 id="technical-summary-title">Technique</h2><dl>
-      <dt>Erreurs non résolues</dt><dd>{technical.unresolved_error_count}</dd>
-      <dt>Critiques sur 24 h</dt><dd>{technical.critical_last_24h_count}</dd>
-      <dt>Dernière version</dt><dd>{technical.latest_release_version ?? 'Aucune'}</dd>
-      <dt>Déployée le</dt><dd>{technical.latest_release_deployed_at ? new Date(technical.latest_release_deployed_at).toLocaleString('fr-FR') : '—'}</dd>
-    </dl><p><Link to="/technique">Voir la vue technique</Link></p></section> : null}
-  </section>;
+  return (
+    <section aria-labelledby="overview-title">
+      <h1 id="overview-title">Vue d’ensemble</h1>
+      {phase === 'loading' ? <p role="status">Chargement de l’administration…</p> : null}
+      {phase === 'error' ? (
+        <div>
+          <p role="alert">{error ?? 'Impossible de charger la vue d’ensemble.'}</p>
+          <button type="button" onClick={retry}>
+            Réessayer
+          </button>
+        </div>
+      ) : null}
+      {phase === 'ready' ? <p>Rôles actifs avec AAL2 : {roles.join(', ') || 'aucun'}.</p> : null}
+      {phase === 'ready' && !cohort && !technical ? (
+        <p>Aucune donnée récapitulative disponible.</p>
+      ) : null}
+      {cohort ? (
+        <section aria-labelledby="cohort-title">
+          <h2 id="cohort-title">Recherche</h2>
+          <dl>
+            <dt>Participants</dt>
+            <dd>{cohort.participants_count}</dd>
+            <dt>Onboarding terminé</dt>
+            <dd>{cohort.onboarding_completed_count}</dd>
+            <dt>Actifs sur 7 jours</dt>
+            <dd>{cohort.active_last_7_days_count}</dd>
+            <dt>Bilans hebdomadaires sur 7 jours</dt>
+            <dd>{cohort.weekly_reviews_last_7_days_count}</dd>
+            <dt>Séances sur 7 jours</dt>
+            <dd>{cohort.sessions_last_7_days_count}</dd>
+            <dt>Tendances sur 42 jours</dt>
+            <dd>{cohort.trends_last_42_days_count}</dd>
+            <dt>Encouragements sur 42 jours</dt>
+            <dd>{cohort.encouragements_last_42_days_count}</dd>
+            <dt>Demandes de soutien sur 42 jours</dt>
+            <dd>{cohort.support_requests_last_42_days_count}</dd>
+          </dl>
+          <p>
+            <Link to="/participants">Voir les participants pseudonymisés</Link>
+          </p>
+        </section>
+      ) : null}
+      {technical ? (
+        <section aria-labelledby="technical-summary-title">
+          <h2 id="technical-summary-title">Technique</h2>
+          <dl>
+            <dt>Erreurs non résolues</dt>
+            <dd>{technical.unresolved_error_count}</dd>
+            <dt>Critiques sur 24 h</dt>
+            <dd>{technical.critical_last_24h_count}</dd>
+            <dt>Dernière version</dt>
+            <dd>{technical.latest_release_version ?? 'Aucune'}</dd>
+            <dt>Déployée le</dt>
+            <dd>
+              {technical.latest_release_deployed_at
+                ? new Date(technical.latest_release_deployed_at).toLocaleString('fr-FR')
+                : '—'}
+            </dd>
+          </dl>
+          <p>
+            <Link to="/technique">Voir la vue technique</Link>
+          </p>
+        </section>
+      ) : null}
+    </section>
+  );
 }

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { parseLocalRestoreTarget } from './local-restore-guard.mjs';
 
 test('accepts only a specifically named local restore database', () => {
-  const parsed = parseLocalRestoreTarget('postgresql://postgres:synthetic-password@127.0.0.1:54322/myrte_restore_smoke_01');
+  const parsed = parseLocalRestoreTarget(
+    'postgresql://postgres:synthetic-password@127.0.0.1:54322/myrte_restore_smoke_01',
+  );
   assert.deepEqual(parsed, {
     host: '127.0.0.1',
     port: '54322',
@@ -34,5 +36,7 @@ test('rejects nonlocal, production, primary database and nonstandard ports', () 
 });
 
 test('does not permit a pathname to escape the restore-name restriction', () => {
-  assert.throws(() => parseLocalRestoreTarget('postgresql://postgres:test@localhost:54322/myrte_restore_%2Fpostgres'));
+  assert.throws(() =>
+    parseLocalRestoreTarget('postgresql://postgres:test@localhost:54322/myrte_restore_%2Fpostgres'),
+  );
 });

@@ -6,7 +6,10 @@ const password = process.env.MYRTE_E2E_PASSWORD;
 test.describe('mixed BroadcastChannel capabilities across tabs', () => {
   test.skip(!email || !password, 'Synthetic local E2E account required');
 
-  test('a sender with BroadcastChannel still reaches a receiver without it', async ({ page, context }) => {
+  test('a sender with BroadcastChannel still reaches a receiver without it', async ({
+    page,
+    context,
+  }) => {
     // The sender keeps BroadcastChannel. Only the receiver lacks it.
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
@@ -60,25 +63,31 @@ test.describe('mixed BroadcastChannel capabilities across tabs', () => {
 
     // Without dual publication, this fails: the sender would announce only
     // via BroadcastChannel, which the receiving tab cannot hear.
-    await expect.poll(() => receiver.evaluate(() =>
-      Number(sessionStorage.getItem('myrte:e2e-purge-events') || '0'),
-    )).toBeGreaterThan(0);
+    await expect
+      .poll(() =>
+        receiver.evaluate(() => Number(sessionStorage.getItem('myrte:e2e-purge-events') || '0')),
+      )
+      .toBeGreaterThan(0);
 
-    await expect.poll(() => receiver.evaluate(async () => {
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const open = indexedDB.open('myrte-local');
-        open.onsuccess = () => resolve(open.result);
-        open.onerror = () => reject(open.error);
-      });
-      const value = await new Promise<unknown>((resolve, reject) => {
-        const tx = db.transaction('drafts', 'readonly');
-        const req = tx.objectStore('drafts').get('synthetic-mixed-channel');
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      db.close();
-      return value === undefined;
-    })).toBe(true);
+    await expect
+      .poll(() =>
+        receiver.evaluate(async () => {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const open = indexedDB.open('myrte-local');
+            open.onsuccess = () => resolve(open.result);
+            open.onerror = () => reject(open.error);
+          });
+          const value = await new Promise<unknown>((resolve, reject) => {
+            const tx = db.transaction('drafts', 'readonly');
+            const req = tx.objectStore('drafts').get('synthetic-mixed-channel');
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          return value === undefined;
+        }),
+      )
+      .toBe(true);
 
     await expect(receiver).toHaveURL(/\/connexion$/, { timeout: 15000 });
     await receiver.close();

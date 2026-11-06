@@ -31,11 +31,16 @@ describe('offline synchronization status presentation', () => {
   it('hides private operation labels on a new account or on logout', () => {
     const accountB = { ...rotatedSession, user: { id: 'synthetic-account-B' } };
     const emptyB = { ...fallback, userId: 'synthetic-account-B', authSession: accountB };
-    expect(visibleSessionView(original, 'synthetic-account-B', accountB, emptyB)
-      .attention).toEqual([]);
-    expect(visibleSessionView(original, null, null, {
-      ...fallback, userId: null, authSession: null,
-    }).attention).toEqual([]);
+    expect(visibleSessionView(original, 'synthetic-account-B', accountB, emptyB).attention).toEqual(
+      [],
+    );
+    expect(
+      visibleSessionView(original, null, null, {
+        ...fallback,
+        userId: null,
+        authSession: null,
+      }).attention,
+    ).toEqual([]);
   });
 
   it('does not display old action buttons while the new queue is loading', () => {

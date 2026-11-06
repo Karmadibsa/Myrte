@@ -10,32 +10,32 @@
 
 ## Web — routes
 
-| URL / famille | Usage | Condition UI en code |
-| --- | --- | --- |
-| `/` | Entrée → accueil | Redirection vers `/accueil`, puis gardes de cette route |
-| `/connexion` | Connexion | Publique |
-| `/inscription` | Création du compte | Publique |
-| `/mot-de-passe-oublie` | Demande de récupération | Publique |
-| `/nouveau-mot-de-passe` | Nouveau mot de passe | Publique ; opération Auth à autoriser côté Supabase |
-| `/aide` | Aide fonctionnelle | Publique **dans le routeur**, même si le lien de navigation est montré seulement après Auth |
-| `*` (adresse Web inconnue) | Message neutre « Page introuvable », liens Accueil/Aide | Dans `Shell`, sans donnée privée ni erreur développeur ; les destinations normales conservent leurs gardes |
-| `/onboarding` | Première configuration | Auth obligatoire, profil `pending` ; redirection si déjà terminé |
-| `/accueil` | Actions utiles/résumé | Auth et onboarding terminé |
-| `/semaine` | Séances prévues, mode souple | Auth et onboarding terminé |
-| `/seances/spontanee` | Activité non prévue | Auth et onboarding terminé |
-| `/seances/:sessionId` | Détail + résultat | Auth et onboarding terminé ; ownership côté RLS/RPC à contrôler |
-| `/seances/:sessionId/modifier` | Modifier/déplacer/supprimer | Auth et onboarding terminé ; édition serveur/concurrence à contrôler |
-| `/suivi/historique` | Historique | Auth et onboarding terminé |
-| `/suivi/bilans` | Bilans hebdomadaires | Auth et onboarding terminé |
-| `/suivi/tendances` | Tendances explicables | Auth et onboarding terminé |
-| `/cercle` | Cercle et invitations | Auth et onboarding terminé ; relations/permissions côté serveur |
-| `/cercle/:relationId` | Relation sociale | Auth et onboarding terminé ; autorisation relationnelle côté RPC |
-| `/profil` | Profil et déconnexion | Auth et onboarding terminé |
-| `/parametres/activites` | Activités personnelles | Auth et onboarding terminé |
-| `/parametres/confidentialite` | Permissions de partage | Auth et onboarding terminé |
-| `/parametres/notifications` | Préférences de notification | Auth et onboarding terminé |
-| `/parametres/donnees` | Exports et copies locales | Auth et onboarding terminé |
-| `/etude` | Contexte et retrait de l'étude | Auth et onboarding terminé |
+| URL / famille                  | Usage                                                   | Condition UI en code                                                                                       |
+| ------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `/`                            | Entrée → accueil                                        | Redirection vers `/accueil`, puis gardes de cette route                                                    |
+| `/connexion`                   | Connexion                                               | Publique                                                                                                   |
+| `/inscription`                 | Création du compte                                      | Publique                                                                                                   |
+| `/mot-de-passe-oublie`         | Demande de récupération                                 | Publique                                                                                                   |
+| `/nouveau-mot-de-passe`        | Nouveau mot de passe                                    | Publique ; opération Auth à autoriser côté Supabase                                                        |
+| `/aide`                        | Aide fonctionnelle                                      | Publique **dans le routeur**, même si le lien de navigation est montré seulement après Auth                |
+| `*` (adresse Web inconnue)     | Message neutre « Page introuvable », liens Accueil/Aide | Dans `Shell`, sans donnée privée ni erreur développeur ; les destinations normales conservent leurs gardes |
+| `/onboarding`                  | Première configuration                                  | Auth obligatoire, profil `pending` ; redirection si déjà terminé                                           |
+| `/accueil`                     | Actions utiles/résumé                                   | Auth et onboarding terminé                                                                                 |
+| `/semaine`                     | Séances prévues, mode souple                            | Auth et onboarding terminé                                                                                 |
+| `/seances/spontanee`           | Activité non prévue                                     | Auth et onboarding terminé                                                                                 |
+| `/seances/:sessionId`          | Détail + résultat                                       | Auth et onboarding terminé ; ownership côté RLS/RPC à contrôler                                            |
+| `/seances/:sessionId/modifier` | Modifier/déplacer/supprimer                             | Auth et onboarding terminé ; édition serveur/concurrence à contrôler                                       |
+| `/suivi/historique`            | Historique                                              | Auth et onboarding terminé                                                                                 |
+| `/suivi/bilans`                | Bilans hebdomadaires                                    | Auth et onboarding terminé                                                                                 |
+| `/suivi/tendances`             | Tendances explicables                                   | Auth et onboarding terminé                                                                                 |
+| `/cercle`                      | Cercle et invitations                                   | Auth et onboarding terminé ; relations/permissions côté serveur                                            |
+| `/cercle/:relationId`          | Relation sociale                                        | Auth et onboarding terminé ; autorisation relationnelle côté RPC                                           |
+| `/profil`                      | Profil et déconnexion                                   | Auth et onboarding terminé                                                                                 |
+| `/parametres/activites`        | Activités personnelles                                  | Auth et onboarding terminé                                                                                 |
+| `/parametres/confidentialite`  | Permissions de partage                                  | Auth et onboarding terminé                                                                                 |
+| `/parametres/notifications`    | Préférences de notification                             | Auth et onboarding terminé                                                                                 |
+| `/parametres/donnees`          | Exports et copies locales                               | Auth et onboarding terminé                                                                                 |
+| `/etude`                       | Contexte et retrait de l'étude                          | Auth et onboarding terminé                                                                                 |
 
 **Règles et cas d'erreur du garde :**
 
@@ -47,20 +47,20 @@
 
 ## Administration — routes
 
-| URL | Usage | Condition UI en code |
-| --- | --- | --- |
-| `/connexion` | Connexion admin | Page publique |
-| `/mfa` | Enrôler/vérifier TOTP | Page hors `AdminAal2Gate`, mais `MfaPage` exige une session Auth ; rôle admin encore non attesté dans ce composant |
-| `/` | Accueil par rôle | Session + AAL2 + au moins un rôle admin ; priorité `researcher_admin` pour l'accueil recherche, sinon technique |
-| `/participants` | Participants pseudonymisés | AAL2 + `researcher_admin` |
-| `/participants/:participantCode` | Fiche participant | AAL2 + `researcher_admin` + contrôles de lecture serveur |
-| `/h1` | Hypothèse H1 | AAL2 + `researcher_admin` |
-| `/h2` | Hypothèse H2 | AAL2 + `researcher_admin` |
-| `/etude` | Vue étude | AAL2 + `researcher_admin` |
-| `/exports` | Exports de recherche | AAL2 + `researcher_admin` ; permissions RPC/exports à recetter |
-| `/technique` | Surface technique | AAL2 + `technical_admin` |
-| `/parametres` | Paramètres admin | AAL2 + **au moins un rôle admin**, sans gate de rôle supplémentaire |
-| `*` (adresse Admin inconnue) | Message neutre « Page introuvable », retour vers l'accueil | **Sous** `AdminAal2Gate` : Auth, AAL2 et rôle admin d'abord |
+| URL                              | Usage                                                      | Condition UI en code                                                                                               |
+| -------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/connexion`                     | Connexion admin                                            | Page publique                                                                                                      |
+| `/mfa`                           | Enrôler/vérifier TOTP                                      | Page hors `AdminAal2Gate`, mais `MfaPage` exige une session Auth ; rôle admin encore non attesté dans ce composant |
+| `/`                              | Accueil par rôle                                           | Session + AAL2 + au moins un rôle admin ; priorité `researcher_admin` pour l'accueil recherche, sinon technique    |
+| `/participants`                  | Participants pseudonymisés                                 | AAL2 + `researcher_admin`                                                                                          |
+| `/participants/:participantCode` | Fiche participant                                          | AAL2 + `researcher_admin` + contrôles de lecture serveur                                                           |
+| `/h1`                            | Hypothèse H1                                               | AAL2 + `researcher_admin`                                                                                          |
+| `/h2`                            | Hypothèse H2                                               | AAL2 + `researcher_admin`                                                                                          |
+| `/etude`                         | Vue étude                                                  | AAL2 + `researcher_admin`                                                                                          |
+| `/exports`                       | Exports de recherche                                       | AAL2 + `researcher_admin` ; permissions RPC/exports à recetter                                                     |
+| `/technique`                     | Surface technique                                          | AAL2 + `technical_admin`                                                                                           |
+| `/parametres`                    | Paramètres admin                                           | AAL2 + **au moins un rôle admin**, sans gate de rôle supplémentaire                                                |
+| `*` (adresse Admin inconnue)     | Message neutre « Page introuvable », retour vers l'accueil | **Sous** `AdminAal2Gate` : Auth, AAL2 et rôle admin d'abord                                                        |
 
 **Règles du garde admin :**
 
@@ -71,18 +71,18 @@
 
 ## Matrice d'états à conserver dans tous les parcours critiques
 
-| État | Contrat de non-régression |
-| --- | --- |
-| Initial / en chargement | Ne pas présenter « aucune donnée » tant qu'une lecture non terminée/échouée ne le prouve pas |
-| Vide confirmé | Afficher une action utile, sans induire une absence de droit ou un problème réseau |
-| Données accessibles | N'exposer que ce que l'utilisateur, la relation ou le rôle peut lire |
-| Hors ligne | Préserver le brouillon si stockage disponible ; ne pas annoncer « synchronisé » sans reçu serveur |
-| Conflit de version | Ne pas écraser la copie locale/serveur ; action de reprise explicite |
-| Réponse d'écriture incertaine | Vérification en lecture seule possible, aucune réémission implicite ni suppression automatique |
-| Auth changée/expirée | Suspendre anciennes lectures et actions ; ne pas présenter un autre compte pendant une purge |
-| Permission refusée | Message neutre, sans présence/identité d'un tiers ni détail interne |
-| Erreur technique | Message public sûr, récupération si possible ; pas de SQL, clé, token ni trace dans l'UI |
-| Chargement de la nouvelle PWA | Pas d'activation silencieuse pendant une saisie en cours |
+| État                          | Contrat de non-régression                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| Initial / en chargement       | Ne pas présenter « aucune donnée » tant qu'une lecture non terminée/échouée ne le prouve pas      |
+| Vide confirmé                 | Afficher une action utile, sans induire une absence de droit ou un problème réseau                |
+| Données accessibles           | N'exposer que ce que l'utilisateur, la relation ou le rôle peut lire                              |
+| Hors ligne                    | Préserver le brouillon si stockage disponible ; ne pas annoncer « synchronisé » sans reçu serveur |
+| Conflit de version            | Ne pas écraser la copie locale/serveur ; action de reprise explicite                              |
+| Réponse d'écriture incertaine | Vérification en lecture seule possible, aucune réémission implicite ni suppression automatique    |
+| Auth changée/expirée          | Suspendre anciennes lectures et actions ; ne pas présenter un autre compte pendant une purge      |
+| Permission refusée            | Message neutre, sans présence/identité d'un tiers ni détail interne                               |
+| Erreur technique              | Message public sûr, récupération si possible ; pas de SQL, clé, token ni trace dans l'UI          |
+| Chargement de la nouvelle PWA | Pas d'activation silencieuse pendant une saisie en cours                                          |
 
 ## Critères de gel Codex (preuves à produire)
 

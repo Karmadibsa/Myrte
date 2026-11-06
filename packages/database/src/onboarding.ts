@@ -43,14 +43,14 @@ export async function getMyActivityPreferences(client: SupabaseClient) {
 
 export type ProfileSettingsInput = {
   displayName: string;
-  socialHandle?: string | null;
+  socialHandle?: string | null | undefined;
   currentSituation: 'starting' | 'restarting' | 'irregular' | 'stable' | 'other';
-  whyText?: string | null;
-  goalText?: string | null;
+  whyText?: string | null | undefined;
+  goalText?: string | null | undefined;
   realisticMinSessionsPerWeek: number;
   normalSessionsPerWeek: number;
-  reviewDayOfWeek?: number | null;
-  reviewTimeLocal?: string | null;
+  reviewDayOfWeek?: number | null | undefined;
+  reviewTimeLocal?: string | null | undefined;
   timezone: string;
 };
 
@@ -70,13 +70,18 @@ export async function updateProfileSettings(client: SupabaseClient, input: Profi
 }
 
 export async function getPracticeProfileChanges(client: SupabaseClient, limit = 25) {
-  return client.from('practice_profile_changes')
+  return client
+    .from('practice_profile_changes')
     .select('id,field_name,old_value,new_value,source,changed_at')
     .order('changed_at', { ascending: false })
     .limit(limit);
 }
 
-export async function setActivityPreference(client: SupabaseClient, activityTypeId: string, sortOrder = 0) {
+export async function setActivityPreference(
+  client: SupabaseClient,
+  activityTypeId: string,
+  sortOrder = 0,
+) {
   return client.rpc('set_activity_preference', {
     p_activity_type_id: activityTypeId,
     p_enabled: true,

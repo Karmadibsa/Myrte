@@ -52,10 +52,14 @@ export function assertNoOtherQueuedSessionResult(
     }
     if (row.kind !== 'record_session_result') continue;
     const payload = row.payload;
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)
-      || typeof (payload as { sessionId?: unknown }).sessionId !== 'string'
-      || !(payload as { sessionId: string }).sessionId
-      || (payload as { sessionId: string }).sessionId === sessionId) {
+    if (
+      !payload ||
+      typeof payload !== 'object' ||
+      Array.isArray(payload) ||
+      typeof (payload as { sessionId?: unknown }).sessionId !== 'string' ||
+      !(payload as { sessionId: string }).sessionId ||
+      (payload as { sessionId: string }).sessionId === sessionId
+    ) {
       throw new Error('offline_mutation_id_reused_with_different_payload');
     }
   }

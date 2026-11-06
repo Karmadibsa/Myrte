@@ -3,17 +3,17 @@
  * to the exact Auth session, not merely to user.id. Called during render
  * before effect cleanup can reset the previously displayed account.
  */
-export function visibleSessionView<T extends {
-  userId: string | null;
-  authSession: object | null;
-}>(
-  stored: T,
-  ownerId: string | null,
-  session: object | null,
-  emptyState: T,
-): T {
-  return ownerId && session && stored.userId === ownerId
-    && stored.authSession === session
+export function visibleSessionView<
+  T extends {
+    userId: string | null;
+    authSession: object | null;
+  },
+  E extends {
+    userId: string | null;
+    authSession: object | null;
+  } = T,
+>(stored: T, ownerId: string | null, session: object | null, emptyState: E): T | E {
+  return ownerId && session && stored.userId === ownerId && stored.authSession === session
     ? stored
     : emptyState;
 }
@@ -28,6 +28,7 @@ export function hasVisibleSessionFlag(
   userId: string | null,
   session: object | null,
 ): boolean {
-  return Boolean(flag && userId && session
-    && flag.userId === userId && flag.authSession === session);
+  return Boolean(
+    flag && userId && session && flag.userId === userId && flag.authSession === session,
+  );
 }

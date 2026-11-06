@@ -1,8 +1,4 @@
-import {
-  currentLocalPrivacyEpoch,
-  isLocalPrivacyAvailable,
-  localDb,
-} from './drafts';
+import { currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb } from './drafts';
 
 /**
  * Read permissions apply to direct Dexie consumers too, not only React

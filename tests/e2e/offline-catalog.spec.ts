@@ -18,15 +18,19 @@ async function cacheExists(page: Page) {
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
-    const rows = await new Promise<Array<{ kind: string; payload: unknown[] }>>((resolve, reject) => {
-      const tx = db.transaction('drafts', 'readonly');
-      const req = tx.objectStore('drafts').getAll();
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
+    const rows = await new Promise<Array<{ kind: string; payload: unknown[] }>>(
+      (resolve, reject) => {
+        const tx = db.transaction('drafts', 'readonly');
+        const req = tx.objectStore('drafts').getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      },
+    );
     db.close();
-    return rows.some((row) => row.kind === 'activity_catalog'
-      && Array.isArray(row.payload) && row.payload.length > 0);
+    return rows.some(
+      (row) =>
+        row.kind === 'activity_catalog' && Array.isArray(row.payload) && row.payload.length > 0,
+    );
   });
 }
 
@@ -55,15 +59,19 @@ async function cleanupQueuedKind(page: Page, kind: string) {
 test.describe('activity choices available after a connection failure', () => {
   test.skip(!email || !password, 'Synthetic local E2E credentials required');
 
-  test.beforeEach(async ({ page }) => { await login(page); });
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
 
   test('spontaneous entry remains available with cached choices', async ({ page, context }) => {
     await page.goto('/seances/spontanee');
     await expect(page.getByLabel('Activité')).toBeEnabled();
     await expect.poll(() => cacheExists(page)).toBe(true);
 
-    await page.route((url) => url.pathname.endsWith('/rest/v1/activity_types'), (route) =>
-      route.abort('failed'));
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/activity_types'),
+      (route) => route.abort('failed'),
+    );
     await page.reload();
     await expect(page.getByLabel('Activité')).toBeEnabled();
 
@@ -78,13 +86,18 @@ test.describe('activity choices available after a connection failure', () => {
     }
   });
 
-  test('flexible planning also works when remote activity lookup fails', async ({ page, context }) => {
+  test('flexible planning also works when remote activity lookup fails', async ({
+    page,
+    context,
+  }) => {
     await page.goto('/semaine?mode=souple');
     await expect(page.getByLabel('Activité')).toBeEnabled();
     await expect.poll(() => cacheExists(page)).toBe(true);
 
-    await page.route((url) => url.pathname.endsWith('/rest/v1/activity_types'), (route) =>
-      route.abort('failed'));
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/activity_types'),
+      (route) => route.abort('failed'),
+    );
     await page.reload();
     await expect(page.getByLabel('Activité')).toBeEnabled();
     await page.getByLabel('Précision').selectOption('week');

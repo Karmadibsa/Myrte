@@ -7,7 +7,10 @@ export type PushSubscriptionInput = {
   userAgentSummary?: string | null;
 };
 
-export async function registerPushSubscription(client: SupabaseClient, input: PushSubscriptionInput) {
+export async function registerPushSubscription(
+  client: SupabaseClient,
+  input: PushSubscriptionInput,
+) {
   return client.rpc('register_push_subscription', {
     p_endpoint: input.endpoint,
     p_p256dh: input.p256dh,

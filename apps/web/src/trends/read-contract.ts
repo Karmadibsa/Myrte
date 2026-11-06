@@ -7,8 +7,7 @@ export type OwnedTrend = {
   statement: string;
   numerator: number | null;
   denominator: number | null;
-  status: 'new' | 'viewed' | 'relevant' | 'not_relevant'
-    | 'unsure' | 'adjusted' | 'archived';
+  status: 'new' | 'viewed' | 'relevant' | 'not_relevant' | 'unsure' | 'adjusted' | 'archived';
 };
 export type TrendEvidenceDetail = {
   evidence_id: string;
@@ -19,15 +18,20 @@ export type TrendEvidenceDetail = {
   planning_event_type: string | null;
   reason_label: string | null;
 };
-const statuses = new Set(['new', 'viewed', 'relevant', 'not_relevant',
-  'unsure', 'adjusted', 'archived']);
+const statuses = new Set([
+  'new',
+  'viewed',
+  'relevant',
+  'not_relevant',
+  'unsure',
+  'adjusted',
+  'archived',
+]);
 const record = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-const nullableText = (value: unknown): boolean =>
-  value === null || typeof value === 'string';
+const nullableText = (value: unknown): boolean => value === null || typeof value === 'string';
 const count = (value: unknown): boolean =>
-  value === null || (typeof value === 'number'
-    && Number.isInteger(value) && value >= 0);
+  value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 0);
 function validDay(value: unknown): boolean {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T12:00:00Z`);
@@ -41,12 +45,20 @@ export function requireOwnTrends(data: unknown, ownerId: string): OwnedTrend[] {
   }
   const seen = new Set<string>();
   for (const item of data) {
-    if (!record(item) || item.user_id !== ownerId
-      || typeof item.id !== 'string' || !item.id || seen.has(item.id)
-      || typeof item.title !== 'string' || !item.title.trim()
-      || typeof item.statement !== 'string' || !item.statement.trim()
-      || !statuses.has(String(item.status))
-      || !count(item.numerator) || !count(item.denominator)) {
+    if (
+      !record(item) ||
+      item.user_id !== ownerId ||
+      typeof item.id !== 'string' ||
+      !item.id ||
+      seen.has(item.id) ||
+      typeof item.title !== 'string' ||
+      !item.title.trim() ||
+      typeof item.statement !== 'string' ||
+      !item.statement.trim() ||
+      !statuses.has(String(item.status)) ||
+      !count(item.numerator) ||
+      !count(item.denominator)
+    ) {
       throw new Error('trends_read_unconfirmed');
     }
     seen.add(item.id);
@@ -63,15 +75,19 @@ export function requireTrendEvidenceDetails(data: unknown): TrendEvidenceDetail[
   }
   const seen = new Set<string>();
   for (const item of data) {
-    if (!record(item)
-      || typeof item.evidence_id !== 'string' || !item.evidence_id
-      || seen.has(item.evidence_id)
-      || typeof item.evidence_type !== 'string' || !item.evidence_type
-      || !nullableText(item.session_id)
-      || !nullableText(item.activity_label)
-      || !(item.session_date === null || validDay(item.session_date))
-      || !nullableText(item.planning_event_type)
-      || !nullableText(item.reason_label)) {
+    if (
+      !record(item) ||
+      typeof item.evidence_id !== 'string' ||
+      !item.evidence_id ||
+      seen.has(item.evidence_id) ||
+      typeof item.evidence_type !== 'string' ||
+      !item.evidence_type ||
+      !nullableText(item.session_id) ||
+      !nullableText(item.activity_label) ||
+      !(item.session_date === null || validDay(item.session_date)) ||
+      !nullableText(item.planning_event_type) ||
+      !nullableText(item.reason_label)
+    ) {
       throw new Error('trend_evidence_read_unconfirmed');
     }
     seen.add(item.evidence_id);

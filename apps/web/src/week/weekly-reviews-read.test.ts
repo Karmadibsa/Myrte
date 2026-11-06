@@ -19,26 +19,31 @@ describe('verified weekly review list', () => {
 
   it('refuses null or malformed RPC/select results instead of unlocking an overwrite', () => {
     for (const input of [null, undefined, {}, false, '', [null], [{}]]) {
-      expect(() => requireOwnWeeklyReviews(input, owner))
-        .toThrow('weekly_reviews_read_unconfirmed');
+      expect(() => requireOwnWeeklyReviews(input, owner)).toThrow(
+        'weekly_reviews_read_unconfirmed',
+      );
     }
   });
 
   it('refuses a row owned by another account even if RLS is misconfigured', () => {
-    expect(() => requireOwnWeeklyReviews([{ ...row, user_id: 'synthetic-account-B' }], owner))
-      .toThrow('weekly_reviews_read_unconfirmed');
-    expect(() => requireOwnWeeklyReviews([row], ''))
-      .toThrow('weekly_reviews_read_unconfirmed');
+    expect(() =>
+      requireOwnWeeklyReviews([{ ...row, user_id: 'synthetic-account-B' }], owner),
+    ).toThrow('weekly_reviews_read_unconfirmed');
+    expect(() => requireOwnWeeklyReviews([row], '')).toThrow('weekly_reviews_read_unconfirmed');
   });
 
   it('rejects duplicate weekly receipts or incompatible review forms', () => {
-    expect(() => requireOwnWeeklyReviews([row, row], owner))
-      .toThrow('weekly_reviews_read_unconfirmed');
-    expect(() => requireOwnWeeklyReviews([row, { ...row, id: 'different-id' }], owner))
-      .toThrow('weekly_reviews_read_unconfirmed');
-    expect(() => requireOwnWeeklyReviews([{ ...row, wants_change: 'maybe' }], owner))
-      .toThrow('weekly_reviews_read_unconfirmed');
-    expect(() => requireOwnWeeklyReviews([{ ...row, helped_or_complicated_text: undefined }], owner))
-      .toThrow('weekly_reviews_read_unconfirmed');
+    expect(() => requireOwnWeeklyReviews([row, row], owner)).toThrow(
+      'weekly_reviews_read_unconfirmed',
+    );
+    expect(() => requireOwnWeeklyReviews([row, { ...row, id: 'different-id' }], owner)).toThrow(
+      'weekly_reviews_read_unconfirmed',
+    );
+    expect(() => requireOwnWeeklyReviews([{ ...row, wants_change: 'maybe' }], owner)).toThrow(
+      'weekly_reviews_read_unconfirmed',
+    );
+    expect(() =>
+      requireOwnWeeklyReviews([{ ...row, helped_or_complicated_text: undefined }], owner),
+    ).toThrow('weekly_reviews_read_unconfirmed');
   });
 });

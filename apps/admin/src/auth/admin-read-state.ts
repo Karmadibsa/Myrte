@@ -22,13 +22,22 @@ export function visibleAdminRead<T>(
   requestKey: string,
   requestRevision: number,
 ): AdminReadState<T> {
-  if (!userId || !authSession || state.userId !== userId
-    || state.authSession !== authSession
-    || state.requestKey !== requestKey
-    || state.requestRevision !== requestRevision) {
+  if (
+    !userId ||
+    !authSession ||
+    state.userId !== userId ||
+    state.authSession !== authSession ||
+    state.requestKey !== requestKey ||
+    state.requestRevision !== requestRevision
+  ) {
     return {
-      userId, authSession, requestKey, requestRevision,
-      phase: 'loading', data: null, error: null,
+      userId,
+      authSession,
+      requestKey,
+      requestRevision,
+      phase: 'loading',
+      data: null,
+      error: null,
     };
   }
   if (state.phase !== 'ready') {

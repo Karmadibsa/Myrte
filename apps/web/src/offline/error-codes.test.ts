@@ -35,7 +35,8 @@ describe('privacy-safe migration of previously stored offline errors', () => {
   });
 
   it('does not classify an old permission error as retriable', () => {
-    expect(normalizeStoredOfflineError('permission denied for relation users'))
-      .toBe('offline_mutation_replay_failed');
+    expect(normalizeStoredOfflineError('permission denied for relation users')).toBe(
+      'offline_mutation_replay_failed',
+    );
   });
 });

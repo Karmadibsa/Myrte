@@ -38,27 +38,57 @@ export function H1Page() {
   // never appear below a newly selected date, including before useEffect runs.
   const { phase, data, error, retry } = useAdminRead(load, `h1:${weekStart}`);
 
-  return <section>
-    <h1>H1 — prévu / réel / ajustements</h1>
-    <label>Semaine commençant le lundi <input type="date" value={weekStart}
-      onChange={(event) => setWeekStart(mondayForH1Date(event.target.value) ?? '')} /></label>
-    {phase === 'loading' ? <p role="status">Chargement…</p> : null}
-    {phase === 'error' ? <div>
-      <p role="alert">{error ?? 'Impossible de charger les données de la semaine.'}</p>
-      <button type="button" onClick={retry}>Réessayer</button>
-    </div> : null}
-    {phase === 'ready' && data?.length === 0
-      ? <p>Aucune donnée pour cette semaine.</p> : null}
-    {phase === 'ready' && data && data.length > 0
-      ? <table><thead><tr>
-        <th>Participant</th><th>Prévues</th><th>Comme prévu</th><th>Adaptées</th>
-        <th>Annulées</th><th>Spontanées</th><th>Reports</th><th>Bilan</th>
-      </tr></thead><tbody>{data.map((row) => <tr key={row.participant_code}>
-        <td>{row.participant_code}</td><td>{row.planned_count}</td>
-        <td>{row.completed_as_planned_count}</td><td>{row.completed_adapted_count}</td>
-        <td>{row.cancelled_count}</td><td>{row.spontaneous_count}</td>
-        <td>{row.rescheduled_events_count}</td>
-        <td>{row.weekly_review_completed ? 'Oui' : 'Non'}</td>
-      </tr>)}</tbody></table> : null}
-  </section>;
+  return (
+    <section>
+      <h1>H1 — prévu / réel / ajustements</h1>
+      <label>
+        Semaine commençant le lundi{' '}
+        <input
+          type="date"
+          value={weekStart}
+          onChange={(event) => setWeekStart(mondayForH1Date(event.target.value) ?? '')}
+        />
+      </label>
+      {phase === 'loading' ? <p role="status">Chargement…</p> : null}
+      {phase === 'error' ? (
+        <div>
+          <p role="alert">{error ?? 'Impossible de charger les données de la semaine.'}</p>
+          <button type="button" onClick={retry}>
+            Réessayer
+          </button>
+        </div>
+      ) : null}
+      {phase === 'ready' && data?.length === 0 ? <p>Aucune donnée pour cette semaine.</p> : null}
+      {phase === 'ready' && data && data.length > 0 ? (
+        <table>
+          <thead>
+            <tr>
+              <th>Participant</th>
+              <th>Prévues</th>
+              <th>Comme prévu</th>
+              <th>Adaptées</th>
+              <th>Annulées</th>
+              <th>Spontanées</th>
+              <th>Reports</th>
+              <th>Bilan</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <tr key={row.participant_code}>
+                <td>{row.participant_code}</td>
+                <td>{row.planned_count}</td>
+                <td>{row.completed_as_planned_count}</td>
+                <td>{row.completed_adapted_count}</td>
+                <td>{row.cancelled_count}</td>
+                <td>{row.spontaneous_count}</td>
+                <td>{row.rescheduled_events_count}</td>
+                <td>{row.weekly_review_completed ? 'Oui' : 'Non'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+    </section>
+  );
 }

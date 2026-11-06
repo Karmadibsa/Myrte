@@ -23,16 +23,26 @@ async function readDraft(page: Page) {
       request.onerror = () => reject(request.error);
     });
     const result = await new Promise<{
-      id: string; payload: {
-        sessionId: string; clientRequestId: string; expectedUpdatedAt: string;
-        actualDuration: string; reasonFreeText: string; changedDuration: boolean;
+      id: string;
+      payload: {
+        sessionId: string;
+        clientRequestId: string;
+        expectedUpdatedAt: string;
+        actualDuration: string;
+        reasonFreeText: string;
+        changedDuration: boolean;
       };
     } | null>((resolve, reject) => {
       const tx = db.transaction('drafts', 'readonly');
       const request = tx.objectStore('drafts').getAll();
-      request.onsuccess = () => resolve(request.result.find(
-        (item) => item.kind === 'session_result' && item.entityId === '11111111-1111-4111-8111-111111111111',
-      ) ?? null);
+      request.onsuccess = () =>
+        resolve(
+          request.result.find(
+            (item) =>
+              item.kind === 'session_result' &&
+              item.entityId === '11111111-1111-4111-8111-111111111111',
+          ) ?? null,
+        );
       request.onerror = () => reject(request.error);
     });
     db.close();
@@ -43,27 +53,42 @@ async function readDraft(page: Page) {
 test.describe('recovering a per-session result draft', () => {
   test.skip(!email || !password, 'Synthetic local E2E credentials required');
 
-  test('restores the same result and id after reload and requires consent to discard it', async ({ page }) => {
+  test('restores the same result and id after reload and requires consent to discard it', async ({
+    page,
+  }) => {
     await login(page);
 
-    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
-      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
-      route.fulfill({
-        status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({
-          id: sessionId, updated_at: firstVersion, origin: 'planned',
-          result_status: null, planned_date: '2026-10-15',
-          planned_time: '08:00:00', activity_type_id: activityId,
+    await page.route(
+      (url) =>
+        url.pathname.endsWith('/rest/v1/sessions') &&
+        url.searchParams.get('id') === 'eq.' + sessionId,
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({
+            id: sessionId,
+            updated_at: firstVersion,
+            origin: 'planned',
+            result_status: null,
+            planned_date: '2026-10-15',
+            planned_time: '08:00:00',
+            activity_type_id: activityId,
+          }),
         }),
-      }));
+    );
 
     await page.goto('/seances/' + sessionId);
-    await expect(page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' }),
+    ).toBeVisible();
     await page.getByLabel('Réalisée avec adaptation').check();
     await page.getByLabel('Durée', { exact: true }).check();
     await page.getByLabel('Durée réelle (min)').fill('27');
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
-    await expect(page.getByText('Brouillon de résultat enregistré sur cet appareil.')).toBeVisible();
+    await expect(
+      page.getByText('Brouillon de résultat enregistré sur cet appareil.'),
+    ).toBeVisible();
 
     const before = await readDraft(page);
     expect(before?.payload.actualDuration).toBe('27');
@@ -84,7 +109,9 @@ test.describe('recovering a per-session result draft', () => {
     await page.getByRole('button', { name: 'Effacer le brouillon de résultat' }).click();
     expect(await readDraft(page)).not.toBeNull();
 
-    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    page.once('dialog', async (dialog) => {
+      await dialog.accept();
+    });
     await page.getByRole('button', { name: 'Effacer le brouillon de résultat' }).click();
     await expect(page.getByLabel('Réalisée comme prévu')).toBeChecked();
     await expect.poll(() => readDraft(page)).toBeNull();
@@ -94,25 +121,39 @@ test.describe('recovering a per-session result draft', () => {
     await login(page);
     let version = firstVersion;
     let writes = 0;
-    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
-      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
-      route.fulfill({
-        status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({
-          id: sessionId, updated_at: version, origin: 'planned',
-          result_status: null, planned_date: '2026-10-15',
-          planned_time: '08:00:00', activity_type_id: activityId,
+    await page.route(
+      (url) =>
+        url.pathname.endsWith('/rest/v1/sessions') &&
+        url.searchParams.get('id') === 'eq.' + sessionId,
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({
+            id: sessionId,
+            updated_at: version,
+            origin: 'planned',
+            result_status: null,
+            planned_date: '2026-10-15',
+            planned_time: '08:00:00',
+            activity_type_id: activityId,
+          }),
         }),
-      }));
-    await page.route((url) => url.pathname.endsWith('/rpc/record_session_result_idempotent'), (route) => {
-      writes += 1;
-      return route.abort('failed');
-    });
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/record_session_result_idempotent'),
+      (route) => {
+        writes += 1;
+        return route.abort('failed');
+      },
+    );
 
     await page.goto('/seances/' + sessionId);
     await page.getByLabel('Durée réelle (min)').fill('36');
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
-    await expect(page.getByText('Brouillon de résultat enregistré sur cet appareil.')).toBeVisible();
+    await expect(
+      page.getByText('Brouillon de résultat enregistré sur cet appareil.'),
+    ).toBeVisible();
     version = secondVersion;
     await page.reload();
 
@@ -122,27 +163,43 @@ test.describe('recovering a per-session result draft', () => {
     expect(writes).toBe(0);
     expect((await readDraft(page))?.payload.expectedUpdatedAt).toBe(firstVersion);
 
-    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    page.once('dialog', async (dialog) => {
+      await dialog.accept();
+    });
     await page.getByRole('button', { name: 'Effacer le brouillon de résultat' }).click();
     await expect.poll(() => readDraft(page)).toBeNull();
   });
-  test('an existing offline result is detected after reload and cannot be submitted twice', async ({ page }) => {
+  test('an existing offline result is detected after reload and cannot be submitted twice', async ({
+    page,
+  }) => {
     await login(page);
-    await page.route((url) => url.pathname.endsWith('/rest/v1/sessions')
-      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
-      route.fulfill({
-        status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({
-          id: sessionId, updated_at: firstVersion, origin: 'planned',
-          result_status: null, planned_date: '2026-10-15',
-          planned_time: '08:00:00', activity_type_id: activityId,
+    await page.route(
+      (url) =>
+        url.pathname.endsWith('/rest/v1/sessions') &&
+        url.searchParams.get('id') === 'eq.' + sessionId,
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({
+            id: sessionId,
+            updated_at: firstVersion,
+            origin: 'planned',
+            result_status: null,
+            planned_date: '2026-10-15',
+            planned_time: '08:00:00',
+            activity_type_id: activityId,
+          }),
         }),
-      }));
+    );
     let writes = 0;
-    await page.route((url) => url.pathname.endsWith('/rpc/record_session_result_idempotent'), (route) => {
-      writes += 1;
-      return route.abort('failed');
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/record_session_result_idempotent'),
+      (route) => {
+        writes += 1;
+        return route.abort('failed');
+      },
+    );
 
     await page.goto('/seances/' + sessionId);
     await expect(page.getByLabel('Durée réelle (min)')).toBeVisible();
@@ -152,8 +209,13 @@ test.describe('recovering a per-session result draft', () => {
         const raw = localStorage.getItem(localStorage.key(i) ?? '');
         try {
           const id = JSON.parse(raw ?? 'null')?.user?.id;
-          if (typeof id === 'string') { userId = id; break; }
-        } catch { /* non-session key */ }
+          if (typeof id === 'string') {
+            userId = id;
+            break;
+          }
+        } catch {
+          /* non-session key */
+        }
       }
       if (!userId) throw new Error('missing_synthetic_session');
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -164,11 +226,15 @@ test.describe('recovering a per-session result draft', () => {
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction('mutations', 'readwrite');
         tx.objectStore('mutations').put({
-          id: 'synthetic-session-result-reload', userId,
-          kind: 'record_session_result', status: 'pending',
+          id: 'synthetic-session-result-reload',
+          userId,
+          kind: 'record_session_result',
+          status: 'pending',
           payload: { sessionId: target, clientRequestId: '33333333-3333-4333-8333-333333333333' },
-          attemptCount: 0, lastError: undefined,
-          createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+          attemptCount: 0,
+          lastError: undefined,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
           expiresAt: new Date(Date.now() + 86400000).toISOString(),
         });
         tx.oncomplete = () => resolve();
@@ -179,7 +245,11 @@ test.describe('recovering a per-session result draft', () => {
 
     try {
       await page.reload();
-      await expect(page.getByText('Un résultat de cette séance est déjà en attente de synchronisation', { exact: false })).toBeVisible();
+      await expect(
+        page.getByText('Un résultat de cette séance est déjà en attente de synchronisation', {
+          exact: false,
+        }),
+      ).toBeVisible();
       await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
       expect(writes).toBe(0);
     } finally {
@@ -199,5 +269,4 @@ test.describe('recovering a per-session result draft', () => {
       });
     }
   });
-
 });

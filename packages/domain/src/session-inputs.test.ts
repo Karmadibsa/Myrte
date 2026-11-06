@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createPlannedSessionSchema, createSpontaneousSessionSchema, recordSessionResultSchema } from './session-inputs';
+import {
+  createPlannedSessionSchema,
+  createSpontaneousSessionSchema,
+  recordSessionResultSchema,
+} from './session-inputs';
 
 const sessionId = '11111111-1111-4111-8111-111111111111';
 const activityId = '22222222-2222-4222-8222-222222222222';
@@ -103,18 +107,22 @@ describe('session result rules', () => {
   });
 
   it('rejects duplicate or overlapping reasons', () => {
-    expect(recordSessionResultSchema.safeParse({
-      ...base,
-      resultStatus: 'cancelled',
-      secondaryReasonIds: [1, 1],
-    }).success).toBe(false);
+    expect(
+      recordSessionResultSchema.safeParse({
+        ...base,
+        resultStatus: 'cancelled',
+        secondaryReasonIds: [1, 1],
+      }).success,
+    ).toBe(false);
 
-    expect(recordSessionResultSchema.safeParse({
-      ...base,
-      resultStatus: 'cancelled',
-      primaryReasonId: 1,
-      secondaryReasonIds: [1],
-    }).success).toBe(false);
+    expect(
+      recordSessionResultSchema.safeParse({
+        ...base,
+        resultStatus: 'cancelled',
+        primaryReasonId: 1,
+        secondaryReasonIds: [1],
+      }).success,
+    ).toBe(false);
   });
 
   it('requires a primary reason for reason free text', () => {
@@ -152,35 +160,39 @@ describe('session result rules', () => {
   });
 });
 
-
 describe('session measurement bounds', () => {
   it('rejects implausible planned duration and distance', () => {
-    expect(createPlannedSessionSchema.safeParse({
-      activityTypeId: activityId,
-      planningPrecision: 'date',
-      plannedDate: '2026-10-06',
-      plannedDurationMinutes: 10081,
-    }).success).toBe(false);
+    expect(
+      createPlannedSessionSchema.safeParse({
+        activityTypeId: activityId,
+        planningPrecision: 'date',
+        plannedDate: '2026-10-06',
+        plannedDurationMinutes: 10081,
+      }).success,
+    ).toBe(false);
 
-    expect(createPlannedSessionSchema.safeParse({
-      activityTypeId: activityId,
-      planningPrecision: 'date',
-      plannedDate: '2026-10-06',
-      plannedDistanceMeters: 10000001,
-    }).success).toBe(false);
+    expect(
+      createPlannedSessionSchema.safeParse({
+        activityTypeId: activityId,
+        planningPrecision: 'date',
+        plannedDate: '2026-10-06',
+        plannedDistanceMeters: 10000001,
+      }).success,
+    ).toBe(false);
   });
 
   it('keeps very large but technically valid values available', () => {
-    expect(createPlannedSessionSchema.safeParse({
-      activityTypeId: activityId,
-      planningPrecision: 'date',
-      plannedDate: '2026-10-06',
-      plannedDurationMinutes: 10080,
-      plannedDistanceMeters: 10000000,
-    }).success).toBe(true);
+    expect(
+      createPlannedSessionSchema.safeParse({
+        activityTypeId: activityId,
+        planningPrecision: 'date',
+        plannedDate: '2026-10-06',
+        plannedDurationMinutes: 10080,
+        plannedDistanceMeters: 10000000,
+      }).success,
+    ).toBe(true);
   });
 });
-
 
 describe('spontaneous session rules', () => {
   const base = {
@@ -190,22 +202,28 @@ describe('spontaneous session rules', () => {
   };
 
   it('requires an explicit start timestamp and idempotency key', () => {
-    expect(createSpontaneousSessionSchema.safeParse({
-      activityTypeId: activityId,
-    }).success).toBe(false);
+    expect(
+      createSpontaneousSessionSchema.safeParse({
+        activityTypeId: activityId,
+      }).success,
+    ).toBe(false);
 
     expect(createSpontaneousSessionSchema.safeParse(base).success).toBe(true);
   });
 
   it('accepts Feeling Scale values and rejects values outside -5 to +5', () => {
-    expect(createSpontaneousSessionSchema.safeParse({
-      ...base,
-      feelingScore: 5,
-    }).success).toBe(true);
+    expect(
+      createSpontaneousSessionSchema.safeParse({
+        ...base,
+        feelingScore: 5,
+      }).success,
+    ).toBe(true);
 
-    expect(createSpontaneousSessionSchema.safeParse({
-      ...base,
-      feelingScore: 6,
-    }).success).toBe(false);
+    expect(
+      createSpontaneousSessionSchema.safeParse({
+        ...base,
+        feelingScore: 6,
+      }).success,
+    ).toBe(false);
   });
 });

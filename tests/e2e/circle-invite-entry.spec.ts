@@ -6,12 +6,17 @@ const invite = 'a'.repeat(64);
 test.describe('Circle invite deep links and first login', () => {
   test.skip(!password, 'Local synthetic E2E credentials required');
 
-  test('a signed-out invite recipient keeps the token through login without auto-accepting', async ({ page }) => {
+  test('a signed-out invite recipient keeps the token through login without auto-accepting', async ({
+    page,
+  }) => {
     let accepts = 0;
-    await page.route((url) => url.pathname.endsWith('/rpc/accept_friend_invite'), async (route) => {
-      accepts += 1;
-      await route.abort('failed');
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/accept_friend_invite'),
+      async (route) => {
+        accepts += 1;
+        await route.abort('failed');
+      },
+    );
 
     await page.goto('/cercle#invite=' + invite);
     await expect(page).toHaveURL(/\/connexion$/);
@@ -29,28 +34,39 @@ test.describe('Circle invite deep links and first login', () => {
     await expect(page.getByRole('button', { name: 'Accepter l’invitation' })).toBeVisible();
   });
 
-  test('a person who still needs onboarding returns to the invite after setup', async ({ page }) => {
+  test('a person who still needs onboarding returns to the invite after setup', async ({
+    page,
+  }) => {
     let needsOnboarding = true;
     let completions = 0;
     let accepts = 0;
 
-    await page.route((url) => url.pathname.endsWith('/rest/v1/profiles'), async (route) => {
-      if (!needsOnboarding) return route.continue();
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({ onboarding_completed_at: null }),
-      });
-    });
-    await page.route((url) => url.pathname.endsWith('/rpc/complete_onboarding'), async (route) => {
-      completions += 1;
-      needsOnboarding = false;
-      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
-    });
-    await page.route((url) => url.pathname.endsWith('/rpc/accept_friend_invite'), async (route) => {
-      accepts += 1;
-      await route.abort('failed');
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/profiles'),
+      async (route) => {
+        if (!needsOnboarding) return route.continue();
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({ onboarding_completed_at: null }),
+        });
+      },
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/complete_onboarding'),
+      async (route) => {
+        completions += 1;
+        needsOnboarding = false;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
+      },
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/accept_friend_invite'),
+      async (route) => {
+        accepts += 1;
+        await route.abort('failed');
+      },
+    );
 
     await page.goto('/cercle#invite=' + invite);
     await expect(page).toHaveURL(/\/connexion$/);
@@ -69,12 +85,16 @@ test.describe('Circle invite deep links and first login', () => {
     expect(accepts).toBe(0);
   });
 
-  test('registration link carries invite intent in page state without adding a query parameter', async ({ page }) => {
+  test('registration link carries invite intent in page state without adding a query parameter', async ({
+    page,
+  }) => {
     await page.goto('/cercle#invite=' + invite);
     await expect(page).toHaveURL(/\/connexion$/);
     await page.getByRole('link', { name: 'Créer un compte' }).click();
     await expect(page).toHaveURL(/\/inscription$/);
-    await expect(page.getByText('ouvrez de nouveau le lien d’invitation reçu', { exact: false })).toBeVisible();
+    await expect(
+      page.getByText('ouvrez de nouveau le lien d’invitation reçu', { exact: false }),
+    ).toBeVisible();
     await page.getByRole('link', { name: 'Déjà inscrit ? Se connecter' }).click();
     await expect(page).toHaveURL(/\/connexion$/);
   });

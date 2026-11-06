@@ -8,34 +8,54 @@ const activityId = '22222222-2222-4222-8222-222222222222';
 test.describe('cross-tab draft version safety', () => {
   test.skip(!email || !password, 'Only local synthetic accounts are supported');
 
-  test('two editors cannot silently overwrite or delete the newer draft of the same session', async ({ page, context }) => {
+  test('two editors cannot silently overwrite or delete the newer draft of the same session', async ({
+    page,
+    context,
+  }) => {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).not.toHaveURL(/\/connexion$/);
 
-    await context.route((url) => url.pathname.endsWith('/rest/v1/activity_types'), (route) =>
-      route.fulfill({
-        status: 200, contentType: 'application/json',
-        body: JSON.stringify([{ id: activityId, label: 'Marche synthétique' }]),
-      }));
-    await context.route((url) => url.pathname.endsWith('/rest/v1/reason_catalog'), (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-
-    await context.route((url) => url.pathname.endsWith('/rest/v1/sessions')
-      && url.searchParams.get('id') === 'eq.' + sessionId, (route) =>
-      route.fulfill({
-        status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({
-          id: sessionId, updated_at: '2026-10-15T10:00:00.000+00:00',
-          origin: 'planned', result_status: null, activity_type_id: activityId,
-          planning_precision: 'date', planned_date: '2026-10-15',
-          planned_time: null, planned_week_start: null,
-          planned_duration_minutes: 40, planned_distance_meters: null,
-          intention_note: 'Version serveur synthétique',
+    await context.route(
+      (url) => url.pathname.endsWith('/rest/v1/activity_types'),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify([{ id: activityId, label: 'Marche synthétique' }]),
         }),
-      }));
+    );
+    await context.route(
+      (url) => url.pathname.endsWith('/rest/v1/reason_catalog'),
+      (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+    );
+
+    await context.route(
+      (url) =>
+        url.pathname.endsWith('/rest/v1/sessions') &&
+        url.searchParams.get('id') === 'eq.' + sessionId,
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({
+            id: sessionId,
+            updated_at: '2026-10-15T10:00:00.000+00:00',
+            origin: 'planned',
+            result_status: null,
+            activity_type_id: activityId,
+            planning_precision: 'date',
+            planned_date: '2026-10-15',
+            planned_time: null,
+            planned_week_start: null,
+            planned_duration_minutes: 40,
+            planned_distance_meters: null,
+            intention_note: 'Version serveur synthétique',
+          }),
+        }),
+    );
 
     // Both tabs read the same base revision before either saves.
     const tabB = await context.newPage();
@@ -48,29 +68,44 @@ test.describe('cross-tab draft version safety', () => {
 
     await page.getByLabel('Note d’intention').fill('VERSION-UN-ONGLET-A');
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
-    await expect(page.getByText('Brouillon de modification enregistré sur cet appareil.')).toBeVisible();
+    await expect(
+      page.getByText('Brouillon de modification enregistré sur cet appareil.'),
+    ).toBeVisible();
 
     await tabB.getByLabel('Note d’intention').fill('VERSION-DEUX-ONGLET-B');
     await tabB.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
-    await expect(tabB.getByText('Ce brouillon a été modifié dans un autre onglet', { exact: false })).toBeVisible();
+    await expect(
+      tabB.getByText('Ce brouillon a été modifié dans un autre onglet', { exact: false }),
+    ).toBeVisible();
     await expect(tabB.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
-    await expect(tabB.getByRole('button', { name: 'Effacer le brouillon de modification' })).toBeDisabled();
+    await expect(
+      tabB.getByRole('button', { name: 'Effacer le brouillon de modification' }),
+    ).toBeDisabled();
 
     // The user explicitly chooses to load the other tab's saved version.
-    tabB.once('dialog', async (dialog) => { await dialog.accept(); });
+    tabB.once('dialog', async (dialog) => {
+      await dialog.accept();
+    });
     await tabB.getByRole('button', { name: 'Recharger le brouillon de cet appareil' }).click();
     await expect(tabB.getByLabel('Note d’intention')).toHaveValue('VERSION-UN-ONGLET-A');
-    await expect(tabB.getByRole('button', { name: 'Enregistrer le brouillon maintenant' })).toBeEnabled();
+    await expect(
+      tabB.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }),
+    ).toBeEnabled();
 
     // The current owner can remove the synthetic local copy. This test
     // never calls the server mutation or delete RPC.
-    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    page.once('dialog', async (dialog) => {
+      await dialog.accept();
+    });
     await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
     await expect(page.getByLabel('Note d’intention')).toHaveValue('Version serveur synthétique');
     await tabB.close();
   });
 
-  test('an account change does not keep an old tab as owner of a local draft', async ({ page, context }) => {
+  test('an account change does not keep an old tab as owner of a local draft', async ({
+    page,
+    context,
+  }) => {
     // This scenario deliberately avoids user B credentials; it proves that
     // privacy cleanup invalidates the local records while other tabs exist.
     await page.goto('/connexion');

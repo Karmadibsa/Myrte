@@ -144,7 +144,7 @@ Le dépôt peut être versionné en **WIP** avant validation locale complète af
 
 Déjà implémenté statiquement :
 
-- migrations `0001` à `0097` ;
+- migrations `0001` à `0098` ;
 - schéma relationnel principal + private schema ;
 - RLS/GRANT et mutations sensibles par RPC ;
 - séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
@@ -184,17 +184,15 @@ Déjà implémenté statiquement :
 - Playwright métier : onboarding one-shot PTEST08, blocage/non-divulgation PTEST06→PTEST07 et permission de partage réversible préparés ;
 - Playwright métier : espace Étude PTEST03 avec confirmation de retrait explicitement non destructive préparé ;
 - Playwright web/admin volontairement sérialisé (1 worker) tant que les fixtures DB/comptes ne sont pas isolés par worker ;
-- audit statique renforcé : 97 migrations présentes, numéros/plan pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
+- audit statique renforcé : 98 migrations présentes, 99 fichiers pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
 
 Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
 
 Avant de modifier ce travail, lis les migrations dans l'ordre. Si tu proposes de remplacer une règle déjà codée, explique d'abord le gain attendu et le coût de migration.
 
-
 ## Note de numérotation — 7 octobre 2026
 
 Une collision de numéros est apparue pendant deux travaux parallèles autour de 0070–0072. Elle a été résolue sans perte de contenu : les migrations concurrentes existantes conservent 0070–0072, le détail séance est 0073, puis les gardes user_blocks / close_friend_flags / minimisation historique profil sont 0074–0076. La séquence courante est continue et sans doublon.
-
 
 ## Durcissements ajoutés après 0076
 

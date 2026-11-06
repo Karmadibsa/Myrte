@@ -9,10 +9,12 @@ import {
 const sessionA = { synthetic: 'first' };
 const sessionB = { synthetic: 'second' };
 const first: MfaPageScope = {
-  userId: 'test-user', authSession: sessionA, revision: 3,
+  userId: 'test-user',
+  authSession: sessionA,
+  revision: 3,
 };
 
-describe('MFA screen never shows another session\'s QR or secret', () => {
+describe("MFA screen never shows another session's QR or secret", () => {
   it('displays a TOTP enrollment only inside the original session scope', () => {
     expect(isCurrentMfaPageScope(first, 'test-user', sessionA)).toBe(true);
     expect(isCurrentMfaPageScope(first, 'another-user', sessionA)).toBe(false);
@@ -56,12 +58,18 @@ describe('no destructive MFA action after JWT/account rotation', () => {
 
   it('fails closed when the browser logged out or the token changed', () => {
     expect(isSameMfaPreparationSession('test-user', originalToken, null)).toBe(false);
-    expect(isSameMfaPreparationSession('test-user', originalToken, {
-      ...matching, access_token: 'rotated',
-    })).toBe(false);
-    expect(isSameMfaPreparationSession('test-user', originalToken, {
-      ...matching, user: { id: 'other-user' },
-    })).toBe(false);
+    expect(
+      isSameMfaPreparationSession('test-user', originalToken, {
+        ...matching,
+        access_token: 'rotated',
+      }),
+    ).toBe(false);
+    expect(
+      isSameMfaPreparationSession('test-user', originalToken, {
+        ...matching,
+        user: { id: 'other-user' },
+      }),
+    ).toBe(false);
     expect(isSameMfaPreparationSession('', originalToken, matching)).toBe(false);
     expect(isSameMfaPreparationSession('test-user', '', matching)).toBe(false);
   });

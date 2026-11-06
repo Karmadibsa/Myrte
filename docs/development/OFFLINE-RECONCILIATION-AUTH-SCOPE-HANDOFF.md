@@ -21,6 +21,7 @@ L'ancien mécanisme `isSameUnconfirmedSnapshot` continue à refuser les entrées
 ### Présentation et actions de la file
 
 `apps/web/src/offline/OfflineSyncStatus.tsx` :
+
 - garde `queueState` lié à `userId` **et à la référence d'objet Auth `session`**. `visibleSessionView` renvoie immédiatement une vue neutre lors d'un changement de compte ou de session (avant `useEffect`).
 - associe `serverVerification` à cette même référence de session ; une confirmation ancienne ne peut pas apparaître sous un nouveau JWT ;
 - après erreur de lecture du snapshot local, **vide les entrées actionnables** et montre un avertissement avec bouton `Actualiser les saisies locales` ; ne conserve pas d'anciens boutons de suppression ou de relance ;

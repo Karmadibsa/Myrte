@@ -56,19 +56,31 @@ describe('scoped admin research reads', () => {
       data: null,
       error: null,
     });
-    expect(visible({
-      ...ready,
-      phase: 'error',
-      data: null,
-      error: 'Lecture indisponible.',
-    }, 'researcher-A', sessionA, ready.requestKey, 4).error).toBeNull();
+    expect(
+      visible(
+        {
+          ...ready,
+          phase: 'error',
+          data: null,
+          error: 'Lecture indisponible.',
+        },
+        'researcher-A',
+        sessionA,
+        ready.requestKey,
+        4,
+      ).error,
+    ).toBeNull();
   });
 
   it('does not show old values during loading/error, and distinguishes a confirmed empty result', () => {
     expect(visible({ ...ready, phase: 'loading' }).data).toBeNull();
-    expect(visible({
-      ...ready, phase: 'error', error: 'Lecture indisponible.',
-    })).toMatchObject({ phase: 'error', data: null, error: 'Lecture indisponible.' });
+    expect(
+      visible({
+        ...ready,
+        phase: 'error',
+        error: 'Lecture indisponible.',
+      }),
+    ).toMatchObject({ phase: 'error', data: null, error: 'Lecture indisponible.' });
     expect(visible({ ...ready, data: [] })).toMatchObject({ phase: 'ready', data: [] });
   });
 });

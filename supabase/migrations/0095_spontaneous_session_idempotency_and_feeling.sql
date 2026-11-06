@@ -1,5 +1,9 @@
 begin;
 
+drop function if exists public.create_spontaneous_session_idempotent(
+  uuid, timestamptz, uuid, integer, integer
+);
+
 create or replace function public.create_spontaneous_session_idempotent(
   p_activity_type_id uuid,
   p_actual_started_at timestamptz,

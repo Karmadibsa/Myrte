@@ -25,12 +25,16 @@ export function pendingCreationRequestStatus(
     // The queue reader is already owner-scoped; enforce this again because
     // this pure helper may also be invoked with a mixed-account snapshot.
     if (item.userId !== userId || item.kind !== kind) continue;
-    if (!item.payload || typeof item.payload !== 'object' || Array.isArray(item.payload)
-      || typeof (item.payload as { clientRequestId?: unknown }).clientRequestId !== 'string'
-      || !(item.payload as { clientRequestId: string }).clientRequestId
-      || !statuses.has(item.status)
-      || typeof item.updatedAt !== 'string'
-      || !Number.isFinite(Date.parse(item.updatedAt))) {
+    if (
+      !item.payload ||
+      typeof item.payload !== 'object' ||
+      Array.isArray(item.payload) ||
+      typeof (item.payload as { clientRequestId?: unknown }).clientRequestId !== 'string' ||
+      !(item.payload as { clientRequestId: string }).clientRequestId ||
+      !statuses.has(item.status) ||
+      typeof item.updatedAt !== 'string' ||
+      !Number.isFinite(Date.parse(item.updatedAt))
+    ) {
       // A malformed owned entry might BE the original request. Never
       // interpret its unreadable identity as proof that no request exists.
       throw new Error('creation_queue_unreadable');
@@ -49,9 +53,17 @@ export async function getPendingCreationRequestStatus(
   kind: CreationKind,
   clientRequestId: string,
 ): Promise<OfflineMutationStatus | null> {
-  if (!userId || !clientRequestId
-    || (kind !== 'create_planned_session' && kind !== 'create_spontaneous_session')) {
+  if (
+    !userId ||
+    !clientRequestId ||
+    (kind !== 'create_planned_session' && kind !== 'create_spontaneous_session')
+  ) {
     throw new Error('creation_queue_invalid_identity');
   }
-  return pendingCreationRequestStatus(await readOwnedLocalQueue(userId), userId, kind, clientRequestId);
+  return pendingCreationRequestStatus(
+    await readOwnedLocalQueue(userId),
+    userId,
+    kind,
+    clientRequestId,
+  );
 }

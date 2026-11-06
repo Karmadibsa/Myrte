@@ -1,6 +1,6 @@
 # Myrte Admin — requêtes asynchrones, exports et données pseudonymisées
 
-**16 octobre 2026 — code poussé sur `dev`; aucun test, build, migration ou déploiement exécuté.** 
+**16 octobre 2026 — code poussé sur `dev`; aucun test, build, migration ou déploiement exécuté.**
 `main` inchangée ; PR #11 en brouillon. Aucun changement de DA.
 
 ## Défauts concrets observés dans l'état précédent

@@ -26,13 +26,20 @@ test.describe('resumable spontaneous activity', () => {
     await page.getByRole('button', { name: 'Effacer le brouillon d’activité' }).click();
     await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('27');
 
-    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    page.once('dialog', async (dialog) => {
+      await dialog.accept();
+    });
     await page.getByRole('button', { name: 'Effacer le brouillon d’activité' }).click();
     await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('');
-    await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toHaveCount(0);
+    await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toHaveCount(
+      0,
+    );
   });
 
-  test('restores unfinished values and removes their draft after local queue acceptance', async ({ page, context }) => {
+  test('restores unfinished values and removes their draft after local queue acceptance', async ({
+    page,
+    context,
+  }) => {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
@@ -49,30 +56,42 @@ test.describe('resumable spontaneous activity', () => {
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toBeVisible();
 
-    const readDraft = () => page.evaluate(async () => {
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const req = indexedDB.open('myrte-local');
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+    const readDraft = () =>
+      page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const req = indexedDB.open('myrte-local');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        const rows = await new Promise<
+          Array<{
+            id: string;
+            kind: string;
+            payload: {
+              clientRequestId: string;
+              duration: string;
+              distance: string;
+              feeling: string;
+            };
+          }>
+        >((resolve, reject) => {
+          const tx = db.transaction('drafts', 'readonly');
+          const req = tx.objectStore('drafts').getAll();
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return rows.find((item) => item.kind === 'spontaneous_session') ?? null;
       });
-      const rows = await new Promise<Array<{ id: string; kind: string; payload: {
-        clientRequestId: string; duration: string; distance: string; feeling: string;
-      } }>>((resolve, reject) => {
-        const tx = db.transaction('drafts', 'readonly');
-        const req = tx.objectStore('drafts').getAll();
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      db.close();
-      return rows.find((item) => item.kind === 'spontaneous_session') ?? null;
-    });
 
     const before = await readDraft();
     expect(before?.payload.duration).toBe('29');
     const originalRequestId = before!.payload.clientRequestId;
 
     await page.reload();
-    await expect(page.getByText('Votre brouillon d’activité a été récupéré sur cet appareil.')).toBeVisible();
+    await expect(
+      page.getByText('Votre brouillon d’activité a été récupéré sur cet appareil.'),
+    ).toBeVisible();
     await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('29');
     await expect(page.getByLabel('Distance réelle (m)')).toHaveValue('6400');
     await expect(page.getByLabel('Ressenti après la séance (-5 à +5)')).toHaveValue('3');

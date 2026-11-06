@@ -12,7 +12,10 @@ describe('onboarding custom activity catalog privacy', () => {
   it('shows owned activity labels only while that account is active', () => {
     expect(currentOnboardingActivityCatalog(a, 'account-a')).toBe(a);
     expect(currentOnboardingActivityCatalog(a, 'account-b')).toEqual({
-      userId: 'account-b', status: 'loading', activities: [], error: null,
+      userId: 'account-b',
+      status: 'loading',
+      activities: [],
+      error: null,
     });
     expect(currentOnboardingActivityCatalog(a, null).activities).toEqual([]);
   });

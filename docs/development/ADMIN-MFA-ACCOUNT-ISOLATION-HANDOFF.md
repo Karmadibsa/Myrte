@@ -34,7 +34,6 @@
 
 Les invariants d'accès et la non-divulgation du secret TOTP priment sur la présentation. Claude peut proposer des parcours MFA plus clairs et critiquer les textes ou l'organisation, **avec justification**, sans afficher des données avant validation Auth/AAL2/rôle.
 
-
 ## Complément — session MFA et paramètres (16 octobre 2026, deuxième passe)
 
 **Risque constaté dans le code** : `AdminSettingsPage` mémorisait ses rôles et son assurance dans des états indépendants, avec un `useEffect([])`. Une page laissée ouverte pendant un changement de compte ou un renouvellement de session pouvait afficher les anciens rôles/AAL, voire transformer une erreur de lecture en faux « Aucun rôle ». `MfaPage` masquait déjà le secret au changement de compte, mais n'isolait pas son composant d'enrôlement au remplacement de session **du même utilisateur**. Les anciennes préparations pouvaient continuer les requêtes de nettoyage/création MFA après une bascule d'identifiants. Enfin `AuthProvider` ne gérait pas le rejet de `auth.getSession()` au démarrage (risque d'écran « Chargement… » infini).

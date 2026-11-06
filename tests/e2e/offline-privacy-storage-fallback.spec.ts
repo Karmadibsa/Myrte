@@ -6,12 +6,16 @@ const password = process.env.MYRTE_E2E_PASSWORD;
 test.describe('cross-tab privacy purge without BroadcastChannel', () => {
   test.skip(!email || !password, 'Synthetic local E2E account required');
 
-  test('storage fallback suspends the other tab and clears a local draft', async ({ page, context }) => {
+  test('storage fallback suspends the other tab and clears a local draft', async ({
+    page,
+    context,
+  }) => {
     // Must run BEFORE the application imports drafts.ts, otherwise its module
     // scope already captured a BroadcastChannel instance.
     await context.addInitScript(() => {
       Object.defineProperty(window, 'BroadcastChannel', {
-        configurable: true, value: undefined,
+        configurable: true,
+        value: undefined,
       });
     });
 
@@ -59,30 +63,34 @@ test.describe('cross-tab privacy purge without BroadcastChannel', () => {
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion$/);
 
-    await expect.poll(() => otherTab.evaluate(() =>
-      sessionStorage.getItem('myrte:e2e-received-privacy-purge'),
-    )).toBe('1');
+    await expect
+      .poll(() =>
+        otherTab.evaluate(() => sessionStorage.getItem('myrte:e2e-received-privacy-purge')),
+      )
+      .toBe('1');
 
-    const pulse = await page.evaluate(() =>
-      localStorage.getItem('myrte:local-purge-pulse-v1'),
-    );
+    const pulse = await page.evaluate(() => localStorage.getItem('myrte:local-purge-pulse-v1'));
     expect(pulse).toMatch(/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i);
 
-    await expect.poll(() => otherTab.evaluate(async () => {
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const open = indexedDB.open('myrte-local');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => resolve(open.result);
-      });
-      const found = await new Promise<unknown>((resolve, reject) => {
-        const tx = db.transaction('drafts', 'readonly');
-        const request = tx.objectStore('drafts').get('synthetic-storage-fallback-draft');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      db.close();
-      return found === undefined;
-    })).toBe(true);
+    await expect
+      .poll(() =>
+        otherTab.evaluate(async () => {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const open = indexedDB.open('myrte-local');
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => resolve(open.result);
+          });
+          const found = await new Promise<unknown>((resolve, reject) => {
+            const tx = db.transaction('drafts', 'readonly');
+            const request = tx.objectStore('drafts').get('synthetic-storage-fallback-draft');
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          db.close();
+          return found === undefined;
+        }),
+      )
+      .toBe(true);
 
     await expect(otherTab).toHaveURL(/\/connexion$/, { timeout: 15000 });
     await otherTab.close();

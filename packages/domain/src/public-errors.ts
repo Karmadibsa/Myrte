@@ -17,7 +17,8 @@ export type PublicAction =
   | 'administration'
   | 'research_export'
   | 'mfa';
-export type PublicErrorCode = 'network' | 'unauthorized' | 'forbidden' | 'conflict' | 'validation' | 'unknown';
+export type PublicErrorCode =
+  'network' | 'unauthorized' | 'forbidden' | 'conflict' | 'validation' | 'unknown';
 
 export type PublicActionError = {
   code: PublicErrorCode;
@@ -32,11 +33,12 @@ function readErrorFields(error: unknown) {
   const candidate = error as Record<string, unknown>;
   return {
     code: typeof candidate.code === 'string' ? candidate.code : '',
-    status: typeof candidate.status === 'number'
-      ? candidate.status
-      : typeof candidate.status === 'string' && /^\d{3}$/.test(candidate.status)
-        ? Number(candidate.status)
-        : 0,
+    status:
+      typeof candidate.status === 'number'
+        ? candidate.status
+        : typeof candidate.status === 'string' && /^\d{3}$/.test(candidate.status)
+          ? Number(candidate.status)
+          : 0,
     // Used only for matching known transport signatures, never displayed or logged.
     message: typeof candidate.message === 'string' ? candidate.message : '',
   };
@@ -46,10 +48,17 @@ export function classifyPublicError(error: unknown): PublicErrorCode {
   const { code, status, message } = readErrorFields(error);
   if (status === 401 || code === 'PGRST301') return 'unauthorized';
   if (status === 403 || code === '42501') return 'forbidden';
-  if (status === 409 || code === '40001' || code === '23505'
-    || message.includes('client_request_id_reused_with_different_payload')) return 'conflict';
+  if (
+    status === 409 ||
+    code === '40001' ||
+    code === '23505' ||
+    message.includes('client_request_id_reused_with_different_payload')
+  )
+    return 'conflict';
   if (code === '23514' || code === '22023' || status === 422) return 'validation';
-  if (/(?:failed to fetch|networkerror|network request failed|load failed|fetcherror)/i.test(message)) {
+  if (
+    /(?:failed to fetch|networkerror|network request failed|load failed|fetcherror)/i.test(message)
+  ) {
     return 'network';
   }
   return 'unknown';
@@ -63,13 +72,15 @@ const commonMessages: Record<Exclude<PublicErrorCode, 'network' | 'unknown'>, st
 };
 
 const networkMessages: Record<PublicAction, string> = {
-  onboarding: 'La connexion a été interrompue. Vos réponses restent dans le formulaire. Vérifiez votre réseau puis réessayez.',
+  onboarding:
+    'La connexion a été interrompue. Vos réponses restent dans le formulaire. Vérifiez votre réseau puis réessayez.',
   activity_catalog: 'Impossible de charger les activités. Vérifiez votre connexion puis réessayez.',
   data_export: 'Votre export n’a pas été créé. Vérifiez votre connexion puis réessayez.',
   profile: 'La connexion est interrompue. Vérifiez votre réseau puis réessayez.',
   activities: 'La connexion est interrompue. Vérifiez votre réseau puis réessayez.',
   privacy: 'Vos réglages n’ont pas pu être synchronisés. Vérifiez votre connexion puis réessayez.',
-  notifications: 'Les réglages n’ont pas pu être synchronisés. Vérifiez votre connexion puis réessayez.',
+  notifications:
+    'Les réglages n’ont pas pu être synchronisés. Vérifiez votre connexion puis réessayez.',
   session: 'La séance n’a pas pu être synchronisée. Vérifiez votre connexion puis réessayez.',
   weekly_review: 'Le bilan n’a pas pu être synchronisé. Vérifiez votre connexion puis réessayez.',
   study: 'La connexion est interrompue. Vérifiez votre réseau puis réessayez.',
@@ -77,13 +88,15 @@ const networkMessages: Record<PublicAction, string> = {
   history: 'L’historique n’a pas pu être chargé. Vérifiez votre connexion puis réessayez.',
   trends: 'Les tendances n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.',
   home: 'Les informations n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.',
-  administration: 'L’administration ne peut pas communiquer avec le serveur. Vérifiez la connexion puis réessayez.',
+  administration:
+    'L’administration ne peut pas communiquer avec le serveur. Vérifiez la connexion puis réessayez.',
   research_export: 'L’export de recherche n’a pas été créé. Vérifiez la connexion puis réessayez.',
   mfa: 'L’authentification renforcée n’a pas pu être vérifiée. Vérifiez la connexion puis réessayez.',
 };
 
 const unknownMessages: Record<PublicAction, string> = {
-  onboarding: 'Impossible de terminer la configuration pour le moment. Vos réponses restent dans le formulaire. Vous pouvez réessayer.',
+  onboarding:
+    'Impossible de terminer la configuration pour le moment. Vos réponses restent dans le formulaire. Vous pouvez réessayer.',
   activity_catalog: 'Impossible de charger les activités pour le moment. Vous pouvez réessayer.',
   data_export: 'Votre export n’a pas été créé. Réessayez dans un instant.',
   profile: 'Impossible de charger ou enregistrer le profil pour le moment. Réessayez.',
@@ -99,7 +112,7 @@ const unknownMessages: Record<PublicAction, string> = {
   home: 'Impossible de charger les informations pour le moment. Réessayez.',
   administration: 'Impossible d’effectuer cette opération d’administration. Réessayez.',
   research_export: 'L’export de recherche n’a pas été créé. Réessayez dans un instant.',
-  mfa: 'Impossible de vérifier l’authentification renforcée pour le moment. Réessayez.' ,
+  mfa: 'Impossible de vérifier l’authentification renforcée pour le moment. Réessayez.',
 };
 
 export function toPublicActionError(error: unknown, action: PublicAction): PublicActionError {

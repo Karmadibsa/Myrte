@@ -1,6 +1,6 @@
 begin;
 
-create or replace function public.evaluate_trends(p_as_of date default current_date)
+create or replace function public.evaluate_trends(p_as_of date)
 returns setof public.trends
 language plpgsql
 security definer
@@ -170,7 +170,7 @@ begin
   end loop;
 end;
 $$;
-revoke all on function public.evaluate_trends(date) from public;
-grant execute on function public.evaluate_trends(date) to authenticated;
+revoke all on function public.evaluate_trends(date)
+  from authenticated, anon, public;
 
 commit;

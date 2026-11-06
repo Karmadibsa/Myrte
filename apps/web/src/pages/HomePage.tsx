@@ -17,9 +17,16 @@ function FlexibleStartLinks() {
   return (
     <section aria-labelledby="flexible-start-title">
       <h2 id="flexible-start-title">Commencer ou reprendre à votre rythme</h2>
-      <p>Pas besoin de suivre un programme. Vous pouvez simplement garder une trace de ce que vous avez fait, ou poser une intention pour la semaine, sans choisir de jour ni d’heure.</p>
-      <p><Link to="/seances/spontanee">Noter une activité déjà réalisée</Link></p>
-      <p><Link to="/semaine?mode=souple">Prévoir une activité sans fixer de date</Link></p>
+      <p>
+        Pas besoin de suivre un programme. Vous pouvez simplement garder une trace de ce que vous
+        avez fait, ou poser une intention pour la semaine, sans choisir de jour ni d’heure.
+      </p>
+      <p>
+        <Link to="/seances/spontanee">Noter une activité déjà réalisée</Link>
+      </p>
+      <p>
+        <Link to="/semaine?mode=souple">Prévoir une activité sans fixer de date</Link>
+      </p>
     </section>
   );
 }
@@ -27,7 +34,6 @@ function FlexibleStartLinks() {
 export function HomePage() {
   const { data, error, phase, retry } = usePrivateRead(loadHome, homeError);
   const loading = phase === 'loading';
-
 
   return (
     <section aria-labelledby="home-title">
@@ -44,8 +50,14 @@ export function HomePage() {
 
       {!loading && !data ? (
         <>
-          <p>Le résumé n’est pas disponible pour le moment. Les autres rubriques restent accessibles depuis la navigation.</p>
-          <p>Vous pouvez toujours commencer par une action libre. Les informations de suivi n’ont pas été chargées ; ces raccourcis ne prétendent pas qu’une activité est absente ou terminée.</p>
+          <p>
+            Le résumé n’est pas disponible pour le moment. Les autres rubriques restent accessibles
+            depuis la navigation.
+          </p>
+          <p>
+            Vous pouvez toujours commencer par une action libre. Les informations de suivi n’ont pas
+            été chargées ; ces raccourcis ne prétendent pas qu’une activité est absente ou terminée.
+          </p>
           <FlexibleStartLinks />
         </>
       ) : null}
@@ -53,46 +65,56 @@ export function HomePage() {
       {data ? (
         <>
           <h2>À faire</h2>
-          {data.pending_results.length === 0 && data.weekly_review_completed && data.study_actions.length === 0
-            ? <p>Rien de particulier à renseigner pour le moment.</p>
-            : (
-              <ul>
-                {data.pending_results.map((session) => (
-                  <li key={session.id}>
-                    <Link to={`/seances/${session.id}`}>Renseigner la séance du {session.planned_date}</Link>
-                  </li>
-                ))}
-                {!data.weekly_review_completed
-                  ? <li><Link to="/suivi/bilans">Faire le bilan de la semaine</Link></li>
-                  : null}
-                {data.study_actions.map((action) => (
-                  <li key={action.id}>
-                    <Link to="/etude">Action Étude : {action.action_type}
-                      {action.due_at ? ` — ${new Date(action.due_at).toLocaleDateString('fr-FR')}` : ''}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+          {data.pending_results.length === 0 &&
+          data.weekly_review_completed &&
+          data.study_actions.length === 0 ? (
+            <p>Rien de particulier à renseigner pour le moment.</p>
+          ) : (
+            <ul>
+              {data.pending_results.map((session) => (
+                <li key={session.id}>
+                  <Link to={`/seances/${session.id}`}>
+                    Renseigner la séance du {session.planned_date}
+                  </Link>
+                </li>
+              ))}
+              {!data.weekly_review_completed ? (
+                <li>
+                  <Link to="/suivi/bilans">Faire le bilan de la semaine</Link>
+                </li>
+              ) : null}
+              {data.study_actions.map((action) => (
+                <li key={action.id}>
+                  <Link to="/etude">
+                    Action Étude : {action.action_type}
+                    {action.due_at
+                      ? ` — ${new Date(action.due_at).toLocaleDateString('fr-FR')}`
+                      : ''}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <h2>Prévu prochainement</h2>
-          {data.planned_next.length === 0
-            ? <p>Aucune séance prévue dans les prochains jours.</p>
-            : (
-              <ul>
-                {data.planned_next.map((session) => (
-                  <li key={session.id}>
-                    <Link to={`/seances/${session.id}`}>
-                      {session.planned_date ?? session.planned_week_start} {session.planned_time ?? ''}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+          {data.planned_next.length === 0 ? (
+            <p>Aucune séance prévue dans les prochains jours.</p>
+          ) : (
+            <ul>
+              {data.planned_next.map((session) => (
+                <li key={session.id}>
+                  <Link to={`/seances/${session.id}`}>
+                    {session.planned_date ?? session.planned_week_start}{' '}
+                    {session.planned_time ?? ''}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
 
-          {data.planned_next.length === 0 && data.pending_results.length === 0
-            ? <FlexibleStartLinks />
-            : null}
+          {data.planned_next.length === 0 && data.pending_results.length === 0 ? (
+            <FlexibleStartLinks />
+          ) : null}
 
           {data.latest_new_trend ? (
             <section aria-labelledby="trend-home">

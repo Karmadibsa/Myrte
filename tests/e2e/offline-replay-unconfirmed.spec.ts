@@ -9,13 +9,18 @@ const mutationId = 'create_planned_session:' + clientRequestId;
 test.describe('offline replay response must confirm its write', () => {
   test.skip(!email || !password, 'Synthetic local E2E credentials required');
 
-  test('HTTP 200 with null RPC body keeps the original operation for manual review', async ({ page }) => {
+  test('HTTP 200 with null RPC body keeps the original operation for manual review', async ({
+    page,
+  }) => {
     let calls = 0;
-    await page.route((url) => url.pathname.endsWith('/rpc/create_planned_session'), (route) => {
-      calls += 1;
-      // Deliberately no actual write to the test database.
-      return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/create_planned_session'),
+      (route) => {
+        calls += 1;
+        // Deliberately no actual write to the test database.
+        return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
+      },
+    );
 
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
@@ -24,56 +29,70 @@ test.describe('offline replay response must confirm its write', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/semaine');
 
-    await page.evaluate(async ({ mutationId, clientRequestId, activityTypeId }) => {
-      let userId: string | null = null;
-      for (let index = 0; index < localStorage.length; index += 1) {
-        const raw = localStorage.getItem(localStorage.key(index) ?? '');
-        try {
-          const value = JSON.parse(raw ?? 'null')?.user?.id;
-          if (typeof value === 'string') { userId = value; break; }
-        } catch { /* Unrelated storage entry. */ }
-      }
-      if (!userId) throw new Error('synthetic_auth_session_not_found');
+    await page.evaluate(
+      async ({ mutationId, clientRequestId, activityTypeId }) => {
+        let userId: string | null = null;
+        for (let index = 0; index < localStorage.length; index += 1) {
+          const raw = localStorage.getItem(localStorage.key(index) ?? '');
+          try {
+            const value = JSON.parse(raw ?? 'null')?.user?.id;
+            if (typeof value === 'string') {
+              userId = value;
+              break;
+            }
+          } catch {
+            /* Unrelated storage entry. */
+          }
+        }
+        if (!userId) throw new Error('synthetic_auth_session_not_found');
 
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const req = indexedDB.open('myrte-local');
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction('mutations', 'readwrite');
-        tx.objectStore('mutations').put({
-          id: mutationId,
-          userId,
-          kind: 'create_planned_session',
-          payload: {
-            activityTypeId, clientRequestId,
-            planningPrecision: 'date', plannedDate: '2026-10-15',
-          },
-          status: 'pending',
-          attemptCount: 0,
-          dispatchAttempted: false,
-          uncertainServerOutcome: false,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+          const req = indexedDB.open('myrte-local');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
         });
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-      });
-      db.close();
-    }, { mutationId, clientRequestId, activityTypeId });
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction('mutations', 'readwrite');
+          tx.objectStore('mutations').put({
+            id: mutationId,
+            userId,
+            kind: 'create_planned_session',
+            payload: {
+              activityTypeId,
+              clientRequestId,
+              planningPrecision: 'date',
+              plannedDate: '2026-10-15',
+            },
+            status: 'pending',
+            attemptCount: 0,
+            dispatchAttempted: false,
+            uncertainServerOutcome: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 86400000).toISOString(),
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+        db.close();
+      },
+      { mutationId, clientRequestId, activityTypeId },
+    );
 
     try {
       await page.evaluate(() => window.dispatchEvent(new Event('myrte:offline-queue-changed')));
       const syncStatus = page.getByRole('complementary', { name: 'État de synchronisation' });
-      await expect(syncStatus.getByRole('button', { name: 'Synchroniser maintenant' })).toBeVisible();
+      await expect(
+        syncStatus.getByRole('button', { name: 'Synchroniser maintenant' }),
+      ).toBeVisible();
       await syncStatus.getByRole('button', { name: 'Synchroniser maintenant' }).click();
 
-      await expect(syncStatus.getByText('Myrte n’a pas pu confirmer que cette saisie a été enregistrée', {
-        exact: false,
-      })).toBeVisible();
+      await expect(
+        syncStatus.getByText('Myrte n’a pas pu confirmer que cette saisie a été enregistrée', {
+          exact: false,
+        }),
+      ).toBeVisible();
       await expect(syncStatus.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
       expect(calls).toBe(1);
 
@@ -83,10 +102,15 @@ test.describe('offline replay response must confirm its write', () => {
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => reject(req.error);
         });
-        const row = await new Promise<{
-          status: string; lastError?: string; attemptCount: number;
-          payload: { clientRequestId: string };
-        } | undefined>((resolve, reject) => {
+        const row = await new Promise<
+          | {
+              status: string;
+              lastError?: string;
+              attemptCount: number;
+              payload: { clientRequestId: string };
+            }
+          | undefined
+        >((resolve, reject) => {
           const tx = db.transaction('mutations', 'readonly');
           const req = tx.objectStore('mutations').get(id);
           req.onsuccess = () => resolve(req.result);

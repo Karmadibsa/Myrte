@@ -14,10 +14,13 @@ export function confirmedOwnSessionReceipt(
 ): { id: string } | null {
   if (!userId || !clientRequestId) return null;
   const row = confirmedRpcRow(data) as (Record<string, unknown> & { id: string }) | null;
-  if (!row
-    || row.user_id !== userId
-    || row.client_request_id !== clientRequestId
-    || row.origin !== origin) return null;
+  if (
+    !row ||
+    row.user_id !== userId ||
+    row.client_request_id !== clientRequestId ||
+    row.origin !== origin
+  )
+    return null;
   return { id: row.id };
 }
 
@@ -30,9 +33,12 @@ export function confirmedOwnWeeklyReviewReceipt(
 ): { id: string } | null {
   if (!userId || !clientRequestId || !weekStart) return null;
   const row = confirmedRpcRow(data) as (Record<string, unknown> & { id: string }) | null;
-  if (!row
-    || row.user_id !== userId
-    || row.last_client_request_id !== clientRequestId
-    || row.week_start !== weekStart) return null;
+  if (
+    !row ||
+    row.user_id !== userId ||
+    row.last_client_request_id !== clientRequestId ||
+    row.week_start !== weekStart
+  )
+    return null;
   return { id: row.id };
 }

@@ -31,17 +31,30 @@ import {
   isOfflineConflictError,
 } from './retry-policy';
 import {
-  canFinalizeReplay, isCurrentReplayAuthSession,
-  replayFinalizationFlags, shouldContinueReplay, type ReplayAuthScope,
+  canFinalizeReplay,
+  isCurrentReplayAuthSession,
+  replayFinalizationFlags,
+  shouldContinueReplay,
+  type ReplayAuthScope,
 } from './replay-guard';
 import { isConfirmedOfflineReplay } from './replay-confirmation';
-import { isCurrentQueueAction, mayWriteExpectedWeeklyReview, type QueueActionSnapshot } from './queue-action-guard';
+import {
+  isCurrentQueueAction,
+  mayWriteExpectedWeeklyReview,
+  type QueueActionSnapshot,
+} from './queue-action-guard';
 import { assertNoOtherQueuedSessionResult } from './queue-preflight-integrity';
 import { notifyLocalQueueChanged } from './queue-events';
 import { interruptedReplayReviewUpdate } from './interrupted-replay';
-import { invalidQueuedMutationUpdate, isDispatchableQueuedMutation } from './replay-dispatch-preflight';
+import {
+  invalidQueuedMutationUpdate,
+  isDispatchableQueuedMutation,
+} from './replay-dispatch-preflight';
 import { quarantineUncertainReplay, requiresUncertainReplayReview } from './uncertain-replay';
-import { canAcknowledgeExistingOfflineRequest, uncertainFallbackAction } from './uncertain-fallback-state';
+import {
+  canAcknowledgeExistingOfflineRequest,
+  uncertainFallbackAction,
+} from './uncertain-fallback-state';
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const STALE_SYNC_MS = 30 * 60 * 1000;
@@ -121,24 +134,35 @@ export function mutationId(kind: OfflineMutationKind, payload: unknown, userId: 
  * than risking a second clientRequestId for a response already lost.
  */
 export function canReplacePendingWeeklyReview(
-  existing: Pick<OfflineMutation, 'kind' | 'status' | 'attemptCount'
-    | 'dispatchAttempted' | 'uncertainServerOutcome' | 'lastError' | 'payload'>,
+  existing: Pick<
+    OfflineMutation,
+    | 'kind'
+    | 'status'
+    | 'attemptCount'
+    | 'dispatchAttempted'
+    | 'uncertainServerOutcome'
+    | 'lastError'
+    | 'payload'
+  >,
   nextOrigin: 'offline' | 'uncertain',
 ): boolean {
-  return existing.kind === 'submit_weekly_review'
-    && existing.status === 'pending'
-    && existing.attemptCount === 0
-    && existing.dispatchAttempted === false
-    && existing.uncertainServerOutcome === false
-    && !existing.lastError
-    && submitWeeklyReviewInputSchema.safeParse(existing.payload).success
-    && nextOrigin === 'offline';
+  return (
+    existing.kind === 'submit_weekly_review' &&
+    existing.status === 'pending' &&
+    existing.attemptCount === 0 &&
+    existing.dispatchAttempted === false &&
+    existing.uncertainServerOutcome === false &&
+    !existing.lastError &&
+    submitWeeklyReviewInputSchema.safeParse(existing.payload).success &&
+    nextOrigin === 'offline'
+  );
 }
 
 /** A known local queue collision; never display its internal code to users. */
 export function isOfflineMutationIdentityCollision(error: unknown): boolean {
-  return error instanceof Error
-    && error.message === 'offline_mutation_id_reused_with_different_payload';
+  return (
+    error instanceof Error && error.message === 'offline_mutation_id_reused_with_different_payload'
+  );
 }
 
 export function canMigrateLegacyWeeklyReview(
@@ -162,26 +186,32 @@ export function prepareLegacyWeeklyReviewMigration(
 ): OfflineMutation {
   // Migration must not relabel another week, a corrupt legacy payload, or an
   // unrelated operation just because it occupied the historic date-only key.
-  const parsed = legacy.kind === 'submit_weekly_review'
-    ? submitWeeklyReviewInputSchema.safeParse(legacy.payload) : null;
-  if (!legacy.userId || !parsed?.success
-    || legacy.id !== `submit_weekly_review:${parsed.data.weekStart}`
-    || newId !== `submit_weekly_review:${legacy.userId}:${parsed.data.weekStart}`) {
+  const parsed =
+    legacy.kind === 'submit_weekly_review'
+      ? submitWeeklyReviewInputSchema.safeParse(legacy.payload)
+      : null;
+  if (
+    !legacy.userId ||
+    !parsed?.success ||
+    legacy.id !== `submit_weekly_review:${parsed.data.weekStart}` ||
+    newId !== `submit_weekly_review:${legacy.userId}:${parsed.data.weekStart}`
+  ) {
     throw new Error('offline_mutation_id_reused_with_different_payload');
   }
-  if (origin === 'offline' && expected !== undefined
-    && (expected === null
-      || !isCurrentQueueAction(legacy, legacy.userId, legacy.id, expected))) {
+  if (
+    origin === 'offline' &&
+    expected !== undefined &&
+    (expected === null || !isCurrentQueueAction(legacy, legacy.userId, legacy.id, expected))
+  ) {
     throw new Error('offline_mutation_id_reused_with_different_payload');
   }
-  const provedNeverDispatched = canReplacePendingWeeklyReview(legacy, 'offline')
-    && legacy.claimToken === undefined;
+  const provedNeverDispatched =
+    canReplacePendingWeeklyReview(legacy, 'offline') && legacy.claimToken === undefined;
   return {
     ...legacy,
     id: newId,
     dispatchAttempted: provedNeverDispatched ? false : true,
-    actionRevision: provedNeverDispatched
-      ? legacy.actionRevision : replacementRevision,
+    actionRevision: provedNeverDispatched ? legacy.actionRevision : replacementRevision,
   };
 }
 
@@ -193,21 +223,30 @@ export function prepareLegacyWeeklyReviewMigration(
  * A local session check is fail-closed. Server-side Auth/RLS/RPC checks
  * remain authoritative, including revocation and expired tokens.
  */
-export function isReplayAccountValid(expectedUserId: string, sessionUserId: string | null | undefined) {
+export function isReplayAccountValid(
+  expectedUserId: string,
+  sessionUserId: string | null | undefined,
+) {
   return expectedUserId.length > 0 && expectedUserId === sessionUserId;
 }
 
 async function captureReplaySession(
-  client: SupabaseClient, userId: string, startedEpoch: number,
+  client: SupabaseClient,
+  userId: string,
+  startedEpoch: number,
 ): Promise<ReplayAuthScope | null> {
   if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return null;
   try {
     const { data, error } = await client.auth.getSession();
     const session = data.session;
-    if (error || !session || !session.access_token
-      || !shouldContinueReplay(
-        userId, session.user.id, startedEpoch, currentLocalPrivacyEpoch(),
-      ) || !isLocalPrivacyAvailable()) return null;
+    if (
+      error ||
+      !session ||
+      !session.access_token ||
+      !shouldContinueReplay(userId, session.user.id, startedEpoch, currentLocalPrivacyEpoch()) ||
+      !isLocalPrivacyAvailable()
+    )
+      return null;
     // Captured only in this flush's memory, never in local storage.
     return { ownerId: userId, accessToken: session.access_token };
   } catch {
@@ -216,16 +255,24 @@ async function captureReplaySession(
 }
 
 async function hasMatchingReplaySession(
-  client: SupabaseClient, scope: ReplayAuthScope, startedEpoch: number,
+  client: SupabaseClient,
+  scope: ReplayAuthScope,
+  startedEpoch: number,
 ): Promise<boolean> {
   if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
   try {
     const { data, error } = await client.auth.getSession();
-    return !error && isCurrentReplayAuthSession(scope, data.session)
-      && shouldContinueReplay(
-        scope.ownerId, data.session?.user.id,
-        startedEpoch, currentLocalPrivacyEpoch(),
-      ) && isLocalPrivacyAvailable();
+    return (
+      !error &&
+      isCurrentReplayAuthSession(scope, data.session) &&
+      shouldContinueReplay(
+        scope.ownerId,
+        data.session?.user.id,
+        startedEpoch,
+        currentLocalPrivacyEpoch(),
+      ) &&
+      isLocalPrivacyAvailable()
+    );
   } catch {
     return false;
   }
@@ -249,10 +296,18 @@ async function finalizeReplay(
   const changed = await localDb.transaction('rw', localDb.mutations, async () => {
     if (!isLocalPrivacyAvailable()) return false;
     const current = await localDb.mutations.get(claim.id);
-    if (!isLocalPrivacyAvailable() || !canFinalizeReplay(
-      current, claim.userId, claim.claimToken,
-      startedEpoch, currentLocalPrivacyEpoch(),
-    )) return false;
+    if (
+      !current ||
+      !isLocalPrivacyAvailable() ||
+      !canFinalizeReplay(
+        current,
+        claim.userId,
+        claim.claimToken,
+        startedEpoch,
+        currentLocalPrivacyEpoch(),
+      )
+    )
+      return false;
     if (outcome === 'delete') {
       await localDb.mutations.delete(claim.id);
     } else {
@@ -329,7 +384,11 @@ export async function queueOfflineMutation(
           throw new Error('offline_mutation_id_reused_with_different_payload');
         }
         const migrated = prepareLegacyWeeklyReviewMigration(
-          legacy, id, origin, options.expectedWeeklyReview, crypto.randomUUID(),
+          legacy,
+          id,
+          origin,
+          options.expectedWeeklyReview,
+          crypto.randomUUID(),
         );
         await localDb.mutations.delete(legacyId);
         await localDb.mutations.add(migrated);
@@ -339,8 +398,11 @@ export async function queueOfflineMutation(
     // A second tab can replace a queued weekly review between the form's
     // preflight and this transaction. Validate the exact version *inside*
     // the IndexedDB transaction, not just before entering this function.
-    if (origin === 'offline' && normalized.kind === 'submit_weekly_review'
-      && options.expectedWeeklyReview !== undefined) {
+    if (
+      origin === 'offline' &&
+      normalized.kind === 'submit_weekly_review' &&
+      options.expectedWeeklyReview !== undefined
+    ) {
       if (!mayWriteExpectedWeeklyReview(existing, options.expectedWeeklyReview, userId, id)) {
         throw new Error('offline_mutation_id_reused_with_different_payload');
       }
@@ -349,7 +411,8 @@ export async function queueOfflineMutation(
       if (existing.userId !== userId || existing.kind !== normalized.kind) {
         throw new Error('offline_mutation_id_reused_with_different_payload');
       }
-      const payloadUnchanged = JSON.stringify(existing.payload) === JSON.stringify(normalized.payload);
+      const payloadUnchanged =
+        JSON.stringify(existing.payload) === JSON.stringify(normalized.payload);
       if (payloadUnchanged) {
         // A request already attempted online must not become an automatic
         // replay just because the user elected to preserve the lost response.
@@ -381,9 +444,11 @@ export async function queueOfflineMutation(
 
       // Weekly reviews are deliberately keyed by week: before syncing, the
       // user may revise that week's pending offline draft.
-      if (canReplacePendingWeeklyReview(existing, origin)
-        && options.expectedWeeklyReview !== undefined
-        && options.expectedWeeklyReview !== null) {
+      if (
+        canReplacePendingWeeklyReview(existing, origin) &&
+        options.expectedWeeklyReview !== undefined &&
+        options.expectedWeeklyReview !== null
+      ) {
         const updated: OfflineMutation = {
           ...existing,
           payload: normalized.payload,
@@ -465,31 +530,19 @@ export async function getAttentionMutations(userId: string) {
 
 async function replay(client: SupabaseClient, item: OfflineMutation) {
   if (item.kind === 'create_planned_session') {
-    return createPlannedSession(
-      client,
-      createPlannedSessionSchema.parse(item.payload),
-    );
+    return createPlannedSession(client, createPlannedSessionSchema.parse(item.payload));
   }
 
   if (item.kind === 'create_spontaneous_session') {
-    return createSpontaneousSession(
-      client,
-      createSpontaneousSessionSchema.parse(item.payload),
-    );
+    return createSpontaneousSession(client, createSpontaneousSessionSchema.parse(item.payload));
   }
 
   if (item.kind === 'record_session_result') {
-    return recordSessionResult(
-      client,
-      recordSessionResultSchema.parse(item.payload),
-    );
+    return recordSessionResult(client, recordSessionResultSchema.parse(item.payload));
   }
 
   if (item.kind === 'submit_weekly_review') {
-    return submitWeeklyReview(
-      client,
-      submitWeeklyReviewInputSchema.parse(item.payload),
-    );
+    return submitWeeklyReview(client, submitWeeklyReviewInputSchema.parse(item.payload));
   }
   // A persisted unknown kind must never be treated as a weekly review.
   throw new Error('invalid_offline_payload');
@@ -500,44 +553,56 @@ async function replay(client: SupabaseClient, item: OfflineMutation) {
 async function claimPendingMutation(id: string, userId: string, startedEpoch: number) {
   if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return null;
   let quarantined = false;
-  const claimed = await localDb.transaction('rw', localDb.mutations, async (): Promise<ReplayClaim | null> => {
-    const item = await localDb.mutations.get(id);
-    if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()
-      || !item || item.userId !== userId || item.status !== 'pending'
-      || requiresUncertainReplayReview(item)) return null;
-    if (!isDispatchableQueuedMutation(item)) {
-      // Validate BEFORE reserving an in-flight claim and BEFORE any RPC.
-      // A malformed older row remains available for local export/recovery.
-      await localDb.mutations.update(id, invalidQueuedMutationUpdate(
-        item, new Date().toISOString(), crypto.randomUUID(),
-      ));
-      quarantined = true;
-      return null;
-    }
-    const claimToken = crypto.randomUUID();
-    await localDb.mutations.update(id, {
-      status: 'syncing',
-      // Claimed work may reach the server before we receive a response.
-      // Even if the tab crashes, a future edit must not replace its payload.
-      dispatchAttempted: true,
-      claimToken,
-      actionRevision: crypto.randomUUID(),
-      updatedAt: new Date().toISOString(),
-    });
-    return { ...item, status: 'syncing', dispatchAttempted: true, claimToken };
-  });
-  if ((claimed || quarantined) && startedEpoch === currentLocalPrivacyEpoch()
-    && isLocalPrivacyAvailable()) notifyLocalQueueChanged();
+  const claimed = await localDb.transaction(
+    'rw',
+    localDb.mutations,
+    async (): Promise<ReplayClaim | null> => {
+      const item = await localDb.mutations.get(id);
+      if (
+        startedEpoch !== currentLocalPrivacyEpoch() ||
+        !isLocalPrivacyAvailable() ||
+        !item ||
+        item.userId !== userId ||
+        item.status !== 'pending' ||
+        requiresUncertainReplayReview(item)
+      )
+        return null;
+      if (!isDispatchableQueuedMutation(item)) {
+        // Validate BEFORE reserving an in-flight claim and BEFORE any RPC.
+        // A malformed older row remains available for local export/recovery.
+        await localDb.mutations.update(
+          id,
+          invalidQueuedMutationUpdate(item, new Date().toISOString(), crypto.randomUUID()),
+        );
+        quarantined = true;
+        return null;
+      }
+      const claimToken = crypto.randomUUID();
+      await localDb.mutations.update(id, {
+        status: 'syncing',
+        // Claimed work may reach the server before we receive a response.
+        // Even if the tab crashes, a future edit must not replace its payload.
+        dispatchAttempted: true,
+        claimToken,
+        actionRevision: crypto.randomUUID(),
+        updatedAt: new Date().toISOString(),
+      });
+      return { ...item, status: 'syncing', dispatchAttempted: true, claimToken };
+    },
+  );
+  if (
+    (claimed || quarantined) &&
+    startedEpoch === currentLocalPrivacyEpoch() &&
+    isLocalPrivacyAvailable()
+  )
+    notifyLocalQueueChanged();
   return claimed;
 }
 
-export async function flushOfflineMutations(
-  client: SupabaseClient,
-  userId: string,
-) {
+export async function flushOfflineMutations(client: SupabaseClient, userId: string) {
   const empty = { synced: 0, failed: 0, pending: 0 };
-  if (!isLocalPrivacyAvailable()
-    || (typeof navigator !== 'undefined' && !navigator.onLine)) return empty;
+  if (!isLocalPrivacyAvailable() || (typeof navigator !== 'undefined' && !navigator.onLine))
+    return empty;
 
   const startedEpoch = currentLocalPrivacyEpoch();
   // Capture the exact JWT ONCE. A same-user refresh must not finalize an
@@ -552,13 +617,17 @@ export async function flushOfflineMutations(
   // Quarantine it atomically before enumerating work, even after a crash.
   const quarantined = await localDb.transaction('rw', localDb.mutations, async () => {
     if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 0;
-    const outdated = await localDb.mutations.where('userId').equals(userId)
-      .filter(requiresUncertainReplayReview).toArray();
+    const outdated = await localDb.mutations
+      .where('userId')
+      .equals(userId)
+      .filter(requiresUncertainReplayReview)
+      .toArray();
     if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 0;
     for (const item of outdated) {
-      await localDb.mutations.update(item.id, quarantineUncertainReplay(
-        item, new Date().toISOString(), crypto.randomUUID(),
-      ));
+      await localDb.mutations.update(
+        item.id,
+        quarantineUncertainReplay(item, new Date().toISOString(), crypto.randomUUID()),
+      );
     }
     return outdated.length;
   });
@@ -577,19 +646,17 @@ export async function flushOfflineMutations(
       .toArray();
     if (startedEpoch !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return 0;
     for (const item of stale) {
-      await localDb.mutations.update(item.id, interruptedReplayReviewUpdate(
-        item, new Date().toISOString(), crypto.randomUUID(),
-      ));
+      await localDb.mutations.update(
+        item.id,
+        interruptedReplayReviewUpdate(item, new Date().toISOString(), crypto.randomUUID()),
+      );
     }
     return stale.length;
   });
   if (recovered > 0 && startedEpoch === currentLocalPrivacyEpoch()) notifyLocalQueueChanged();
 
   if (!(await hasMatchingReplaySession(client, scope, startedEpoch))) return empty;
-  const items = await localDb.mutations
-    .where('userId')
-    .equals(userId)
-    .sortBy('createdAt');
+  const items = await localDb.mutations.where('userId').equals(userId).sortBy('createdAt');
 
   let synced = 0;
   let failed = 0;
@@ -618,10 +685,16 @@ export async function flushOfflineMutations(
         // does NOT prove the operation was committed. Keep the original
         // idempotency payload for explicit recovery, without auto-retrying.
         if (!isConfirmedOfflineReplay(claim, result.data, userId)) {
-          if (!(await finalizeReplay(
-            claim, startedEpoch, 'failed', claim.attemptCount + 1,
-            'rpc_unconfirmed',
-          ))) break;
+          if (
+            !(await finalizeReplay(
+              claim,
+              startedEpoch,
+              'failed',
+              claim.attemptCount + 1,
+              'rpc_unconfirmed',
+            ))
+          )
+            break;
           failed += 1;
           continue;
         }
@@ -632,7 +705,8 @@ export async function flushOfflineMutations(
 
       const attemptCount = claim.attemptCount + 1;
       if (isOfflineConflictError(result.error)) {
-        if (!(await finalizeReplay(claim, startedEpoch, 'conflict', attemptCount, 'conflict'))) break;
+        if (!(await finalizeReplay(claim, startedEpoch, 'conflict', attemptCount, 'conflict')))
+          break;
         failed += 1;
         continue;
       }
@@ -640,10 +714,16 @@ export async function flushOfflineMutations(
       const decision = classifyOfflineTransportFailure(result.error.message, attemptCount);
       // An RPC may have committed before its response was lost. Preserve
       // the exact request for read-only server reconciliation, not replay.
-      if (!(await finalizeReplay(
-        claim, startedEpoch, 'failed', attemptCount,
-        decision.retriable ? 'rpc_unconfirmed' : 'offline_mutation_replay_failed',
-      ))) break;
+      if (
+        !(await finalizeReplay(
+          claim,
+          startedEpoch,
+          'failed',
+          attemptCount,
+          decision.retriable ? 'rpc_unconfirmed' : 'offline_mutation_replay_failed',
+        ))
+      )
+        break;
       failed += 1;
       if (decision.retriable) break;
       continue;
@@ -653,10 +733,16 @@ export async function flushOfflineMutations(
       if (!(await hasMatchingReplaySession(client, scope, startedEpoch))) break;
       const attemptCount = claim.attemptCount + 1;
       const decision = classifyThrownOfflineFailure(error, attemptCount);
-      if (!(await finalizeReplay(
-        claim, startedEpoch, 'failed', attemptCount,
-        decision.retriable ? 'rpc_unconfirmed' : decision.lastError,
-      ))) break;
+      if (
+        !(await finalizeReplay(
+          claim,
+          startedEpoch,
+          'failed',
+          attemptCount,
+          decision.retriable ? 'rpc_unconfirmed' : decision.lastError,
+        ))
+      )
+        break;
       failed += 1;
       if (decision.retriable) break;
       continue;
@@ -683,12 +769,12 @@ export async function retryFailedMutation(
     const item = await localDb.mutations.get(mutationIdValue);
     if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
     if (
-      !item
-      || item.userId !== userId
-      || item.status !== 'failed'
-      || item.claimToken !== undefined
-      || !isCurrentQueueAction(item, userId, mutationIdValue, expected)
-      || !canRetryOfflineFailure(item.lastError, item.dispatchAttempted, item.uncertainServerOutcome)
+      !item ||
+      item.userId !== userId ||
+      item.status !== 'failed' ||
+      item.claimToken !== undefined ||
+      !isCurrentQueueAction(item, userId, mutationIdValue, expected) ||
+      !canRetryOfflineFailure(item.lastError, item.dispatchAttempted, item.uncertainServerOutcome)
     ) {
       return false;
     }
@@ -725,8 +811,13 @@ export async function discardOfflineMutation(
     if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) return false;
     // The request may already be in flight; discarding it here would falsely
     // imply that a remote side effect can still be cancelled.
-    if (!item || item.userId !== userId || item.status === 'syncing'
-      || !isCurrentQueueAction(item, userId, mutationIdValue, expected)) return false;
+    if (
+      !item ||
+      item.userId !== userId ||
+      item.status === 'syncing' ||
+      !isCurrentQueueAction(item, userId, mutationIdValue, expected)
+    )
+      return false;
     await localDb.mutations.delete(item.id);
     return true;
   });

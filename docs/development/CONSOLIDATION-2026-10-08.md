@@ -8,7 +8,7 @@
 - Toute l'intégration actuelle est **déjà sur `dev`** : il n'y a rien à « merger sur dev » depuis une autre branche.
 - Aucune branche obsolète à supprimer dans l'état observé.
 - **Ne pas interpréter « mergeable » comme « testé ».** Aucun résultat d'exécution de la gate locale complète n'est disponible.
-- 97 migrations SQL et 98 fichiers pgTAP *écrits*, non validés en exécution.
+- 97 migrations SQL et 98 fichiers pgTAP _écrits_, non validés en exécution.
 - `pnpm-lock.yaml` doit encore être généré/revu et committé.
 
 ## Décision de consolidation
@@ -23,7 +23,6 @@
 ## Gate obligatoire avant merge vers main
 
 **Raccourci Windows recommandé** : `scripts\gate-all.bat` enchaîne la gate core puis les E2E, vérifie Node 24.21.0, Docker, Corepack, les identités E2E synthétiques et l'URL HTTP locale Supabase avant toute action destructive, demande une confirmation avant le reset Supabase local et s'arrête au premier échec. Ce script ne remplace pas les contrôles manuels.
-
 
 Exécuter sur un **clone local Windows propre**, après avoir sécurisé les modifications locales éventuelles. Ne pas exécuter le reset DB sur une base réelle.
 

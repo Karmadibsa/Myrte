@@ -38,7 +38,9 @@ export function AppNavigation() {
       <ul>
         {links.map((link) => (
           <li key={link.to}>
-            <NavLink to={link.to} end={link.to === '/accueil'}>{link.label}</NavLink>
+            <NavLink to={link.to} end={link.to === '/accueil'}>
+              {link.label}
+            </NavLink>
           </li>
         ))}
       </ul>

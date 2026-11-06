@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabase';
 import { bytesToBase64Url, urlBase64ToUint8Array } from './push-codec';
 
 export function pushSupportState() {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'unsupported' as const;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window))
+    return 'unsupported' as const;
   return Notification.permission;
 }
 
@@ -16,15 +17,20 @@ export async function getBrowserPushSubscription() {
 
 async function assertPushAccount(expectedUserId: string, expectedAccessToken?: string) {
   const { data, error } = await supabase.auth.getSession();
-  if (!expectedUserId || error || data.session?.user.id !== expectedUserId
-    || (expectedAccessToken !== undefined
-      && data.session?.access_token !== expectedAccessToken)) {
+  if (
+    !expectedUserId ||
+    error ||
+    data.session?.user.id !== expectedUserId ||
+    (expectedAccessToken !== undefined && data.session?.access_token !== expectedAccessToken)
+  ) {
     throw new Error('push_account_changed');
   }
 }
 
 export async function enableBrowserPush(
-  vapidPublicKey: string, expectedUserId: string, expectedAccessToken?: string,
+  vapidPublicKey: string,
+  expectedUserId: string,
+  expectedAccessToken?: string,
 ) {
   if (pushSupportState() === 'unsupported') throw new Error('push_unsupported');
   if (!vapidPublicKey) throw new Error('vapid_public_key_missing');
@@ -39,10 +45,12 @@ export async function enableBrowserPush(
   await assertPushAccount(expectedUserId, expectedAccessToken);
 
   const existing = await registration.pushManager.getSubscription();
-  const subscription = existing ?? await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-  });
+  const subscription =
+    existing ??
+    (await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+    }));
   try {
     await assertPushAccount(expectedUserId, expectedAccessToken);
   } catch (cause) {
@@ -68,9 +76,7 @@ export async function enableBrowserPush(
   return { permission, subscription };
 }
 
-export async function disableBrowserPush(
-  expectedUserId?: string, expectedAccessToken?: string,
-) {
+export async function disableBrowserPush(expectedUserId?: string, expectedAccessToken?: string) {
   if (expectedUserId) await assertPushAccount(expectedUserId, expectedAccessToken);
   const subscription = await getBrowserPushSubscription();
   if (expectedUserId) await assertPushAccount(expectedUserId, expectedAccessToken);
@@ -88,7 +94,7 @@ export async function detachBrowserPushForSignOut() {
   if (!subscription) return { remoteRevoked: true, browserUnsubscribed: true };
 
   const remote = await revokePushSubscription(supabase, subscription.endpoint);
-  let browserUnsubscribed = false;
+  let browserUnsubscribed: boolean;
 
   try {
     browserUnsubscribed = await subscription.unsubscribe();

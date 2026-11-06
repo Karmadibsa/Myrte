@@ -9,21 +9,24 @@ import { snapshotQueueAction, type QueueActionSnapshot } from './queue-action-gu
  * absence of a matching week cannot be proven. The caller must hold the
  * submission and retain the original queue row for safe recovery.
  */
-function verifiedOwnedWeeklyReviews<T extends Pick<OfflineMutation,
-  'kind' | 'userId' | 'payload' | 'status' | 'updatedAt'>>(
-  entries: T[], userId: string,
-): T[] {
+function verifiedOwnedWeeklyReviews<
+  T extends Pick<OfflineMutation, 'kind' | 'userId' | 'payload' | 'status' | 'updatedAt'>,
+>(entries: T[], userId: string): T[] {
   assertKnownOwnedQueueKinds(entries, userId);
   const allowed = new Set<OfflineMutationStatus>(['pending', 'syncing', 'failed', 'conflict']);
   return entries.filter((item) => {
     if (item.userId !== userId || item.kind !== 'submit_weekly_review') return false;
     const payload = item.payload;
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)
-      || typeof (payload as { weekStart?: unknown }).weekStart !== 'string'
-      || !/^\d{4}-\d{2}-\d{2}$/.test((payload as { weekStart: string }).weekStart)
-      || !allowed.has(item.status)
-      || typeof item.updatedAt !== 'string'
-      || !Number.isFinite(Date.parse(item.updatedAt))) {
+    if (
+      !payload ||
+      typeof payload !== 'object' ||
+      Array.isArray(payload) ||
+      typeof (payload as { weekStart?: unknown }).weekStart !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test((payload as { weekStart: string }).weekStart) ||
+      !allowed.has(item.status) ||
+      typeof item.updatedAt !== 'string' ||
+      !Number.isFinite(Date.parse(item.updatedAt))
+    ) {
       throw new Error('weekly_review_queue_unreadable');
     }
     return true;
@@ -80,8 +83,8 @@ export function pendingWeeklyReviewState(
   if (!current) return null;
   return {
     status: current.status,
-    canReviseBeforeFirstDispatch: matches.length === 1
-      && canReplacePendingWeeklyReview(current, 'offline'),
+    canReviseBeforeFirstDispatch:
+      matches.length === 1 && canReplacePendingWeeklyReview(current, 'offline'),
     actionSnapshot: matches.length === 1 ? snapshotQueueAction(current) : null,
   };
 }

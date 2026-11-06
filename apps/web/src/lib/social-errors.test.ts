@@ -19,7 +19,6 @@ describe('privacy-safe social errors', () => {
   });
 
   it('keeps a safe retry path when there is a connectivity failure', () => {
-    expect(socialErrorMessage(new Error('Failed to fetch')))
-      .toContain('connexion');
+    expect(socialErrorMessage(new Error('Failed to fetch'))).toContain('connexion');
   });
 });

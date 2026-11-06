@@ -12,10 +12,7 @@ export type WeeklyReviewReadRow = {
   wants_change: 'yes' | 'no' | 'unsure';
 };
 
-export function requireOwnWeeklyReviews(
-  data: unknown,
-  ownerId: string,
-): WeeklyReviewReadRow[] {
+export function requireOwnWeeklyReviews(data: unknown, ownerId: string): WeeklyReviewReadRow[] {
   if (!ownerId || !Array.isArray(data)) {
     throw new Error('weekly_reviews_read_unconfirmed');
   }
@@ -26,15 +23,20 @@ export function requireOwnWeeklyReviews(
       throw new Error('weekly_reviews_read_unconfirmed');
     }
     const row = value as Record<string, unknown>;
-    if (typeof row.id !== 'string' || !row.id || ids.has(row.id)
-      || row.user_id !== ownerId
-      || typeof row.week_start !== 'string'
-      || !/^\d{4}-\d{2}-\d{2}$/.test(row.week_start)
-      || weeks.has(row.week_start)
-      || typeof row.updated_at !== 'string' || !row.updated_at
-      || (row.helped_or_complicated_text !== null
-        && typeof row.helped_or_complicated_text !== 'string')
-      || !['yes', 'no', 'unsure'].includes(String(row.wants_change))) {
+    if (
+      typeof row.id !== 'string' ||
+      !row.id ||
+      ids.has(row.id) ||
+      row.user_id !== ownerId ||
+      typeof row.week_start !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(row.week_start) ||
+      weeks.has(row.week_start) ||
+      typeof row.updated_at !== 'string' ||
+      !row.updated_at ||
+      (row.helped_or_complicated_text !== null &&
+        typeof row.helped_or_complicated_text !== 'string') ||
+      !['yes', 'no', 'unsure'].includes(String(row.wants_change))
+    ) {
       throw new Error('weekly_reviews_read_unconfirmed');
     }
     ids.add(row.id);

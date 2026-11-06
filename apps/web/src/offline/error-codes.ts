@@ -7,7 +7,7 @@ export const offlineErrorCodes = [
   'conflict',
 ] as const;
 
-export type OfflineErrorCode = typeof offlineErrorCodes[number];
+export type OfflineErrorCode = (typeof offlineErrorCodes)[number];
 
 export function normalizeStoredOfflineError(value: unknown): OfflineErrorCode | undefined {
   if (typeof value !== 'string' || value.length === 0) return undefined;

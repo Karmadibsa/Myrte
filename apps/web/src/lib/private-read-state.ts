@@ -18,13 +18,20 @@ export function visiblePrivateRead<T>(
   authSession: object | null,
   attempt: number,
 ): PrivateReadState<T> {
-  if (!ownerId || !authSession
-    || stored.ownerId !== ownerId
-    || stored.authSession !== authSession
-    || stored.attempt !== attempt) {
+  if (
+    !ownerId ||
+    !authSession ||
+    stored.ownerId !== ownerId ||
+    stored.authSession !== authSession ||
+    stored.attempt !== attempt
+  ) {
     return {
-      ownerId, authSession, attempt,
-      phase: 'loading', data: null, error: null,
+      ownerId,
+      authSession,
+      attempt,
+      phase: 'loading',
+      data: null,
+      error: null,
     };
   }
   if (stored.phase !== 'ready') {
@@ -48,7 +55,11 @@ export function isCurrentPrivateSession(
   scope: PrivateSessionScope,
   session: { access_token?: string; user?: { id?: string } } | null | undefined,
 ): boolean {
-  return Boolean(scope.ownerId && scope.accessToken && session
-    && session.user?.id === scope.ownerId
-    && session.access_token === scope.accessToken);
+  return Boolean(
+    scope.ownerId &&
+    scope.accessToken &&
+    session &&
+    session.user?.id === scope.ownerId &&
+    session.access_token === scope.accessToken,
+  );
 }

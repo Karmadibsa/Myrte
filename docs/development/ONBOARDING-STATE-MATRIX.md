@@ -14,22 +14,22 @@ Ce document décrit les **comportements fonctionnels** livrés sur `dev`, pas la
 
 ## Matrice des états
 
-| Cas | Comportement attendu | Preuve prévue |
-| --- | --- | --- |
-| Utilisateur non connecté | `RequireAuth` dirige vers la connexion | Tests E2E Auth existants |
-| Profil non chargé | État d'attente, aucune confirmation prématurée | E2E onboarding |
-| Échec temporaire de vérification du profil | Message non technique + bouton **Réessayer**, sans accès forcé | E2E interception d'une requête |
-| Profil en attente | Formulaire disponible, validation serveur unique | E2E PTEST08 |
-| Brouillon local valide | Restaurer nom, situation, textes, rythme et activités du compte | E2E rechargement de page |
-| Brouillon corrompu | Ne pas appliquer les données invalides, repartir du formulaire normal | Tests unitaires |
-| IndexedDB refusé | Autoriser la saisie, prévenir que la sauvegarde locale est indisponible | À faire valider par Codex |
-| Saisie partielle | Sauvegarde locale différée, statut visible ; aucune requête d'onboarding serveur | Tests unitaires / E2E |
-| Catalogue d'activités indisponible | Réessayer le chargement sans effacer les réponses ; sélection facultative si aucune activité mémorisée | Recette Codex |
-| Rythme ou identifiant invalide | Message de validation, valeurs conservées, aucun RPC réussi | Tests unitaires / E2E |
-| Coupure réseau au moment de valider | Message lisible, réponses restent sur l'appareil si stockage disponible | À valider en E2E |
-| Succès de l'onboarding | Attendre les écritures locales, effacer le brouillon du compte, aller à `/accueil` | E2E PTEST08 |
-| Utilisateur déjà terminé | L'accès direct à `/onboarding` renvoie vers l'accueil | E2E PTEST08 |
-| Déconnexion | Purge du stockage local via `AuthProvider` | E2E déconnexion existant / Codex |
+| Cas                                        | Comportement attendu                                                                                   | Preuve prévue                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| Utilisateur non connecté                   | `RequireAuth` dirige vers la connexion                                                                 | Tests E2E Auth existants         |
+| Profil non chargé                          | État d'attente, aucune confirmation prématurée                                                         | E2E onboarding                   |
+| Échec temporaire de vérification du profil | Message non technique + bouton **Réessayer**, sans accès forcé                                         | E2E interception d'une requête   |
+| Profil en attente                          | Formulaire disponible, validation serveur unique                                                       | E2E PTEST08                      |
+| Brouillon local valide                     | Restaurer nom, situation, textes, rythme et activités du compte                                        | E2E rechargement de page         |
+| Brouillon corrompu                         | Ne pas appliquer les données invalides, repartir du formulaire normal                                  | Tests unitaires                  |
+| IndexedDB refusé                           | Autoriser la saisie, prévenir que la sauvegarde locale est indisponible                                | À faire valider par Codex        |
+| Saisie partielle                           | Sauvegarde locale différée, statut visible ; aucune requête d'onboarding serveur                       | Tests unitaires / E2E            |
+| Catalogue d'activités indisponible         | Réessayer le chargement sans effacer les réponses ; sélection facultative si aucune activité mémorisée | Recette Codex                    |
+| Rythme ou identifiant invalide             | Message de validation, valeurs conservées, aucun RPC réussi                                            | Tests unitaires / E2E            |
+| Coupure réseau au moment de valider        | Message lisible, réponses restent sur l'appareil si stockage disponible                                | À valider en E2E                 |
+| Succès de l'onboarding                     | Attendre les écritures locales, effacer le brouillon du compte, aller à `/accueil`                     | E2E PTEST08                      |
+| Utilisateur déjà terminé                   | L'accès direct à `/onboarding` renvoie vers l'accueil                                                  | E2E PTEST08                      |
+| Déconnexion                                | Purge du stockage local via `AuthProvider`                                                             | E2E déconnexion existant / Codex |
 
 ## Première action utile après la configuration — lot suivant
 
