@@ -50,6 +50,8 @@ select is(
   'hidden weekly review state remains null'
 );
 
+reset role;
+
 select ok(
   exists(
     select 1

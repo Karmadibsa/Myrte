@@ -80,9 +80,9 @@ select ok(
 );
 
 select lives_ok(
-  $select public.unblock_user(
+  $$select public.unblock_user(
     'bbbbbbbb-1010-4010-8010-bbbbbbbbbbbb'::uuid
-  )$,
+  )$$,
   'caller can unblock a person returned by the projection'
 );
 

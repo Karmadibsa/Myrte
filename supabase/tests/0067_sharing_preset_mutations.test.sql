@@ -2,8 +2,8 @@ begin;
 select plan(7);
 
 select ok(
-  has_table_privilege('authenticated','public.sharing_presets','SELECT'),
-  'sharing presets remain readable by owner under RLS'
+  not has_table_privilege('authenticated','public.sharing_presets','SELECT'),
+  'sharing presets cannot be read directly by authenticated'
 );
 
 select ok(
@@ -40,9 +40,8 @@ select lives_ok(
 select is(
   (
     select allowed
-    from public.sharing_presets
-    where owner_user_id=auth.uid()
-      and audience='close_friend'
+    from public.get_my_sharing_presets()
+    where audience='close_friend'
       and permission_key='completed_activity'
   ),
   true,

@@ -7,7 +7,7 @@ select has_function('public','revoke_all_push_subscriptions',array[]::text[],'re
 select function_privs_are('public','register_push_subscription',array['text','text','text','text'],'authenticated',array['EXECUTE'],'authenticated can execute register RPC');
 select function_privs_are('public','revoke_push_subscription',array['text'],'authenticated',array['EXECUTE'],'authenticated can execute revoke RPC');
 select function_privs_are('public','revoke_all_push_subscriptions',array[]::text[],'authenticated',array['EXECUTE'],'authenticated can execute revoke all RPC');
-select table_privs_are('public','push_subscriptions','authenticated',array['SELECT'],'push subscriptions are read-only directly');
+select table_privs_are('public','push_subscriptions','authenticated',array[]::text[],'push subscriptions cannot be read or written directly');
 select isnt_empty($$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='register_push_subscription' and p.proconfig::text like '%search_path=public%'$$,'register RPC fixes search_path');
 
 select * from finish();

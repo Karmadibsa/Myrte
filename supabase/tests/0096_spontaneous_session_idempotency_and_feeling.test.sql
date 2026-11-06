@@ -8,11 +8,11 @@ set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';
 select lives_ok(
   $$select public.create_spontaneous_session_idempotent(
     (select id from public.activity_types where canonical_key='walking_hiking'),
-    (current_date-1)+time '12:00',
+    ((current_date-1)+time '12:00')::timestamptz,
     '96969696-9696-4696-8696-969696969601'::uuid,
     35,
     5000,
-    2
+    2::smallint
   )$$,
   'idempotent spontaneous session with feeling succeeds'
 );
@@ -32,11 +32,11 @@ select is(
 select lives_ok(
   $$select public.create_spontaneous_session_idempotent(
     (select id from public.activity_types where canonical_key='walking_hiking'),
-    (current_date-1)+time '12:00',
+    ((current_date-1)+time '12:00')::timestamptz,
     '96969696-9696-4696-8696-969696969601'::uuid,
     35,
     5000,
-    2
+    2::smallint
   )$$,
   'identical spontaneous replay succeeds'
 );
@@ -55,11 +55,11 @@ select is(
 select throws_ok(
   $$select public.create_spontaneous_session_idempotent(
     (select id from public.activity_types where canonical_key='walking_hiking'),
-    (current_date-1)+time '12:00',
+    ((current_date-1)+time '12:00')::timestamptz,
     '96969696-9696-4696-8696-969696969601'::uuid,
     36,
     5000,
-    2
+    2::smallint
   )$$,
   '23514',
   'client_request_id_reused_with_different_payload',
@@ -72,8 +72,8 @@ select throws_ok(
     now(),
     '96969696-9696-4696-8696-969696969602'::uuid,
     20,
-    null,
-    6
+    null::integer,
+    6::smallint
   )$$,
   '23514',
   'feeling_out_of_range',
@@ -86,8 +86,8 @@ select throws_ok(
     now()+interval '1 hour',
     '96969696-9696-4696-8696-969696969603'::uuid,
     20,
-    null,
-    null
+    null::integer,
+    null::smallint
   )$$,
   '23514',
   'actual_started_at_in_future',

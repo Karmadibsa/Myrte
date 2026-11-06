@@ -2,8 +2,8 @@ begin;
 select plan(7);
 
 select ok(
-  has_table_privilege('authenticated','public.user_blocks','SELECT'),
-  'user blocks remain readable by owner under RLS'
+  not has_table_privilege('authenticated','public.user_blocks','SELECT'),
+  'user blocks cannot be read directly by authenticated'
 );
 
 select ok(
@@ -48,6 +48,8 @@ select lives_ok(
   'guarded block RPC remains available'
 );
 
+reset role;
+
 select is(
   (
     select status::text
@@ -57,6 +59,10 @@ select is(
   'removed',
   'blocking still closes the relationship through the RPC'
 );
+
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='aaaaaaaa-7777-4777-8777-777777777771';
 
 select lives_ok(
   $$select public.unblock_user('aaaaaaaa-7777-4777-8777-777777777772'::uuid)$$,

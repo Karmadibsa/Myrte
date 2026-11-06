@@ -11,12 +11,12 @@ select ok(not has_table_privilege('authenticated','public.practice_profiles','IN
 select ok(not has_table_privilege('authenticated','public.practice_profiles','UPDATE'),'practice profile update requires settings RPC');
 select ok(not has_table_privilege('authenticated','public.practice_profiles','DELETE'),'practice profile delete is not a direct client mutation');
 
-select ok(has_table_privilege('authenticated','public.close_friend_flags','SELECT'),'close-friend flags remain readable under RLS');
+select ok(not has_table_privilege('authenticated','public.close_friend_flags','SELECT'),'close-friend flags cannot be selected directly');
 select ok(not has_table_privilege('authenticated','public.close_friend_flags','INSERT'),'close-friend insert requires RPC');
 select ok(not has_table_privilege('authenticated','public.close_friend_flags','UPDATE'),'close-friend update requires RPC');
 select ok(not has_table_privilege('authenticated','public.close_friend_flags','DELETE'),'close-friend delete requires RPC');
 
-select ok(has_table_privilege('authenticated','public.user_blocks','SELECT'),'own block list remains readable under RLS');
+select ok(not has_table_privilege('authenticated','public.user_blocks','SELECT'),'own block list cannot be selected directly');
 select ok(not has_table_privilege('authenticated','public.user_blocks','INSERT'),'block insert requires RPC');
 select ok(not has_table_privilege('authenticated','public.user_blocks','DELETE'),'unblock requires RPC');
 

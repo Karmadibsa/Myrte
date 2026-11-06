@@ -83,6 +83,8 @@ select is(
   'spontaneous session is classified by participant local date'
 );
 
+reset role;
+
 select ok(
   exists(
     select 1
@@ -94,10 +96,15 @@ select ok(
   'H1 participant-level metrics access is audited'
 );
 
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"90000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
+
 select lives_ok(
   $$select * from public.admin_h2_metrics()$$,
   'researcher can read H2 metrics'
 );
+
+reset role;
 
 select ok(
   exists(
@@ -109,6 +116,9 @@ select ok(
   'H2 participant-level metrics access is audited'
 );
 
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"90000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
+
 select is(
   (
     select current_week_review_completed
@@ -117,6 +127,8 @@ select is(
   true,
   'participant summary uses participant timezone for current week'
 );
+
+reset role;
 
 select ok(
   exists(

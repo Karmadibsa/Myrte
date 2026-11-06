@@ -53,6 +53,8 @@ select lives_ok(
   'researcher can view active participant summary'
 );
 
+reset role;
+
 select ok(
   exists(
     select 1
@@ -65,10 +67,16 @@ select ok(
   'active participant detail access is audited'
 );
 
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub":"90000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
+
 select lives_ok(
   $$select * from public.admin_participant_summary('PAUD02')$$,
   'researcher can view opt-out operational metadata'
 );
+
+reset role;
 
 select ok(
   exists(
@@ -81,6 +89,10 @@ select ok(
   ),
   'opt-out participant detail access is audited as metadata-only'
 );
+
+set local role authenticated;
+set local request.jwt.claims =
+  '{"sub":"90000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
 
 select is(
   (select last_structured_activity_at
@@ -96,6 +108,8 @@ select is(
   'unknown participant returns no row'
 );
 
+reset role;
+
 select is(
   (
     select count(*)::int
@@ -107,6 +121,7 @@ select is(
   'unknown participant lookup does not create a misleading access log'
 );
 
+set local role authenticated;
 set local request.jwt.claims =
   '{"sub":"90000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}';
 

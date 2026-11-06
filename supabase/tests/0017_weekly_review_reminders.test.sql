@@ -68,6 +68,7 @@ select lives_ok(
   $$select public.schedule_weekly_review_reminders(2,'2026-10-05 10:00:00+00'::timestamptz)$$,
   'scheduler can reconcile reminders'
 );
+reset role;
 select is(
   (select count(*)::int from private.notification_jobs
    where user_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'
@@ -82,10 +83,13 @@ select is(
   '2026-10-11 16:00:00+00'::timestamptz,
   'chosen Sunday 18:00 Europe/Paris is stored as the correct UTC instant'
 );
+set local role service_role;
+set local request.jwt.claim.role='service_role';
 select lives_ok(
   $$select public.schedule_weekly_review_reminders(2,'2026-10-05 10:00:00+00'::timestamptz)$$,
   'scheduler replay is idempotent'
 );
+reset role;
 select is(
   (select count(*)::int from private.notification_jobs
    where user_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'
@@ -99,9 +103,10 @@ set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 select lives_ok(
-  $select public.submit_weekly_review('2026-10-05'::date,'','no',null,'17171717-0000-4000-8000-000000000001'::uuid)$,
+  $$select public.submit_weekly_review('2026-10-05'::date,'','no',null,'17171717-0000-4000-8000-000000000001'::uuid)$$,
   'submitting the weekly review succeeds'
 );
+reset role;
 select is(
   (select status from private.notification_jobs
    where user_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'
@@ -123,6 +128,7 @@ select lives_ok(
   $$select public.schedule_weekly_review_reminders(2,'2026-10-06 10:00:00+00'::timestamptz)$$,
   'scheduler accepts disabled reminder preference'
 );
+reset role;
 select is(
   (select count(*)::int from private.notification_jobs
    where user_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd'

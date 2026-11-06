@@ -80,9 +80,8 @@ set local request.jwt.claim.sub='22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 select lives_ok(
   $$select public.respond_friendship(
-    (select id from public.friendships
-     where requester_user_id='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-       and addressee_user_id='22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
+    (select friendship_id from public.get_circle_relationships()
+     where other_user_id='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
     true
   )$$,
   'recipient can accept the friendship'
@@ -91,8 +90,9 @@ select lives_ok(
 set local request.jwt.claim.sub='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select lives_ok(
-  $$select public.send_encouragement(
-    '22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb','bravo',null
+  $$select public.send_encouragement_idempotent(
+    '22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb','bravo',null,
+    '21212121-0000-4000-8000-000000000001'::uuid
   )$$,
   'encouragement succeeds independently from Push delivery'
 );
@@ -108,9 +108,7 @@ select is(
   'allowed encouragement creates one notification job'
 );
 
-set local role authenticated;
-set local request.jwt.claim.role='authenticated';
-set local request.jwt.claim.sub='22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+reset role;
 
 select lives_ok(
   $$insert into public.notification_person_preferences(
@@ -124,11 +122,14 @@ select lives_ok(
   'recipient can disable encouragement Push from this person'
 );
 
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select lives_ok(
-  $$select public.send_encouragement(
-    '22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb','courage',null
+  $$select public.send_encouragement_idempotent(
+    '22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb','courage',null,
+    '21212121-0000-4000-8000-000000000002'::uuid
   )$$,
   'encouragement itself still succeeds when Push from sender is disabled'
 );
@@ -165,8 +166,9 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$select public.create_support_request(
-    array['22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid]
+  $$select public.create_support_request_idempotent(
+    array['22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid],
+    '21212121-0000-4000-8000-000000000003'::uuid
   )$$,
   'support request succeeds for an allowed close friend'
 );
@@ -187,10 +189,7 @@ set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 select lives_ok(
-  $$insert into public.notification_person_preferences(
-      user_id,source_user_id,category,enabled
-    ) values (
-      '22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  $$select public.set_person_notification_preference(
       '11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       'support_request_received',
       false
@@ -201,8 +200,9 @@ select lives_ok(
 set local request.jwt.claim.sub='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select throws_ok(
-  $$select public.create_support_request(
-    array['22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid]
+  $$select public.create_support_request_idempotent(
+    array['22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid],
+    '21212121-0000-4000-8000-000000000004'::uuid
   )$$,
   '42501',
   'recipient_disabled_support_from_sender',
@@ -218,19 +218,31 @@ select lives_ok(
   'worker can claim due social notification jobs'
 );
 
+reset role;
+
+create temporary table _claimed_social_job as
+select j.id, j.claim_token
+from private.notification_jobs j
+where j.category='encouragement_received'
+  and j.user_id='22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  and j.source_user_id='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  and j.status='processing'
+limit 1;
+grant select on _claimed_social_job to service_role;
+
+set local role service_role;
+set local request.jwt.claim.role='service_role';
+
 select is(
   (
     select public.notification_job_still_deliverable(j.id,j.claim_token)
-    from private.notification_jobs j
-    where j.category='encouragement_received'
-      and j.user_id='22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
-      and j.source_user_id='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-      and j.status='processing'
-    limit 1
+    from _claimed_social_job j
   ),
   false,
   'person-level preference is rechecked after claim'
 );
+
+reset role;
 
 select ok(
   exists(
@@ -239,7 +251,7 @@ select ok(
       and j.user_id='22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
       and j.source_user_id='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
       and j.status='cancelled'
-      and j.last_error_code='person_notification_disabled_after_claim'
+      and j.last_error_code='person_preference_disabled_after_claim'
   ),
   'claimed social job is cancelled rather than delivered after preference change'
 );

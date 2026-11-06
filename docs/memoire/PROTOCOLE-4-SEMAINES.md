@@ -22,12 +22,12 @@ Vérifier si Myrte aide des adultes qui commencent ou reprennent une activité p
 
 ## Déroulement
 
-| Moment | Action | Durée visée |
-| --- | --- | --- |
-| Avant J1 — T0 | Notice, consentement, situation initiale et questions courtes | 5 à 10 min |
-| J1 à J28 | Usage habituel de la version stable du MVP | Quelques minutes au fil des semaines |
-| Vers J14 — point intermédiaire | Trois questions sur obstacles, compréhension et charge de saisie | 3 à 5 min |
-| Vers J28 — T1 | Questions de fin et exemples concrets d'ajustements | 10 à 15 min |
+| Moment                         | Action                                                           | Durée visée                          |
+| ------------------------------ | ---------------------------------------------------------------- | ------------------------------------ |
+| Avant J1 — T0                  | Notice, consentement, situation initiale et questions courtes    | 5 à 10 min                           |
+| J1 à J28                       | Usage habituel de la version stable du MVP                       | Quelques minutes au fil des semaines |
+| Vers J14 — point intermédiaire | Trois questions sur obstacles, compréhension et charge de saisie | 3 à 5 min                            |
+| Vers J28 — T1                  | Questions de fin et exemples concrets d'ajustements              | 10 à 15 min                          |
 
 L'observation s'étend sur **environ quatre semaines**. Garder le parcours essentiel stable pendant l'étude ; documenter les corrections indispensables.
 

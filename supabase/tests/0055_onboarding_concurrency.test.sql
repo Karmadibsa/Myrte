@@ -1,11 +1,10 @@
 begin;
 select plan(2);
 
-select like(
+select ok(
   pg_get_functiondef(
     'public.complete_onboarding(text,text,public.current_situation,text,text,smallint,smallint,uuid[],text)'::regprocedure
-  ),
-  '%pg_advisory_xact_lock%',
+  ) like '%pg_advisory_xact_lock%',
   'onboarding completion serializes concurrent calls per user'
 );
 

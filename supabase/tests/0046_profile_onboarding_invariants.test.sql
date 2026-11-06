@@ -16,7 +16,7 @@ set local request.jwt.claim.sub='12121212-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select throws_ok(
   $$select public.complete_onboarding(
-    'Guard Test','Guard_Handle','starting','','',1,2,
+    'Guard Test','Guard_Handle','starting'::public.current_situation,'','',1::smallint,2::smallint,
     '{}'::uuid[],'Not/A_Timezone'
   )$$,
   '23514',
@@ -26,7 +26,7 @@ select throws_ok(
 
 select throws_ok(
   $$select public.complete_onboarding(
-    'Guard Test','Guard_Handle','starting',repeat('x',2001),'',1,2,
+    'Guard Test','Guard_Handle','starting'::public.current_situation,repeat('x',2001),'',1::smallint,2::smallint,
     '{}'::uuid[],'Europe/Paris'
   )$$,
   '22001',
@@ -36,7 +36,7 @@ select throws_ok(
 
 select throws_ok(
   $$select public.complete_onboarding(
-    'Guard Test','Guard_Handle','starting','','',1,2,
+    'Guard Test','Guard_Handle','starting'::public.current_situation,'','',1::smallint,2::smallint,
     array[
       (select id from public.activity_types where is_system order by id limit 1),
       (select id from public.activity_types where is_system order by id limit 1)
@@ -50,7 +50,7 @@ select throws_ok(
 
 select lives_ok(
   $$select public.complete_onboarding(
-    'Guard Test','Guard_Handle','starting','Pourquoi','Objectif',1,2,
+    'Guard Test','Guard_Handle','starting'::public.current_situation,'Pourquoi','Objectif',1::smallint,2::smallint,
     array[(select id from public.activity_types where is_system order by id limit 1)],
     'Europe/Paris'
   )$$,
@@ -97,8 +97,8 @@ set local request.jwt.claim.sub='12121212-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select lives_ok(
   $$select public.update_profile_settings(
-    'Guard Test','Mixed_Case','stable','Pourquoi','Objectif',
-    1,3,null,null,'Europe/Paris'
+    'Guard Test','Mixed_Case','stable'::public.current_situation,'Pourquoi','Objectif',
+    1::smallint,3::smallint,null::smallint,null::time,'Europe/Paris'
   )$$,
   'profile settings update remains available'
 );
@@ -118,7 +118,7 @@ set local request.jwt.claim.sub='12121212-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select throws_ok(
   $$select public.update_profile_settings(
-    'Guard Test','mixed_case','stable','','',1,3,null,null,'Mars/Olympus'
+    'Guard Test','mixed_case','stable'::public.current_situation,'','',1::smallint,3::smallint,null::smallint,null::time,'Mars/Olympus'
   )$$,
   '23514',
   'invalid_timezone',

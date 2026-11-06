@@ -85,6 +85,8 @@ select lives_ok(
   'technical admin can resolve event'
 );
 
+reset role;
+
 select ok(
   exists(
     select 1

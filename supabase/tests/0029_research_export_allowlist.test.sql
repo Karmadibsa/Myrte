@@ -29,19 +29,21 @@ insert into private.study_participants(
   false
 );
 
+create temporary table _expected_cohort_count as
+select count(*)::int as cnt
+from private.study_participants sp
+where sp.user_id is not null
+  and sp.withdrawn_at is null
+  and sp.research_data_allowed;
+grant select on _expected_cohort_count to authenticated;
+
 set local role authenticated;
 set local request.jwt.claims =
   '{"sub":"90000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
 
 select is(
   (select participants_count::int from public.admin_cohort_overview()),
-  (
-    select count(*)::int
-    from private.study_participants sp
-    where sp.user_id is not null
-      and sp.withdrawn_at is null
-      and sp.research_data_allowed
-  ),
+  (select cnt from _expected_cohort_count),
   'research cohort count excludes participants without research permission'
 );
 
@@ -86,6 +88,8 @@ select ok(
   'study admin notes are absent from research export'
 );
 
+reset role;
+
 select ok(
   exists(
     select 1
@@ -107,11 +111,12 @@ select ok(
   'research export audit records aggregate participant count'
 );
 
+set local role authenticated;
 set local request.jwt.claims =
   '{"sub":"90000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}';
 
 select throws_ok(
-  $select public.admin_export_research()$,
+  $$select public.admin_export_research()$$,
   '42501',
   'admin_forbidden',
   'technical admin cannot generate research export'

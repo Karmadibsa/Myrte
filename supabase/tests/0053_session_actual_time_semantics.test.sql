@@ -28,12 +28,12 @@ select lives_ok(
     (select updated_at from public.sessions
      where user_id=auth.uid()
        and client_request_id='55555555-5555-4555-8555-555555555551'::uuid),
-    'completed_as_planned',
-    null,
+    'completed_as_planned'::public.session_result_status,
+    null::timestamptz,
     30,
-    null,
-    null,
-    2
+    null::integer,
+    null::uuid,
+    2::smallint
   )$$,
   'completed result can record feeling without inventing actual start timestamp'
 );
@@ -70,7 +70,7 @@ select throws_ok(
     (select updated_at from public.sessions
      where user_id=auth.uid()
        and client_request_id='55555555-5555-4555-8555-555555555552'::uuid),
-    'completed_as_planned',
+    'completed_as_planned'::public.session_result_status,
     now()+interval '1 hour',
     30
   )$$,

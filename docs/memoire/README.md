@@ -12,14 +12,14 @@
 
 ## État et prochaine échéance
 
-| Étape | État |
-| --- | --- |
-| L1 — note de cadrage | Rendu le 18/09/2026 ; version Word et copie textuelle archivées ci-dessous |
-| Questionnaire exploratoire | 19 réponses exploitables ; ne constitue pas un test du MVP |
+| Étape                         | État                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------- |
+| L1 — note de cadrage          | Rendu le 18/09/2026 ; version Word et copie textuelle archivées ci-dessous |
+| Questionnaire exploratoire    | 19 réponses exploitables ; ne constitue pas un test du MVP                 |
 | L2 — littérature et protocole | Brouillon v0.70 archivé ; **à harmoniser** avec le protocole de 4 semaines |
-| L2 — dépôt Epitech | **02/12/2026 à 23 h 42**, 15 à 20 pages |
-| L3 — mi-parcours | 10/02/2027 |
-| L4 — mémoire final | 04/07/2027 |
+| L2 — dépôt Epitech            | **02/12/2026 à 23 h 42**, 15 à 20 pages                                    |
+| L3 — mi-parcours              | 10/02/2027                                                                 |
+| L4 — mémoire final            | 04/07/2027                                                                 |
 
 Le protocole retenu et les points de contrôle se trouvent dans [PROTOCOLE-4-SEMAINES.md](PROTOCOLE-4-SEMAINES.md).
 
@@ -34,6 +34,13 @@ Le protocole retenu et les points de contrôle se trouvent dans [PROTOCOLE-4-SEM
 - **État du code et sources :** [INVENTAIRE.md](INVENTAIRE.md).
 
 ## Documents conservés ici
+
+Le sous-dossier `references/` conserve les consignes Epitech officielles et les fichiers du Livrable 1 déposé :
+
+- `sujet-memoire-mba2.pdf` : sujet et consignes officielles du mémoire MBA2 Epitech.
+- `guide-methodologique-apprenant-mba2.pdf` : guide méthodologique apprenant MBA2 Epitech.
+- `05 — Livrable 1 — Note de cadrage.pdf` : version PDF déposée du Livrable 1.
+- `05 — Livrable 1 — Note de cadrage.docx` : version Word locale du Livrable 1.
 
 Le sous-dossier `archives/` conserve les documents existants **sans les présenter comme finalisés** :
 

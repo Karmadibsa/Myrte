@@ -24,10 +24,11 @@ set local request.jwt.claim.sub = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select is((select count(*)::int from public.profiles),1,'A sees only own profile');
 select is((select count(*)::int from public.practice_profiles),1,'A sees only own practice profile');
 select is((select count(*)::int from public.sessions),1,'A sees only own session');
-select is((with changed as (
-  update public.profiles set display_name='Hacked'
-  where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' returning 1
-) select count(*)::int from changed),0,'A cannot update B profile');
+select throws_ok(
+  $$update public.profiles set display_name='Hacked'
+  where user_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,
+  '42501',null,'A cannot update B profile'
+);
 select ok(
   not has_table_privilege('authenticated','public.sessions','UPDATE'),
   'authenticated cannot bypass session mutation RPCs with direct UPDATE'

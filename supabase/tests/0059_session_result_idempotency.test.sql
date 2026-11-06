@@ -35,9 +35,9 @@ select lives_ok(
         and client_request_id='77777777-7777-4777-8777-777777777771'::uuid
     ),
     p_expected_updated_at := (select expected_updated_at from _result_idempotency_state),
-    p_result_status := 'completed_as_planned',
+    p_result_status := 'completed_as_planned'::public.session_result_status,
     p_actual_duration_minutes := 30,
-    p_feeling_score := 2,
+    p_feeling_score := 2::smallint,
     p_client_request_id := '77777777-7777-4777-8777-777777777772'::uuid
   )$$,
   'initial result write succeeds'
@@ -51,9 +51,9 @@ select lives_ok(
         and client_request_id='77777777-7777-4777-8777-777777777771'::uuid
     ),
     p_expected_updated_at := (select expected_updated_at from _result_idempotency_state),
-    p_result_status := 'completed_as_planned',
+    p_result_status := 'completed_as_planned'::public.session_result_status,
     p_actual_duration_minutes := 30,
-    p_feeling_score := 2,
+    p_feeling_score := 2::smallint,
     p_client_request_id := '77777777-7777-4777-8777-777777777772'::uuid
   )$$,
   'identical result replay succeeds'
@@ -86,9 +86,9 @@ select throws_ok(
         and client_request_id='77777777-7777-4777-8777-777777777771'::uuid
     ),
     p_expected_updated_at := (select expected_updated_at from _result_idempotency_state),
-    p_result_status := 'completed_as_planned',
+    p_result_status := 'completed_as_planned'::public.session_result_status,
     p_actual_duration_minutes := 45,
-    p_feeling_score := 2,
+    p_feeling_score := 2::smallint,
     p_client_request_id := '77777777-7777-4777-8777-777777777772'::uuid
   )$$,
   '23514',
@@ -126,8 +126,8 @@ select lives_ok(
         and client_request_id='77777777-7777-4777-8777-777777777773'::uuid
     ),
     (select expected_updated_at from _legacy_result_state),
-    'completed_as_planned',
-    null,
+    'completed_as_planned'::public.session_result_status,
+    null::timestamptz,
     20
   )$$,
   'legacy result contract remains callable'
@@ -141,8 +141,8 @@ select lives_ok(
         and client_request_id='77777777-7777-4777-8777-777777777773'::uuid
     ),
     (select expected_updated_at from _legacy_result_state),
-    'completed_as_planned',
-    null,
+    'completed_as_planned'::public.session_result_status,
+    null::timestamptz,
     20
   )$$,
   'legacy contract replay is also idempotent'

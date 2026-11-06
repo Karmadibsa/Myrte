@@ -34,13 +34,13 @@ select lives_ok(
   $$select public.update_profile_settings(
     'History User',
     'history_user',
-    'restarting',
+    'restarting'::public.current_situation,
     'Pourquoi privé modifié',
     'Objectif initial',
-    1,
-    2,
-    null,
-    null,
+    1::smallint,
+    2::smallint,
+    null::smallint,
+    null::time,
     'Europe/Paris'
   )$$,
   'profile settings can change current situation'

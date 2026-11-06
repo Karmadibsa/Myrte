@@ -1564,7 +1564,7 @@ export type Database = {
             };
           }
         | {
-            Args: { p_as_of?: string };
+            Args: { p_as_of: string };
             Returns: {
               algorithm_version: string;
               created_at: string;

@@ -68,6 +68,8 @@ select ok(
   'first withdrawal returns its timestamp'
 );
 
+reset role;
+
 select is(
   (
     select research_data_allowed
@@ -88,6 +90,10 @@ select is(
   2,
   'future study actions become skipped'
 );
+
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='aaaaaaaa-4444-4444-8444-aaaaaaaaaaaa';
 
 select ok(
   not exists(

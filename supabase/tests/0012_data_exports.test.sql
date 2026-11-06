@@ -13,6 +13,7 @@ select lives_ok($$select public.admin_export_research()$$,'AAL2 researcher can g
 select is((public.admin_export_research()->>'export_version'),'myrte-research-export-v2','research export has current explicit schema version');
 select ok(public.admin_export_research()::text not like '%@myrte.local%','research export contains no synthetic e-mail addresses');
 select ok(public.admin_export_research()::text not like '%helped_or_complicated_text%','research export excludes weekly free-text field');
+reset role;
 select ok(exists(select 1 from private.admin_audit_log where admin_user_id='90000000-0000-4000-8000-000000000001' and action_type='research_export_generated'),'research export is audited');
 
 select * from finish();

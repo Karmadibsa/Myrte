@@ -17,7 +17,7 @@ select lives_ok(
   'friend sharing preset can be enabled through guarded RPC'
 );
 select ok(
-  exists(select 1 from public.sharing_presets where owner_user_id=auth.uid() and audience='close_friend' and permission_key='goal_text' and allowed),
+  exists(select 1 from public.get_my_sharing_presets() where audience='close_friend' and permission_key='goal_text' and allowed),
   'enabling a friend preset also keeps close-friend preset enabled'
 );
 select throws_ok(
@@ -31,7 +31,7 @@ select ok(public.get_home_summary() ? 'study_actions','home summary exposes part
 
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000005';
 select throws_ok(
-  $$select public.create_support_request(array['00000000-0000-4000-8000-000000000004'::uuid])$$,
+  $$select public.create_support_request_idempotent(array['00000000-0000-4000-8000-000000000004'::uuid], '11111111-0000-4000-8000-000000000011'::uuid)$$,
   '23514','close_friend_required',
   'accepted friendship alone is insufficient for support request'
 );

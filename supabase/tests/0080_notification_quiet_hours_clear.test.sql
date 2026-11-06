@@ -16,9 +16,8 @@ select lives_ok(
 select is(
   (
     select count(*)::int
-    from public.notification_preferences
-    where user_id=auth.uid()
-      and quiet_hours_start='22:30'
+    from public.get_my_notification_preferences()
+    where quiet_hours_start='22:30'
       and quiet_hours_end='07:15'
   ),
   5,
@@ -33,9 +32,8 @@ select lives_ok(
 select is(
   (
     select count(*)::int
-    from public.notification_preferences
-    where user_id=auth.uid()
-      and (quiet_hours_start is not null or quiet_hours_end is not null)
+    from public.get_my_notification_preferences()
+    where (quiet_hours_start is not null or quiet_hours_end is not null)
   ),
   0,
   'clearing removes quiet hours from every category'
@@ -44,8 +42,7 @@ select is(
 select is(
   (
     select count(*)::int
-    from public.notification_preferences
-    where user_id=auth.uid()
+    from public.get_my_notification_preferences()
   ),
   5,
   'clearing quiet hours keeps category preference rows'
