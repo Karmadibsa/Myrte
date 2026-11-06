@@ -47,10 +47,9 @@ set local request.jwt.claim.sub='aaaaaaaa-6666-4666-8666-666666666662';
 
 select lives_ok(
   $$select public.respond_friendship(
-    (select id
-     from public.friendships
-     where requester_user_id='aaaaaaaa-6666-4666-8666-666666666661'
-       and addressee_user_id='aaaaaaaa-6666-4666-8666-666666666662'),
+    (select friendship_id
+     from public.get_circle_relationships()
+     where other_user_id='aaaaaaaa-6666-4666-8666-666666666661'),
     true
   )$$,
   'recipient can accept friendship while Push is already claimed'
@@ -58,17 +57,21 @@ select lives_ok(
 
 reset role;
 
+create temporary table _claimed_friendship_job as
+select id
+from private.notification_jobs
+where user_id='aaaaaaaa-6666-4666-8666-666666666662'
+  and category='friendship_action'
+order by created_at desc
+limit 1;
+grant select on _claimed_friendship_job to service_role;
+
 set local role service_role;
 set local request.jwt.claim.role='service_role';
 
 select is(
   public.notification_job_still_deliverable(
-    (select id
-     from private.notification_jobs
-     where user_id='aaaaaaaa-6666-4666-8666-666666666662'
-       and category='friendship_action'
-     order by created_at desc
-     limit 1),
+    (select id from _claimed_friendship_job),
     'aaaaaaaa-6666-4666-8666-666666666663'::uuid
   ),
   false,
@@ -121,19 +124,14 @@ set local request.jwt.claim.sub='aaaaaaaa-6666-4666-8666-666666666662';
 
 select lives_ok(
   $$select public.respond_friendship(
-    (select id
-     from public.friendships
-     where least(requester_user_id,addressee_user_id)=least(
-       'aaaaaaaa-6666-4666-8666-666666666661'::uuid,
-       'aaaaaaaa-6666-4666-8666-666666666662'::uuid
-     )
-       and greatest(requester_user_id,addressee_user_id)=greatest(
-       'aaaaaaaa-6666-4666-8666-666666666661'::uuid,
-       'aaaaaaaa-6666-4666-8666-666666666662'::uuid
-     )
+    (select friendship_id
+     from public.get_circle_relationships()
+     where other_user_id='aaaaaaaa-6666-4666-8666-666666666661'
   ),true)$$,
   're-requested relationship remains actionable'
 );
+
+reset role;
 
 select is(
   (select status::text

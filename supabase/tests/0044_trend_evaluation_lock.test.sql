@@ -1,11 +1,10 @@
 begin;
 select plan(3);
 
-select like(
+select ok(
   pg_get_functiondef(
     'public.evaluate_trends(date)'::regprocedure
-  ),
-  '%pg_advisory_xact_lock%',
+  ) like '%pg_advisory_xact_lock%',
   'trend evaluator serializes recalculation per user'
 );
 

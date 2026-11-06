@@ -20,13 +20,13 @@ insert into private.invite_tokens(
 ) values
 (
   'bbbbbbbb-2020-4020-8020-bbbbbbbbbbbb',
-  private.hash_invite_token('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),
+  private.hash_invite_token('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),
   now()+interval '1 hour',
   1
 ),
 (
   'cccccccc-2020-4020-8020-cccccccccccc',
-  private.hash_invite_token('cccccccccccccccccccccccccccccccccccccccc'),
+  private.hash_invite_token('cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'),
   now()+interval '1 hour',
   1
 );
@@ -73,7 +73,7 @@ select throws_ok(
 
 select throws_ok(
   $$select public.accept_friend_invite(
-    'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
   )$$,
   'P0002',
   'invite_unavailable',
@@ -87,7 +87,7 @@ select is(
     select used_count
     from private.invite_tokens
     where token_hash=private.hash_invite_token(
-      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
     )
   ),
   0,
@@ -98,7 +98,7 @@ set local role authenticated;
 
 select throws_ok(
   $$select public.accept_friend_invite(
-    'cccccccccccccccccccccccccccccccccccccccc'
+    'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'
   )$$,
   '42501',
   'relationship_blocked',

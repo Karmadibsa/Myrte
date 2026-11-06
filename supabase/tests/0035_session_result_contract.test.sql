@@ -35,16 +35,16 @@ select throws_ok(
   $$select public.record_session_result(
     (select id from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
     (select updated_at from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
-    'completed_as_planned',
+    'completed_as_planned'::public.session_result_status,
     now(),
     30,
-    null,
-    null,
-    null,
+    null::integer,
+    null::uuid,
+    null::smallint,
     (select id from public.reason_catalog where key='schedule_time'),
-    '{}',
-    null,
-    false,false,false,false,false,false,null
+    '{}'::smallint[],
+    null::text,
+    false,false,false,false,false,false,null::text
   )$$,
   '23514',
   'reasons_not_allowed_for_as_planned',
@@ -55,15 +55,15 @@ select throws_ok(
   $$select public.record_session_result(
     (select id from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
     (select updated_at from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
-    'cancelled',
-    null,null,null,null,null,
-    null,
+    'cancelled'::public.session_result_status,
+    null::timestamptz,null::integer,null::integer,null::uuid,null::smallint,
+    null::smallint,
     array[
       (select id from public.reason_catalog where key='schedule_time'),
       (select id from public.reason_catalog where key='schedule_time')
     ],
-    null,
-    false,false,false,false,false,false,null
+    null::text,
+    false,false,false,false,false,false,null::text
   )$$,
   '23514',
   'duplicate_secondary_reason',
@@ -74,12 +74,12 @@ select throws_ok(
   $$select public.record_session_result(
     (select id from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
     (select updated_at from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
-    'cancelled',
-    null,null,null,null,null,
+    'cancelled'::public.session_result_status,
+    null::timestamptz,null::integer,null::integer,null::uuid,null::smallint,
     (select id from public.reason_catalog where key='schedule_time'),
     array[(select id from public.reason_catalog where key='schedule_time')],
-    null,
-    false,false,false,false,false,false,null
+    null::text,
+    false,false,false,false,false,false,null::text
   )$$,
   '23514',
   'reason_cannot_be_primary_and_secondary',
@@ -90,10 +90,10 @@ select throws_ok(
   $$select public.record_session_result(
     (select id from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
     (select updated_at from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
-    'cancelled',
-    null,null,null,null,null,
-    null,'{}','free text without a primary reason',
-    false,false,false,false,false,false,null
+    'cancelled'::public.session_result_status,
+    null::timestamptz,null::integer,null::integer,null::uuid,null::smallint,
+    null::smallint,'{}'::smallint[],'free text without a primary reason',
+    false,false,false,false,false,false,null::text
   )$$,
   '23514',
   'reason_free_text_requires_primary',
@@ -104,10 +104,10 @@ select throws_ok(
   $$select public.record_session_result(
     (select id from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
     (select updated_at from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
-    'completed_as_planned',
-    now(),30,null,null,null,
-    null,'{}',null,
-    true,false,false,false,false,false,null
+    'completed_as_planned'::public.session_result_status,
+    now(),30,null::integer,null::uuid,null::smallint,
+    null::smallint,'{}'::smallint[],null::text,
+    true,false,false,false,false,false,null::text
   )$$,
   '23514',
   'adaptation_not_allowed_for_result',
@@ -118,9 +118,9 @@ select throws_ok(
   $$select public.record_session_result(
     (select id from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
     (select updated_at from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
-    'completed_adapted',
-    now(),30,null,null,null,
-    null,'{}',null,
+    'completed_adapted'::public.session_result_status,
+    now(),30,null::integer,null::uuid,null::smallint,
+    null::smallint,'{}'::smallint[],null::text,
     true,false,false,false,false,false,'text without other flag'
   )$$,
   '23514',
@@ -132,14 +132,14 @@ select throws_ok(
   $$select public.record_session_result(
     (select id from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
     (select updated_at from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
-    'completed_adapted',
-    null,30,null,null,2,
-    null,'{}',null,
-    true,false,false,false,false,false,null
+    'cancelled'::public.session_result_status,
+    null::timestamptz,null::integer,null::integer,null::uuid,2::smallint,
+    null::smallint,'{}'::smallint[],null::text,
+    false,false,false,false,false,false,null::text
   )$$,
   '23514',
-  'feeling_requires_actual_activity',
-  'feeling requires an actual activity timestamp'
+  'feeling_not_allowed_for_cancelled',
+  'feeling is forbidden for a cancelled session'
 );
 
 reset role;
@@ -165,12 +165,12 @@ select throws_ok(
   $$select public.record_session_result(
     (select id from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
     (select updated_at from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
-    'completed_adapted',
-    now(),30,null,
-    '12121212-0000-4000-8000-000000000099',
-    null,
-    null,'{}',null,
-    false,false,true,false,false,false,null
+    'completed_adapted'::public.session_result_status,
+    now(),30,null::integer,
+    '12121212-0000-4000-8000-000000000099'::uuid,
+    null::smallint,
+    null::smallint,'{}'::smallint[],null::text,
+    false,false,true,false,false,false,null::text
   )$$,
   '23503',
   'actual_activity_type_not_available',
@@ -181,12 +181,12 @@ select lives_ok(
   $$select public.record_session_result(
     (select id from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
     (select updated_at from public.sessions where client_request_id='12121212-0000-4000-8000-000000000001'),
-    'completed_adapted',
-    now(),25,null,null,1,
+    'completed_adapted'::public.session_result_status,
+    now(),25,null::integer,null::uuid,1::smallint,
     (select id from public.reason_catalog where key='schedule_time'),
     array[(select id from public.reason_catalog where key='weather_conditions')],
-    null,
-    true,false,false,false,false,false,null
+    null::text,
+    true,false,false,false,false,false,null::text
   )$$,
   'valid adapted result succeeds'
 );
@@ -207,7 +207,7 @@ select is(
 );
 
 select is(
-  (select feeling_score from public.session_feelings sf
+  (select feeling_score::int from public.session_feelings sf
    join public.sessions s on s.id=sf.session_id
    where s.client_request_id='12121212-0000-4000-8000-000000000001'),
   1,

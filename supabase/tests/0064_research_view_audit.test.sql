@@ -19,6 +19,8 @@ select lives_ok(
   'researcher can open study status'
 );
 
+reset role;
+
 select ok(
   exists(
     select 1 from private.admin_audit_log
@@ -46,6 +48,7 @@ select ok(
   'study status access is audited'
 );
 
+set local role authenticated;
 set local request.jwt.claims='{"sub":"90000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}';
 
 select throws_ok(

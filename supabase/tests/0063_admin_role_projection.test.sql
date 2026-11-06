@@ -37,6 +37,8 @@ select is(
   'revoked role is not exposed even if active flag is stale'
 );
 
+reset role;
+
 select is(
   private.has_active_admin_role('researcher_admin'),
   false,

@@ -22,7 +22,7 @@ select throws_ok(
   ) values (
     'ffffffff-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     'ffffffff-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    'accepted'
+    'pending'
   )$$,
   '23505',
   null,

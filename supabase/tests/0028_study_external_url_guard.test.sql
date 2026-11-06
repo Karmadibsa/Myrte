@@ -14,7 +14,7 @@ select ok(
   'study external URL check exists'
 );
 
-select like(
+select ok(
   (
     select pg_get_constraintdef(c.oid)
     from pg_constraint c
@@ -23,8 +23,7 @@ select like(
     where n.nspname='private'
       and t.relname='study_actions'
       and c.conname='study_actions_external_url_https'
-  ),
-  '%https://%',
+  ) like '%https://%',
   'study external URL constraint requires HTTPS'
 );
 

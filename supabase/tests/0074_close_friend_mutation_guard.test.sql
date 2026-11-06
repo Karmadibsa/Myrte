@@ -2,8 +2,8 @@ begin;
 select plan(7);
 
 select ok(
-  has_table_privilege('authenticated','public.close_friend_flags','SELECT'),
-  'close-friend flags remain readable by owner under RLS'
+  not has_table_privilege('authenticated','public.close_friend_flags','SELECT'),
+  'close-friend flags cannot be read directly by authenticated'
 );
 
 select ok(
@@ -50,16 +50,22 @@ select lives_ok(
   'guarded close-friend RPC remains available'
 );
 
+reset role;
+
 select is(
   (
     select enabled
     from public.close_friend_flags
-    where owner_user_id=auth.uid()
+    where owner_user_id='bbbbbbbb-7777-4777-8777-777777777771'::uuid
       and friend_user_id='bbbbbbbb-7777-4777-8777-777777777772'::uuid
   ),
   true,
   'RPC can enable close-friend state'
 );
+
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='bbbbbbbb-7777-4777-8777-777777777771';
 
 select lives_ok(
   $$select public.set_close_friend(

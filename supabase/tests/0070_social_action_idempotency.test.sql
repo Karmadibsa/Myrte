@@ -75,18 +75,24 @@ select throws_ok(
   'encouragement request id cannot identify a different payload'
 );
 
+reset role;
+
 select is(
   (select count(*)::int
    from private.notification_jobs
    where encouragement_id=(
      select id
      from public.encouragements
-     where sender_user_id=auth.uid()
+     where sender_user_id='44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
        and client_request_id='77777777-dddd-4ddd-8ddd-dddddddddddd'::uuid
    )),
   1,
   'encouragement replay creates one notification job'
 );
+
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select lives_ok(
   $$select public.create_support_request_idempotent(
@@ -123,15 +129,21 @@ select is(
   'support replay creates one recipient row'
 );
 
+reset role;
+
 select is(
   (select count(*)::int
    from private.notification_jobs j
    join public.support_requests sr on sr.id=j.support_request_id
-   where sr.requester_user_id=auth.uid()
+   where sr.requester_user_id='44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
      and sr.client_request_id='88888888-eeee-4eee-8eee-eeeeeeeeeeee'::uuid),
   1,
   'support replay creates one notification job'
 );
+
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='44444444-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select throws_ok(
   $$select public.create_support_request_idempotent(

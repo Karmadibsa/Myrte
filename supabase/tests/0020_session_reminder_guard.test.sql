@@ -36,6 +36,7 @@ select lives_ok($$
   )
 $$,'datetime session creates a reminder through the guarded insertion path');
 
+reset role;
 select is(
   (select count(*)::int from private.notification_jobs j
    join public.sessions s on s.id=j.session_id
@@ -56,6 +57,10 @@ select ok(
   'reminder due_at is derived from its planned instant snapshot'
 );
 
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='ffffffff-ffff-4fff-8fff-ffffffffffff';
+
 select lives_ok($$
   select public.update_planned_session(
     (select id from public.sessions where client_request_id='ffffffff-0000-4000-8000-000000000001'::uuid),
@@ -65,6 +70,7 @@ select lives_ok($$
   )
 $$,'moving the session replaces the pending reminder');
 
+reset role;
 select is(
   (select count(*)::int from private.notification_jobs j
    join public.sessions s on s.id=j.session_id
@@ -83,7 +89,6 @@ select ok(
   'previous reminder is retained only as cancelled history'
 );
 
-reset role;
 update private.notification_jobs j
 set due_at=now()-interval '1 minute'
 from public.sessions s
@@ -104,6 +109,7 @@ select is(
   0,
   'claim refuses a reminder whose session schedule changed'
 );
+reset role;
 select ok(
   exists(
     select 1 from private.notification_jobs j

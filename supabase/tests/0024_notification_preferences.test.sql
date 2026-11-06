@@ -91,15 +91,21 @@ select lives_ok(
   'accepted friend can receive a person-level notification preference'
 );
 
+reset role;
+
 select is(
   (select enabled
    from public.notification_person_preferences
-   where user_id=auth.uid()
+   where user_id='77777777-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
      and source_user_id='88888888-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
      and category='encouragement_received'),
   false,
   'person-level notification preference is persisted'
 );
+
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='77777777-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select lives_ok(
   $$select public.set_notification_preference(
@@ -169,9 +175,8 @@ select lives_ok(
 
 select is(
   (select count(*)::int
-   from public.notification_preferences
-   where user_id=auth.uid()
-     and quiet_hours_start='23:00'
+   from public.get_my_notification_preferences()
+   where quiet_hours_start='23:00'
      and quiet_hours_end='07:00'),
   5,
   'all notification categories share the chosen quiet window'

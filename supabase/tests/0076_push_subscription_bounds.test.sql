@@ -66,11 +66,13 @@ select throws_ok(
   'oversized p256dh key is rejected'
 );
 
+reset role;
+
 select ok(
   not exists(
     select 1
     from public.push_subscriptions
-    where user_id=auth.uid()
+    where user_id='eeeeeeee-7777-4777-8777-777777777771'::uuid
       and (
         endpoint not like 'https://%'
         or length(endpoint)>4096

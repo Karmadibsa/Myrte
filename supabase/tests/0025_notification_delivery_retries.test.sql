@@ -68,11 +68,12 @@ values (
 );
 
 insert into private.notification_jobs(
-  id,user_id,category,due_at,status,idempotency_key,claimed_at,claim_token
+  id,user_id,category,weekly_review_week_start,due_at,status,idempotency_key,claimed_at,claim_token
 ) values (
   '99999999-0000-4000-8000-000000000001',
   '99999999-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-  'friendship_action',
+  'weekly_review_reminder',
+  '2026-10-05'::date,
   now(),
   'processing',
   'retry-test-1',
@@ -167,11 +168,12 @@ select is(
 );
 
 insert into private.notification_jobs(
-  id,user_id,category,due_at,status,idempotency_key,claimed_at,claim_token
+  id,user_id,category,weekly_review_week_start,due_at,status,idempotency_key,claimed_at,claim_token
 ) values (
   '99999999-0000-4000-8000-000000000002',
   '99999999-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-  'friendship_action',
+  'weekly_review_reminder',
+  '2026-10-12'::date,
   now(),
   'processing',
   'retry-test-2',

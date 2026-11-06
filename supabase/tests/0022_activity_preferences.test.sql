@@ -61,7 +61,7 @@ set local request.jwt.claim.sub='33333333-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select lives_ok(
   $$select public.set_activity_preference(
-    '33333333-0000-4000-8000-000000000001',true,3
+    '33333333-0000-4000-8000-000000000001'::uuid,true,3::smallint
   )$$,
   'owner can prefer their visible custom activity'
 );
@@ -82,7 +82,7 @@ set local request.jwt.claim.sub='44444444-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 select throws_ok(
   $$select public.set_activity_preference(
-    '33333333-0000-4000-8000-000000000001',true,0
+    '33333333-0000-4000-8000-000000000001'::uuid,true,0::smallint
   )$$,
   '23503',
   'activity_type_not_available',
@@ -121,7 +121,7 @@ set local request.jwt.claim.sub='33333333-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select throws_ok(
   $$select public.set_activity_preference(
-    '33333333-0000-4000-8000-000000000001',true,0
+    '33333333-0000-4000-8000-000000000001'::uuid,true,0::smallint
   )$$,
   '23503',
   'activity_type_not_available',
@@ -132,7 +132,7 @@ select lives_ok(
   $$select public.set_activity_preference(
     (select id from public.activity_types where canonical_key='walking_hiking'),
     true,
-    0
+    0::smallint
   )$$,
   'system activity remains selectable'
 );

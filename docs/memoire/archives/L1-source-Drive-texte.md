@@ -10,48 +10,33 @@ Source Google Drive : https://docs.google.com/document/d/1v70dUrRx84K92DxmQGmXyz
 Conception et évaluation d’une application numérique pour soutenir la régularité de l’activité physique au quotidien
 Nom de l’application / MVP : Myrte
 
-
 1. Contexte général et besoin identifié
-
 
 Commencer ou reprendre une activité physique est fréquent, mais réussir à l’intégrer durablement dans son quotidien est une autre difficulté. Le problème étudié ici n’est donc pas seulement le manque d’activité physique au sens large, mais le maintien d’une pratique lorsqu’elle doit cohabiter avec le travail, la fatigue, les imprévus, les interruptions ou les baisses de motivation.
 
-
 Ce besoin est documenté dans la littérature récente. Le Baromètre de Santé publique France 2024 montre que la pratique physique régulière varie selon les profils et les conditions de vie (Santé publique France, 2025). La revue systématique de Madigan et al. (2025), qui synthétise 68 études qualitatives menées dans 14 pays, souligne notamment l’importance des habitudes, de la flexibilité, du plaisir et de l’intégration de l’activité dans la vie quotidienne. D’autres travaux mettent également en avant la motivation autonome, la planification et la capacité à reprendre après une interruption (Peng et al., 2022; Rhodes & Kates, 2015; Rhodes & Sui, 2021; Teixeira et al., 2012).
-
 
 Le besoin retenu est donc le suivant : aider des adultes qui commencent ou reprennent une activité physique à construire une pratique régulière, réaliste et adaptable à leur quotidien. La cible principale est constituée d’adultes majeurs en démarrage ou reprise, ou dont la pratique reste récente ou instable. Les personnes en rééducation ou nécessitant une prise en charge médicale ne sont pas la cible de Myrte.
 
-
 Le numérique est une piste crédible mais non garantie. Une méta-analyse récente de 18 essais randomisés conclut que des interventions numériques autonomes peuvent améliorer l’activité physique chez l’adulte, tout en soulignant un niveau de certitude faible pour cet effet (Lee & Park, 2025). L’objectif du projet est donc de tester une manière particulière d’utiliser le numérique, et non de supposer qu’une application suffit à rendre quelqu’un régulier.
-
 
 2. Diagnostic initial
 
-
 Pour confronter ce besoin au terrain, je me suis appuyé sur trois sources : littérature, questionnaire exploratoire et analyse de solutions existantes. La littérature documente le phénomène, le questionnaire apporte des signaux sur un petit échantillon et l’analyse concurrentielle permet de voir ce qui est déjà couvert.
-
 
 Le questionnaire a obtenu 19 réponses exploitables. L’échantillon est réduit, majoritairement jeune et non représentatif. Sur les 19 répondants, 10 indiquent que leur dernière reprise sportive est toujours en cours et 9 qu’elle a diminué ou s’est arrêtée. Parmi ces 9 personnes, les motifs les plus fréquents sont la fatigue ou le manque d’énergie (4/9), le manque de temps (3/9), la baisse de motivation ou d’envie (3/9) et une interruption ayant fait perdre le rythme (3/9).
 
-
 Les éléments les plus cités comme aidant à tenir sont un rythme compatible avec le quotidien (10/19), un objectif qui compte réellement (9/19), la perception d’une progression (9/19) et le plaisir (9/19). Les fonctions d’application les plus demandées sont également très concrètes : aider à choisir un rythme compatible avec le quotidien (12/19) et planifier en pouvant facilement adapter sa semaine (11/19). Cela renforce l’idée que le besoin porte surtout sur l’intégration de la pratique dans la vie réelle.
-
 
 Le questionnaire a aussi permis de remettre en cause certaines intuitions. Les quatre personnes ayant prévu au moins quatre séances par semaine ont toutes une reprise encore en cours : l’enquête ne soutient donc pas l’idée simple selon laquelle « commencer trop fort » provoquerait nécessairement l’abandon. Les fonctions explicitement liées à la compréhension de sa propre pratique ne sont choisies que par 4/19 répondants parmi les plus utiles : elles restent une hypothèse à tester.
 
-
 Le social doit également rester secondaire. Les proches peuvent influencer la pratique, mais seulement 1/19 a retenu une fonction d’encouragement par des proches parmi les fonctions les plus utiles. La littérature montre aussi des effets variables selon les personnes et la forme du soutien (Kritz et al., 2026; Tong & Laranjo, 2018).
-
 
 Enfin, la faible friction est une contrainte forte : 11/19 citent une saisie manuelle trop importante comme frein potentiel, 9/19 trop de notifications et 5/19 la ressaisie d’une séance déjà enregistrée ailleurs. Les travaux sur l’adhérence aux applications et le self-tracking montrent eux aussi que la charge de suivi peut dégrader l’expérience (Werner & Bischof, 2024; Yang et al., 2020).
 
-
 L’analyse de Gentler Streak, Goals, Iterofit, Doz, Motion et WeSweat montre que beaucoup de briques existent déjà : objectifs, planning, suivi, régularité, recommandations, gamification ou social (Gentler Streak, n.d.; Goals Inc., n.d.; Iterofit, n.d.; Les Ignobles, 2026; Motion, n.d.; WeSweat, n.d.). Myrte ne cherchera donc pas à revendiquer leur invention, mais à tester un parcours centré sur une organisation réaliste, l’observation de ce qui se passe réellement et la décision d’ajustement laissée à l’utilisateur.
 
-
 3. Analyse de l’environnement : PESTEL et SWOT
-
 
 PESTEL
 Politique — la Stratégie Nationale Sport-Santé 2025-2030 cherche à développer l’activité physique et à lever les freins à la pratique (Ministère des Sports, 2025).
@@ -61,67 +46,47 @@ Technologique — smartphones, montres et plateformes sportives facilitent le su
 Environnemental — l’Arcep rappelle l’empreinte du numérique et l’importance des terminaux, ce qui encourage un service léger et une infrastructure proportionnée (Arcep, 2026).
 Légal — Myrte devra respecter le RGPD, limiter les données collectées et rester dans le champ du bien-être : certaines données sportives peuvent devenir des données de santé selon leur usage et leur croisement (CNIL, 2024), tandis que le règlement européen distingue les logiciels de bien-être des logiciels ayant une finalité médicale (Parlement européen & Conseil de l’Union européenne, 2017).
 
-
 SWOT
 Forces — besoin documenté par plusieurs sources, problématique testable, positionnement non prescriptif, MVP réalisable et possibilité d’une expérimentation réelle.
 Faiblesses — questionnaire limité à 19 personnes, développement seul, peu de testeurs, durée d’expérimentation courte et certaines fonctions encore hypothétiques.
 Opportunités — contexte public favorable au sport-santé, usage multisport et intégrations futures possibles avec Strava ou des montres.
 Menaces — marché très concurrentiel, risque d’être perçu comme « une application de plus », abandon si la saisie devient trop lourde, enjeux de confidentialité et capacité de grands acteurs à intégrer des fonctions proches.
 
-
 4. Cartographie des parties prenantes
-
 
 La partie prenante principale est l’utilisateur cible : un adulte qui commence ou reprend une activité physique et cherche à construire une pratique plus stable. Il choisit ses objectifs, organise ses séances et décide de ses ajustements. Son usage et ses retours seront au centre de l’expérimentation.
 
-
 L’entourage peut devenir une partie prenante secondaire si des fonctions sociales sont conservées. Les applications sportives et montres connectées font aussi partie de l’environnement, même si Myrte doit rester utilisable sans elles. Je suis responsable de la conception, du développement, des tests et de l’analyse ; le tuteur et EPITECH encadrent la démarche académique.
-
 
 5. Problématique et hypothèse
 
-
 À partir de ce diagnostic, j’ai retenu la problématique suivante :
-
 
 « Dans quelle mesure une application numérique peut-elle aider des adultes qui démarrent ou reprennent une activité physique à construire une pratique plus régulière et compatible avec leur quotidien ? »
 
-
 Mon hypothèse est qu’une application légère peut aider si elle ne prescrit pas automatiquement le bon programme mais permet à l’utilisateur de choisir un rythme réaliste, organiser sa semaine de manière souple, comparer ce qui était prévu avec ce qui s’est réellement passé et repérer progressivement les obstacles ou organisations récurrents. L’application peut proposer des constats, mais l’utilisateur reste décisionnaire.
-
 
 Cette hypothèse doit pouvoir être contredite. Si les utilisateurs comprennent Myrte mais n’apprennent rien d’utile, n’utilisent pas les informations pour s’adapter ou trouvent le suivi trop contraignant, le mécanisme central devra être revu. Une interface appréciée ne suffira pas à valider l’hypothèse. Les fonctions sociales resteront secondaires tant qu’elles n’apportent pas une valeur claire.
 
-
 6. Approche méthodologique et MVP
-
 
 J’ai choisi une approche Projet : partir du besoin, construire un MVP qui matérialise une réponse possible puis le confronter à de vrais utilisateurs. Une expérimentation de quelques semaines ne permettra pas de démontrer qu’une application rend durablement quelqu’un sportif. Je chercherai plutôt des signaux indiquant si elle aide à mieux organiser sa pratique, comprendre certaines difficultés et prendre des décisions d’ajustement jugées pertinentes par l’utilisateur.
 
-
 Le parcours central restera simple : définir ce que l’on cherche à atteindre, choisir soi-même un rythme, planifier de manière souple puis indiquer ce qui s’est réellement passé. Une séance pourra être réalisée comme prévu, déplacée, adaptée ou non réalisée. Lorsque cela est utile, Myrte demandera rapidement le contexte ou la raison. Des bilans périodiques feront ressortir quelques tendances afin que l’utilisateur décide s’il souhaite conserver ou modifier quelque chose.
-
 
 La saisie devra rester courte et non culpabilisante. Les connexions à Strava, au GPS ou aux montres ne sont pas nécessaires pour tester le mécanisme central et seront écartées du premier MVP. Les fonctions sociales pourront également être réduites ou reportées si elles menacent le périmètre principal.
 
-
 Le MVP sera testé pendant environ quatre semaines avec au minimum cinq participants correspondant à la cible et, si possible, davantage. Des mesures seront réalisées au début, autour de quinze jours et après environ un mois. Je regarderai notamment si les participants comprennent mieux ce qui les aide ou les bloque, se sentent plus capables d’adapter leur organisation et utilisent réellement les constats de l’application pour prendre des décisions.
-
 
 Ces réponses seront comparées aux traces d’usage : séances prévues, réalisées, adaptées, déplacées ou non réalisées, raisons renseignées et utilisation des bilans. Avec un petit échantillon et une durée courte, les résultats ne seront pas généralisables ; l’objectif sera d’identifier des signaux et de comprendre pourquoi certains mécanismes semblent utiles ou non.
 
-
 7. Plan de travail, moyens et calendrier
-
 
 La note de cadrage constitue la première étape en septembre 2026. La fin septembre et octobre seront consacrés à la conception des écrans et au développement du parcours central. Novembre servira aux tests pilotes et à la préparation du protocole du Livrable 2. Décembre et janvier permettront de stabiliser le MVP et de préparer le recrutement. Si l’application est suffisamment stable, l’expérimentation principale pourra commencer en janvier ou février 2027 pour environ quatre semaines, puis les résultats seront analysés jusqu’au mémoire final en juillet 2027.
 
-
 Le projet étant développé seul, l’architecture restera simple : application web mobile-first installable en PWA, API, base de données et petit hébergement. Les choix techniques devront être faciles à maintenir et sécuriser : HTTPS, authentification correcte, sauvegardes, collecte limitée et interface accessible sur les appareils courants. Myrte n’aura pas de finalité médicale et ne produira ni diagnostic ni prescription de santé.
 
-
 Les principaux risques sont le périmètre, la concurrence, la charge de saisie, le faible nombre de testeurs et une valeur réelle des mécanismes inférieure à ce qui est attendu. La stratégie est donc de garder un MVP resserré, tester tôt et présenter clairement les limites.
-
 
 Glossaire
 MVP : version minimale mais fonctionnelle du produit utilisée pour tester les hypothèses principales.
@@ -132,11 +97,7 @@ SWOT : analyse des forces, faiblesses, opportunités et menaces d’un projet.
 PESTEL : analyse des facteurs politiques, économiques, socioculturels, technologiques, environnementaux et légaux.
 RGPD : règlement européen encadrant la protection et le traitement des données personnelles.
 
-
 Références bibliographiques — APA 7
-
-
-
 
 Arcep. (2026, May 22). L’empreinte environnementale du numérique. https://www.arcep.fr/la-regulation/grands-dossiers-thematiques-transverses/lempreinte-environnementale-du-numerique.html
 CNIL. (2024, June 18). Dans quels cas et à quelles conditions des données de santé peuvent-elles être collectées sur les sportifs ? https://www.cnil.fr/fr/sportifs-quels-cas-et-conditions-collecte-des-donnees-de-sante

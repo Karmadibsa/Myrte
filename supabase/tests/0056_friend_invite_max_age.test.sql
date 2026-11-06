@@ -25,11 +25,13 @@ select lives_ok(
   'shorter private invite remains allowed'
 );
 
+reset role;
+
 select ok(
   not exists(
     select 1
     from private.invite_tokens
-    where creator_user_id=auth.uid()
+    where creator_user_id='bbbbbbbb-5555-4555-8555-555555555555'
       and expires_at>created_at+interval '168 hours'
   ),
   'stored invites never exceed seven days'

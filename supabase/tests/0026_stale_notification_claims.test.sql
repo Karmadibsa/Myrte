@@ -5,11 +5,12 @@ insert into auth.users(id,email)
 values ('aaaaaaaa-1111-4111-8111-111111111111','stale@myrte.test');
 
 insert into private.notification_jobs(
-  id,user_id,category,due_at,status,idempotency_key,claimed_at,claim_token,retry_count
+  id,user_id,category,weekly_review_week_start,due_at,status,idempotency_key,claimed_at,claim_token,retry_count
 ) values (
   'aaaaaaaa-0000-4000-8000-000000000001',
   'aaaaaaaa-1111-4111-8111-111111111111',
-  'friendship_action',
+  'weekly_review_reminder',
+  '2026-10-05'::date,
   now()-interval '20 minutes',
   'processing',
   'stale-claim-test',

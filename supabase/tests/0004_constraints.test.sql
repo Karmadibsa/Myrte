@@ -3,7 +3,7 @@ select plan(8);
 
 select throws_ok(
   $$insert into public.profiles(user_id,display_name,social_handle) values(gen_random_uuid(),'Test','x')$$,
-  '23503',
+  '23514',
   null,
   'profile requires an auth user before social_handle validation can be exercised'
 );

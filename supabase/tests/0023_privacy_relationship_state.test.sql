@@ -78,6 +78,8 @@ select lives_ok(
   'accepted friend can receive a person-level sharing override'
 );
 
+reset role;
+
 select is(
   (select count(*)::int
    from public.sharing_person_overrides
@@ -88,11 +90,17 @@ select is(
   'person sharing override is stored once'
 );
 
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
 select lives_ok(
-  $$select public.create_spontaneous_session(
+  $$select public.create_spontaneous_session_idempotent(
     (select id from public.activity_types where canonical_key='walking_hiking'),
     now(),
+    '23232323-0000-4000-8000-000000000001'::uuid,
     30,
+    null,
     null
   )$$,
   'owner can create a session for session-level privacy test'
@@ -110,6 +118,8 @@ select lives_ok(
   'accepted friend can receive a session-level override'
 );
 
+reset role;
+
 select is(
   (select count(*)::int
    from public.session_sharing_overrides
@@ -118,6 +128,10 @@ select is(
   1,
   'session sharing override is stored once'
 );
+
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='55555555-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 select lives_ok(
   $$select public.set_close_friend(

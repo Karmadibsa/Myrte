@@ -12,11 +12,11 @@ select lives_ok(
   $$select public.complete_onboarding(
     'Onboarding Once',
     'onboarding_once',
-    'starting',
+    'starting'::public.current_situation,
     'Pourquoi',
     'Objectif initial',
-    1,
-    2,
+    1::smallint,
+    2::smallint,
     array[(select id from public.activity_types where canonical_key='walking_hiking')],
     'Europe/Paris'
   )$$,
@@ -34,11 +34,11 @@ select throws_ok(
   $$select public.complete_onboarding(
     'Changed Name',
     'changed_handle',
-    'stable',
+    'stable'::public.current_situation,
     'Nouveau pourquoi',
     'Objectif contourné',
-    3,
-    4,
+    3::smallint,
+    4::smallint,
     array[(select id from public.activity_types where canonical_key='running')],
     'Europe/Paris'
   )$$,

@@ -48,7 +48,7 @@ select lives_ok(
 
 select is(
   (
-    select status::text
+    select relationship_status::text
     from public.get_circle_relationships()
     where friendship_id='cccccccc-9999-4999-8999-cccccccccccc'
   ),

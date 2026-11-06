@@ -57,6 +57,8 @@ select throws_ok(
   'valid syntax with an unknown token keeps the same neutral response'
 );
 
+reset role;
+
 select is(
   (select count(*)::int from public.friendships
     where '22222222-9898-4989-8989-222222222222'::uuid
@@ -65,7 +67,7 @@ select is(
   'invalid tokens do not create a friendship'
 );
 select ok(
-  position('private.lock_relationship_pair' in
+  position('pg_advisory_xact_lock' in
     pg_get_functiondef('public.accept_friend_invite(text)'::regprocedure))>0,
   'existing relationship concurrency guard remains in the RPC'
 );

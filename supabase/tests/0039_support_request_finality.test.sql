@@ -63,9 +63,9 @@ set local request.jwt.claim.sub='eeeeeeee-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 select lives_ok(
   $$select public.respond_support_request(
-    (select id from public.support_requests
-     where requester_user_id='dddddddd-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-     order by created_at desc limit 1),
+    (select support_request_id from public.support_request_recipients
+     where recipient_user_id=auth.uid()
+     limit 1),
     'bravo'
   )$$,
   'recipient can respond once'
@@ -73,9 +73,9 @@ select lives_ok(
 
 select lives_ok(
   $$select public.respond_support_request(
-    (select id from public.support_requests
-     where requester_user_id='dddddddd-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-     order by created_at desc limit 1),
+    (select support_request_id from public.support_request_recipients
+     where recipient_user_id=auth.uid()
+     limit 1),
     'bravo'
   )$$,
   'same response replay is idempotent'
@@ -83,9 +83,9 @@ select lives_ok(
 
 select throws_ok(
   $$select public.respond_support_request(
-    (select id from public.support_requests
-     where requester_user_id='dddddddd-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-     order by created_at desc limit 1),
+    (select support_request_id from public.support_request_recipients
+     where recipient_user_id=auth.uid()
+     limit 1),
     'courage'
   )$$,
   '23514',
@@ -129,9 +129,7 @@ select lives_ok(
 select lives_ok(
   $$select public.close_support_request(
     (select id from public.support_requests
-     where requester_user_id='dddddddd-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-       and closed_at is null
-     order by created_at desc limit 1)
+     where client_request_id='39393939-0000-4000-8000-000000000002'::uuid)
   )$$,
   'requester can close an open request'
 );
@@ -156,10 +154,10 @@ set local request.jwt.claim.sub='eeeeeeee-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 select throws_ok(
   $$select public.respond_support_request(
-    (select id from public.support_requests
-     where requester_user_id='dddddddd-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-       and closed_at is not null
-     order by created_at desc limit 1),
+    (select support_request_id from public.support_request_recipients
+     where recipient_user_id=auth.uid()
+       and responded_at is null
+     limit 1),
     'bravo'
   )$$,
   '23514',
