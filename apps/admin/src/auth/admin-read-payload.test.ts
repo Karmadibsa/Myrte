@@ -15,8 +15,7 @@ describe('admin RPC read-model envelopes', () => {
 
   it('allows a zero-or-one-row summary and rejects multiple summaries', () => {
     expect(requireAdminSummary([])).toBeNull();
-    expect(requireAdminSummary([{ participants_count: 2 }]))
-      .toEqual({ participants_count: 2 });
+    expect(requireAdminSummary([{ participants_count: 2 }])).toEqual({ participants_count: 2 });
     expect(() => requireAdminSummary([{}, {}])).toThrow('admin_summary_ambiguous');
     expect(() => requireAdminSummary(null)).toThrow('admin_read_unconfirmed');
   });

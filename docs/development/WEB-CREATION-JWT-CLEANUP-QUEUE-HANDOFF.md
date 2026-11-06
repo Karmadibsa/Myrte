@@ -30,6 +30,7 @@ Ce mécanisme s'ajoute aux garde-fous antérieurs de lecture sûre, révision De
 ### Contrôle de création déjà en file
 
 Nouveau `apps/web/src/offline/creation-queue.ts` :
+
 - `pendingCreationRequestStatus` lit une collection de mutations du compte et recherche le **même kind + userId + clientRequestId**. Toutes les issues `pending`, `syncing`, `failed` et `conflict` bloquent une seconde tentative.
 - `getPendingCreationRequestStatus` relit la vraie file propriétaire via `readOwnedLocalQueue`, sans muter ni exposer le payload. Une erreur de lecture est bloquante.
 - `WeekPage` et `SpontaneousSessionPage` effectuent ce contrôle juste avant de mettre en file ou d'appeler le RPC de création. Toute collision ou erreur locale active `localConflict` et empêche de créer une nouvelle tentative depuis ce formulaire.

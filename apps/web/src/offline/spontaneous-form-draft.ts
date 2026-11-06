@@ -25,7 +25,9 @@ export function readSpontaneousFormDraft(payload: unknown): SpontaneousFormDraft
 }
 
 /** Convert editable local fields to the server contract, never leaking local metadata. */
-export function spontaneousDraftToCreateInput(draft: SpontaneousFormDraft): CreateSpontaneousSessionInput {
+export function spontaneousDraftToCreateInput(
+  draft: SpontaneousFormDraft,
+): CreateSpontaneousSessionInput {
   return {
     activityTypeId: draft.activityTypeId,
     clientRequestId: draft.clientRequestId,

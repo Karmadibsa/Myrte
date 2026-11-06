@@ -8,21 +8,24 @@ export type AdminRequestScope = {
   accessToken: string;
 };
 
-export type AdminSessionIdentity = {
-  access_token?: string;
-  user?: { id?: string };
-} | null | undefined;
+export type AdminSessionIdentity =
+  | {
+      access_token?: string;
+      user?: { id?: string };
+    }
+  | null
+  | undefined;
 
 export function isCurrentAdminRequestScope(
   scope: AdminRequestScope,
   session: AdminSessionIdentity,
 ): boolean {
   return Boolean(
-    scope.userId
-    && scope.accessToken
-    && session
-    && session.user?.id === scope.userId
-    && session.access_token === scope.accessToken,
+    scope.userId &&
+    scope.accessToken &&
+    session &&
+    session.user?.id === scope.userId &&
+    session.access_token === scope.accessToken,
   );
 }
 
@@ -37,7 +40,9 @@ export function mayConsumeSensitiveAdminResult(
   refreshedSession: AdminSessionIdentity,
   mounted: boolean,
 ): boolean {
-  return mounted
-    && isCurrentAdminRequestScope(scope, liveSession)
-    && isCurrentAdminRequestScope(scope, refreshedSession);
+  return (
+    mounted &&
+    isCurrentAdminRequestScope(scope, liveSession) &&
+    isCurrentAdminRequestScope(scope, refreshedSession)
+  );
 }

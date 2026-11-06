@@ -47,32 +47,48 @@ describe('planned-session update RPC receipt', () => {
       { ...row, id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' },
       { ...row, origin: 'spontaneous' },
       { ...row, result_status: 'completed_as_planned' },
-    ]) expect(confirmedSessionEdit(mismatch, owner, input)).toBe(false);
+    ])
+      expect(confirmedSessionEdit(mismatch, owner, input)).toBe(false);
   });
 
   it('rejects a stale or partial response even with HTTP 200', () => {
-    for (const data of [null, undefined, {}, [], [row, row],
-      { ...row, updated_at: null }, { ...row, planned_distance_meters: 4000 },
+    for (const data of [
+      null,
+      undefined,
+      {},
+      [],
+      [row, row],
+      { ...row, updated_at: null },
+      { ...row, planned_distance_meters: 4000 },
       { ...row, planned_date: '2026-10-20' },
-      { ...row, activity_type_id: 'different' }]) {
+      { ...row, activity_type_id: 'different' },
+    ]) {
       expect(confirmedSessionEdit(data, owner, input)).toBe(false);
     }
   });
 
   it('recognizes an unscheduled week without confusing it with a dated session', () => {
     const weekly: UpdatePlannedSessionInput = {
-      sessionId, expectedUpdatedAt: input.expectedUpdatedAt,
-      activityTypeId: activityId, planningPrecision: 'week',
-      plannedWeekStart: '2026-10-19', secondaryReasonIds: [],
+      sessionId,
+      expectedUpdatedAt: input.expectedUpdatedAt,
+      activityTypeId: activityId,
+      planningPrecision: 'week',
+      plannedWeekStart: '2026-10-19',
+      secondaryReasonIds: [],
     };
     const saved = {
-      ...row, planning_precision: 'week', planned_date: null,
-      planned_time: null, planned_week_start: '2026-10-19',
-      planned_duration_minutes: null, planned_distance_meters: null,
+      ...row,
+      planning_precision: 'week',
+      planned_date: null,
+      planned_time: null,
+      planned_week_start: '2026-10-19',
+      planned_duration_minutes: null,
+      planned_distance_meters: null,
       intention_note: null,
     };
     expect(confirmedSessionEdit(saved, owner, weekly)).toBe(true);
-    expect(confirmedSessionEdit({ ...saved, planned_date: '2026-10-19' }, owner, weekly))
-      .toBe(false);
+    expect(confirmedSessionEdit({ ...saved, planned_date: '2026-10-19' }, owner, weekly)).toBe(
+      false,
+    );
   });
 });

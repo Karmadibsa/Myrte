@@ -6,6 +6,7 @@ Date : 16 octobre 2026. Branche : `dev`, PR #11 Draft.
 ## Périmètre
 
 Après la sécurisation des résultats de séance, cette passe ferme des lacunes de récupération dans deux autres parcours :
+
 1. création d'une activité spontanée, hors ligne ou après une réponse réseau perdue ;
 2. modification, déplacement ou suppression d'une séance planifiée.
 

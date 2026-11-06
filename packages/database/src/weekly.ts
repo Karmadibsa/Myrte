@@ -13,7 +13,11 @@ export async function submitWeeklyReview(client: SupabaseClient, input: SubmitWe
 }
 
 export async function getWeeklyReviews(client: SupabaseClient, limit = 12) {
-  return client.from('weekly_reviews').select('*').order('week_start', { ascending: false }).limit(limit);
+  return client
+    .from('weekly_reviews')
+    .select('*')
+    .order('week_start', { ascending: false })
+    .limit(limit);
 }
 
 /**
@@ -27,13 +31,20 @@ export async function findOwnWeeklyReviewReceipt(
   clientRequestId: string,
   weekStart: string,
 ) {
-  if (!userId || !clientRequestId || !weekStart) throw new Error('review_receipt_requires_identity');
+  if (!userId || !clientRequestId || !weekStart)
+    throw new Error('review_receipt_requires_identity');
   const before = await client.auth.getSession();
   const initialSession = before.data.session;
-  if (before.error || !initialSession || initialSession.user.id !== userId
-    || !initialSession.access_token) throw new Error('review_receipt_account_changed');
+  if (
+    before.error ||
+    !initialSession ||
+    initialSession.user.id !== userId ||
+    !initialSession.access_token
+  )
+    throw new Error('review_receipt_account_changed');
   const initialToken = initialSession.access_token;
-  const receipt = await client.from('weekly_reviews')
+  const receipt = await client
+    .from('weekly_reviews')
     .select('id,user_id,week_start,last_client_request_id')
     .eq('user_id', userId)
     .eq('week_start', weekStart)
@@ -41,8 +52,12 @@ export async function findOwnWeeklyReviewReceipt(
     .maybeSingle();
   const after = await client.auth.getSession();
   const finalSession = after.data.session;
-  if (after.error || !finalSession || finalSession.user.id !== userId
-    || finalSession.access_token !== initialToken) {
+  if (
+    after.error ||
+    !finalSession ||
+    finalSession.user.id !== userId ||
+    finalSession.access_token !== initialToken
+  ) {
     throw new Error('review_receipt_account_changed');
   }
   return receipt;

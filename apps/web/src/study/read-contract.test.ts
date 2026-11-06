@@ -27,7 +27,8 @@ describe('study read-only server envelope', () => {
 
   it('accepts one study participant and its scheduled actions', () => {
     expect(requireStudyRead([participant], [action])).toEqual({
-      context: participant, actions: [action],
+      context: participant,
+      actions: [action],
     });
   });
 
@@ -39,27 +40,33 @@ describe('study read-only server envelope', () => {
   });
 
   it('rejects ambiguous participants, orphaned actions and incomplete fields', () => {
-    expect(() => requireStudyRead([participant, participant], []))
-      .toThrow('study_read_unconfirmed');
-    expect(() => requireStudyRead([], [action]))
-      .toThrow('study_read_unconfirmed');
-    expect(() => requireStudyRead([{ participant_code: 'SYNTH' }], []))
-      .toThrow('study_read_unconfirmed');
-    expect(() => requireStudyRead([participant], [{ ...action, status: 'invalid' }]))
-      .toThrow('study_read_unconfirmed');
+    expect(() => requireStudyRead([participant, participant], [])).toThrow(
+      'study_read_unconfirmed',
+    );
+    expect(() => requireStudyRead([], [action])).toThrow('study_read_unconfirmed');
+    expect(() => requireStudyRead([{ participant_code: 'SYNTH' }], [])).toThrow(
+      'study_read_unconfirmed',
+    );
+    expect(() => requireStudyRead([participant], [{ ...action, status: 'invalid' }])).toThrow(
+      'study_read_unconfirmed',
+    );
   });
 });
 
 describe('withdrawal receipt', () => {
   it('confirms exactly one server withdrawal timestamp', () => {
     const timestamp = '2026-10-16T18:30:00Z';
-    expect(confirmedStudyWithdrawal([{ withdrawn_at: timestamp, already_withdrawn: false }]))
-      .toBe(timestamp);
+    expect(confirmedStudyWithdrawal([{ withdrawn_at: timestamp, already_withdrawn: false }])).toBe(
+      timestamp,
+    );
   });
 
   it('refuses absent or ambiguous receipts, without automatically retrying the write', () => {
     for (const receipt of [
-      null, undefined, [], [{ withdrawn_at: null }],
+      null,
+      undefined,
+      [],
+      [{ withdrawn_at: null }],
       [{ withdrawn_at: 'date-a' }, { withdrawn_at: 'date-b' }],
       { withdrawn_at: 'date-a' },
     ]) {

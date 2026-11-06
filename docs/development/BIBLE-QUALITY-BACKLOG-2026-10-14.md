@@ -11,23 +11,23 @@
 
 ## Correspondance observations → issues
 
-| Audit | Sujet | Suivi GitHub |
-|---|---|---|
-| AUD-01 | Lockfile pnpm absent | #3 ; résolution à valider par Codex |
-| AUD-02 | Types Supabase placeholder | #3 |
-| AUD-03 | Exécution migrations/pgTAP/build | #3 |
-| AUD-04 | E2E, sécurité, Web Push | #5, #6, #10 |
-| AUD-05 | Conflits et reprises offline | #7 |
-| AUD-06 | Suppression du compte / retrait étude | #8 ; **à arbitrer** avec référent/DPO |
-| AUD-07 | Anti-abus du Cercle | #12 ; **à arbitrer** avant quotas |
-| AUD-08 | Première utilisation et première tâche | #17, #21 |
-| AUD-09 | Journal/diagnostic expurgé | #16 |
-| AUD-10 | Erreurs compréhensibles et sûres | #15 |
-| AUD-11 | CI, revue Codex avant Claude | #4, #20 |
-| AUD-12 | Sauvegarde/restauration vérifiée | #18, #10 |
-| AUD-13 | Consolidation des scripts Windows | #19, #3 |
-| AUD-14 | Handoff gel métier/Codex/Claude | #20, #13, #21 |
-| AUD-15 | Partage par séance et choix UX | #14, #13 |
+| Audit  | Sujet                                  | Suivi GitHub                          |
+| ------ | -------------------------------------- | ------------------------------------- |
+| AUD-01 | Lockfile pnpm absent                   | #3 ; résolution à valider par Codex   |
+| AUD-02 | Types Supabase placeholder             | #3                                    |
+| AUD-03 | Exécution migrations/pgTAP/build       | #3                                    |
+| AUD-04 | E2E, sécurité, Web Push                | #5, #6, #10                           |
+| AUD-05 | Conflits et reprises offline           | #7                                    |
+| AUD-06 | Suppression du compte / retrait étude  | #8 ; **à arbitrer** avec référent/DPO |
+| AUD-07 | Anti-abus du Cercle                    | #12 ; **à arbitrer** avant quotas     |
+| AUD-08 | Première utilisation et première tâche | #17, #21                              |
+| AUD-09 | Journal/diagnostic expurgé             | #16                                   |
+| AUD-10 | Erreurs compréhensibles et sûres       | #15                                   |
+| AUD-11 | CI, revue Codex avant Claude           | #4, #20                               |
+| AUD-12 | Sauvegarde/restauration vérifiée       | #18, #10                              |
+| AUD-13 | Consolidation des scripts Windows      | #19, #3                               |
+| AUD-14 | Handoff gel métier/Codex/Claude        | #20, #13, #21                         |
+| AUD-15 | Partage par séance et choix UX         | #14, #13                              |
 
 ## Critères de fermeture des issues
 

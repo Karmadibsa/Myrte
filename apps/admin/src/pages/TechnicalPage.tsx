@@ -91,11 +91,13 @@ export function TechnicalPage() {
   const { phase, data, error: readError, retry } = useAdminRead(load);
   const summary = phase === 'ready' ? data?.summary : null;
   const notificationHealth = phase === 'ready' ? data?.notificationHealth : null;
-  const events = phase === 'ready' ? data?.events ?? [] : [];
+  const events = phase === 'ready' ? (data?.events ?? []) : [];
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   async function matchesCurrentAuth(scope: AdminRequestScope): Promise<boolean> {
@@ -104,8 +106,9 @@ export function TechnicalPage() {
     }
     try {
       const { data: auth, error } = await supabase.auth.getSession();
-      return !error && mayConsumeSensitiveAdminResult(
-        scope, sessionRef.current, auth.session, mountedRef.current,
+      return (
+        !error &&
+        mayConsumeSensitiveAdminResult(scope, sessionRef.current, auth.session, mountedRef.current)
       );
     } catch {
       return false;
@@ -159,55 +162,107 @@ export function TechnicalPage() {
     }
   }
 
-  return <section>
-    <h1>Technique</h1>
-    {mutationError ? <p role="alert">{mutationError}</p> : null}
-    {phase === 'error' ? <div>
-      <p role="alert">{readError ?? 'Impossible de lire l’état technique.'}</p>
-      <button type="button" onClick={retry}>Réessayer</button>
-    </div> : null}
-    {phase === 'loading' ? <p role="status">Chargement…</p> : null}
+  return (
+    <section>
+      <h1>Technique</h1>
+      {mutationError ? <p role="alert">{mutationError}</p> : null}
+      {phase === 'error' ? (
+        <div>
+          <p role="alert">{readError ?? 'Impossible de lire l’état technique.'}</p>
+          <button type="button" onClick={retry}>
+            Réessayer
+          </button>
+        </div>
+      ) : null}
+      {phase === 'loading' ? <p role="status">Chargement…</p> : null}
 
-    {phase === 'ready' && summary ? <section aria-labelledby="technical-system-title">
-      <h2 id="technical-system-title">Système</h2>
-      <dl>
-        <dt>Erreurs non résolues</dt><dd>{summary.unresolved_error_count}</dd>
-        <dt>Critiques sur 24 h</dt><dd>{summary.critical_last_24h_count}</dd>
-        <dt>Dernière version</dt><dd>{summary.latest_release_version ?? 'Aucune'}</dd>
-        <dt>Déploiement</dt><dd>{summary.latest_release_deployed_at ? new Date(summary.latest_release_deployed_at).toLocaleString('fr-FR') : '—'}</dd>
-      </dl>
-    </section> : null}
+      {phase === 'ready' && summary ? (
+        <section aria-labelledby="technical-system-title">
+          <h2 id="technical-system-title">Système</h2>
+          <dl>
+            <dt>Erreurs non résolues</dt>
+            <dd>{summary.unresolved_error_count}</dd>
+            <dt>Critiques sur 24 h</dt>
+            <dd>{summary.critical_last_24h_count}</dd>
+            <dt>Dernière version</dt>
+            <dd>{summary.latest_release_version ?? 'Aucune'}</dd>
+            <dt>Déploiement</dt>
+            <dd>
+              {summary.latest_release_deployed_at
+                ? new Date(summary.latest_release_deployed_at).toLocaleString('fr-FR')
+                : '—'}
+            </dd>
+          </dl>
+        </section>
+      ) : null}
 
-    {phase === 'ready' && notificationHealth ? <section aria-labelledby="technical-notifications-title">
-      <h2 id="technical-notifications-title">Notifications</h2>
-      <p>Ces métriques sont agrégées. Elles n’exposent ni utilisateur, ni contenu de notification, ni endpoint Push.</p>
-      <dl>
-        <dt>Jobs en attente</dt><dd>{notificationHealth.pending_count}</dd>
-        <dt>Jobs en cours</dt><dd>{notificationHealth.processing_count}</dd>
-        <dt>Jobs en retry</dt><dd>{notificationHealth.retrying_pending_count}</dd>
-        <dt>Claims bloqués &gt; 10 min</dt><dd>{notificationHealth.stale_processing_count}</dd>
-        <dt>Envoyés sur 24 h</dt><dd>{notificationHealth.sent_last_24h_count}</dd>
-        <dt>Échecs sur 24 h</dt><dd>{notificationHealth.failed_last_24h_count}</dd>
-        <dt>Annulés sur 24 h</dt><dd>{notificationHealth.cancelled_last_24h_count}</dd>
-        <dt>Abonnements Push actifs</dt><dd>{notificationHealth.active_push_subscriptions_count}</dd>
-        <dt>Abonnements Push révoqués</dt><dd>{notificationHealth.revoked_push_subscriptions_count}</dd>
-        <dt>Retard du plus ancien job dû</dt><dd>{formatAge(notificationHealth.oldest_pending_age_seconds)}</dd>
-      </dl>
-    </section> : null}
+      {phase === 'ready' && notificationHealth ? (
+        <section aria-labelledby="technical-notifications-title">
+          <h2 id="technical-notifications-title">Notifications</h2>
+          <p>
+            Ces métriques sont agrégées. Elles n’exposent ni utilisateur, ni contenu de
+            notification, ni endpoint Push.
+          </p>
+          <dl>
+            <dt>Jobs en attente</dt>
+            <dd>{notificationHealth.pending_count}</dd>
+            <dt>Jobs en cours</dt>
+            <dd>{notificationHealth.processing_count}</dd>
+            <dt>Jobs en retry</dt>
+            <dd>{notificationHealth.retrying_pending_count}</dd>
+            <dt>Claims bloqués &gt; 10 min</dt>
+            <dd>{notificationHealth.stale_processing_count}</dd>
+            <dt>Envoyés sur 24 h</dt>
+            <dd>{notificationHealth.sent_last_24h_count}</dd>
+            <dt>Échecs sur 24 h</dt>
+            <dd>{notificationHealth.failed_last_24h_count}</dd>
+            <dt>Annulés sur 24 h</dt>
+            <dd>{notificationHealth.cancelled_last_24h_count}</dd>
+            <dt>Abonnements Push actifs</dt>
+            <dd>{notificationHealth.active_push_subscriptions_count}</dd>
+            <dt>Abonnements Push révoqués</dt>
+            <dd>{notificationHealth.revoked_push_subscriptions_count}</dd>
+            <dt>Retard du plus ancien job dû</dt>
+            <dd>{formatAge(notificationHealth.oldest_pending_age_seconds)}</dd>
+          </dl>
+        </section>
+      ) : null}
 
-    <section aria-labelledby="technical-events-title">
-      <h2 id="technical-events-title">Événements techniques récents</h2>
-      <p>Cette liste est volontairement limitée à des codes techniques génériques. Aucun utilisateur, endpoint Push ou texte métier n’y est affiché.</p>
-      {phase === 'ready' && events.length === 0 ? <p>Aucun événement technique enregistré.</p> : null}
-      {phase === 'ready' && events.length > 0 ? <ul>{events.map(event=><li key={event.event_id}>
-        <strong>{event.severity}</strong> — {event.source} — <code>{event.error_code}</code> — {new Date(event.occurred_at).toLocaleString('fr-FR')}
-        {event.app_version?` — version ${event.app_version}`:''}
-        {event.resolved_at
-          ? ` — résolu le ${new Date(event.resolved_at).toLocaleString('fr-FR')}`
-          : <> {' '}<button type="button" disabled={resolvingId !== null || phase !== 'ready'} onClick={()=>void resolveEvent(event.event_id)}>
-              {resolvingId===event.event_id?'Résolution…':'Marquer résolu'}
-            </button></>}
-      </li>)}</ul> : null}
+      <section aria-labelledby="technical-events-title">
+        <h2 id="technical-events-title">Événements techniques récents</h2>
+        <p>
+          Cette liste est volontairement limitée à des codes techniques génériques. Aucun
+          utilisateur, endpoint Push ou texte métier n’y est affiché.
+        </p>
+        {phase === 'ready' && events.length === 0 ? (
+          <p>Aucun événement technique enregistré.</p>
+        ) : null}
+        {phase === 'ready' && events.length > 0 ? (
+          <ul>
+            {events.map((event) => (
+              <li key={event.event_id}>
+                <strong>{event.severity}</strong> — {event.source} — <code>{event.error_code}</code>{' '}
+                — {new Date(event.occurred_at).toLocaleString('fr-FR')}
+                {event.app_version ? ` — version ${event.app_version}` : ''}
+                {event.resolved_at ? (
+                  ` — résolu le ${new Date(event.resolved_at).toLocaleString('fr-FR')}`
+                ) : (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      disabled={resolvingId !== null || phase !== 'ready'}
+                      onClick={() => void resolveEvent(event.event_id)}
+                    >
+                      {resolvingId === event.event_id ? 'Résolution…' : 'Marquer résolu'}
+                    </button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
     </section>
-  </section>;
+  );
 }

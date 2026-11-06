@@ -16,9 +16,7 @@ export function currentAdminSettings(
   session: object | null,
   resolution: AdminSettingsResolution,
 ): AdminSettingsResolution {
-  if (!userId || !session
-    || resolution.userId !== userId
-    || resolution.authSession !== session) {
+  if (!userId || !session || resolution.userId !== userId || resolution.authSession !== session) {
     return {
       userId,
       authSession: session,

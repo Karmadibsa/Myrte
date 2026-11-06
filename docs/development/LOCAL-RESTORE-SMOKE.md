@@ -38,6 +38,7 @@ Le programme refusera une autre base, y compris `postgres` sur `localhost:54322`
 Un `RESTORE_SMOKE_PASS` signifie seulement que la base restaurée existe, contient les **minima synthétiques attendus**, les RLS sont activées sur trois tables, les FK existent et quatre RPC sont repérables.
 
 Cela **ne prouve pas encore** :
+
 - que tous les objets, utilisateurs Auth, ACL et extensions sont restaurés sans écart ;
 - que les permissions RLS inter-comptes résistent à de vraies connexions authentifiées ;
 - que tous les tests pgTAP et Playwright sont verts ;

@@ -3,12 +3,19 @@ import { expect, test } from '@playwright/test';
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
 
-test('unknown web route provides a safe public fallback, not a developer error', async ({ page }) => {
+test('unknown web route provides a safe public fallback, not a developer error', async ({
+  page,
+}) => {
   await page.goto('/route-inconnue-myrte-synthetique');
   await expect(page.getByRole('heading', { name: 'Page introuvable' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Consulter l’aide' })).toHaveAttribute('href', '/aide');
-  await expect(page.getByRole('link', { name: 'Retourner à l’accueil' }))
-    .toHaveAttribute('href', '/accueil');
+  await expect(page.getByRole('link', { name: 'Consulter l’aide' })).toHaveAttribute(
+    'href',
+    '/aide',
+  );
+  await expect(page.getByRole('link', { name: 'Retourner à l’accueil' })).toHaveAttribute(
+    'href',
+    '/accueil',
+  );
   // Unknown routes should not reveal an internal React Router stacktrace.
   await expect(page.getByText(/Unexpected Application Error|404 Not Found/)).toHaveCount(0);
 });

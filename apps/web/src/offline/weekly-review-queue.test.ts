@@ -5,7 +5,8 @@ const userId = 'synthetic-user-one';
 const weekStart = '2026-10-12';
 
 const base = {
-  userId, kind: 'submit_weekly_review' as const,
+  userId,
+  kind: 'submit_weekly_review' as const,
   updatedAt: '2026-10-15T10:00:00.000Z',
   status: 'pending' as const,
   payload: { weekStart },
@@ -25,30 +26,41 @@ describe('review queue ownership and duplicate protection', () => {
   });
 
   it('ignores a different account, another valid week or unrelated kind', () => {
-    expect(pendingWeeklyReviewStatus([
-      { ...base, kind: 'record_session_result' },
-      { ...base, payload: { weekStart: '2026-10-05' } },
-      { ...base, userId: 'synthetic-user-two' },
-    ], userId, weekStart)).toBeNull();
+    expect(
+      pendingWeeklyReviewStatus(
+        [
+          { ...base, kind: 'record_session_result' },
+          { ...base, payload: { weekStart: '2026-10-05' } },
+          { ...base, userId: 'synthetic-user-two' },
+        ],
+        userId,
+        weekStart,
+      ),
+    ).toBeNull();
   });
 
   it('refuses to treat malformed OWNED weekly queue records as an empty week', () => {
-    for (const payload of [null, [], {}, 'bad-payload',
-      { weekStart: 'another-week' }, { weekStart: 42 }]) {
-      expect(() => pendingWeeklyReviewStatus([
-        { ...base, payload },
-      ], userId, weekStart)).toThrow('weekly_review_queue_unreadable');
+    for (const payload of [
+      null,
+      [],
+      {},
+      'bad-payload',
+      { weekStart: 'another-week' },
+      { weekStart: 42 },
+    ]) {
+      expect(() => pendingWeeklyReviewStatus([{ ...base, payload }], userId, weekStart)).toThrow(
+        'weekly_review_queue_unreadable',
+      );
     }
   });
 
   it('blocks if a malformed row exists alongside a valid different or same week', () => {
-    expect(() => pendingWeeklyReviewStatus([
-      { ...base, payload: null },
-      base,
-    ], userId, weekStart)).toThrow('weekly_review_queue_unreadable');
-    expect(() => pendingWeeklyReviewStatus([
-      { ...base, updatedAt: 'invalid-date' },
-    ], userId, weekStart)).toThrow('weekly_review_queue_unreadable');
+    expect(() =>
+      pendingWeeklyReviewStatus([{ ...base, payload: null }, base], userId, weekStart),
+    ).toThrow('weekly_review_queue_unreadable');
+    expect(() =>
+      pendingWeeklyReviewStatus([{ ...base, updatedAt: 'invalid-date' }], userId, weekStart),
+    ).toThrow('weekly_review_queue_unreadable');
   });
 
   it('returns the most recently updated matching pending review', () => {
@@ -83,7 +95,8 @@ describe('editable versus frozen unsynced review', () => {
 
   it('permits editing the one review that has never left this device', () => {
     expect(pendingWeeklyReviewState([queued], queued.userId, '2026-10-12')).toEqual({
-      status: 'pending', canReviseBeforeFirstDispatch: true,
+      status: 'pending',
+      canReviseBeforeFirstDispatch: true,
       actionSnapshot: {
         kind: queued.kind,
         status: queued.status,
@@ -97,15 +110,27 @@ describe('editable versus frozen unsynced review', () => {
   });
 
   it('freezes reviews with uncertain or already-attempted dispatch', () => {
-    expect(pendingWeeklyReviewState([
-      { ...queued, uncertainServerOutcome: true },
-    ], queued.userId, '2026-10-12')?.canReviseBeforeFirstDispatch).toBe(false);
-    expect(pendingWeeklyReviewState([
-      { ...queued, dispatchAttempted: true },
-    ], queued.userId, '2026-10-12')?.canReviseBeforeFirstDispatch).toBe(false);
-    expect(pendingWeeklyReviewState([
-      { ...queued, dispatchAttempted: undefined },
-    ], queued.userId, '2026-10-12')?.canReviseBeforeFirstDispatch).toBe(false);
+    expect(
+      pendingWeeklyReviewState(
+        [{ ...queued, uncertainServerOutcome: true }],
+        queued.userId,
+        '2026-10-12',
+      )?.canReviseBeforeFirstDispatch,
+    ).toBe(false);
+    expect(
+      pendingWeeklyReviewState(
+        [{ ...queued, dispatchAttempted: true }],
+        queued.userId,
+        '2026-10-12',
+      )?.canReviseBeforeFirstDispatch,
+    ).toBe(false);
+    expect(
+      pendingWeeklyReviewState(
+        [{ ...queued, dispatchAttempted: undefined }],
+        queued.userId,
+        '2026-10-12',
+      )?.canReviseBeforeFirstDispatch,
+    ).toBe(false);
   });
 
   it('uses a fresh opaque revision and exposes no private review text', () => {
@@ -121,19 +146,30 @@ describe('editable versus frozen unsynced review', () => {
   });
 
   it('never allows a weekly edit while another owned week has an unreadable identity', () => {
-    expect(() => pendingWeeklyReviewState([
-      queued, { ...queued, id: 'legacy-unknown-week', payload: null },
-    ], queued.userId, weekStart)).toThrow('weekly_review_queue_unreadable');
-    expect(() => pendingWeeklyReviewState([
-      { ...queued, updatedAt: 'not-a-timestamp' },
-    ], queued.userId, weekStart)).toThrow('weekly_review_queue_unreadable');
+    expect(() =>
+      pendingWeeklyReviewState(
+        [queued, { ...queued, id: 'legacy-unknown-week', payload: null }],
+        queued.userId,
+        weekStart,
+      ),
+    ).toThrow('weekly_review_queue_unreadable');
+    expect(() =>
+      pendingWeeklyReviewState(
+        [{ ...queued, updatedAt: 'not-a-timestamp' }],
+        queued.userId,
+        weekStart,
+      ),
+    ).toThrow('weekly_review_queue_unreadable');
   });
 
   it('never permits editing if multiple old queue identities represent the same week', () => {
-    expect(pendingWeeklyReviewState([
-      queued,
-      { ...queued, id: 'submit_weekly_review:2026-10-12' },
-    ], queued.userId, '2026-10-12')?.canReviseBeforeFirstDispatch).toBe(false);
+    expect(
+      pendingWeeklyReviewState(
+        [queued, { ...queued, id: 'submit_weekly_review:2026-10-12' }],
+        queued.userId,
+        '2026-10-12',
+      )?.canReviseBeforeFirstDispatch,
+    ).toBe(false);
     expect(pendingWeeklyReviewState([queued], 'another-user', '2026-10-12')).toBeNull();
   });
 });

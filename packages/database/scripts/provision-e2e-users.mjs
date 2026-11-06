@@ -25,8 +25,8 @@ function parseEnv(text) {
     let value = line.slice(separator + 1).trim();
 
     if (
-      (value.startsWith('"') && value.endsWith('"'))
-      || (value.startsWith("'") && value.endsWith("'"))
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
     ) {
       value = value.slice(1, -1);
     }
@@ -49,8 +49,8 @@ function parseStatusEnv(text) {
     let value = line.slice(separator + 1).trim();
 
     if (
-      (value.startsWith('"') && value.endsWith('"'))
-      || (value.startsWith("'") && value.endsWith("'"))
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
     ) {
       value = value.slice(1, -1);
     }
@@ -134,17 +134,19 @@ const credentials = {
 for (const [name, account] of Object.entries(credentials)) {
   if (!account.email.trim()) fail(`${name}: email E2E manquant dans .env`);
   if (!account.password.trim()) fail(`${name}: mot de passe E2E manquant dans .env`);
-  if (account.password.length < 8) fail(`${name}: utilisez un mot de passe E2E d'au moins 8 caractères`);
+  if (account.password.length < 8)
+    fail(`${name}: utilisez un mot de passe E2E d'au moins 8 caractères`);
 }
 
 let statusOutput = '';
 try {
   const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
-  statusOutput = execFileSync(
-    pnpm,
-    ['exec', 'supabase', 'status', '-o', 'env'],
-    { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-  );
+  statusOutput = execFileSync(pnpm, ['exec', 'supabase', 'status', '-o', 'env'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 } catch {
   fail('Supabase local ne répond pas. Lancez d’abord pnpm db:start.');
 }
@@ -153,7 +155,10 @@ const localEnv = parseStatusEnv(statusOutput);
 let supabaseUrl;
 let serviceRoleKey;
 try {
-  ({ url: supabaseUrl, serviceRoleKey } = validateActiveSupabaseStatus(localEnv, env.get('VITE_SUPABASE_URL') ?? ''));
+  ({ url: supabaseUrl, serviceRoleKey } = validateActiveSupabaseStatus(
+    localEnv,
+    env.get('VITE_SUPABASE_URL') ?? '',
+  ));
 } catch (error) {
   fail(error.message);
 }
@@ -181,7 +186,9 @@ for (const [name, account] of Object.entries(credentials)) {
     email_confirm: true,
   });
   if (updateError) {
-    fail(`${name}: impossible de rendre l'identité synthétique login-capable (${updateError.message})`);
+    fail(
+      `${name}: impossible de rendre l'identité synthétique login-capable (${updateError.message})`,
+    );
   }
 }
 
@@ -192,7 +199,9 @@ const { error: preferencesResetError } = await supabase
   .delete()
   .eq('user_id', resetOnboardingUserId);
 if (preferencesResetError) {
-  fail(`onboardingPending: impossible de réinitialiser les activités (${preferencesResetError.message})`);
+  fail(
+    `onboardingPending: impossible de réinitialiser les activités (${preferencesResetError.message})`,
+  );
 }
 
 const { error: practiceResetError } = await supabase
@@ -200,7 +209,9 @@ const { error: practiceResetError } = await supabase
   .delete()
   .eq('user_id', resetOnboardingUserId);
 if (practiceResetError) {
-  fail(`onboardingPending: impossible de réinitialiser le profil de pratique (${practiceResetError.message})`);
+  fail(
+    `onboardingPending: impossible de réinitialiser le profil de pratique (${practiceResetError.message})`,
+  );
 }
 
 const { error: profileResetError } = await supabase
@@ -212,7 +223,9 @@ const { error: profileResetError } = await supabase
   })
   .eq('user_id', resetOnboardingUserId);
 if (profileResetError) {
-  fail(`onboardingPending: impossible de remettre l'onboarding en attente (${profileResetError.message})`);
+  fail(
+    `onboardingPending: impossible de remettre l'onboarding en attente (${profileResetError.message})`,
+  );
 }
 
 const { error: reverseBlockResetError } = await supabase
@@ -221,17 +234,20 @@ const { error: reverseBlockResetError } = await supabase
   .eq('blocker_user_id', credentials.blockedPeer.userId)
   .eq('blocked_user_id', credentials.blocker.userId);
 if (reverseBlockResetError) {
-  fail(`blockedPair: impossible de nettoyer le blocage inverse (${reverseBlockResetError.message})`);
+  fail(
+    `blockedPair: impossible de nettoyer le blocage inverse (${reverseBlockResetError.message})`,
+  );
 }
 
-const { error: blockedPairResetError } = await supabase
-  .from('user_blocks')
-  .upsert({
+const { error: blockedPairResetError } = await supabase.from('user_blocks').upsert(
+  {
     blocker_user_id: credentials.blocker.userId,
     blocked_user_id: credentials.blockedPeer.userId,
-  }, {
+  },
+  {
     onConflict: 'blocker_user_id,blocked_user_id',
-  });
+  },
+);
 if (blockedPairResetError) {
   fail(`blockedPair: impossible de restaurer PTEST06 → PTEST07 (${blockedPairResetError.message})`);
 }
@@ -260,7 +276,9 @@ for (const [blocker, blocked] of [
     .eq('blocker_user_id', blocker)
     .eq('blocked_user_id', blocked);
   if (friendPairBlockCleanupError) {
-    fail(`friendPair: impossible de nettoyer les blocages PTEST01/PTEST02 (${friendPairBlockCleanupError.message})`);
+    fail(
+      `friendPair: impossible de nettoyer les blocages PTEST01/PTEST02 (${friendPairBlockCleanupError.message})`,
+    );
   }
 }
 

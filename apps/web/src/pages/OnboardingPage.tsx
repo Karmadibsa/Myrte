@@ -17,7 +17,10 @@ import { toPublicActionError, type PublicActionError } from '../lib/user-errors'
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import { cachedActivityCatalogSchema } from '../offline/activity-catalog';
-import { currentOnboardingActivityCatalog, type ScopedOnboardingActivityCatalog } from '../onboarding/activity-catalog-state';
+import {
+  currentOnboardingActivityCatalog,
+  type ScopedOnboardingActivityCatalog,
+} from '../onboarding/activity-catalog-state';
 import {
   emptyOnboardingDraft,
   isOnboardingDraftVisible,
@@ -32,7 +35,9 @@ export function OnboardingPage() {
   const { user, session } = useAuth();
   // An Auth refresh can replace the credential for the SAME user. Remount
   // private onboarding fields without putting the credential in a React key.
-  return <ScopedOnboardingPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+  return (
+    <ScopedOnboardingPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />
+  );
 }
 
 function ScopedOnboardingPage() {
@@ -46,11 +51,17 @@ function ScopedOnboardingPage() {
   const visibleDraftReady = isOnboardingDraftVisible(draftOwnerId, userId, draftReady);
   const [draftStatus, setDraftStatus] = useState<DraftStatus>(null);
   const [catalogState, setCatalogState] = useState<ScopedOnboardingActivityCatalog>({
-    userId: null, status: 'loading', activities: [], error: null,
+    userId: null,
+    status: 'loading',
+    activities: [],
+    error: null,
   });
   const [activityRefresh, setActivityRefresh] = useState(0);
-  const { activities, status: activityStatus, error: activityError } =
-    currentOnboardingActivityCatalog(catalogState, userId);
+  const {
+    activities,
+    status: activityStatus,
+    error: activityError,
+  } = currentOnboardingActivityCatalog(catalogState, userId);
   const [error, setError] = useState<PublicActionError | null>(null);
   const [saving, setSaving] = useState(false);
   const [localConflict, setLocalConflict] = useState(false);
@@ -63,14 +74,22 @@ function ScopedOnboardingPage() {
   const submitLockRef = useRef(false);
 
   async function sameOnboardingSession(owner: string, token: string): Promise<boolean> {
-    if (!owner || !token || currentUserRef.current !== owner
-      || currentAuthRef.current?.access_token !== token) return false;
+    if (
+      !owner ||
+      !token ||
+      currentUserRef.current !== owner ||
+      currentAuthRef.current?.access_token !== token
+    )
+      return false;
     try {
       const { data, error: authError } = await supabase.auth.getSession();
-      return !authError && currentUserRef.current === owner
-        && currentAuthRef.current?.access_token === token
-        && data.session?.user.id === owner
-        && data.session.access_token === token;
+      return (
+        !authError &&
+        currentUserRef.current === owner &&
+        currentAuthRef.current?.access_token === token &&
+        data.session?.user.id === owner &&
+        data.session.access_token === token
+      );
     } catch {
       return false;
     }
@@ -97,7 +116,10 @@ function ScopedOnboardingPage() {
     draftTokenRef.current = null;
     conflictCheckVersionRef.current += 1;
 
-    if (!userId) return () => { active = false; };
+    if (!userId)
+      return () => {
+        active = false;
+      };
 
     void (async () => {
       try {
@@ -136,10 +158,15 @@ function ScopedOnboardingPage() {
 
   async function persistDraft(snapshot: OnboardingDraft, ownerId: string) {
     if (currentUserRef.current !== ownerId || completedRef.current) return;
-    const result = await saveDraftGuarded({
-      id: onboardingDraftId(ownerId), userId: ownerId,
-      kind: 'onboarding', payload: snapshot,
-    }, draftTokenRef.current);
+    const result = await saveDraftGuarded(
+      {
+        id: onboardingDraftId(ownerId),
+        userId: ownerId,
+        kind: 'onboarding',
+        payload: snapshot,
+      },
+      draftTokenRef.current,
+    );
     if (currentUserRef.current !== ownerId || completedRef.current) return;
     if (result.status === 'saved') {
       draftTokenRef.current = result.revisionToken;
@@ -154,17 +181,26 @@ function ScopedOnboardingPage() {
   }
 
   useEffect(() => {
-    if (!visibleDraftReady || !editedRef.current || !userId || completedRef.current
-      || localConflictRef.current || localConflict) return;
+    if (
+      !visibleDraftReady ||
+      !editedRef.current ||
+      !userId ||
+      completedRef.current ||
+      localConflictRef.current ||
+      localConflict
+    )
+      return;
 
     const version = ++saveVersionRef.current;
     let active = true;
     setDraftStatus('saving');
     const timer = setTimeout(() => {
-      writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-        if (completedRef.current || currentUserRef.current !== userId) return;
-        await persistDraft(draft, userId);
-      });
+      writeQueueRef.current = writeQueueRef.current
+        .catch(() => {})
+        .then(async () => {
+          if (completedRef.current || currentUserRef.current !== userId) return;
+          await persistDraft(draft, userId);
+        });
       void writeQueueRef.current.then(
         () => {
           if (active && !completedRef.current && version === saveVersionRef.current) {
@@ -197,15 +233,27 @@ function ScopedOnboardingPage() {
         // Same-tab saves emit this event before the form receives its new
         // revision token. Join that save to avoid treating it as a conflict.
         await writeQueueRef.current.catch(() => {});
-        if (!active || version !== conflictCheckVersionRef.current
-          || currentUserRef.current !== account || completedRef.current
-          || localConflictRef.current) return;
+        if (
+          !active ||
+          version !== conflictCheckVersionRef.current ||
+          currentUserRef.current !== account ||
+          completedRef.current ||
+          localConflictRef.current
+        )
+          return;
         try {
           const current = await isDraftRevisionCurrent(
-            onboardingDraftId(account), account, draftTokenRef.current,
+            onboardingDraftId(account),
+            account,
+            draftTokenRef.current,
           );
-          if (!active || version !== conflictCheckVersionRef.current
-            || currentUserRef.current !== account || completedRef.current) return;
+          if (
+            !active ||
+            version !== conflictCheckVersionRef.current ||
+            currentUserRef.current !== account ||
+            completedRef.current
+          )
+            return;
           if (!current) {
             localConflictRef.current = true;
             setLocalConflict(true);
@@ -213,8 +261,12 @@ function ScopedOnboardingPage() {
           }
         } catch {
           // No assertion of a conflict when IndexedDB is unavailable.
-          if (active && version === conflictCheckVersionRef.current
-            && currentUserRef.current === account) setDraftStatus('unavailable');
+          if (
+            active &&
+            version === conflictCheckVersionRef.current &&
+            currentUserRef.current === account
+          )
+            setDraftStatus('unavailable');
         }
       })();
     };
@@ -232,13 +284,18 @@ function ScopedOnboardingPage() {
   useEffect(() => {
     let active = true;
     setCatalogState({ userId, status: 'loading', activities: [], error: null });
-    if (!userId) return () => { active = false; };
+    if (!userId)
+      return () => {
+        active = false;
+      };
     void getSystemAndOwnActivityTypes(supabase)
       .then(({ data, error: cause }) => {
         if (!active) return;
         if (cause) {
           setCatalogState({
-            userId, status: 'error', activities: [],
+            userId,
+            status: 'error',
+            activities: [],
             error: toPublicActionError(cause, 'activity_catalog').message,
           });
           return;
@@ -246,13 +303,17 @@ function ScopedOnboardingPage() {
         const catalog = cachedActivityCatalogSchema.safeParse(data);
         if (!catalog.success) {
           setCatalogState({
-            userId, status: 'error', activities: [],
-            error: 'La liste des activités ne peut pas être vérifiée. Réessayez avant de terminer la configuration.',
+            userId,
+            status: 'error',
+            activities: [],
+            error:
+              'La liste des activités ne peut pas être vérifiée. Réessayez avant de terminer la configuration.',
           });
           return;
         }
         setCatalogState({
-          userId, status: 'ready',
+          userId,
+          status: 'ready',
           activities: catalog.data,
           error: null,
         });
@@ -260,11 +321,15 @@ function ScopedOnboardingPage() {
       .catch((cause) => {
         if (!active) return;
         setCatalogState({
-          userId, status: 'error', activities: [],
+          userId,
+          status: 'error',
+          activities: [],
           error: toPublicActionError(cause, 'activity_catalog').message,
         });
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [activityRefresh, userId]);
 
   function updateDraft(patch: Partial<OnboardingDraft>) {
@@ -274,22 +339,34 @@ function ScopedOnboardingPage() {
   }
 
   async function saveForLater() {
-    if (!visibleDraftReady || !userId || completedRef.current || saving
-      || localConflictRef.current || localConflict) return;
+    if (
+      !visibleDraftReady ||
+      !userId ||
+      completedRef.current ||
+      saving ||
+      localConflictRef.current ||
+      localConflict
+    )
+      return;
     if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
     const version = ++saveVersionRef.current;
     setDraftStatus('saving');
 
     // Use the same queue as automatic saves; a manual save cannot be followed
     // by an older scheduled write that overwrites the latest user input.
-    writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(async () => {
-      if (completedRef.current || currentUserRef.current !== userId) return;
-      await persistDraft(draft, userId);
-    });
+    writeQueueRef.current = writeQueueRef.current
+      .catch(() => {})
+      .then(async () => {
+        if (completedRef.current || currentUserRef.current !== userId) return;
+        await persistDraft(draft, userId);
+      });
     try {
       await writeQueueRef.current;
-      if (currentUserRef.current === userId && !completedRef.current
-        && version === saveVersionRef.current) {
+      if (
+        currentUserRef.current === userId &&
+        !completedRef.current &&
+        version === saveVersionRef.current
+      ) {
         setDraftStatus('saved');
       }
     } catch {
@@ -301,14 +378,24 @@ function ScopedOnboardingPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || !visibleDraftReady || !userId || localConflictRef.current || localConflict
-      || submitLockRef.current) return;
+    if (
+      saving ||
+      !visibleDraftReady ||
+      !userId ||
+      localConflictRef.current ||
+      localConflict ||
+      submitLockRef.current
+    )
+      return;
     const token = authSession?.access_token;
     if (!token) return;
     setError(null);
 
     if (Number(draft.realisticMin) > Number(draft.normalRhythm)) {
-      setError({ code: 'validation', message: 'Le minimum réaliste ne peut pas dépasser le rythme normal.' });
+      setError({
+        code: 'validation',
+        message: 'Le minimum réaliste ne peut pas dépasser le rythme normal.',
+      });
       return;
     }
 
@@ -327,7 +414,8 @@ function ScopedOnboardingPage() {
     if (!parsed.success) {
       setError({
         code: 'validation',
-        message: 'Vérifiez les champs, le rythme hebdomadaire et l’identifiant social avant de continuer.',
+        message:
+          'Vérifiez les champs, le rythme hebdomadaire et l’identifiant social avant de continuer.',
       });
       return;
     }
@@ -345,7 +433,11 @@ function ScopedOnboardingPage() {
         await writeQueueRef.current;
       } catch {
         if (localConflictRef.current) {
-          setError({ code: 'validation', message: 'Un autre onglet a modifié ce brouillon. Aucune configuration n’a été envoyée.' });
+          setError({
+            code: 'validation',
+            message:
+              'Un autre onglet a modifié ce brouillon. Aucune configuration n’a été envoyée.',
+          });
           return;
         }
         // Browser restrictions can disable IndexedDB while the server is
@@ -353,7 +445,8 @@ function ScopedOnboardingPage() {
         localStoreUnavailable = true;
         setDraftStatus('unavailable');
       }
-      if (currentUserRef.current !== userId || completedRef.current || localConflictRef.current) return;
+      if (currentUserRef.current !== userId || completedRef.current || localConflictRef.current)
+        return;
       if (!localStoreUnavailable) {
         // Persist the *current* form before the server RPC. The debounce
         // timer was cancelled on submit: without this write a quick submit
@@ -363,13 +456,17 @@ function ScopedOnboardingPage() {
           // The same-tab invalidation observer joins this queue before
           // comparing revisions, so it cannot mistake our own successful
           // write for a modification from another tab.
-          writeQueueRef.current = writeQueueRef.current.catch(() => {}).then(
-            () => persistDraft(draft, userId),
-          );
+          writeQueueRef.current = writeQueueRef.current
+            .catch(() => {})
+            .then(() => persistDraft(draft, userId));
           await writeQueueRef.current;
         } catch {
           if (localConflictRef.current) {
-            setError({ code: 'validation', message: 'Un autre onglet a modifié ce brouillon. Aucune configuration n’a été envoyée.' });
+            setError({
+              code: 'validation',
+              message:
+                'Un autre onglet a modifié ce brouillon. Aucune configuration n’a été envoyée.',
+            });
             return;
           }
           localStoreUnavailable = true;
@@ -380,7 +477,9 @@ function ScopedOnboardingPage() {
         let upToDate: boolean;
         try {
           upToDate = await isDraftRevisionCurrent(
-            onboardingDraftId(userId), userId, draftTokenRef.current,
+            onboardingDraftId(userId),
+            userId,
+            draftTokenRef.current,
           );
         } catch {
           // A browser may deny IndexedDB; avoid claiming a saved draft.
@@ -390,18 +489,31 @@ function ScopedOnboardingPage() {
         if (!upToDate) {
           localConflictRef.current = true;
           setLocalConflict(true);
-          setError({ code: 'validation', message: 'Le brouillon a changé dans un autre onglet. Aucune configuration n’a été envoyée. Rechargez la copie locale avant de continuer.' });
+          setError({
+            code: 'validation',
+            message:
+              'Le brouillon a changé dans un autre onglet. Aucune configuration n’a été envoyée. Rechargez la copie locale avant de continuer.',
+          });
           return;
         }
       }
       // Local persistence may be unavailable in private browsing, but a
       // sign-out privacy purge/lock is never an acceptable fallback path.
-      if (currentUserRef.current !== userId || localConflictRef.current
-        || !isLocalPrivacyAvailable()
-        || !(await sameOnboardingSession(userId, token))) return;
+      if (
+        currentUserRef.current !== userId ||
+        localConflictRef.current ||
+        !isLocalPrivacyAvailable() ||
+        !(await sameOnboardingSession(userId, token))
+      )
+        return;
       const result = await completeOnboarding(supabase, parsed.data);
-      if (currentUserRef.current !== userId || !isLocalPrivacyAvailable()
-        || localConflictRef.current || !(await sameOnboardingSession(userId, token))) return;
+      if (
+        currentUserRef.current !== userId ||
+        !isLocalPrivacyAvailable() ||
+        localConflictRef.current ||
+        !(await sameOnboardingSession(userId, token))
+      )
+        return;
       if (result.error) {
         setError(toPublicActionError(result.error, 'onboarding'));
         return;
@@ -414,7 +526,9 @@ function ScopedOnboardingPage() {
       await writeQueueRef.current.catch(() => {});
       try {
         const removed = await removeDraftGuarded(
-          onboardingDraftId(userId), userId, draftTokenRef.current,
+          onboardingDraftId(userId),
+          userId,
+          draftTokenRef.current,
         );
         if (removed === 'conflict') {
           // Preserve a newer draft from another tab. The server completion
@@ -437,33 +551,51 @@ function ScopedOnboardingPage() {
   }
 
   async function reloadLocalDraft() {
-    if (!userId || saving || !localConflict || !window.confirm(
-      'Recharger le dernier brouillon de cet appareil ? Les champs non enregistrés dans cet onglet seront perdus.',
-    )) return;
+    if (
+      !userId ||
+      saving ||
+      !localConflict ||
+      !window.confirm(
+        'Recharger le dernier brouillon de cet appareil ? Les champs non enregistrés dans cet onglet seront perdus.',
+      )
+    )
+      return;
     const ownerId = userId;
     const checkVersion = ++conflictCheckVersionRef.current;
     if (saveTimerRef.current !== null) clearTimeout(saveTimerRef.current);
     saveVersionRef.current += 1;
     editedRef.current = false;
     await writeQueueRef.current.catch(() => {});
-    if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current) return;
+    if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current)
+      return;
     try {
       const stored = await getDraft(onboardingDraftId(ownerId), ownerId);
-      if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current) return;
+      if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current)
+        return;
       const inspected = inspectLocalDraft(stored, 'onboarding', readOnboardingDraft);
       if (inspected.status === 'unreadable') {
-        setError({ code: 'validation', message: 'Le brouillon enregistré est illisible. Aucune saisie n’a été remplacée.' });
+        setError({
+          code: 'validation',
+          message: 'Le brouillon enregistré est illisible. Aucune saisie n’a été remplacée.',
+        });
         return;
       }
       // Another tab might save a newer revision while this reload is in
       // flight. Do not release the conflict lock for an already stale read.
       const revision = stored?.revisionToken ?? null;
       const stillCurrent = await isDraftRevisionCurrent(
-        onboardingDraftId(ownerId), ownerId, revision,
+        onboardingDraftId(ownerId),
+        ownerId,
+        revision,
       );
-      if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current) return;
+      if (currentUserRef.current !== ownerId || checkVersion !== conflictCheckVersionRef.current)
+        return;
       if (!stillCurrent) {
-        setError({ code: 'validation', message: 'Une version plus récente est apparue pendant le rechargement. Réessayez avant de continuer.' });
+        setError({
+          code: 'validation',
+          message:
+            'Une version plus récente est apparue pendant le rechargement. Réessayez avant de continuer.',
+        });
         return;
       }
       draftTokenRef.current = revision;
@@ -481,64 +613,180 @@ function ScopedOnboardingPage() {
     <section aria-labelledby="onboarding-title">
       <h1 id="onboarding-title">Configurer Myrte</h1>
       <p>Écran fonctionnel provisoire. La présentation finale sera définie après l’audit Figma.</p>
-      <p>Vos réponses sont conservées uniquement sur cet appareil pour reprendre plus tard. Elles sont effacées après validation ou à la déconnexion et les anciens brouillons sont nettoyés après 7 jours.</p>
-      {!visibleDraftReady ? <p role="status">Recherche d’un brouillon local…</p> : (
+      <p>
+        Vos réponses sont conservées uniquement sur cet appareil pour reprendre plus tard. Elles
+        sont effacées après validation ou à la déconnexion et les anciens brouillons sont nettoyés
+        après 7 jours.
+      </p>
+      {!visibleDraftReady ? (
+        <p role="status">Recherche d’un brouillon local…</p>
+      ) : (
         <form onSubmit={(event) => void onSubmit(event)}>
-          {localConflict ? <div>
-            <p role="alert">Ce brouillon local a changé dans un autre onglet ou ne peut plus être lu. Il reste protégé : la configuration ne sera ni écrasée ni renvoyée.</p>
-            <p>Copiez les réponses non enregistrées si vous souhaitez les conserver avant de recharger.</p>
-            <button type="button" disabled={saving} onClick={() => void reloadLocalDraft()}>
-              Recharger le brouillon de cet appareil
-            </button>
-          </div> : null}
-          <p><label>Nom ou pseudo <input name="displayName" required maxLength={80}
-            value={draft.displayName} onChange={(event) => updateDraft({ displayName: event.target.value })} /></label></p>
-          <p><label>Identifiant social <input name="socialHandle" minLength={3} maxLength={30} pattern="[A-Za-z0-9_-]+"
-            value={draft.socialHandle} onChange={(event) => updateDraft({ socialHandle: event.target.value })} /></label></p>
-          <p><label>Situation actuelle <select name="currentSituation" value={draft.currentSituation}
-            onChange={(event) => updateDraft({ currentSituation: event.target.value as OnboardingDraft['currentSituation'] })}>
-            <option value="starting">Je commence</option>
-            <option value="restarting">Je reprends</option>
-            <option value="irregular">Ma pratique est irrégulière</option>
-            <option value="stable">Ma pratique est plutôt stable</option>
-            <option value="other">Autre</option>
-          </select></label></p>
-          <p><label>Pourquoi souhaitez-vous bouger davantage ? <textarea name="whyText" rows={3} maxLength={2000}
-            value={draft.whyText} onChange={(event) => updateDraft({ whyText: event.target.value })} /></label></p>
-          <p><label>Votre objectif personnel <textarea name="goalText" rows={3} maxLength={2000}
-            value={draft.goalText} onChange={(event) => updateDraft({ goalText: event.target.value })} /></label></p>
-          <p><label>Minimum réaliste de séances/semaine <input name="realisticMin" type="number" min={0} max={21} required
-            value={draft.realisticMin} onChange={(event) => updateDraft({ realisticMin: event.target.value })} /></label></p>
-          <p><label>Rythme normal souhaité <input name="normalRhythm" type="number" min={0} max={21} required
-            value={draft.normalRhythm} onChange={(event) => updateDraft({ normalRhythm: event.target.value })} /></label></p>
+          {localConflict ? (
+            <div>
+              <p role="alert">
+                Ce brouillon local a changé dans un autre onglet ou ne peut plus être lu. Il reste
+                protégé : la configuration ne sera ni écrasée ni renvoyée.
+              </p>
+              <p>
+                Copiez les réponses non enregistrées si vous souhaitez les conserver avant de
+                recharger.
+              </p>
+              <button type="button" disabled={saving} onClick={() => void reloadLocalDraft()}>
+                Recharger le brouillon de cet appareil
+              </button>
+            </div>
+          ) : null}
+          <p>
+            <label>
+              Nom ou pseudo{' '}
+              <input
+                name="displayName"
+                required
+                maxLength={80}
+                value={draft.displayName}
+                onChange={(event) => updateDraft({ displayName: event.target.value })}
+              />
+            </label>
+          </p>
+          <p>
+            <label>
+              Identifiant social{' '}
+              <input
+                name="socialHandle"
+                minLength={3}
+                maxLength={30}
+                pattern="[A-Za-z0-9_-]+"
+                value={draft.socialHandle}
+                onChange={(event) => updateDraft({ socialHandle: event.target.value })}
+              />
+            </label>
+          </p>
+          <p>
+            <label>
+              Situation actuelle{' '}
+              <select
+                name="currentSituation"
+                value={draft.currentSituation}
+                onChange={(event) =>
+                  updateDraft({
+                    currentSituation: event.target.value as OnboardingDraft['currentSituation'],
+                  })
+                }
+              >
+                <option value="starting">Je commence</option>
+                <option value="restarting">Je reprends</option>
+                <option value="irregular">Ma pratique est irrégulière</option>
+                <option value="stable">Ma pratique est plutôt stable</option>
+                <option value="other">Autre</option>
+              </select>
+            </label>
+          </p>
+          <p>
+            <label>
+              Pourquoi souhaitez-vous bouger davantage ?{' '}
+              <textarea
+                name="whyText"
+                rows={3}
+                maxLength={2000}
+                value={draft.whyText}
+                onChange={(event) => updateDraft({ whyText: event.target.value })}
+              />
+            </label>
+          </p>
+          <p>
+            <label>
+              Votre objectif personnel{' '}
+              <textarea
+                name="goalText"
+                rows={3}
+                maxLength={2000}
+                value={draft.goalText}
+                onChange={(event) => updateDraft({ goalText: event.target.value })}
+              />
+            </label>
+          </p>
+          <p>
+            <label>
+              Minimum réaliste de séances/semaine{' '}
+              <input
+                name="realisticMin"
+                type="number"
+                min={0}
+                max={21}
+                required
+                value={draft.realisticMin}
+                onChange={(event) => updateDraft({ realisticMin: event.target.value })}
+              />
+            </label>
+          </p>
+          <p>
+            <label>
+              Rythme normal souhaité{' '}
+              <input
+                name="normalRhythm"
+                type="number"
+                min={0}
+                max={21}
+                required
+                value={draft.normalRhythm}
+                onChange={(event) => updateDraft({ normalRhythm: event.target.value })}
+              />
+            </label>
+          </p>
           <fieldset>
             <legend>Activités pratiquées ou envisagées</legend>
             <p>Cette sélection est facultative. Vous pourrez la modifier ensuite.</p>
             {activityStatus === 'loading' ? <p role="status">Chargement des activités…</p> : null}
             {activityError ? <p role="alert">{activityError}</p> : null}
-            {activityStatus === 'error' ? <button type="button" onClick={() => setActivityRefresh((value) => value + 1)}>
-              Réessayer le chargement des activités
-            </button> : null}
+            {activityStatus === 'error' ? (
+              <button type="button" onClick={() => setActivityRefresh((value) => value + 1)}>
+                Réessayer le chargement des activités
+              </button>
+            ) : null}
             {activities.map((activity) => (
               <label key={activity.id} style={{ display: 'block' }}>
-                <input type="checkbox" checked={draft.activityTypeIds.includes(activity.id)}
-                  onChange={(event) => updateDraft({
-                    activityTypeIds: event.target.checked
-                      ? [...draft.activityTypeIds.filter((id) => id !== activity.id), activity.id]
-                      : draft.activityTypeIds.filter((id) => id !== activity.id),
-                  })}
-                /> {activity.label}
+                <input
+                  type="checkbox"
+                  checked={draft.activityTypeIds.includes(activity.id)}
+                  onChange={(event) =>
+                    updateDraft({
+                      activityTypeIds: event.target.checked
+                        ? [...draft.activityTypeIds.filter((id) => id !== activity.id), activity.id]
+                        : draft.activityTypeIds.filter((id) => id !== activity.id),
+                    })
+                  }
+                />{' '}
+                {activity.label}
               </label>
             ))}
           </fieldset>
-          {draftStatus === 'restored' ? <p role="status">Votre brouillon a été récupéré sur cet appareil.</p> : null}
+          {draftStatus === 'restored' ? (
+            <p role="status">Votre brouillon a été récupéré sur cet appareil.</p>
+          ) : null}
           {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon…</p> : null}
-          {draftStatus === 'saved' ? <p role="status">Brouillon enregistré sur cet appareil.</p> : null}
-          {draftStatus === 'unavailable' ? <p role="status">Sauvegarde locale indisponible sur cet appareil : ne quittez pas cette page avant d’avoir terminé.</p> : null}
-          {error ? <p role="alert">{error.message} (Code : {error.code})</p> : null}
-          <button type="submit" disabled={saving || localConflict}>{saving ? 'Enregistrement…' : 'Continuer'}</button>
-          {' '}
-          <button type="button" disabled={saving || localConflict} onClick={() => void saveForLater()}>
+          {draftStatus === 'saved' ? (
+            <p role="status">Brouillon enregistré sur cet appareil.</p>
+          ) : null}
+          {draftStatus === 'unavailable' ? (
+            <p role="status">
+              Sauvegarde locale indisponible sur cet appareil : ne quittez pas cette page avant
+              d’avoir terminé.
+            </p>
+          ) : null}
+          {error ? (
+            <p role="alert">
+              {error.message} (Code : {error.code})
+            </p>
+          ) : null}
+          <button type="submit" disabled={saving || localConflict}>
+            {saving ? 'Enregistrement…' : 'Continuer'}
+          </button>{' '}
+          <button
+            type="button"
+            disabled={saving || localConflict}
+            onClick={() => void saveForLater()}
+          >
             Enregistrer le brouillon maintenant
           </button>
         </form>

@@ -6,16 +6,21 @@ const password = process.env.MYRTE_ADMIN_E2E_PASSWORD;
 test.describe('admin MFA error recovery', () => {
   test.skip(!email || !password, 'Synthetic admin AAL1 E2E credentials required');
 
-  test('retry executes a new MFA factor lookup rather than remaining on loading', async ({ page }) => {
+  test('retry executes a new MFA factor lookup rather than remaining on loading', async ({
+    page,
+  }) => {
     let factorLookups = 0;
-    await page.route(url => url.pathname.endsWith('/auth/v1/factors'), route => {
-      factorLookups += 1;
-      return route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: JSON.stringify({ message: 'Synthetic temporary MFA service failure' }),
-      });
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/auth/v1/factors'),
+      (route) => {
+        factorLookups += 1;
+        return route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Synthetic temporary MFA service failure' }),
+        });
+      },
+    );
 
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);

@@ -18,8 +18,8 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         background_color: '#ffffff',
-        theme_color: '#ffffff'
-      }
-    })
-  ]
+        theme_color: '#ffffff',
+      },
+    }),
+  ],
 });

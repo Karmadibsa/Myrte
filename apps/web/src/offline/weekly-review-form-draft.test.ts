@@ -16,10 +16,12 @@ const baseline = {
 
 describe('per-week resumable review drafts', () => {
   it('keeps accounts and weeks isolated', () => {
-    expect(weeklyReviewFormDraftId('user-one', '2026-10-12'))
-      .not.toBe(weeklyReviewFormDraftId('user-one', '2026-10-05'));
-    expect(weeklyReviewFormDraftId('user-one', '2026-10-12'))
-      .not.toBe(weeklyReviewFormDraftId('user-two', '2026-10-12'));
+    expect(weeklyReviewFormDraftId('user-one', '2026-10-12')).not.toBe(
+      weeklyReviewFormDraftId('user-one', '2026-10-05'),
+    );
+    expect(weeklyReviewFormDraftId('user-one', '2026-10-12')).not.toBe(
+      weeklyReviewFormDraftId('user-two', '2026-10-12'),
+    );
     expect(() => weeklyReviewFormDraftId('', '2026-10-12')).toThrow();
   });
 
@@ -39,18 +41,26 @@ describe('per-week resumable review drafts', () => {
   });
 
   it('accepts an unsent first review', () => {
-    expect(weeklyReviewFormDraftSchema.safeParse({
-      ...baseline, expectedUpdatedAt: null, reflection: '', wantsChange: 'no',
-    }).success).toBe(true);
+    expect(
+      weeklyReviewFormDraftSchema.safeParse({
+        ...baseline,
+        expectedUpdatedAt: null,
+        reflection: '',
+        wantsChange: 'no',
+      }).success,
+    ).toBe(true);
   });
 
   it('rejects too-long text, malformed user data and invalid timestamps', () => {
     for (const bad of [
-      null, {}, { ...baseline, weekStart: 'this week' },
+      null,
+      {},
+      { ...baseline, weekStart: 'this week' },
       { ...baseline, expectedUpdatedAt: '2026-10-13' },
       { ...baseline, clientRequestId: 'bad-uuid' },
       { ...baseline, wantsChange: 'maybe' },
       { ...baseline, reflection: 'A'.repeat(2001) },
-    ]) expect(readWeeklyReviewFormDraft(bad)).toBeNull();
+    ])
+      expect(readWeeklyReviewFormDraft(bad)).toBeNull();
   });
 });

@@ -24,7 +24,10 @@ export function SignInPage() {
     event.preventDefault();
     setError(null);
     const form = new FormData(event.currentTarget);
-    const parsed = signInSchema.safeParse({ email: form.get('email'), password: form.get('password') });
+    const parsed = signInSchema.safeParse({
+      email: form.get('email'),
+      password: form.get('password'),
+    });
     if (!parsed.success) {
       setError('Vérifiez votre adresse e-mail et votre mot de passe.');
       return;
@@ -52,12 +55,26 @@ export function SignInPage() {
         <label htmlFor="email">Adresse e-mail</label>
         <input id="email" name="email" type="email" autoComplete="email" required />
         <label htmlFor="password">Mot de passe</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required />
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
         {error ? <p role="alert">{error}</p> : null}
-        <button type="submit" disabled={pending}>{pending ? 'Connexion…' : 'Se connecter'}</button>
+        <button type="submit" disabled={pending}>
+          {pending ? 'Connexion…' : 'Se connecter'}
+        </button>
       </form>
-      <p><Link to="/inscription" state={{ from: destination }}>Créer un compte</Link></p>
-      <p><Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link></p>
+      <p>
+        <Link to="/inscription" state={{ from: destination }}>
+          Créer un compte
+        </Link>
+      </p>
+      <p>
+        <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+      </p>
     </section>
   );
 }

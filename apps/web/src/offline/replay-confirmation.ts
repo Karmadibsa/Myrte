@@ -25,29 +25,37 @@ export function isConfirmedOfflineReplay(
   switch (item.kind) {
     case 'record_session_result': {
       const input = recordSessionResultSchema.safeParse(item.payload);
-      return input.success
-        && row.id === input.data.sessionId
-        && row.result_status === input.data.resultStatus
-        && row.result_client_request_id === input.data.clientRequestId;
+      return (
+        input.success &&
+        row.id === input.data.sessionId &&
+        row.result_status === input.data.resultStatus &&
+        row.result_client_request_id === input.data.clientRequestId
+      );
     }
     case 'create_planned_session': {
       const input = createPlannedSessionSchema.safeParse(item.payload);
-      return input.success
-        && typeof input.data.clientRequestId === 'string'
-        && row.client_request_id === input.data.clientRequestId
-        && row.origin === 'planned';
+      return (
+        input.success &&
+        typeof input.data.clientRequestId === 'string' &&
+        row.client_request_id === input.data.clientRequestId &&
+        row.origin === 'planned'
+      );
     }
     case 'create_spontaneous_session': {
       const input = createSpontaneousSessionSchema.safeParse(item.payload);
-      return input.success
-        && row.client_request_id === input.data.clientRequestId
-        && row.origin === 'spontaneous';
+      return (
+        input.success &&
+        row.client_request_id === input.data.clientRequestId &&
+        row.origin === 'spontaneous'
+      );
     }
     case 'submit_weekly_review': {
       const input = submitWeeklyReviewInputSchema.safeParse(item.payload);
-      return input.success
-        && row.week_start === input.data.weekStart
-        && row.last_client_request_id === input.data.clientRequestId;
+      return (
+        input.success &&
+        row.week_start === input.data.weekStart &&
+        row.last_client_request_id === input.data.clientRequestId
+      );
     }
   }
 }

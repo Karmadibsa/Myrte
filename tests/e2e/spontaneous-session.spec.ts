@@ -14,10 +14,15 @@ async function login(page: Page) {
 test.describe('spontaneous activity', () => {
   test.skip(!password, 'MYRTE_E2E_PASSWORD is required');
 
-  test('locks a spontaneous activity after offline queueing to prevent conflicting resubmits', async ({ page, context }) => {
+  test('locks a spontaneous activity after offline queueing to prevent conflicting resubmits', async ({
+    page,
+    context,
+  }) => {
     await login(page);
     await page.goto('/seances/spontanee');
-    await expect(page.getByRole('heading', { name: 'Ajouter une activité spontanée' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Ajouter une activité spontanée' }),
+    ).toBeVisible();
     await expect(page.getByLabel('Durée réelle (min)')).toBeEnabled();
 
     try {
@@ -27,18 +32,24 @@ test.describe('spontaneous activity', () => {
       await expect(page.getByRole('status')).toContainText('Activité conservée sur cet appareil.');
       await expect(page.getByLabel('Durée réelle (min)')).toBeDisabled();
       await expect(page.getByLabel('Début de l’activité')).toBeDisabled();
-      await expect(page.getByRole('button', { name: 'Activité en attente de synchronisation' })).toBeDisabled();
+      await expect(
+        page.getByRole('button', { name: 'Activité en attente de synchronisation' }),
+      ).toBeDisabled();
     } finally {
       await context.setOffline(false);
     }
   });
 
-  test('records a real unplanned activity with Feeling Scale and no fake planned section', async ({ page }) => {
+  test('records a real unplanned activity with Feeling Scale and no fake planned section', async ({
+    page,
+  }) => {
     await login(page);
     await page.goto('/semaine');
 
     await page.getByRole('link', { name: 'Ajouter une activité spontanée' }).click();
-    await expect(page.getByRole('heading', { name: 'Ajouter une activité spontanée' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Ajouter une activité spontanée' }),
+    ).toBeVisible();
 
     await page.getByLabel('Durée réelle (min)').fill('35');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('4');

@@ -17,10 +17,12 @@ describe('offline retry policy', () => {
 
   it('classifies optimistic and idempotency mismatches as conflicts', () => {
     expect(isOfflineConflictError({ code: '40001', message: 'serialization conflict' })).toBe(true);
-    expect(isOfflineConflictError({
-      code: '23514',
-      message: 'client_request_id_reused_with_different_payload',
-    })).toBe(true);
+    expect(
+      isOfflineConflictError({
+        code: '23514',
+        message: 'client_request_id_reused_with_different_payload',
+      }),
+    ).toBe(true);
     expect(isOfflineConflictError({ code: '42501', message: 'permission denied' })).toBe(false);
   });
 
@@ -92,5 +94,4 @@ describe('offline retry policy', () => {
     expect(canRetryOfflineFailure('permission denied')).toBe(false);
     expect(canRetryOfflineFailure()).toBe(false);
   });
-
 });

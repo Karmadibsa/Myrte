@@ -11,8 +11,15 @@ describe('private invitation token hygiene', () => {
 
   it('rejects malformed, oversized, uppercase and null input', () => {
     for (const invalid of [
-      undefined, null, {}, '', 'a'.repeat(32), 'a'.repeat(63),
-      'a'.repeat(65), 'A'.repeat(64), 'g'.repeat(64),
+      undefined,
+      null,
+      {},
+      '',
+      'a'.repeat(32),
+      'a'.repeat(63),
+      'a'.repeat(65),
+      'A'.repeat(64),
+      'g'.repeat(64),
       'https://myrte.example.test/cercle#invite=' + valid,
       'a'.repeat(100000),
     ]) {

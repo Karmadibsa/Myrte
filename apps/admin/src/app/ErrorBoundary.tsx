@@ -20,8 +20,13 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <main id="main-content">
           <h1>Un problème est survenu</h1>
-          <p>Vous pouvez recharger la page. Vos brouillons locaux ne sont pas supprimés par cet écran.</p>
-          <button type="button" onClick={() => window.location.reload()}>Recharger</button>
+          <p>
+            Vous pouvez recharger la page. Vos brouillons locaux ne sont pas supprimés par cet
+            écran.
+          </p>
+          <button type="button" onClick={() => window.location.reload()}>
+            Recharger
+          </button>
         </main>
       );
     }

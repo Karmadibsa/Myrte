@@ -16,6 +16,7 @@ Par ailleurs, dans `OfflineSyncStatus.tsx`, les spinners et erreurs asynchrones 
 ### 1. Mutations manuelles
 
 `apps/web/src/offline/mutations.ts` :
+
 - `retryFailedMutation(client, scope, mutationIdValue, expected)` et `discardOfflineMutation(client, scope, mutationIdValue, expected)` exigent maintenant **tous** les arguments. `scope` est `ReplayAuthScope = { ownerId, accessToken }`, conservé seulement en mémoire.
 - Les deux fonctions appellent elles-mêmes `hasMatchingReplaySession(client,scope,privacyEpoch)` **avant** de démarrer leur transaction IndexedDB. Les tokens absents, expirés, changés ou un compte différent empêchent la mutation.
 - `expected: QueueActionSnapshot` n'est plus facultatif. Dans la transaction de mise à jour ou de suppression, `isCurrentQueueAction` exige **l'exacte révision qui était visible**, y compris `actionRevision` opaque, status, compteur, dates, erreur et type. Une mutation modifiée dans un autre onglet ne peut être écrasée par le bouton resté ouvert ailleurs.
@@ -44,6 +45,6 @@ Par ailleurs, dans `OfflineSyncStatus.tsx`, les spinners et erreurs asynchrones 
 
 ## Limites connues
 
-Le contrôle Auth effectué avant une transaction IndexedDB, et la preuve de révision vérifiée *dans* la transaction, réduisent les risques de concurrence sans prétendre fournir une transaction atomique entre Supabase Auth et IndexedDB. **Un HTTP 200 ambigu n'est jamais la preuve qu'un RPC n'a pas été exécuté.**
+Le contrôle Auth effectué avant une transaction IndexedDB, et la preuve de révision vérifiée _dans_ la transaction, réduisent les risques de concurrence sans prétendre fournir une transaction atomique entre Supabase Auth et IndexedDB. **Un HTTP 200 ambigu n'est jamais la preuve qu'un RPC n'a pas été exécuté.**
 
 Les tests documentent les cas à lancer plus tard par Codex. Claude pourra proposer d'autres formulations visuelles, mais sans retirer l'interdiction d'une relance non confirmée. `main` reste stable et aucune décision utilisateur n'est requise pour cette passe de code.

@@ -44,13 +44,17 @@ async function installWaitingWorkerStub(page: Page) {
 }
 
 async function postedMessages(page: Page) {
-  return page.evaluate(() => (
-    window as typeof window & { __MYRTE_E2E_SW_MESSAGES__?: unknown[] }
-  ).__MYRTE_E2E_SW_MESSAGES__ ?? []);
+  return page.evaluate(
+    () =>
+      (window as typeof window & { __MYRTE_E2E_SW_MESSAGES__?: unknown[] })
+        .__MYRTE_E2E_SW_MESSAGES__ ?? [],
+  );
 }
 
 test.describe('PWA update prompt', () => {
-  test('never activates a waiting worker automatically while the user is typing', async ({ page }) => {
+  test('never activates a waiting worker automatically while the user is typing', async ({
+    page,
+  }) => {
     await installWaitingWorkerStub(page);
     await page.goto('/connexion');
 
@@ -82,8 +86,6 @@ test.describe('PWA update prompt', () => {
 
     await prompt.getByRole('button', { name: 'Installer la mise à jour maintenant' }).click();
 
-    await expect.poll(() => postedMessages(page)).toEqual([
-      { type: 'SKIP_WAITING' },
-    ]);
+    await expect.poll(() => postedMessages(page)).toEqual([{ type: 'SKIP_WAITING' }]);
   });
 });

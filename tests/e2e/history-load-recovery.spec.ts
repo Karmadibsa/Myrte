@@ -7,18 +7,25 @@ test.describe('private session history unavailable versus empty', () => {
   test.skip(!email || !password, 'Synthetic local E2E account required');
 
   test('does not say the user has no sessions after an RPC failure', async ({ page }) => {
-    await page.route(url => url.pathname.endsWith('/rest/v1/profiles'), route =>
-      route.fulfill({
-        status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({ onboarding_completed_at: '2026-10-16T10:00:00.000Z' }),
-      }));
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/profiles'),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({ onboarding_completed_at: '2026-10-16T10:00:00.000Z' }),
+        }),
+    );
 
     let calls = 0;
-    await page.route(url => url.pathname.endsWith('/rpc/get_my_session_history'), route => {
-      calls += 1;
-      if (calls === 1) return route.abort('failed');
-      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/get_my_session_history'),
+      (route) => {
+        calls += 1;
+        if (calls === 1) return route.abort('failed');
+        return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+      },
+    );
 
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);

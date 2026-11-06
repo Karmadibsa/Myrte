@@ -19,8 +19,16 @@ describe('weekly review local-Monday validation', () => {
   });
 
   it('rejects impossible dates and misleading date-shaped strings', () => {
-    for (const value of ['2026-02-30', '2026-13-12', '2026-00-12',
-      '2026-10-12T00:00:00', '2026-1-12', '', 'not-a-date', '2026-10-12foo']) {
+    for (const value of [
+      '2026-02-30',
+      '2026-13-12',
+      '2026-00-12',
+      '2026-10-12T00:00:00',
+      '2026-1-12',
+      '',
+      'not-a-date',
+      '2026-10-12foo',
+    ]) {
       expect(isValidReviewWeek(value, currentMonday)).toBe(false);
     }
   });

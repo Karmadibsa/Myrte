@@ -5,11 +5,15 @@ export async function signInWithPassword(client: SupabaseClient, input: SignInIn
   return client.auth.signInWithPassword({ email: input.email, password: input.password });
 }
 
-export async function signUpWithPassword(client: SupabaseClient, input: SignUpInput, emailRedirectTo?: string) {
+export async function signUpWithPassword(
+  client: SupabaseClient,
+  input: SignUpInput,
+  emailRedirectTo?: string,
+) {
   return client.auth.signUp({
     email: input.email,
     password: input.password,
-    options: emailRedirectTo ? { emailRedirectTo } : undefined,
+    ...(emailRedirectTo ? { options: { emailRedirectTo } } : {}),
   });
 }
 
@@ -17,7 +21,11 @@ export async function signOut(client: SupabaseClient) {
   return client.auth.signOut();
 }
 
-export async function requestPasswordReset(client: SupabaseClient, email: string, redirectTo: string) {
+export async function requestPasswordReset(
+  client: SupabaseClient,
+  email: string,
+  redirectTo: string,
+) {
   return client.auth.resetPasswordForEmail(email, { redirectTo });
 }
 

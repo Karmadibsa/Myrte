@@ -6,9 +6,10 @@ Code, tests et documentation poussés. **Aucun test/typecheck/lint/build/migrati
 ## Défaut confirmé par relecture statique
 
 Même après les protections contre les brouillons illisibles, `flushOfflineMutations` pouvait prendre une opération `pending` encore présente dans une ancienne IndexedDB et :
+
 1. la marquer `syncing` et `dispatchAttempted:true` **avant** de valider son payload métier et son identité `id` ;
 2. appeler `replay()`, qui utilisait le **bilan hebdomadaire par défaut** si `kind` ne correspondait à aucun des trois autres types reconnus ;
-3. recevoir une erreur de parsing local sous la forme d'un échec *après possible dispatch*, alors qu'aucune requête n'avait été envoyée.
+3. recevoir une erreur de parsing local sous la forme d'un échec _après possible dispatch_, alors qu'aucune requête n'avait été envoyée.
 
 La création directe en file `normalizeMutation` et `mutationId` avait la même branche finale implicite « sinon, weekly review », dangereuse pour un `kind` inconnu fourni depuis une ancienne version ou un appelant non typé.
 
@@ -19,6 +20,7 @@ L'intégrité des types TypeScript ne constitue pas une preuve de l'intégrité 
 ### Prélecture atomique juste avant claim
 
 Nouveau `apps/web/src/offline/replay-dispatch-preflight.ts` :
+
 - `isDispatchableQueuedMutation(row)` exige un UID, un ID non vide, `status:'pending'`, `dispatchAttempted:false`, absence de réponse serveur déjà incertaine et un `kind` parmi les quatre mutations explicitement prises en charge.
 - Chaque type doit passer son propre schéma Zod : séance planifiée, spontanée, résultat ou bilan.
 - L'identifiant Dexie doit correspondre aux champs **de la requête d'origine** : `create_planned_session:<clientRequestId>`, `create_spontaneous_session:<clientRequestId>`, `record_session_result:<clientRequestId>` ou `submit_weekly_review:<UID>:<weekStart>`.
@@ -27,6 +29,7 @@ Nouveau `apps/web/src/offline/replay-dispatch-preflight.ts` :
 - `invalidQueuedMutationUpdate` décrit une quarantaine `status:'failed'`, `lastError:'invalid_offline_payload'`, nouvelle révision opaque ; préserve le payload privé, propriétaire, UUID original, date de création, expiration normale de **sept jours**, ainsi que les marqueurs d'incertitude existants.
 
 `apps/web/src/offline/mutations.ts` :
+
 - `claimPendingMutation` contrôle maintenant `isDispatchableQueuedMutation(item)` **dans la transaction Dexie**, après avoir relu la ligne actuelle et **avant** d'écrire un token de claim ou d'appeler `replay`.
 - Si la demande ne passe pas, elle est mise en quarantaine en conservant sa copie locale et sans départ RPC. L'événement de changement de file est déclenché après validation de la transaction.
 - `replay()`, `normalizeMutation()` et `mutationId()` rejettent explicitement tout `kind` inconnu ; le cas « sinon, soumettre un bilan » est supprimé.

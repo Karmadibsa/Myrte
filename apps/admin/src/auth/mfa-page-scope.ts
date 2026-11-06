@@ -13,9 +13,9 @@ export function isCurrentMfaPageScope(
   userId: string | null,
   authSession: object | null,
 ): boolean {
-  return Boolean(userId && authSession
-    && scope.userId === userId
-    && scope.authSession === authSession);
+  return Boolean(
+    userId && authSession && scope.userId === userId && scope.authSession === authSession,
+  );
 }
 
 export function nextMfaPageScope(
@@ -39,8 +39,10 @@ export function isSameMfaPreparationSession(
   current: { user?: { id?: string }; access_token?: string } | null,
 ): boolean {
   return Boolean(
-    expectedUserId && expectedAccessToken && current
-    && current.user?.id === expectedUserId
-    && current.access_token === expectedAccessToken,
+    expectedUserId &&
+    expectedAccessToken &&
+    current &&
+    current.user?.id === expectedUserId &&
+    current.access_token === expectedAccessToken,
   );
 }

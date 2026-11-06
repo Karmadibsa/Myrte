@@ -8,10 +8,11 @@ export function isValidReviewWeek(value: string, lastAllowedMonday: string): boo
     return false;
   }
   const candidate = new Date(`${value}T12:00:00`);
-  if (!Number.isFinite(candidate.getTime())
-    || candidate.getDay() !== 1) return false;
-  const actual = [candidate.getFullYear(),
+  if (!Number.isFinite(candidate.getTime()) || candidate.getDay() !== 1) return false;
+  const actual = [
+    candidate.getFullYear(),
     String(candidate.getMonth() + 1).padStart(2, '0'),
-    String(candidate.getDate()).padStart(2, '0')].join('-');
+    String(candidate.getDate()).padStart(2, '0'),
+  ].join('-');
   return actual === value && value <= lastAllowedMonday;
 }

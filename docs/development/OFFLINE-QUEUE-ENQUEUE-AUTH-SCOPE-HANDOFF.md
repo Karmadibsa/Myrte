@@ -16,6 +16,7 @@ Enfin, les anciens objets Dexie `pending` gardaient parfois un `claimToken`, une
 ### Fonction centrale de mise en file
 
 `apps/web/src/offline/mutations.ts` :
+
 - Signature devenue **`queueOfflineMutation(client,scope,mutation,options?)`**, avec `scope = { ownerId, accessToken }` conservé uniquement en mémoire. Elle n'accepte plus une simple chaîne UID pour autoriser une écriture dans Dexie.
 - `hasMatchingReplaySession(client,scope,privacyEpoch)` est invoqué **avant** le nettoyage asynchrone des données locales, **après** ce nettoyage et **après** l'écriture Dexie. Ce garde exige compte, JWT initial et epoch de confidentialité identiques.
 - La transaction Dexie vérifie toujours le privacy epoch et toutes les règles historiques de révision/idempotence à l'intérieur de l'opération IndexedDB : collision UUID, semaine/compte, réponse incertaine, identité de tentative, etc.
@@ -25,6 +26,7 @@ Enfin, les anciens objets Dexie `pending` gardaient parfois un `claimToken`, une
 ### Formulaires modifiés
 
 Les quatre appelants passent désormais `supabase` et `{ ownerId: owner, accessToken: token }` à la fonction bas niveau, sans changement de payload ni création d'un nouvel identifiant :
+
 - `pages/WeekPage.tsx` : création planifiée hors ligne ;
 - `pages/SpontaneousSessionPage.tsx` : activité spontanée hors ligne ;
 - `pages/SessionPage.tsx` : résultat de séance hors ligne ;
@@ -33,6 +35,7 @@ Les quatre appelants passent désormais `supabase` et `{ ownerId: owner, accessT
 ### Réponse réseau incertaine
 
 `apps/web/src/offline/network-fallback.ts` :
+
 - `saveUncertainSubmissionLocally(client,userId,mutation,expectedAccessToken)` exige le JWT de la demande **déjà expédiée** et le compare à celui réellement actif avant la mise en file ;
 - transmet ce JWT initial à `queueOfflineMutation` avec `origin:'uncertain'` : cette copie devient directement `failed/rpc_unconfirmed` et **n'est pas automatiquement rejouée** ;
 - une absence de session, un autre UID ou le même UID avec JWT renouvelé interrompt la création de copie de secours ;
@@ -41,6 +44,7 @@ Les quatre appelants passent désormais `supabase` et `{ ownerId: owner, accessT
 ### Preuve explicite de première tentative
 
 `apps/web/src/offline/replay-dispatch-preflight.ts` :
+
 - `isDispatchableQueuedMutation` exige désormais **`uncertainServerOutcome === false`**, `attemptCount === 0`, `lastError === undefined` et `claimToken === undefined`, en plus du kind explicite, payload Zod, ID canonique, `dispatchAttempted:false` et statut `pending`.
 - Une vieille demande `pending` avec données de dispatch ambiguës n'est pas considérée comme sûre à rejouer ; elle suit la mise en quarantaine locale existante, sans générer un nouvel UUID ni prendre le risque d'un deuxième RPC.
 - `replay-dispatch-preflight.test.ts` étendu (marqueur incertain manquant, compteur, code d'erreur ou claim ancien).
@@ -63,6 +67,7 @@ Les quatre appelants passent désormais `supabase` et `{ ownerId: owner, accessT
 La vérification complémentaire a révélé que `canRetryOfflineFailure(lastError, dispatchAttempted, uncertainServerOutcome)` autorisait encore `uncertainServerOutcome:undefined` lorsque `dispatchAttempted:false`. Une ligne historique pourrait donc être réactivée sans preuve complète, puis immédiatement être mise en quarantaine par le nouveau contrôle de dispatch.
 
 Correctifs additionnels poussés :
+
 - `retry-policy.ts` : une erreur réseau ne peut être réessayée manuellement que si **`dispatchAttempted === false` ET `uncertainServerOutcome === false`**. Une métadonnée absente ou ambiguë bloque le réessai.
 - `mutations.ts` : le réessai bas niveau refuse aussi tout `claimToken` encore présent, puis remet explicitement `attemptCount:0`, `dispatchAttempted:false`, `uncertainServerOutcome:false`, `claimToken:undefined` et `lastError:undefined` pour une véritable nouvelle tentative locale autorisée.
 - `retry-policy.test.ts` : les attentes antérieures tolérant la métadonnée absente ont été actualisées, sans exécution.

@@ -1,8 +1,23 @@
-import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type PropsWithChildren,
+} from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { clearAllLocalData, getRemotePrivacyPurgeState, LOCAL_PRIVACY_PURGE_EVENT } from '../offline/drafts';
-import { isPrivacyCleanupLocked, persistPrivacyCleanupLock, PRIVACY_CLEANUP_LOCK_KEY } from '../offline/privacy-cleanup-lock';
+import {
+  clearAllLocalData,
+  getRemotePrivacyPurgeState,
+  LOCAL_PRIVACY_PURGE_EVENT,
+} from '../offline/drafts';
+import {
+  isPrivacyCleanupLocked,
+  persistPrivacyCleanupLock,
+  PRIVACY_CLEANUP_LOCK_KEY,
+} from '../offline/privacy-cleanup-lock';
 
 type AuthState = {
   loading: boolean;
@@ -129,27 +144,32 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       // The remote deletion completed. Recheck Auth rather than restoring
       // a session object captured before another tab switched accounts.
-      void supabase.auth.getSession().then(({ data, error }) => {
-        if (!active || version !== transitionId) return;
-        if (error) {
+      void supabase.auth
+        .getSession()
+        .then(({ data, error }) => {
+          if (!active || version !== transitionId) return;
+          if (error) {
+            suspendUnverifiedRemoteSession();
+            return;
+          }
+          // React to the currently observed account, not a session captured
+          // before the cross-tab purge began. If it changed, clean again before
+          // showing any private route.
+          const switchedAccount = currentUserId !== null && data.session?.user.id !== currentUserId;
+          publishSession(data.session, switchedAccount);
+        })
+        .catch(() => {
+          if (!active || version !== transitionId) return;
           suspendUnverifiedRemoteSession();
-          return;
-        }
-        // React to the currently observed account, not a session captured
-        // before the cross-tab purge began. If it changed, clean again before
-        // showing any private route.
-        const switchedAccount = currentUserId !== null
-          && data.session?.user.id !== currentUserId;
-        publishSession(data.session, switchedAccount);
-      }).catch(() => {
-        if (!active || version !== transitionId) return;
-        suspendUnverifiedRemoteSession();
-      });
+        });
     }
 
     function onPrivacyLockStorage(event: StorageEvent) {
-      if ((event.key === PRIVACY_CLEANUP_LOCK_KEY || event.key === null)
-        && isPrivacyCleanupLocked()) failClosed();
+      if (
+        (event.key === PRIVACY_CLEANUP_LOCK_KEY || event.key === null) &&
+        isPrivacyCleanupLocked()
+      )
+        failClosed();
     }
 
     window.addEventListener('storage', onPrivacyLockStorage);
@@ -164,29 +184,30 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       const nextUserId = session?.user.id ?? null;
       const accountChanged =
-        currentUserId !== null
-        && nextUserId !== null
-        && currentUserId !== nextUserId;
+        currentUserId !== null && nextUserId !== null && currentUserId !== nextUserId;
 
       publishSession(session, event === 'SIGNED_OUT' || accountChanged);
     });
 
-    void supabase.auth.getSession().then(({ data: sessionData }) => {
-      if (!active || authEventSeen) return;
-      publishSession(sessionData.session, false);
-    }).catch(() => {
-      if (!active || authEventSeen) return;
-      if (isPrivacyCleanupLocked()) {
-        failClosed();
-        return;
-      }
-      setState({
-        loading: false,
-        session: null,
-        user: null,
-        privacyCleanupFailed: false,
+    void supabase.auth
+      .getSession()
+      .then(({ data: sessionData }) => {
+        if (!active || authEventSeen) return;
+        publishSession(sessionData.session, false);
+      })
+      .catch(() => {
+        if (!active || authEventSeen) return;
+        if (isPrivacyCleanupLocked()) {
+          failClosed();
+          return;
+        }
+        setState({
+          loading: false,
+          session: null,
+          user: null,
+          privacyCleanupFailed: false,
+        });
       });
-    });
 
     return () => {
       active = false;
@@ -198,10 +219,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const value = useMemo(() => state, [state]);
   if (state.privacyCleanupFailed) {
-    return <main id="main-content">
-      <h1>Impossible de sécuriser les données locales</h1>
-      <p role="alert">Le nettoyage des données de la session précédente a échoué. Pour protéger la confidentialité de vos saisies, Myrte bloque l’accès jusqu’à ce que les données du site soient effacées depuis le navigateur.</p>
-    </main>;
+    return (
+      <main id="main-content">
+        <h1>Impossible de sécuriser les données locales</h1>
+        <p role="alert">
+          Le nettoyage des données de la session précédente a échoué. Pour protéger la
+          confidentialité de vos saisies, Myrte bloque l’accès jusqu’à ce que les données du site
+          soient effacées depuis le navigateur.
+        </p>
+      </main>
+    );
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

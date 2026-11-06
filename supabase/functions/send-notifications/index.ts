@@ -43,11 +43,13 @@ function pushStatusCode(error: unknown) {
 }
 
 function isTransientPushFailure(statusCode: number) {
-  return statusCode === 0
-    || statusCode === 408
-    || statusCode === 425
-    || statusCode === 429
-    || statusCode >= 500;
+  return (
+    statusCode === 0 ||
+    statusCode === 408 ||
+    statusCode === 425 ||
+    statusCode === 429 ||
+    statusCode >= 500
+  );
 }
 
 async function recordWorkerEvent(
@@ -90,15 +92,24 @@ Deno.serve(async (request) => {
   });
   if (releaseError) {
     await recordWorkerEvent('error', 'release_stale_failed', 'release_stale');
-    return Response.json({ error: 'release_stale_failed', stage: 'release_stale' }, { status: 500 });
+    return Response.json(
+      { error: 'release_stale_failed', stage: 'release_stale' },
+      { status: 500 },
+    );
   }
 
-  const { data: scheduled, error: scheduleError } = await supabase.rpc('schedule_weekly_review_reminders', {
-    p_weeks_ahead: 2,
-  });
+  const { data: scheduled, error: scheduleError } = await supabase.rpc(
+    'schedule_weekly_review_reminders',
+    {
+      p_weeks_ahead: 2,
+    },
+  );
   if (scheduleError) {
     await recordWorkerEvent('error', 'weekly_schedule_failed', 'schedule_weekly_reviews');
-    return Response.json({ error: 'weekly_schedule_failed', stage: 'schedule_weekly_reviews' }, { status: 500 });
+    return Response.json(
+      { error: 'weekly_schedule_failed', stage: 'schedule_weekly_reviews' },
+      { status: 500 },
+    );
   }
 
   const { data: jobs, error: claimError } = await supabase.rpc('claim_due_notification_jobs', {
@@ -264,12 +275,9 @@ Deno.serve(async (request) => {
   }
 
   if (summary.workerErrors > 0) {
-    await recordWorkerEvent(
-      'warning',
-      'partial_worker_errors',
-      'delivery_loop',
-      { count: summary.workerErrors },
-    );
+    await recordWorkerEvent('warning', 'partial_worker_errors', 'delivery_loop', {
+      count: summary.workerErrors,
+    });
   }
 
   return Response.json(summary);

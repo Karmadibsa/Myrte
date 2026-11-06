@@ -7,6 +7,13 @@ export function RequireAuth() {
   const location = useLocation();
 
   if (loading) return <p role="status">Chargement…</p>;
-  if (!user) return <Navigate to="/connexion" replace state={{ from: postAuthDestinationFromLocation(location) }} />;
+  if (!user)
+    return (
+      <Navigate
+        to="/connexion"
+        replace
+        state={{ from: postAuthDestinationFromLocation(location) }}
+      />
+    );
   return <Outlet />;
 }

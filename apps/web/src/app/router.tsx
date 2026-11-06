@@ -39,11 +39,17 @@ function Shell() {
 }
 
 function NotFoundPage() {
-  return <section aria-labelledby="not-found-title">
-    <h1 id="not-found-title">Page introuvable</h1>
-    <p>Cette adresse ne correspond à aucune page de Myrte.</p>
-    <p><Link to="/accueil">Retourner à l’accueil</Link>{' · '}<Link to="/aide">Consulter l’aide</Link></p>
-  </section>;
+  return (
+    <section aria-labelledby="not-found-title">
+      <h1 id="not-found-title">Page introuvable</h1>
+      <p>Cette adresse ne correspond à aucune page de Myrte.</p>
+      <p>
+        <Link to="/accueil">Retourner à l’accueil</Link>
+        {' · '}
+        <Link to="/aide">Consulter l’aide</Link>
+      </p>
+    </section>
+  );
 }
 
 export const router = createBrowserRouter([
@@ -60,9 +66,7 @@ export const router = createBrowserRouter([
         children: [
           {
             element: <RequireOnboardingPending />,
-            children: [
-              { path: '/onboarding', element: <OnboardingPage /> },
-            ],
+            children: [{ path: '/onboarding', element: <OnboardingPage /> }],
           },
           {
             element: <RequireOnboardingComplete />,

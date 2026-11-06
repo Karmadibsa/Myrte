@@ -10,8 +10,12 @@ import { supabase } from '../lib/supabase';
 import { visibleAccountState } from '../lib/account-state';
 import { publicErrorMessage } from '../lib/user-errors';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
-import { requireOwnTrends, requireTrendEvidenceDetails,
-  type OwnedTrend, type TrendEvidenceDetail } from '../trends/read-contract';
+import {
+  requireOwnTrends,
+  requireTrendEvidenceDetails,
+  type OwnedTrend,
+  type TrendEvidenceDetail,
+} from '../trends/read-contract';
 
 type Trend = OwnedTrend;
 type Evidence = TrendEvidenceDetail;
@@ -40,15 +44,23 @@ type TrendsViewState = {
 
 function emptyTrendsView(userId: string | null): TrendsViewState {
   return {
-    userId, trends: null, evidenceByTrend: {}, openTrendId: null,
-    evidenceBusyId: null, evidenceErrorId: null,
-    busy: false, loading: true, error: null,
+    userId,
+    trends: null,
+    evidenceByTrend: {},
+    openTrendId: null,
+    evidenceBusyId: null,
+    evidenceErrorId: null,
+    busy: false,
+    loading: true,
+    error: null,
   };
 }
 
 export function TrendsPage() {
   const { user, session } = useAuth();
-  return <AccountTrendsPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />;
+  return (
+    <AccountTrendsPage key={`${user?.id ?? 'signed-out'}:${authSessionInstanceKey(session)}`} />
+  );
 }
 
 function AccountTrendsPage() {
@@ -63,56 +75,78 @@ function AccountTrendsPage() {
   const writeOwnerRef = useRef<string | null>(null);
   const state = visibleAccountState(stored, userId, emptyTrendsView(userId));
   const {
-    trends, evidenceByTrend, openTrendId, evidenceBusyId, evidenceErrorId,
-    busy, loading, error,
+    trends,
+    evidenceByTrend,
+    openTrendId,
+    evidenceBusyId,
+    evidenceErrorId,
+    busy,
+    loading,
+    error,
   } = state;
 
   async function sameTrendsSession(owner: string, token: string): Promise<boolean> {
-    if (!owner || !token || userId !== owner
-      || authRef.current?.access_token !== token) return false;
+    if (!owner || !token || userId !== owner || authRef.current?.access_token !== token)
+      return false;
     try {
       const { data, error } = await supabase.auth.getSession();
-      return !error && userId === owner
-        && authRef.current?.access_token === token
-        && data.session?.user.id === owner
-        && data.session.access_token === token;
+      return (
+        !error &&
+        userId === owner &&
+        authRef.current?.access_token === token &&
+        data.session?.user.id === owner &&
+        data.session.access_token === token
+      );
     } catch {
       return false;
     }
   }
 
-  function commit(owner: string, lifecycle: number, change: (prev: TrendsViewState) => TrendsViewState) {
+  function commit(
+    owner: string,
+    lifecycle: number,
+    change: (prev: TrendsViewState) => TrendsViewState,
+  ) {
     if (lifecycleRef.current !== lifecycle) return;
-    setStored(current =>
-      current.userId === owner && lifecycleRef.current === lifecycle ? change(current) : current);
+    setStored((current) =>
+      current.userId === owner && lifecycleRef.current === lifecycle ? change(current) : current,
+    );
   }
 
   async function refresh(owner: string, lifecycle: number) {
     const sequence = ++listRequestRef.current;
     const token = authSession?.access_token;
-    commit(owner, lifecycle, previous => ({
-      ...previous, loading: true, error: null,
+    commit(owner, lifecycle, (previous) => ({
+      ...previous,
+      loading: true,
+      error: null,
     }));
     if (!token || !(await sameTrendsSession(owner, token))) return;
     try {
       const result = await getTrends(supabase);
-      if (sequence !== listRequestRef.current
-        || !(await sameTrendsSession(owner, token))) return;
+      if (sequence !== listRequestRef.current || !(await sameTrendsSession(owner, token))) return;
       if (result.error) throw result.error;
       const rows = requireOwnTrends(result.data, owner);
-      commit(owner, lifecycle, previous => ({
-        ...previous, loading: false, error: null,
+      commit(owner, lifecycle, (previous) => ({
+        ...previous,
+        loading: false,
+        error: null,
         trends: rows,
         // An evaluation or a new server read may invalidate prior evidence.
-        evidenceByTrend: {}, openTrendId: null, evidenceBusyId: null,
+        evidenceByTrend: {},
+        openTrendId: null,
+        evidenceBusyId: null,
         evidenceErrorId: null,
       }));
     } catch (cause) {
-      if (sequence !== listRequestRef.current
-        || !(await sameTrendsSession(owner, token))) return;
-      commit(owner, lifecycle, previous => ({
-        ...previous, loading: false, trends: null,
-        evidenceByTrend: {}, openTrendId: null, evidenceBusyId: null,
+      if (sequence !== listRequestRef.current || !(await sameTrendsSession(owner, token))) return;
+      commit(owner, lifecycle, (previous) => ({
+        ...previous,
+        loading: false,
+        trends: null,
+        evidenceByTrend: {},
+        openTrendId: null,
+        evidenceBusyId: null,
         evidenceErrorId: null,
         error: publicErrorMessage(cause, 'trends'),
       }));
@@ -132,30 +166,38 @@ function AccountTrendsPage() {
     operation: 'evaluate' | 'mark',
     input?: { trendId: string; status: 'relevant' | 'not_relevant' | 'unsure' },
   ) {
-    if (!userId || busy || loading || !trends || writeOwnerRef.current === userId
-      || (operation === 'mark' && (!input
-        || !trends.some(trend => trend.id === input.trendId)))) return;
+    if (
+      !userId ||
+      busy ||
+      loading ||
+      !trends ||
+      writeOwnerRef.current === userId ||
+      (operation === 'mark' && (!input || !trends.some((trend) => trend.id === input.trendId)))
+    )
+      return;
     const owner = userId;
     const lifecycle = lifecycleRef.current;
     const token = authSession?.access_token;
     if (!token) return;
     writeOwnerRef.current = owner;
-    commit(owner, lifecycle, previous => ({ ...previous, busy: true, error: null }));
+    commit(owner, lifecycle, (previous) => ({ ...previous, busy: true, error: null }));
     try {
       if (!(await sameTrendsSession(owner, token))) return;
-      const result = operation === 'evaluate'
-        ? await evaluateTrends(supabase)
-        : await setTrendStatus(supabase, input!);
-      if (!(await sameTrendsSession(owner, token))
-        || lifecycleRef.current !== lifecycle) return;
+      const result =
+        operation === 'evaluate'
+          ? await evaluateTrends(supabase)
+          : await setTrendStatus(supabase, input!);
+      if (!(await sameTrendsSession(owner, token)) || lifecycleRef.current !== lifecycle) return;
       if (result.error) {
         // A failed transport does not prove the database ignored the write.
         // Refresh the server state before presenting a retryable error.
         await refresh(owner, lifecycle);
         if (!(await sameTrendsSession(owner, token))) return;
-        commit(owner, lifecycle, previous => ({
-          ...previous, error: publicErrorMessage(result.error, 'trends')
-            + ' Vérifiez les constats rechargés avant de recommencer.',
+        commit(owner, lifecycle, (previous) => ({
+          ...previous,
+          error:
+            publicErrorMessage(result.error, 'trends') +
+            ' Vérifiez les constats rechargés avant de recommencer.',
         }));
         return;
       }
@@ -164,13 +206,15 @@ function AccountTrendsPage() {
       if (!(await sameTrendsSession(owner, token))) return;
       await refresh(owner, lifecycle);
       if (!(await sameTrendsSession(owner, token))) return;
-      commit(owner, lifecycle, previous => ({
-        ...previous, error: publicErrorMessage(cause, 'trends')
-          + ' Vérifiez les constats rechargés avant de recommencer.',
+      commit(owner, lifecycle, (previous) => ({
+        ...previous,
+        error:
+          publicErrorMessage(cause, 'trends') +
+          ' Vérifiez les constats rechargés avant de recommencer.',
       }));
     } finally {
       if (writeOwnerRef.current === owner) writeOwnerRef.current = null;
-      commit(owner, lifecycle, previous => ({ ...previous, busy: false }));
+      commit(owner, lifecycle, (previous) => ({ ...previous, busy: false }));
     }
   }
 
@@ -185,19 +229,26 @@ function AccountTrendsPage() {
   async function loadEvidence(owner: string, lifecycle: number, trendId: string) {
     const token = authSession?.access_token;
     const listGeneration = listRequestRef.current;
-    if (!token || !trends?.some(trend => trend.id === trendId)
-      || !(await sameTrendsSession(owner, token))
-      || listGeneration !== listRequestRef.current) return;
-    commit(owner, lifecycle, previous => ({
-      ...previous, evidenceBusyId: trendId, evidenceErrorId: null, openTrendId: trendId,
+    if (
+      !token ||
+      !trends?.some((trend) => trend.id === trendId) ||
+      !(await sameTrendsSession(owner, token)) ||
+      listGeneration !== listRequestRef.current
+    )
+      return;
+    commit(owner, lifecycle, (previous) => ({
+      ...previous,
+      evidenceBusyId: trendId,
+      evidenceErrorId: null,
+      openTrendId: trendId,
     }));
     try {
       const result = await getTrendEvidenceDetails(supabase, trendId);
-      if (listGeneration !== listRequestRef.current
-        || !(await sameTrendsSession(owner, token))) return;
+      if (listGeneration !== listRequestRef.current || !(await sameTrendsSession(owner, token)))
+        return;
       if (result.error) throw result.error;
       const evidence = requireTrendEvidenceDetails(result.data);
-      commit(owner, lifecycle, previous => ({
+      commit(owner, lifecycle, (previous) => ({
         ...previous,
         evidenceBusyId: previous.evidenceBusyId === trendId ? null : previous.evidenceBusyId,
         evidenceErrorId: previous.evidenceErrorId === trendId ? null : previous.evidenceErrorId,
@@ -207,9 +258,9 @@ function AccountTrendsPage() {
         },
       }));
     } catch {
-      if (listGeneration !== listRequestRef.current
-        || !(await sameTrendsSession(owner, token))) return;
-      commit(owner, lifecycle, previous => ({
+      if (listGeneration !== listRequestRef.current || !(await sameTrendsSession(owner, token)))
+        return;
+      commit(owner, lifecycle, (previous) => ({
         ...previous,
         evidenceBusyId: previous.evidenceBusyId === trendId ? null : previous.evidenceBusyId,
         evidenceErrorId: previous.openTrendId === trendId ? trendId : previous.evidenceErrorId,
@@ -218,70 +269,146 @@ function AccountTrendsPage() {
   }
 
   function toggleEvidence(trendId: string) {
-    if (!userId || loading || busy || !trends?.some(trend => trend.id === trendId)) return;
+    if (!userId || loading || busy || !trends?.some((trend) => trend.id === trendId)) return;
     if (openTrendId === trendId) {
-      commit(userId, lifecycleRef.current, previous => ({
-        ...previous, openTrendId: null,
+      commit(userId, lifecycleRef.current, (previous) => ({
+        ...previous,
+        openTrendId: null,
       }));
       return;
     }
     if (evidenceByTrend[trendId]) {
-      commit(userId, lifecycleRef.current, previous => ({
-        ...previous, openTrendId: trendId, evidenceErrorId: null,
+      commit(userId, lifecycleRef.current, (previous) => ({
+        ...previous,
+        openTrendId: trendId,
+        evidenceErrorId: null,
       }));
       return;
     }
     void loadEvidence(userId, lifecycleRef.current, trendId);
   }
 
-  return <section>
-    <h1>Tendances</h1>
-    <p>Les constats ci-dessous reposent sur des règles explicites, pas sur un modèle opaque.</p>
-    <button type="button" disabled={busy || loading || !trends || Boolean(error)} onClick={evaluate}>
-      {busy ? 'Recalcul en cours…' : 'Recalculer les tendances'}
-    </button>
-    {loading ? <p role="status">Chargement des tendances…</p> : null}
-    {error ? <div>
-      <p role="alert">{error}</p>
-      <button type="button" disabled={busy}
-        onClick={() => setReload(value => value + 1)}>Réessayer le chargement</button>
-    </div> : null}
-    {!loading && !error && trends?.length === 0
-      ? <p>Aucune tendance suffisamment étayée pour le moment.</p> : null}
-    {!loading && !error && trends && trends.length > 0 ? <ul>{trends.map(trend => {
-      const evidence = evidenceByTrend[trend.id];
-      const open = openTrendId === trend.id;
-      const evidenceLoading = evidenceBusyId === trend.id;
-      const evidenceFailed = evidenceErrorId === trend.id;
-      return <li key={trend.id}>
-        <strong>{trend.title}</strong>
-        <p>{trend.statement}</p>
-        <p>Base du constat : {trend.numerator ?? '—'}{trend.denominator ? ` / ${trend.denominator}` : ''}</p>
-        <p>Votre avis : <strong>{trendStatusLabel(trend.status)}</strong></p>
-        <button type="button" disabled={busy || evidenceLoading} onClick={() => toggleEvidence(trend.id)}>
-          {evidenceLoading ? 'Chargement des preuves…' : open ? 'Masquer les preuves' : 'Voir les preuves'}
-        </button>{' '}
-        <button type="button" disabled={busy || loading || Boolean(error)} onClick={() => mark(trend.id, 'relevant')}>Pertinent</button>{' '}
-        <button type="button" disabled={busy || loading || Boolean(error)} onClick={() => mark(trend.id, 'not_relevant')}>Pas pertinent</button>{' '}
-        <button type="button" disabled={busy || loading || Boolean(error)} onClick={() => mark(trend.id, 'unsure')}>Je ne sais pas encore</button>
-        {open ? <section aria-label={`Preuves du constat : ${trend.title}`}>
-          {evidenceLoading ? <p role="status">Recherche des éléments qui étayent ce constat…</p> : null}
-          {evidenceFailed ? <div>
-            <p role="alert">Impossible de vérifier les éléments de ce constat pour le moment.</p>
-            <button type="button" onClick={() => {
-              if (userId) void loadEvidence(userId, lifecycleRef.current, trend.id);
-            }}>Réessayer les preuves</button>
-          </div> : null}
-          {!evidenceLoading && !evidenceFailed && evidence?.length === 0
-            ? <p>Aucun détail de preuve disponible.</p> : null}
-          {evidence && evidence.length > 0 ? <ul>{evidence.map(item => <li key={item.evidence_id}>
-            {item.session_date ? new Date(`${item.session_date}T12:00:00`).toLocaleDateString('fr-FR') : 'Date non disponible'}
-            {item.activity_label ? ` — ${item.activity_label}` : ''}
-            {item.reason_label ? ` — raison : ${item.reason_label}` : ''}
-            {item.planning_event_type ? ` — organisation : ${item.planning_event_type}` : ''}
-          </li>)}</ul> : null}
-        </section> : null}
-      </li>;
-    })}</ul> : null}
-  </section>;
+  return (
+    <section>
+      <h1>Tendances</h1>
+      <p>Les constats ci-dessous reposent sur des règles explicites, pas sur un modèle opaque.</p>
+      <button
+        type="button"
+        disabled={busy || loading || !trends || Boolean(error)}
+        onClick={evaluate}
+      >
+        {busy ? 'Recalcul en cours…' : 'Recalculer les tendances'}
+      </button>
+      {loading ? <p role="status">Chargement des tendances…</p> : null}
+      {error ? (
+        <div>
+          <p role="alert">{error}</p>
+          <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>
+            Réessayer le chargement
+          </button>
+        </div>
+      ) : null}
+      {!loading && !error && trends?.length === 0 ? (
+        <p>Aucune tendance suffisamment étayée pour le moment.</p>
+      ) : null}
+      {!loading && !error && trends && trends.length > 0 ? (
+        <ul>
+          {trends.map((trend) => {
+            const evidence = evidenceByTrend[trend.id];
+            const open = openTrendId === trend.id;
+            const evidenceLoading = evidenceBusyId === trend.id;
+            const evidenceFailed = evidenceErrorId === trend.id;
+            return (
+              <li key={trend.id}>
+                <strong>{trend.title}</strong>
+                <p>{trend.statement}</p>
+                <p>
+                  Base du constat : {trend.numerator ?? '—'}
+                  {trend.denominator ? ` / ${trend.denominator}` : ''}
+                </p>
+                <p>
+                  Votre avis : <strong>{trendStatusLabel(trend.status)}</strong>
+                </p>
+                <button
+                  type="button"
+                  disabled={busy || evidenceLoading}
+                  onClick={() => toggleEvidence(trend.id)}
+                >
+                  {evidenceLoading
+                    ? 'Chargement des preuves…'
+                    : open
+                      ? 'Masquer les preuves'
+                      : 'Voir les preuves'}
+                </button>{' '}
+                <button
+                  type="button"
+                  disabled={busy || loading || Boolean(error)}
+                  onClick={() => mark(trend.id, 'relevant')}
+                >
+                  Pertinent
+                </button>{' '}
+                <button
+                  type="button"
+                  disabled={busy || loading || Boolean(error)}
+                  onClick={() => mark(trend.id, 'not_relevant')}
+                >
+                  Pas pertinent
+                </button>{' '}
+                <button
+                  type="button"
+                  disabled={busy || loading || Boolean(error)}
+                  onClick={() => mark(trend.id, 'unsure')}
+                >
+                  Je ne sais pas encore
+                </button>
+                {open ? (
+                  <section aria-label={`Preuves du constat : ${trend.title}`}>
+                    {evidenceLoading ? (
+                      <p role="status">Recherche des éléments qui étayent ce constat…</p>
+                    ) : null}
+                    {evidenceFailed ? (
+                      <div>
+                        <p role="alert">
+                          Impossible de vérifier les éléments de ce constat pour le moment.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (userId) void loadEvidence(userId, lifecycleRef.current, trend.id);
+                          }}
+                        >
+                          Réessayer les preuves
+                        </button>
+                      </div>
+                    ) : null}
+                    {!evidenceLoading && !evidenceFailed && evidence?.length === 0 ? (
+                      <p>Aucun détail de preuve disponible.</p>
+                    ) : null}
+                    {evidence && evidence.length > 0 ? (
+                      <ul>
+                        {evidence.map((item) => (
+                          <li key={item.evidence_id}>
+                            {item.session_date
+                              ? new Date(`${item.session_date}T12:00:00`).toLocaleDateString(
+                                  'fr-FR',
+                                )
+                              : 'Date non disponible'}
+                            {item.activity_label ? ` — ${item.activity_label}` : ''}
+                            {item.reason_label ? ` — raison : ${item.reason_label}` : ''}
+                            {item.planning_event_type
+                              ? ` — organisation : ${item.planning_event_type}`
+                              : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </section>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </section>
+  );
 }

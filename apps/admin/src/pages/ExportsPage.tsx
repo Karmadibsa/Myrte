@@ -34,16 +34,24 @@ export function ExportsPage() {
 
   useEffect(() => {
     mountedRef.current = true;
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   async function matchesCurrentAuth(scope: AdminRequestScope): Promise<boolean> {
-    if (!mountedRef.current
-      || !isCurrentAdminRequestScope(scope, currentSessionRef.current)) return false;
+    if (!mountedRef.current || !isCurrentAdminRequestScope(scope, currentSessionRef.current))
+      return false;
     try {
       const { data, error: sessionError } = await supabase.auth.getSession();
-      return !sessionError && mayConsumeSensitiveAdminResult(
-        scope, currentSessionRef.current, data.session, mountedRef.current,
+      return (
+        !sessionError &&
+        mayConsumeSensitiveAdminResult(
+          scope,
+          currentSessionRef.current,
+          data.session,
+          mountedRef.current,
+        )
       );
     } catch {
       return false;
@@ -51,8 +59,15 @@ export function ExportsPage() {
   }
 
   async function exportResearch() {
-    if (requestLockRef.current || !user || !session
-      || !window.confirm('Générer un export de recherche pseudonymisé ? Cette action sera inscrite dans le journal d’audit administrateur.')) return;
+    if (
+      requestLockRef.current ||
+      !user ||
+      !session ||
+      !window.confirm(
+        'Générer un export de recherche pseudonymisé ? Cette action sera inscrite dans le journal d’audit administrateur.',
+      )
+    )
+      return;
 
     const scope = { userId: user.id, accessToken: session.access_token };
     requestLockRef.current = true;
@@ -98,13 +113,19 @@ export function ExportsPage() {
     }
   }
 
-  return <section aria-labelledby="exports-title">
-    <h1 id="exports-title">Exports</h1>
-    <p>L’export de recherche utilise les codes participants, exclut les adresses e-mail et les champs libres personnels, et agrège le social H2 plutôt que d’exporter un graphe relationnel.</p>
-    {status ? <p role="status">{status}</p> : null}
-    {error ? <p role="alert">{error}</p> : null}
-    <button type="button" disabled={busy} onClick={() => void exportResearch()}>
-      {busy ? 'Génération…' : 'Générer l’export de recherche'}
-    </button>
-  </section>;
+  return (
+    <section aria-labelledby="exports-title">
+      <h1 id="exports-title">Exports</h1>
+      <p>
+        L’export de recherche utilise les codes participants, exclut les adresses e-mail et les
+        champs libres personnels, et agrège le social H2 plutôt que d’exporter un graphe
+        relationnel.
+      </p>
+      {status ? <p role="status">{status}</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+      <button type="button" disabled={busy} onClick={() => void exportResearch()}>
+        {busy ? 'Génération…' : 'Générer l’export de recherche'}
+      </button>
+    </section>
+  );
 }

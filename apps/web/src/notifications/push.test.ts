@@ -8,9 +8,7 @@ describe('Push Base64URL helpers', () => {
   });
 
   it('round-trips a URL-safe VAPID key payload', () => {
-    const original = Uint8Array.from([
-      4, 85, 170, 16, 32, 64, 128, 250, 251, 252, 253, 254, 255,
-    ]);
+    const original = Uint8Array.from([4, 85, 170, 16, 32, 64, 128, 250, 251, 252, 253, 254, 255]);
     const encoded = bytesToBase64Url(original.buffer);
     const decoded = urlBase64ToUint8Array(encoded);
 

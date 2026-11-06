@@ -13,14 +13,18 @@ const result = spawnSync(
 
 if (result.error || result.status !== 0) {
   if (result.stderr) process.stderr.write(result.stderr);
-  console.error('[ERREUR] Génération des types Supabase échouée : le fichier existant est conservé.');
+  console.error(
+    '[ERREUR] Génération des types Supabase échouée : le fichier existant est conservé.',
+  );
   process.exit(1);
 }
 
 const generated = result.stdout;
-if (!/export type Database\s*=\s*\{/.test(generated)
-    || !/public\s*:/.test(generated)
-    || generated.length < 1000) {
+if (
+  !/export type Database\s*=\s*\{/.test(generated) ||
+  !/(?:"public"|public)\s*:/.test(generated) ||
+  generated.length < 1000
+) {
   console.error('[ERREUR] Types Supabase incomplets ou invalides : fichier existant conservé.');
   process.exit(1);
 }
@@ -30,7 +34,11 @@ try {
   writeFileSync(temp, generated, 'utf8');
   renameSync(temp, target);
 } finally {
-  try { unlinkSync(temp); } catch { /* already renamed or absent */ }
+  try {
+    unlinkSync(temp);
+  } catch {
+    /* already renamed or absent */
+  }
 }
 
 console.log('Types Supabase générés et remplacés après validation.');

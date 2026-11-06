@@ -6,21 +6,30 @@ const password = process.env.MYRTE_E2E_PASSWORD;
 test.describe('onboarding draft multi-tab safety', () => {
   test.skip(!email || !password, 'Requires a synthetic local E2E account');
 
-  test('protects the most recent local answers and requires an explicit reload', async ({ page, context }) => {
+  test('protects the most recent local answers and requires an explicit reload', async ({
+    page,
+    context,
+  }) => {
     // Keep the test independent from the real server onboarding state. No
     // profile completion or account update is sent by this scenario.
-    await context.route((url) => url.pathname.endsWith('/rest/v1/profiles'), route =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({ onboarding_completed_at: null }),
-      }));
+    await context.route(
+      (url) => url.pathname.endsWith('/rest/v1/profiles'),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({ onboarding_completed_at: null }),
+        }),
+    );
 
     let completed = 0;
-    await context.route((url) => url.pathname.endsWith('/rpc/complete_onboarding'), route => {
-      completed += 1;
-      return route.abort('failed');
-    });
+    await context.route(
+      (url) => url.pathname.endsWith('/rpc/complete_onboarding'),
+      (route) => {
+        completed += 1;
+        return route.abort('failed');
+      },
+    );
 
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
@@ -40,22 +49,31 @@ test.describe('onboarding draft multi-tab safety', () => {
 
       // A notification with no private payload reaches the other tab.
       // Conflict must be detected before B edits or sends any data.
-      await expect(otherTab.getByText(/Ce brouillon a été modifié dans un autre onglet/)).toBeVisible();
+      await expect(
+        otherTab.getByText(/Ce brouillon a été modifié dans un autre onglet/),
+      ).toBeVisible();
       await expect(otherTab.getByRole('button', { name: 'Continuer' })).toBeDisabled();
 
       await otherTab.getByLabel('Nom ou pseudo').fill('Version onglet B');
       // The debounced autosave may report the conflict before a user can
       // click the explicit save control. Both paths must block the stale tab.
-      const staleSave = otherTab.getByRole('button', { name: 'Enregistrer le brouillon maintenant' });
+      const staleSave = otherTab.getByRole('button', {
+        name: 'Enregistrer le brouillon maintenant',
+      });
       if (await staleSave.isEnabled()) await staleSave.click();
-      await expect(otherTab.getByText(/Ce brouillon a été modifié dans un autre onglet/)).toBeVisible();
+      await expect(
+        otherTab.getByText(/Ce brouillon a été modifié dans un autre onglet/),
+      ).toBeVisible();
       await expect(otherTab.getByRole('button', { name: 'Continuer' })).toBeDisabled();
-      await expect(otherTab.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }))
-        .toBeDisabled();
+      await expect(
+        otherTab.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }),
+      ).toBeDisabled();
       expect(completed).toBe(0);
 
-      otherTab.once('dialog', dialog => dialog.accept());
-      await otherTab.getByRole('button', { name: 'Recharger le brouillon de cet appareil' }).click();
+      otherTab.once('dialog', (dialog) => dialog.accept());
+      await otherTab
+        .getByRole('button', { name: 'Recharger le brouillon de cet appareil' })
+        .click();
       await expect(otherTab.getByLabel('Nom ou pseudo')).toHaveValue('Version onglet A');
       await expect(otherTab.getByRole('button', { name: 'Continuer' })).toBeEnabled();
 

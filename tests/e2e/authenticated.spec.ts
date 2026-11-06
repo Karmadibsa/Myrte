@@ -25,32 +25,38 @@ test.describe('authenticated product shell', () => {
     ['/cercle', 'Cercle'],
     ['/profil', 'Profil et repères'],
     ['/parametres/activites', 'Mes activités'],
-    ['/parametres/confidentialite', 'Confidentialité'],
+    ['/parametres/confidentialite', 'Confidentialité et partage'],
     ['/parametres/notifications', 'Notifications'],
     ['/parametres/donnees', 'Mes données'],
     ['/etude', 'Étude'],
   ] as const) {
     test(`${route[0]} is reachable`, async ({ page }) => {
       await page.goto(route[0]);
-      await expect(page.getByRole('heading', { name: route[1] })).toBeVisible();
+      await expect(page.getByRole('heading', { name: route[1], exact: true })).toBeVisible();
     });
   }
 
   test('home summary failure remains recoverable without losing navigation', async ({ page }) => {
     let simulateFailure = true;
-    await page.route((url) => url.pathname.endsWith('/rpc/get_home_summary'), async (route) => {
-      if (simulateFailure) {
-        await route.abort('failed');
-      } else {
-        await route.continue();
-      }
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/get_home_summary'),
+      async (route) => {
+        if (simulateFailure) {
+          await route.abort('failed');
+        } else {
+          await route.continue();
+        }
+      },
+    );
 
     await page.goto('/accueil');
     await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Réessayer le chargement' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Navigation principale' })
-      .getByRole('link', { name: 'Ma semaine' })).toBeVisible();
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Navigation principale' })
+        .getByRole('link', { name: 'Ma semaine' }),
+    ).toBeVisible();
 
     simulateFailure = false;
     await page.getByRole('button', { name: 'Réessayer le chargement' }).click();
@@ -67,7 +73,10 @@ test.describe('authenticated product shell', () => {
     await expect(page.getByRole('heading', { name: 'Mes données' })).toBeVisible();
     await nav.getByRole('link', { name: 'Ma semaine' }).click();
     await expect(page).toHaveURL(/\/semaine$/);
-    await expect(nav.getByRole('link', { name: 'Ma semaine' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Ma semaine' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   test('core authenticated pages have no automatic axe violations', async ({ page }) => {
@@ -87,6 +96,7 @@ test.describe('authenticated product shell', () => {
       '/etude',
     ]) {
       await page.goto(route);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations, route).toEqual([]);
     }
@@ -94,6 +104,17 @@ test.describe('authenticated product shell', () => {
 
   test('sign-out clears local drafts and queued mutations', async ({ page }) => {
     await page.goto('/semaine');
+    await expect(page.getByRole('heading', { name: 'Semaine', exact: true })).toBeVisible();
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const databases = await indexedDB.databases();
+          return databases.some(
+            (entry) => entry.name === 'myrte-local' && (entry.version ?? 0) >= 10,
+          );
+        }),
+      )
+      .toBe(true);
 
     await page.evaluate(async () => {
       let userId: string | null = null;
@@ -162,32 +183,39 @@ test.describe('authenticated product shell', () => {
     });
 
     await page.goto('/profil');
+    page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion$/);
 
-    await expect.poll(async () => page.evaluate(async () => {
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('myrte-local');
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
-      });
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open('myrte-local');
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => resolve(request.result);
+          });
 
-      const counts = await new Promise<{ drafts: number; mutations: number }>((resolve, reject) => {
-        const transaction = db.transaction(['drafts', 'mutations'], 'readonly');
-        const draftRequest = transaction.objectStore('drafts').count();
-        const mutationRequest = transaction.objectStore('mutations').count();
+          const counts = await new Promise<{ drafts: number; mutations: number }>(
+            (resolve, reject) => {
+              const transaction = db.transaction(['drafts', 'mutations'], 'readonly');
+              const draftRequest = transaction.objectStore('drafts').count();
+              const mutationRequest = transaction.objectStore('mutations').count();
 
-        transaction.oncomplete = () => resolve({
-          drafts: draftRequest.result,
-          mutations: mutationRequest.result,
-        });
-        transaction.onerror = () => reject(transaction.error);
-        transaction.onabort = () => reject(transaction.error);
-      });
+              transaction.oncomplete = () =>
+                resolve({
+                  drafts: draftRequest.result,
+                  mutations: mutationRequest.result,
+                });
+              transaction.onerror = () => reject(transaction.error);
+              transaction.onabort = () => reject(transaction.error);
+            },
+          );
 
-      db.close();
-      return counts;
-    })).toEqual({ drafts: 0, mutations: 0 });
+          db.close();
+          return counts;
+        }),
+      )
+      .toEqual({ drafts: 0, mutations: 0 });
   });
-
 });

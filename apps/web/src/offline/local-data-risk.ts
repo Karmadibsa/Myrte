@@ -1,5 +1,17 @@
-import { clearExpiredLocalData, currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, LOCAL_DRAFT_RETENTION_MS, type LocalDraft, type OfflineMutation } from './drafts';
-import { OFFLINE_EXPIRY_WARNING_MS, summarizeLocalQueueRisk, type LocalQueueRisk } from './queue-risk';
+import {
+  clearExpiredLocalData,
+  currentLocalPrivacyEpoch,
+  isLocalPrivacyAvailable,
+  localDb,
+  LOCAL_DRAFT_RETENTION_MS,
+  type LocalDraft,
+  type OfflineMutation,
+} from './drafts';
+import {
+  OFFLINE_EXPIRY_WARNING_MS,
+  summarizeLocalQueueRisk,
+  type LocalQueueRisk,
+} from './queue-risk';
 
 export type LocalDataRisk = LocalQueueRisk & { draftCount: number };
 
@@ -13,12 +25,18 @@ export async function getLocalDataRisk(userId: string): Promise<LocalDataRisk> {
   await clearExpiredLocalData();
 
   const [draftCount, rows] = await localDb.transaction(
-    'r', localDb.drafts, localDb.mutations,
-    async () => Promise.all([
-      localDb.drafts.where('userId').equals(userId)
-        .filter((item) => item.kind !== 'activity_catalog').count(),
-      localDb.mutations.where('userId').equals(userId).toArray(),
-    ]),
+    'r',
+    localDb.drafts,
+    localDb.mutations,
+    async () =>
+      Promise.all([
+        localDb.drafts
+          .where('userId')
+          .equals(userId)
+          .filter((item) => item.kind !== 'activity_catalog')
+          .count(),
+        localDb.mutations.where('userId').equals(userId).toArray(),
+      ]),
   );
   if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     throw new Error('local_data_risk_session_changed');
@@ -80,11 +98,14 @@ export async function getLocalQueueSnapshot(userId: string): Promise<LocalQueueS
     throw new Error('local_queue_snapshot_session_changed');
   }
   const [rows, drafts] = await localDb.transaction(
-    'r', localDb.mutations, localDb.drafts,
-    async () => Promise.all([
-      localDb.mutations.where('userId').equals(userId).toArray(),
-      localDb.drafts.where('userId').equals(userId).toArray(),
-    ]),
+    'r',
+    localDb.mutations,
+    localDb.drafts,
+    async () =>
+      Promise.all([
+        localDb.mutations.where('userId').equals(userId).toArray(),
+        localDb.drafts.where('userId').equals(userId).toArray(),
+      ]),
   );
   if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
     throw new Error('local_queue_snapshot_session_changed');

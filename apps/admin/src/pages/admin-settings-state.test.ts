@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  currentAdminSettings,
-  type AdminSettingsResolution,
-} from './admin-settings-state';
+import { currentAdminSettings, type AdminSettingsResolution } from './admin-settings-state';
 
 const sessionA = { syntheticSession: 'researcher' };
 const sessionB = { syntheticSession: 'technical' };
@@ -15,7 +12,7 @@ const ready: AdminSettingsResolution = {
   error: null,
 };
 
-describe('admin settings never display another session\'s AAL or roles', () => {
+describe("admin settings never display another session's AAL or roles", () => {
   it('permits only the matching verified account and session', () => {
     expect(currentAdminSettings('researcher', sessionA, ready)).toEqual(ready);
   });
@@ -54,8 +51,11 @@ describe('admin settings never display another session\'s AAL or roles', () => {
   });
 
   it('never displays stale data while another request is loading', () => {
-    expect(currentAdminSettings('researcher', sessionA, {
-      ...ready, phase: 'loading',
-    })).toMatchObject({ phase: 'loading', aal: null, roles: [] });
+    expect(
+      currentAdminSettings('researcher', sessionA, {
+        ...ready,
+        phase: 'loading',
+      }),
+    ).toMatchObject({ phase: 'loading', aal: null, roles: [] });
   });
 });

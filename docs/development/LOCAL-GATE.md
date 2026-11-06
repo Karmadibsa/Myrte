@@ -14,6 +14,7 @@ Le journal local se trouve dans `logs/myrte-tests.log`. Ne pas transmettre de se
 ### Diagnostic minimal partageable (issue #16)
 
 À chaque lancement de `02-MYRTE-INSTALLER-ET-TESTER.bat` (succès, échec ou annulation), `scripts/create-safe-diagnostic.ps1` tente de créer :
+
 - `reports/MYRTE-DIAGNOSTIC-<identifiant>.txt` ;
 - `reports/MYRTE-DIAGNOSTIC-<identifiant>.zip`, contenant **uniquement** ce fichier `.txt`.
 
@@ -28,7 +29,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-safe-diagnostic
 ```
 
 Ce test est également lancé par `scripts/gate-core.bat`. Il valide une archive d'échec, une de réussite et une d'annulation. La compatibilité réelle du lanceur Windows et les gates restent **non validées** avant la revue Codex.
-
 
 ## Pré-requis
 
@@ -111,7 +111,6 @@ scripts\prepare-lockfile.bat
 Ce lanceur vérifie Node 24.21.0 et Corepack, utilise la version pnpm déclarée par `packageManager`, exécute `pnpm install --lockfile-only`, puis vérifie la cohérence du lockfile avec `--frozen-lockfile`. Il ne démarre pas Docker, ne reset aucune base et n'exécute ni Vitest ni les builds. Un accès au registre npm reste nécessaire et **le script Windows lui-même n'a pas encore été exécuté dans un environnement Windows réel**.
 
 Après succès, examiner le diff et committer `pnpm-lock.yaml` sur `dev`. Il faut ensuite exécuter `pnpm install --frozen-lockfile` ainsi que la gate locale complète ; la simple présence d'un lockfile ne prouve aucun test vert.
-
 
 ```bash
 pnpm install
@@ -303,7 +302,6 @@ en :
 > « test validé »
 
 sans preuve d'exécution.
-
 
 ### Exécution Playwright sérialisée
 

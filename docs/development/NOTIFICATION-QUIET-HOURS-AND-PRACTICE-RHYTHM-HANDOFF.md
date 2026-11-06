@@ -36,6 +36,7 @@
 ### Tests écrits, non exécutés
 
 `apps/web/src/notifications/preferences-read.test.ts` couvre :
+
 - aucune plage, cinq plages identiques, catégorie absente, une catégorie sans plage, deux plages différentes ;
 - fenêtre valide de jour ou de nuit, désactivation (`null/null`), plage partielle, heure invalide ou identique ;
 - les tests préexistants de lecture stricte et de confirmation après RPC sont conservés.

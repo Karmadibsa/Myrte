@@ -45,7 +45,6 @@ Lorsque le navigateur annonçait un échec réseau alors que le serveur pouvait 
 
 Les assertions Playwright des trois sauvegardes de réponses réseau perdues ont été mises à jour vers le **nouveau message de vérification nécessaire**. Chaque scénario simule aussi un événement de reconnexion et vérifie que le nombre de RPC métier reste inchangé, avec l'action de vérification serveur disponible. Le test de résultat contrôle maintenant le code `rpc_unconfirmed`. Ces tests sont uniquement préparés : Codex devra les exécuter et ajuster les éventuelles courses de rendu.
 
-
 ## Envois réellement lancés — reprise prudente
 
 Une erreur réseau survenue **après le départ du RPC de synchronisation** est maintenant classée `failed/rpc_unconfirmed` et non plus en file `pending`. Le moteur conserve la charge utile, la clé d'idempotence et l'échéance initiale ; seule une vérification en lecture seule peut confirmer sa présence sur le serveur. Une réponse serveur de validation, d'autorisation ou de conflit reste traitée séparément. Le réessai manuel n'est proposé que si `dispatchAttempted === false` prouve que le RPC n'a jamais quitté le navigateur.

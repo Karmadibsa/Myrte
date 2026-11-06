@@ -9,7 +9,11 @@ export async function requestFriendship(client: SupabaseClient, input: RequestFr
   return client.rpc('request_friendship_by_handle', { p_social_handle: input.socialHandle });
 }
 
-export async function respondFriendship(client: SupabaseClient, friendshipId: string, accept: boolean) {
+export async function respondFriendship(
+  client: SupabaseClient,
+  friendshipId: string,
+  accept: boolean,
+) {
   return client.rpc('respond_friendship', { p_friendship_id: friendshipId, p_accept: accept });
 }
 
@@ -17,7 +21,11 @@ export async function removeFriendship(client: SupabaseClient, friendshipId: str
   return client.rpc('remove_friendship', { p_friendship_id: friendshipId });
 }
 
-export async function setCloseFriend(client: SupabaseClient, friendUserId: string, enabled: boolean) {
+export async function setCloseFriend(
+  client: SupabaseClient,
+  friendUserId: string,
+  enabled: boolean,
+) {
   return client.rpc('set_close_friend', { p_friend_user_id: friendUserId, p_enabled: enabled });
 }
 
@@ -54,14 +62,21 @@ export async function getSocialReactionCatalog(client: SupabaseClient) {
   return client.from('social_reaction_catalog').select('*').eq('active', true).order('sort_order');
 }
 
-export async function createSupportRequest(client: SupabaseClient, input: CreateSupportRequestInput) {
+export async function createSupportRequest(
+  client: SupabaseClient,
+  input: CreateSupportRequestInput,
+) {
   return client.rpc('create_support_request_idempotent', {
     p_recipient_user_ids: input.recipientUserIds,
     p_client_request_id: input.clientRequestId,
   });
 }
 
-export async function respondSupportRequest(client: SupabaseClient, supportRequestId: string, reactionKey: 'bravo' | 'courage' | 'bien_joue') {
+export async function respondSupportRequest(
+  client: SupabaseClient,
+  supportRequestId: string,
+  reactionKey: 'bravo' | 'courage' | 'bien_joue',
+) {
   return client.rpc('respond_support_request', {
     p_support_request_id: supportRequestId,
     p_reaction_key: reactionKey,

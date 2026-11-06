@@ -47,34 +47,76 @@ const review = {
 
 describe('confirming replay before deleting an offline operation', () => {
   it('accepts valid PostgREST composite rows for each supported write', () => {
-    expect(isConfirmedOfflineReplay(planned, {
-      id: sessionId, client_request_id: requestId, origin: 'planned',
-    })).toBe(true);
-    expect(isConfirmedOfflineReplay(spontaneous, [{
-      id: sessionId, origin: 'spontaneous', client_request_id: requestId,
-    }])).toBe(true);
-    expect(isConfirmedOfflineReplay(result, {
-      id: sessionId, result_status: 'completed_as_planned', result_client_request_id: requestId,
-    })).toBe(true);
-    expect(isConfirmedOfflineReplay(review, {
-      id: sessionId, week_start: week, last_client_request_id: requestId,
-    })).toBe(true);
+    expect(
+      isConfirmedOfflineReplay(planned, {
+        id: sessionId,
+        client_request_id: requestId,
+        origin: 'planned',
+      }),
+    ).toBe(true);
+    expect(
+      isConfirmedOfflineReplay(spontaneous, [
+        {
+          id: sessionId,
+          origin: 'spontaneous',
+          client_request_id: requestId,
+        },
+      ]),
+    ).toBe(true);
+    expect(
+      isConfirmedOfflineReplay(result, {
+        id: sessionId,
+        result_status: 'completed_as_planned',
+        result_client_request_id: requestId,
+      }),
+    ).toBe(true);
+    expect(
+      isConfirmedOfflineReplay(review, {
+        id: sessionId,
+        week_start: week,
+        last_client_request_id: requestId,
+      }),
+    ).toBe(true);
   });
 
   it('rejects a replay response owned by another account', () => {
     const activeUser = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const otherUser = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-    expect(isConfirmedOfflineReplay(planned, {
-      id: sessionId, client_request_id: requestId,
-      origin: 'planned', user_id: activeUser,
-    }, activeUser)).toBe(true);
-    expect(isConfirmedOfflineReplay(planned, {
-      id: sessionId, client_request_id: requestId,
-      origin: 'planned', user_id: otherUser,
-    }, activeUser)).toBe(false);
-    expect(isConfirmedOfflineReplay(planned, {
-      id: sessionId, client_request_id: requestId, origin: 'planned',
-    }, activeUser)).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(
+        planned,
+        {
+          id: sessionId,
+          client_request_id: requestId,
+          origin: 'planned',
+          user_id: activeUser,
+        },
+        activeUser,
+      ),
+    ).toBe(true);
+    expect(
+      isConfirmedOfflineReplay(
+        planned,
+        {
+          id: sessionId,
+          client_request_id: requestId,
+          origin: 'planned',
+          user_id: otherUser,
+        },
+        activeUser,
+      ),
+    ).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(
+        planned,
+        {
+          id: sessionId,
+          client_request_id: requestId,
+          origin: 'planned',
+        },
+        activeUser,
+      ),
+    ).toBe(false);
   });
 
   it('never accepts HTTP success with an empty or malformed RPC body', () => {
@@ -86,33 +128,66 @@ describe('confirming replay before deleting an offline operation', () => {
   });
 
   it('rejects a response for a different request, session, week or result status', () => {
-    expect(isConfirmedOfflineReplay(planned, {
-      id: sessionId, client_request_id: differentId,
-    })).toBe(false);
-    expect(isConfirmedOfflineReplay(spontaneous, {
-      id: sessionId, origin: 'planned', client_request_id: requestId,
-    })).toBe(false);
-    expect(isConfirmedOfflineReplay(result, {
-      id: differentId, result_status: 'completed_as_planned',
-    })).toBe(false);
-    expect(isConfirmedOfflineReplay(result, {
-      id: sessionId, result_status: 'cancelled', result_client_request_id: requestId,
-    })).toBe(false);
-    expect(isConfirmedOfflineReplay(result, {
-      id: sessionId, result_status: 'completed_as_planned', result_client_request_id: differentId,
-    })).toBe(false);
-    expect(isConfirmedOfflineReplay(result, {
-      id: sessionId, result_status: 'completed_as_planned',
-    })).toBe(false);
-    expect(isConfirmedOfflineReplay(planned, {
-      id: sessionId, client_request_id: requestId, origin: 'spontaneous',
-    })).toBe(false);
-    expect(isConfirmedOfflineReplay(review, {
-      id: sessionId, week_start: '2026-10-05', last_client_request_id: requestId,
-    })).toBe(false);
-    expect(isConfirmedOfflineReplay(review, {
-      id: sessionId, week_start: week, last_client_request_id: differentId,
-    })).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(planned, {
+        id: sessionId,
+        client_request_id: differentId,
+      }),
+    ).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(spontaneous, {
+        id: sessionId,
+        origin: 'planned',
+        client_request_id: requestId,
+      }),
+    ).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(result, {
+        id: differentId,
+        result_status: 'completed_as_planned',
+      }),
+    ).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(result, {
+        id: sessionId,
+        result_status: 'cancelled',
+        result_client_request_id: requestId,
+      }),
+    ).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(result, {
+        id: sessionId,
+        result_status: 'completed_as_planned',
+        result_client_request_id: differentId,
+      }),
+    ).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(result, {
+        id: sessionId,
+        result_status: 'completed_as_planned',
+      }),
+    ).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(planned, {
+        id: sessionId,
+        client_request_id: requestId,
+        origin: 'spontaneous',
+      }),
+    ).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(review, {
+        id: sessionId,
+        week_start: '2026-10-05',
+        last_client_request_id: requestId,
+      }),
+    ).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(review, {
+        id: sessionId,
+        week_start: week,
+        last_client_request_id: differentId,
+      }),
+    ).toBe(false);
   });
 
   it('rejects ambiguous arrays rather than selecting a convenient first row', () => {
@@ -121,10 +196,18 @@ describe('confirming replay before deleting an offline operation', () => {
   });
 
   it('does not mistake invalid locally stored requests for confirmation', () => {
-    expect(isConfirmedOfflineReplay({
-      kind: 'submit_weekly_review', payload: { ...review.payload, clientRequestId: 'invalid' },
-    }, {
-      id: sessionId, week_start: week, last_client_request_id: requestId,
-    })).toBe(false);
+    expect(
+      isConfirmedOfflineReplay(
+        {
+          kind: 'submit_weekly_review',
+          payload: { ...review.payload, clientRequestId: 'invalid' },
+        },
+        {
+          id: sessionId,
+          week_start: week,
+          last_client_request_id: requestId,
+        },
+      ),
+    ).toBe(false);
   });
 });

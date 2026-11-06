@@ -15,14 +15,19 @@ test('accepts only a CLI-confirmed local API URL and local service key', () => {
 
 test('rejects missing CLI API_URL even when .env is local', () => {
   assert.throws(
-    () => validateActiveSupabaseStatus(localStatus({ SERVICE_ROLE_KEY: 'synthetic-local-key' }), url),
+    () =>
+      validateActiveSupabaseStatus(localStatus({ SERVICE_ROLE_KEY: 'synthetic-local-key' }), url),
     /API_URL absente/,
   );
 });
 
 test('rejects remote CLI API_URL and absent local service key', () => {
   assert.throws(
-    () => validateActiveSupabaseStatus(localStatus({ API_URL: 'https://example.supabase.co', SERVICE_ROLE_KEY: 'key' }), url),
+    () =>
+      validateActiveSupabaseStatus(
+        localStatus({ API_URL: 'https://example.supabase.co', SERVICE_ROLE_KEY: 'key' }),
+        url,
+      ),
     /locale/,
   );
   assert.throws(

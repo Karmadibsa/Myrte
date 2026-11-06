@@ -26,20 +26,31 @@ describe('study context is private to the current session', () => {
   });
   it('also hides the old participant code for a new session of the same user', () => {
     const refreshed = { ...firstSession, access_token: 'rotated-token' };
-    expect(visibleSessionView(original, 'study-A', refreshed, {
-      ...empty, userId: 'study-A', authSession: refreshed,
-    }).participantCode).toBeNull();
-    expect(visibleSessionView(original, null, null, {
-      ...empty, userId: null, authSession: null,
-    }).participantCode).toBeNull();
+    expect(
+      visibleSessionView(original, 'study-A', refreshed, {
+        ...empty,
+        userId: 'study-A',
+        authSession: refreshed,
+      }).participantCode,
+    ).toBeNull();
+    expect(
+      visibleSessionView(original, null, null, {
+        ...empty,
+        userId: null,
+        authSession: null,
+      }).participantCode,
+    ).toBeNull();
   });
   it('never authorizes study withdrawal using a different account or JWT', () => {
     const scope = { ownerId: 'study-A', accessToken: 'synthetic-first-token' };
     expect(isCurrentPrivateSession(scope, firstSession)).toBe(true);
     expect(isCurrentPrivateSession(scope, secondSession)).toBe(false);
-    expect(isCurrentPrivateSession(scope, {
-      ...firstSession, access_token: 'rotated-token',
-    })).toBe(false);
+    expect(
+      isCurrentPrivateSession(scope, {
+        ...firstSession,
+        access_token: 'rotated-token',
+      }),
+    ).toBe(false);
     expect(isCurrentPrivateSession(scope, null)).toBe(false);
     expect(isCurrentPrivateSession({ ...scope, accessToken: '' }, firstSession)).toBe(false);
   });

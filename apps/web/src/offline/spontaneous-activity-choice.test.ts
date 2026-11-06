@@ -7,7 +7,8 @@ describe('spontaneous activity selection across draft restoration', () => {
   it('suggests the first available activity only for a genuinely empty draft', () => {
     const fresh = { activityTypeId: '', potentiallySent: false, clientRequestId: 'original-uuid' };
     expect(initialSpontaneousActivityChoice(fresh, available)).toEqual({
-      ...fresh, activityTypeId: 'walking',
+      ...fresh,
+      activityTypeId: 'walking',
     });
     expect(fresh.activityTypeId).toBe('');
   });
@@ -18,7 +19,11 @@ describe('spontaneous activity selection across draft restoration', () => {
   });
 
   it('never mutates a potentially sent operation or its request UUID', () => {
-    const uncertain = { activityTypeId: '', potentiallySent: true, clientRequestId: 'dispatched-uuid' };
+    const uncertain = {
+      activityTypeId: '',
+      potentiallySent: true,
+      clientRequestId: 'dispatched-uuid',
+    };
     expect(initialSpontaneousActivityChoice(uncertain, available)).toBe(uncertain);
   });
 

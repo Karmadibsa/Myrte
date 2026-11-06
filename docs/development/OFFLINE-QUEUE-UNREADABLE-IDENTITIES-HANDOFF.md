@@ -6,6 +6,7 @@
 ## Problème concret (lecture statique du code)
 
 Les prélectures des opérations IndexedDB avant RPC existent dans trois modules :
+
 - `apps/web/src/offline/creation-queue.ts` : protéger `clientRequestId` avant `create_planned_session` / `create_spontaneous_session` ;
 - `apps/web/src/offline/session-result-queue.ts` : protéger `sessionId` avant `record_session_result` ;
 - `apps/web/src/offline/weekly-review-queue.ts` : protéger `weekStart` avant `submit_weekly_review` ou la révision d'un bilan encore entièrement hors ligne.

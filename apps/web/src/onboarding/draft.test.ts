@@ -34,7 +34,12 @@ describe('resumable onboarding draft', () => {
   });
 
   it('allows a valid submission with optional goals and no selected activity', () => {
-    const draft = { ...emptyOnboardingDraft, displayName: 'Test E2E', realisticMin: '0', normalRhythm: '2' };
+    const draft = {
+      ...emptyOnboardingDraft,
+      displayName: 'Test E2E',
+      realisticMin: '0',
+      normalRhythm: '2',
+    };
     const result = parseOnboardingSubmission(draft, 'Europe/Paris');
     expect(result.success).toBe(true);
     if (result.success) {
@@ -46,13 +51,26 @@ describe('resumable onboarding draft', () => {
 
   it('refuses a reversed rhythm, invalid numeric input and invalid handle', () => {
     const draft = { ...emptyOnboardingDraft, displayName: 'Test' };
-    expect(parseOnboardingSubmission({ ...draft, realisticMin: '3', normalRhythm: '2' }, 'Europe/Paris').success).toBe(false);
-    expect(parseOnboardingSubmission({ ...draft, realisticMin: '', normalRhythm: '2' }, 'Europe/Paris').success).toBe(false);
-    expect(parseOnboardingSubmission({ ...draft, realisticMin: '22', normalRhythm: '22' }, 'Europe/Paris').success).toBe(false);
-    expect(parseOnboardingSubmission({ ...draft, socialHandle: 'a&b' }, 'Europe/Paris').success).toBe(false);
+    expect(
+      parseOnboardingSubmission({ ...draft, realisticMin: '3', normalRhythm: '2' }, 'Europe/Paris')
+        .success,
+    ).toBe(false);
+    expect(
+      parseOnboardingSubmission({ ...draft, realisticMin: '', normalRhythm: '2' }, 'Europe/Paris')
+        .success,
+    ).toBe(false);
+    expect(
+      parseOnboardingSubmission(
+        { ...draft, realisticMin: '22', normalRhythm: '22' },
+        'Europe/Paris',
+      ).success,
+    ).toBe(false);
+    expect(
+      parseOnboardingSubmission({ ...draft, socialHandle: 'a&b' }, 'Europe/Paris').success,
+    ).toBe(false);
   });
 
-  it('normalizes handle and preserves the user's texts when valid', () => {
+  it("normalizes handle and preserves the user's texts when valid", () => {
     const draft = {
       ...emptyOnboardingDraft,
       displayName: ' Sam ',
@@ -85,10 +103,12 @@ describe('onboarding local recovery contract', () => {
       kind: 'onboarding',
       payload: { ...emptyOnboardingDraft, whyText: 77 },
     };
-    expect(inspectLocalDraft(damaged, 'onboarding', readOnboardingDraft))
-      .toEqual({ status: 'unreadable' });
-    expect(inspectLocalDraft(null, 'onboarding', readOnboardingDraft))
-      .toEqual({ status: 'absent' });
+    expect(inspectLocalDraft(damaged, 'onboarding', readOnboardingDraft)).toEqual({
+      status: 'unreadable',
+    });
+    expect(inspectLocalDraft(null, 'onboarding', readOnboardingDraft)).toEqual({
+      status: 'absent',
+    });
   });
 
   it('preserves real user text from the stored draft when schema-valid', () => {
@@ -97,7 +117,12 @@ describe('onboarding local recovery contract', () => {
       whyText: 'Je veux retrouver le plaisir de bouger.',
       goalText: 'Sans contrainte rigide.',
     };
-    expect(inspectLocalDraft({ kind: 'onboarding', payload: original },
-      'onboarding', readOnboardingDraft)).toEqual({ status: 'restored', draft: original });
+    expect(
+      inspectLocalDraft(
+        { kind: 'onboarding', payload: original },
+        'onboarding',
+        readOnboardingDraft,
+      ),
+    ).toEqual({ status: 'restored', draft: original });
   });
 });

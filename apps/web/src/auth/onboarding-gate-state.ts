@@ -15,7 +15,5 @@ export function currentOnboardingGateState(
   stored: ScopedOnboardingState,
   userId: string | null,
 ): ScopedOnboardingState {
-  return userId && stored.userId === userId
-    ? stored
-    : { userId, phase: 'loading', error: null };
+  return userId && stored.userId === userId ? stored : { userId, phase: 'loading', error: null };
 }

@@ -5,14 +5,12 @@
  */
 export const LOCAL_QUEUE_STORAGE_KEY = 'myrte:offline-queue-pulse-v1';
 
-export function isLocalQueueStoragePulse(
-  event: Pick<StorageEvent, 'key' | 'newValue'>,
-): boolean {
-  return event.key === LOCAL_QUEUE_STORAGE_KEY
-    && typeof event.newValue === 'string'
-    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      event.newValue,
-    );
+export function isLocalQueueStoragePulse(event: Pick<StorageEvent, 'key' | 'newValue'>): boolean {
+  return (
+    event.key === LOCAL_QUEUE_STORAGE_KEY &&
+    typeof event.newValue === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.newValue)
+  );
 }
 
 export type QueueNotificationTransport = 'both' | 'channel' | 'storage' | 'unavailable';

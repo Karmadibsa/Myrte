@@ -32,7 +32,8 @@ export const sessionResultFormDraftSchema = z.object({
 export type SessionResultFormDraft = z.infer<typeof sessionResultFormDraftSchema>;
 
 export function sessionResultFormDraftId(userId: string, sessionId: string) {
-  if (!userId || !uuid.safeParse(sessionId).success) throw new Error('result_draft_invalid_identity');
+  if (!userId || !uuid.safeParse(sessionId).success)
+    throw new Error('result_draft_invalid_identity');
   return 'session-result-form:' + userId + ':' + sessionId;
 }
 
@@ -41,12 +42,24 @@ export function initialSessionResultFormDraft(
   expectedUpdatedAt: string,
 ): SessionResultFormDraft {
   return {
-    sessionId, expectedUpdatedAt, clientRequestId: crypto.randomUUID(),
-    status: 'completed_as_planned', actualDuration: '', actualDistance: '',
-    feeling: '', changedDuration: false, changedDistance: false,
-    changedActivity: false, changedTiming: false, changedPerceivedIntensity: false,
-    changedOther: false, actualActivityTypeId: '', adaptationOtherText: '',
-    primaryReason: '', secondaryReasons: [], reasonFreeText: '',
+    sessionId,
+    expectedUpdatedAt,
+    clientRequestId: crypto.randomUUID(),
+    status: 'completed_as_planned',
+    actualDuration: '',
+    actualDistance: '',
+    feeling: '',
+    changedDuration: false,
+    changedDistance: false,
+    changedActivity: false,
+    changedTiming: false,
+    changedPerceivedIntensity: false,
+    changedOther: false,
+    actualActivityTypeId: '',
+    adaptationOtherText: '',
+    primaryReason: '',
+    secondaryReasons: [],
+    reasonFreeText: '',
     potentiallySent: false,
   };
 }
@@ -65,26 +78,38 @@ export function toSessionResultInput(draft: SessionResultFormDraft): RecordSessi
     clientRequestId: draft.clientRequestId,
     resultStatus: draft.status,
     actualStartedAt: undefined,
-    actualDurationMinutes: draft.status === 'cancelled' || !draft.actualDuration
-      ? undefined : Number(draft.actualDuration),
-    actualDistanceMeters: draft.status === 'cancelled' || !draft.actualDistance
-      ? undefined : Number(draft.actualDistance),
-    feelingScore: draft.status === 'cancelled' || draft.feeling === ''
-      ? undefined : Number(draft.feeling),
-    actualActivityTypeId: draft.status === 'completed_adapted' && draft.changedActivity
-      ? draft.actualActivityTypeId || undefined : undefined,
-    primaryReasonId: draft.status === 'completed_as_planned' || !draft.primaryReason
-      ? undefined : Number(draft.primaryReason),
+    actualDurationMinutes:
+      draft.status === 'cancelled' || !draft.actualDuration
+        ? undefined
+        : Number(draft.actualDuration),
+    actualDistanceMeters:
+      draft.status === 'cancelled' || !draft.actualDistance
+        ? undefined
+        : Number(draft.actualDistance),
+    feelingScore:
+      draft.status === 'cancelled' || draft.feeling === '' ? undefined : Number(draft.feeling),
+    actualActivityTypeId:
+      draft.status === 'completed_adapted' && draft.changedActivity
+        ? draft.actualActivityTypeId || undefined
+        : undefined,
+    primaryReasonId:
+      draft.status === 'completed_as_planned' || !draft.primaryReason
+        ? undefined
+        : Number(draft.primaryReason),
     secondaryReasonIds: draft.status === 'completed_as_planned' ? [] : draft.secondaryReasons,
-    reasonFreeText: draft.status === 'completed_as_planned' ? undefined : draft.reasonFreeText || undefined,
-    adaptation: draft.status === 'completed_adapted' ? {
-      changedDuration: draft.changedDuration,
-      changedDistance: draft.changedDistance,
-      changedActivity: draft.changedActivity,
-      changedTiming: draft.changedTiming,
-      changedPerceivedIntensity: draft.changedPerceivedIntensity,
-      changedOther: draft.changedOther,
-      otherText: draft.adaptationOtherText || undefined,
-    } : undefined,
+    reasonFreeText:
+      draft.status === 'completed_as_planned' ? undefined : draft.reasonFreeText || undefined,
+    adaptation:
+      draft.status === 'completed_adapted'
+        ? {
+            changedDuration: draft.changedDuration,
+            changedDistance: draft.changedDistance,
+            changedActivity: draft.changedActivity,
+            changedTiming: draft.changedTiming,
+            changedPerceivedIntensity: draft.changedPerceivedIntensity,
+            changedOther: draft.changedOther,
+            otherText: draft.adaptationOtherText || undefined,
+          }
+        : undefined,
   };
 }

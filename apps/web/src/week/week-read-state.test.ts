@@ -34,8 +34,13 @@ describe('weekly activity list is scoped to exact account, session and week', ()
 
   it('hides old rows immediately on week navigation, before useEffect', () => {
     expect(visibleWeekRead(ready, 'user-A', authA, '2026-10-19')).toEqual({
-      ownerId: 'user-A', authSession: authA, weekStart: '2026-10-19',
-      phase: 'loading', rows: [], timezone: null, error: null,
+      ownerId: 'user-A',
+      authSession: authA,
+      weekStart: '2026-10-19',
+      phase: 'loading',
+      rows: [],
+      timezone: null,
+      error: null,
     });
   });
 
@@ -46,11 +51,17 @@ describe('weekly activity list is scoped to exact account, session and week', ()
   });
 
   it('never shows an old list if a reload is pending or failed', () => {
-    expect(visibleWeekRead({ ...ready, phase: 'loading' }, 'user-A', authA, '2026-10-12'))
-      .toMatchObject({ rows: [], timezone: null, phase: 'loading' });
-    expect(visibleWeekRead({ ...ready, phase: 'error', error: 'network' },
-      'user-A', authA, '2026-10-12'))
-      .toMatchObject({ rows: [], timezone: null, phase: 'error', error: 'network' });
+    expect(
+      visibleWeekRead({ ...ready, phase: 'loading' }, 'user-A', authA, '2026-10-12'),
+    ).toMatchObject({ rows: [], timezone: null, phase: 'loading' });
+    expect(
+      visibleWeekRead(
+        { ...ready, phase: 'error', error: 'network' },
+        'user-A',
+        authA,
+        '2026-10-12',
+      ),
+    ).toMatchObject({ rows: [], timezone: null, phase: 'error', error: 'network' });
   });
 });
 
@@ -68,23 +79,32 @@ describe('week sessions server response', () => {
 
   it('rejects spontaneous rows without a usable instant instead of dropping them silently', () => {
     const spontaneous = {
-      ...row, origin: 'spontaneous', planning_precision: null,
-      planned_date: null, actual_started_at: '2026-10-12T00:30:00+02:00',
+      ...row,
+      origin: 'spontaneous',
+      planning_precision: null,
+      planned_date: null,
+      actual_started_at: '2026-10-12T00:30:00+02:00',
     };
     expect(requireWeekSessions([spontaneous])).toHaveLength(1);
-    expect(() => requireWeekSessions([{ ...spontaneous, actual_started_at: null }]))
-      .toThrow('week_sessions_unconfirmed');
-    expect(() => requireWeekSessions([{ ...spontaneous, actual_started_at: 'not-a-date' }]))
-      .toThrow('week_sessions_unconfirmed');
+    expect(() => requireWeekSessions([{ ...spontaneous, actual_started_at: null }])).toThrow(
+      'week_sessions_unconfirmed',
+    );
+    expect(() =>
+      requireWeekSessions([{ ...spontaneous, actual_started_at: 'not-a-date' }]),
+    ).toThrow('week_sessions_unconfirmed');
   });
 
   it('rejects duplicate session rows or malformed required fields', () => {
     expect(() => requireWeekSessions([row, row])).toThrow('week_sessions_unconfirmed');
     expect(() => requireWeekSessions([{ ...row, id: null }])).toThrow('week_sessions_unconfirmed');
-    expect(() => requireWeekSessions([{ ...row, origin: 'unknown' }])).toThrow('week_sessions_unconfirmed');
-    expect(() => requireWeekSessions([{ ...row, result_status: 'unrecognized_status' }]))
-      .toThrow('week_sessions_unconfirmed');
-    expect(() => requireWeekSessions([{ ...row, planned_week_start: 12 }]))
-      .toThrow('week_sessions_unconfirmed');
+    expect(() => requireWeekSessions([{ ...row, origin: 'unknown' }])).toThrow(
+      'week_sessions_unconfirmed',
+    );
+    expect(() => requireWeekSessions([{ ...row, result_status: 'unrecognized_status' }])).toThrow(
+      'week_sessions_unconfirmed',
+    );
+    expect(() => requireWeekSessions([{ ...row, planned_week_start: 12 }])).toThrow(
+      'week_sessions_unconfirmed',
+    );
   });
 });

@@ -2,11 +2,7 @@ import { useState } from 'react';
 import { createBrowserRouter, Link, Outlet, useNavigate } from 'react-router';
 import { signOut } from '@myrte/database';
 import { supabase } from '../lib/supabase';
-import {
-  AdminAal2Gate,
-  AdminRoleGate,
-  useAdminRoles,
-} from '../auth/AdminAal2Gate';
+import { AdminAal2Gate, AdminRoleGate, useAdminRoles } from '../auth/AdminAal2Gate';
 import { SignInPage } from '../pages/SignInPage';
 import { MfaPage } from '../pages/MfaPage';
 import { OverviewPage } from '../pages/OverviewPage';
@@ -52,71 +48,119 @@ function Shell() {
     }
   }
 
-  return <main id="main-content">
-    <nav aria-label="Administration Myrte">
-      <Link to="/">Accueil</Link>
-      {researcher ? <>
-        {' · '}<Link to="/participants">Participants</Link>
-        {' · '}<Link to="/h1">H1</Link>
-        {' · '}<Link to="/h2">H2</Link>
-        {' · '}<Link to="/etude">Étude</Link>
-        {' · '}<Link to="/exports">Exports</Link>
-      </> : null}
-      {technical ? <>
-        {' · '}<Link to="/technique">Technique</Link>
-      </> : null}
-      {' · '}<Link to="/parametres">Paramètres</Link>
-      {' · '}<button type="button" onClick={() => void onSignOut()} disabled={signingOut}>
-        {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
-      </button>
-    </nav>
-    {signOutError ? <p role="alert">{signOutError}</p> : null}
-    <Outlet />
-  </main>;
+  return (
+    <main id="main-content">
+      <nav aria-label="Administration Myrte">
+        <Link to="/">Accueil</Link>
+        {researcher ? (
+          <>
+            {' · '}
+            <Link to="/participants">Participants</Link>
+            {' · '}
+            <Link to="/h1">H1</Link>
+            {' · '}
+            <Link to="/h2">H2</Link>
+            {' · '}
+            <Link to="/etude">Étude</Link>
+            {' · '}
+            <Link to="/exports">Exports</Link>
+          </>
+        ) : null}
+        {technical ? (
+          <>
+            {' · '}
+            <Link to="/technique">Technique</Link>
+          </>
+        ) : null}
+        {' · '}
+        <Link to="/parametres">Paramètres</Link>
+        {' · '}
+        <button type="button" onClick={() => void onSignOut()} disabled={signingOut}>
+          {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
+        </button>
+      </nav>
+      {signOutError ? <p role="alert">{signOutError}</p> : null}
+      <Outlet />
+    </main>
+  );
 }
 
 function NotFoundPage() {
-  return <section aria-labelledby="admin-not-found-title">
-    <h1 id="admin-not-found-title">Page introuvable</h1>
-    <p>Cette adresse ne correspond à aucune page de l’administration Myrte.</p>
-    <Link to="/">Retourner à l’accueil de l’administration</Link>
-  </section>;
+  return (
+    <section aria-labelledby="admin-not-found-title">
+      <h1 id="admin-not-found-title">Page introuvable</h1>
+      <p>Cette adresse ne correspond à aucune page de l’administration Myrte.</p>
+      <Link to="/">Retourner à l’accueil de l’administration</Link>
+    </section>
+  );
 }
 
 export const router = createBrowserRouter([
   { path: '/connexion', element: <SignInPage /> },
   { path: '/mfa', element: <MfaPage /> },
   {
-    element: <AdminAal2Gate><Shell /></AdminAal2Gate>,
+    element: (
+      <AdminAal2Gate>
+        <Shell />
+      </AdminAal2Gate>
+    ),
     children: [
       { path: '/', element: <RoleAwareHome /> },
       {
         path: '/participants',
-        element: <AdminRoleGate role="researcher_admin"><ParticipantsPage /></AdminRoleGate>,
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <ParticipantsPage />
+          </AdminRoleGate>
+        ),
       },
       {
         path: '/participants/:participantCode',
-        element: <AdminRoleGate role="researcher_admin"><ParticipantPage /></AdminRoleGate>,
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <ParticipantPage />
+          </AdminRoleGate>
+        ),
       },
       {
         path: '/h1',
-        element: <AdminRoleGate role="researcher_admin"><H1Page /></AdminRoleGate>,
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <H1Page />
+          </AdminRoleGate>
+        ),
       },
       {
         path: '/h2',
-        element: <AdminRoleGate role="researcher_admin"><H2Page /></AdminRoleGate>,
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <H2Page />
+          </AdminRoleGate>
+        ),
       },
       {
         path: '/etude',
-        element: <AdminRoleGate role="researcher_admin"><StudyAdminPage /></AdminRoleGate>,
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <StudyAdminPage />
+          </AdminRoleGate>
+        ),
       },
       {
         path: '/exports',
-        element: <AdminRoleGate role="researcher_admin"><ExportsPage /></AdminRoleGate>,
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <ExportsPage />
+          </AdminRoleGate>
+        ),
       },
       {
         path: '/technique',
-        element: <AdminRoleGate role="technical_admin"><TechnicalPage /></AdminRoleGate>,
+        element: (
+          <AdminRoleGate role="technical_admin">
+            <TechnicalPage />
+          </AdminRoleGate>
+        ),
       },
       { path: '/parametres', element: <AdminSettingsPage /> },
       { path: '*', element: <NotFoundPage /> },

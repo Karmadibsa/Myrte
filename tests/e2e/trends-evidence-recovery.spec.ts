@@ -7,44 +7,65 @@ const trendId = 'c1111111-1111-4111-8111-111111111111';
 test.describe('trend evidence recovery and non-misleading empty states', () => {
   test.skip(!email || !password, 'Synthetic local E2E account required');
 
-  test('distinguishes unavailable trends and proofs from genuinely empty data', async ({ page }) => {
-    await page.route(url => url.pathname.endsWith('/rest/v1/profiles'), route =>
-      route.fulfill({
-        status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({ onboarding_completed_at: '2026-10-16T10:00:00.000Z' }),
-      }));
+  test('distinguishes unavailable trends and proofs from genuinely empty data', async ({
+    page,
+  }) => {
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/profiles'),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({ onboarding_completed_at: '2026-10-16T10:00:00.000Z' }),
+        }),
+    );
 
     let listCalls = 0;
-    await page.route(url => url.pathname.endsWith('/rest/v1/trends'), route => {
-      listCalls += 1;
-      if (listCalls === 1) return route.abort('failed');
-      return route.fulfill({
-        status: 200, contentType: 'application/json',
-        body: JSON.stringify([{
-          id: trendId, title: 'Constat synthétique',
-          statement: 'La régularité évolue de façon variable.',
-          numerator: 3, denominator: 5, status: 'viewed',
-        }]),
-      });
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/trends'),
+      (route) => {
+        listCalls += 1;
+        if (listCalls === 1) return route.abort('failed');
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify([
+            {
+              id: trendId,
+              title: 'Constat synthétique',
+              statement: 'La régularité évolue de façon variable.',
+              numerator: 3,
+              denominator: 5,
+              status: 'viewed',
+            },
+          ]),
+        });
+      },
+    );
 
     let evidenceCalls = 0;
-    await page.route(url => url.pathname.endsWith('/rpc/get_trend_evidence_details'), route => {
-      evidenceCalls += 1;
-      if (evidenceCalls === 1) return route.abort('failed');
-      return route.fulfill({
-        status: 200, contentType: 'application/json',
-        body: JSON.stringify([{
-          evidence_id: 'c2222222-2222-4222-8222-222222222222',
-          evidence_type: 'planning',
-          session_id: null,
-          activity_label: 'Marche synthétique',
-          session_date: '2026-10-10',
-          planning_event_type: 'adaptation',
-          reason_label: 'Organisation synthétique',
-        }]),
-      });
-    });
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/get_trend_evidence_details'),
+      (route) => {
+        evidenceCalls += 1;
+        if (evidenceCalls === 1) return route.abort('failed');
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify([
+            {
+              evidence_id: 'c2222222-2222-4222-8222-222222222222',
+              evidence_type: 'planning',
+              session_id: null,
+              activity_label: 'Marche synthétique',
+              session_date: '2026-10-10',
+              planning_event_type: 'adaptation',
+              reason_label: 'Organisation synthétique',
+            },
+          ]),
+        });
+      },
+    );
 
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
@@ -54,7 +75,9 @@ test.describe('trend evidence recovery and non-misleading empty states', () => {
 
     await expect(page.getByRole('heading', { name: 'Tendances' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Réessayer le chargement' })).toBeVisible();
-    await expect(page.getByText('Aucune tendance suffisamment étayée pour le moment.')).toHaveCount(0);
+    await expect(page.getByText('Aucune tendance suffisamment étayée pour le moment.')).toHaveCount(
+      0,
+    );
 
     await page.getByRole('button', { name: 'Réessayer le chargement' }).click();
     await expect(page.getByText('Constat synthétique')).toBeVisible();

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { requirePrivateRows, visiblePrivateRead, type PrivateReadState } from './private-read-state';
+import {
+  requirePrivateRows,
+  visiblePrivateRead,
+  type PrivateReadState,
+} from './private-read-state';
 
 const sessionA = { syntheticSession: 'A' };
 const sessionB = { syntheticSession: 'B' };
@@ -27,16 +31,24 @@ describe('private homepage/history read boundary', () => {
 
   it('hides the preceding response and error before a retry effect runs', () => {
     expect(visiblePrivateRead(ready, 'account-a', sessionA, 3)).toEqual({
-      ownerId: 'account-a', authSession: sessionA, attempt: 3,
-      phase: 'loading', data: null, error: null,
+      ownerId: 'account-a',
+      authSession: sessionA,
+      attempt: 3,
+      phase: 'loading',
+      data: null,
+      error: null,
     });
     const error = { ...ready, phase: 'error' as const, data: null, error: 'network' };
     expect(visiblePrivateRead(error, 'account-a', sessionA, 3).error).toBeNull();
   });
 
   it('never exposes old rows after a failed or loading read', () => {
-    expect(visiblePrivateRead({ ...ready, phase: 'error' }, 'account-a', sessionA, 2).data).toBeNull();
-    expect(visiblePrivateRead({ ...ready, phase: 'loading' }, 'account-a', sessionA, 2).data).toBeNull();
+    expect(
+      visiblePrivateRead({ ...ready, phase: 'error' }, 'account-a', sessionA, 2).data,
+    ).toBeNull();
+    expect(
+      visiblePrivateRead({ ...ready, phase: 'loading' }, 'account-a', sessionA, 2).data,
+    ).toBeNull();
   });
 
   it('accepts confirmed empty history but rejects unconfirmed/null payloads', () => {

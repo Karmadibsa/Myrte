@@ -9,8 +9,7 @@ import { isRetriableTransportError } from './retry-policy';
  */
 export function isUncertainNetworkFailure(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const message = 'message' in error && typeof error.message === 'string'
-    ? error.message : '';
+  const message = 'message' in error && typeof error.message === 'string' ? error.message : '';
   return isRetriableTransportError(message);
 }
 
@@ -29,12 +28,17 @@ export async function saveUncertainSubmissionLocally(
     throw new Error('offline_fallback_requires_session');
   }
   const { data, error } = await client.auth.getSession();
-  if (error || data.session?.user.id !== userId
-    || data.session?.access_token !== expectedAccessToken) {
+  if (
+    error ||
+    data.session?.user.id !== userId ||
+    data.session?.access_token !== expectedAccessToken
+  ) {
     throw new Error('offline_fallback_session_changed');
   }
   await queueOfflineMutation(
-    client, { ownerId: userId, accessToken: expectedAccessToken },
-    mutation, { origin: 'uncertain' },
+    client,
+    { ownerId: userId, accessToken: expectedAccessToken },
+    mutation,
+    { origin: 'uncertain' },
   );
 }

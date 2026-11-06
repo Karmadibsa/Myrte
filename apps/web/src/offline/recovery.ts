@@ -11,10 +11,7 @@ export type OfflineRecovery = {
   actionLabel: string;
 };
 
-export function getOfflineRecovery(
-  kind: OfflineMutationKind,
-  payload: unknown,
-): OfflineRecovery {
+export function getOfflineRecovery(kind: OfflineMutationKind, payload: unknown): OfflineRecovery {
   if (kind === 'create_spontaneous_session') {
     const parsed = createSpontaneousSessionSchema.safeParse(payload);
     return {

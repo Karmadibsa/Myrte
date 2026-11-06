@@ -59,12 +59,24 @@ export function PwaUpdatePrompt() {
 
   if (!waiting) return null;
 
-  return <aside aria-live="polite" aria-label="Mise à jour de Myrte">
-    <p>Une nouvelle version de Myrte est disponible. Rien ne sera rechargé automatiquement pendant votre saisie.</p>
-    <button type="button" onClick={() => {
-      reloadingRef.current = true;
-      waiting.postMessage({ type: 'SKIP_WAITING' });
-    }}>Installer la mise à jour maintenant</button>{' '}
-    <button type="button" onClick={() => setWaiting(null)}>Plus tard</button>
-  </aside>;
+  return (
+    <aside aria-live="polite" aria-label="Mise à jour de Myrte">
+      <p>
+        Une nouvelle version de Myrte est disponible. Rien ne sera rechargé automatiquement pendant
+        votre saisie.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          reloadingRef.current = true;
+          waiting.postMessage({ type: 'SKIP_WAITING' });
+        }}
+      >
+        Installer la mise à jour maintenant
+      </button>{' '}
+      <button type="button" onClick={() => setWaiting(null)}>
+        Plus tard
+      </button>
+    </aside>
+  );
 }

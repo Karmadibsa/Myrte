@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react';
 import { publicErrorMessage } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthProvider';
-import {
-  isCurrentAdminRequestScope,
-  type AdminRequestScope,
-} from './admin-request-scope';
+import { isCurrentAdminRequestScope, type AdminRequestScope } from './admin-request-scope';
 import { visibleAdminRead, type AdminReadState } from './admin-read-state';
 
 /**
@@ -19,13 +16,21 @@ export function useAdminRead<T>(load: () => Promise<T>, requestKey = '') {
   const { user, session } = useAuth();
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<AdminReadState<T>>({
-    userId: null, authSession: null, requestKey: '', requestRevision: -1,
-    phase: 'loading', data: null, error: null,
+    userId: null,
+    authSession: null,
+    requestKey: '',
+    requestRevision: -1,
+    phase: 'loading',
+    data: null,
+    error: null,
   });
 
   useEffect(() => {
     let cancelled = false;
-    if (!user || !session) return () => { cancelled = true; };
+    if (!user || !session)
+      return () => {
+        cancelled = true;
+      };
 
     const scope: AdminRequestScope = {
       userId: user.id,
@@ -33,14 +38,25 @@ export function useAdminRead<T>(load: () => Promise<T>, requestKey = '') {
     };
     const authSession = session;
     const fail = (message: string) => {
-      if (!cancelled) setState({
-        userId: scope.userId, authSession, requestKey, requestRevision: revision,
-        phase: 'error', data: null, error: message,
-      });
+      if (!cancelled)
+        setState({
+          userId: scope.userId,
+          authSession,
+          requestKey,
+          requestRevision: revision,
+          phase: 'error',
+          data: null,
+          error: message,
+        });
     };
     setState({
-      userId: scope.userId, authSession, requestKey, requestRevision: revision,
-      phase: 'loading', data: null, error: null,
+      userId: scope.userId,
+      authSession,
+      requestKey,
+      requestRevision: revision,
+      phase: 'loading',
+      data: null,
+      error: null,
     });
 
     void (async () => {
@@ -63,15 +79,22 @@ export function useAdminRead<T>(load: () => Promise<T>, requestKey = '') {
         }
 
         setState({
-          userId: scope.userId, authSession, requestKey, requestRevision: revision,
-          phase: 'ready', data, error: null,
+          userId: scope.userId,
+          authSession,
+          requestKey,
+          requestRevision: revision,
+          phase: 'ready',
+          data,
+          error: null,
         });
       } catch (cause) {
         fail(publicErrorMessage(cause, 'administration'));
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [user?.id, session, revision, requestKey, load]);
 
   return {

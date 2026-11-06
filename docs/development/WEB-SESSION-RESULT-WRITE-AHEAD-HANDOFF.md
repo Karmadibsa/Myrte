@@ -7,6 +7,7 @@ Date : 16 octobre 2026. Branche : `dev`, PR #11 Draft. **Code et tests écrits e
 Dans `apps/web/src/pages/SessionPage.tsx`, le résultat planifié pouvait être transmis via `recordSessionResult(supabase,input)` sans **barrière durable** dans le brouillon IndexedDB. Si le serveur acceptait le résultat puis que la réponse ou l'onglet disparaissait, le brouillon récupéré au rechargement n'indiquait pas nécessairement qu'un RPC avait pu être lancé. En l'absence de consultation du reçu d'idempotence avant toute nouvelle action, un nouvel envoi pouvait être présenté à tort comme sûr. Les chemins création planifiée et spontanée disposaient déjà d'une protection `potentiallySent` ; **le parcours résultat était en retard**.
 
 Autres risques constatés :
+
 - un clic répété pouvait précéder le rendu `busy` et franchir plusieurs fois le gestionnaire `onSubmit` ;
 - un clic pendant un changement de session pouvait continuer la mutation sous le compte/JWT courant au lieu du compte d'origine ;
 - la confirmation ne comparait que l'ID de séance (pas le `result_client_request_id` et le statut du résultat) ;
@@ -19,6 +20,7 @@ Autres risques constatés :
 `apps/web/src/offline/session-result-form-draft.ts` accepte `potentiallySent?: boolean` pour conserver la compatibilité avec les anciens brouillons ; les nouveaux brouillons démarrent à `false`. Le marqueur ne modifie ni le schéma RPC ni l'idempotency key.
 
 `SessionPage` :
+
 - verrou synchrone `submitLockRef` et `remoteDispatchRef` contre clics doubles et sauvegardes concurrentes ;
 - capture `user.id` et `session.access_token` avant mutation ; vérifie via `supabase.auth.getSession()` avant et après les étapes asynchrones ;
 - **persistBeforeSubmit(draft)** : attend la file existante de sauvegardes locales, écrit la dernière version et vérifie le jeton de révision IndexedDB avant mise en file hors ligne ou réseau ;
@@ -33,6 +35,7 @@ Autres risques constatés :
 `loadSession` détecte `recovered.potentiallySent` dans IndexedDB : affiche le même brouillon et prépare `fallbackInput = toSessionResultInput(recovered)` sans aucune réémission RPC. `editDraft`, le submit, la suppression du brouillon et l'enregistrement manuel du brouillon sont désactivés tant que la tentative est potentiellement envoyée. Les champs de saisie se bloquent également.
 
 La page offre un nouveau bouton **« Vérifier le résultat sur le serveur, sans nouvel envoi »** :
+
 1. capture et revérifie utilisateur/JWT ;
 2. lit `getSession(supabase, original.sessionId)` seulement ;
 3. contrôle `user_id`, séance exacte, origine planifiée, `result_client_request_id` et `result_status` via `confirmedOwnSessionResultReceipt` ;

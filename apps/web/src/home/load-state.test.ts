@@ -18,7 +18,10 @@ describe('account-scoped home loading state', () => {
 
   it('does not display stale information after sign-out or during login', () => {
     expect(currentHomeLoadState(previous, null)).toEqual({
-      userId: null, data: null, error: null, loading: true,
+      userId: null,
+      data: null,
+      error: null,
+      loading: true,
     });
   });
 

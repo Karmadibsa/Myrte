@@ -12,20 +12,34 @@ async function readLocal(page: Page) {
       req.onerror = () => reject(req.error);
     });
     const data = await new Promise<{
-      drafts: Array<{ id: string; kind: string; payload: {
-        clientRequestId: string; intentionNote: string; weekStart: string; precision: string;
-      } }>;
-      mutations: Array<{ id: string; kind: string; payload: {
-        clientRequestId: string; intentionNote?: string; planningPrecision: string;
-      } }>;
+      drafts: Array<{
+        id: string;
+        kind: string;
+        payload: {
+          clientRequestId: string;
+          intentionNote: string;
+          weekStart: string;
+          precision: string;
+        };
+      }>;
+      mutations: Array<{
+        id: string;
+        kind: string;
+        payload: {
+          clientRequestId: string;
+          intentionNote?: string;
+          planningPrecision: string;
+        };
+      }>;
     }>((resolve, reject) => {
       const tx = db.transaction(['drafts', 'mutations'], 'readonly');
       const drafts = tx.objectStore('drafts').getAll();
       const mutations = tx.objectStore('mutations').getAll();
-      tx.oncomplete = () => resolve({
-        drafts: drafts.result.filter((item) => item.kind === 'planned_session'),
-        mutations: mutations.result.filter((item) => item.kind === 'create_planned_session'),
-      });
+      tx.oncomplete = () =>
+        resolve({
+          drafts: drafts.result.filter((item) => item.kind === 'planned_session'),
+          mutations: mutations.result.filter((item) => item.kind === 'create_planned_session'),
+        });
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
@@ -48,12 +62,15 @@ async function cleanup(page: Page) {
       const draftsQuery = drafts.getAll();
       const mutationQuery = mutations.getAll();
       draftsQuery.onsuccess = () => {
-        for (const item of draftsQuery.result) if (item.kind === 'planned_session') drafts.delete(item.id);
+        for (const item of draftsQuery.result)
+          if (item.kind === 'planned_session') drafts.delete(item.id);
       };
       mutationQuery.onsuccess = () => {
         for (const item of mutationQuery.result) {
-          if (item.kind === 'create_planned_session'
-            && item.payload?.intentionNote === 'E2E — intention restaurée depuis IndexedDB') {
+          if (
+            item.kind === 'create_planned_session' &&
+            item.payload?.intentionNote === 'E2E — intention restaurée depuis IndexedDB'
+          ) {
             mutations.delete(item.id);
           }
         }
@@ -91,13 +108,18 @@ test.describe('recovery of an unfinished weekly intention', () => {
     await page.getByRole('button', { name: 'Effacer le brouillon de séance' }).click();
     expect((await readLocal(page)).drafts).toHaveLength(1);
 
-    page.once('dialog', async (dialog) => { await dialog.accept(); });
+    page.once('dialog', async (dialog) => {
+      await dialog.accept();
+    });
     await page.getByRole('button', { name: 'Effacer le brouillon de séance' }).click();
     await expect(page.getByLabel('Note d’intention')).toHaveValue('');
     expect((await readLocal(page)).drafts).toHaveLength(0);
   });
 
-  test('restores the same form and request id after reload, then transfers it to the queue', async ({ page, context }) => {
+  test('restores the same form and request id after reload, then transfers it to the queue', async ({
+    page,
+    context,
+  }) => {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
@@ -124,8 +146,9 @@ test.describe('recovery of an unfinished weekly intention', () => {
     await expect(page.getByLabel('Précision')).toHaveValue('week');
     await expect(page.getByLabel('Durée prévue (min)')).toHaveValue('35');
     await expect(page.getByLabel('Note d’intention')).toHaveValue(marker);
-    expect((await readLocal(page)).drafts[0].payload.clientRequestId)
-      .toBe(original.payload.clientRequestId);
+    expect((await readLocal(page)).drafts[0].payload.clientRequestId).toBe(
+      original.payload.clientRequestId,
+    );
 
     await context.setOffline(true);
     try {

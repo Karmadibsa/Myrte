@@ -12,13 +12,13 @@ export const LOCAL_PRIVACY_PURGE_STORAGE_KEY = 'myrte:local-purge-pulse-v1';
 type ChannelSender = { postMessage(message: string): void };
 type StorageSender = { setItem(key: string, value: string): void };
 
-export function isRemotePrivacyPurgePulse(
-  event: Pick<StorageEvent, 'key' | 'newValue'>,
-): boolean {
+export function isRemotePrivacyPurgePulse(event: Pick<StorageEvent, 'key' | 'newValue'>): boolean {
   // Ignore removal, site-data clearing and unrelated storage writes.
-  return event.key === LOCAL_PRIVACY_PURGE_STORAGE_KEY
-    && typeof event.newValue === 'string'
-    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.newValue);
+  return (
+    event.key === LOCAL_PRIVACY_PURGE_STORAGE_KEY &&
+    typeof event.newValue === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.newValue)
+  );
 }
 
 export type PrivacyPurgeAnnouncement = 'both' | 'channel' | 'storage' | 'unavailable';
@@ -50,10 +50,12 @@ export function announcePrivacyPurge(
   if (storage) {
     try {
       const pulse = createPulse();
-      if (isRemotePrivacyPurgePulse({
-        key: LOCAL_PRIVACY_PURGE_STORAGE_KEY,
-        newValue: pulse,
-      })) {
+      if (
+        isRemotePrivacyPurgePulse({
+          key: LOCAL_PRIVACY_PURGE_STORAGE_KEY,
+          newValue: pulse,
+        })
+      ) {
         storage.setItem(LOCAL_PRIVACY_PURGE_STORAGE_KEY, pulse);
         viaStorage = true;
       }

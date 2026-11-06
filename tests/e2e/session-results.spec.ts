@@ -28,9 +28,7 @@ async function createPlannedSession(page: Page, duration: number, marker: string
 
   const sessionLinks = page.locator('a[href^="/seances/"]');
   const beforeHrefs = await sessionLinks.evaluateAll((nodes) =>
-    nodes
-      .map((node) => node.getAttribute('href'))
-      .filter((href): href is string => Boolean(href)),
+    nodes.map((node) => node.getAttribute('href')).filter((href): href is string => Boolean(href)),
   );
 
   const form = page.locator('form').filter({
@@ -44,19 +42,23 @@ async function createPlannedSession(page: Page, duration: number, marker: string
   await form.getByRole('button', { name: 'Ajouter' }).click();
 
   let createdHref: string | null = null;
-  await expect.poll(async () => {
-    const currentHrefs = await sessionLinks.evaluateAll((nodes) =>
-      nodes
-        .map((node) => node.getAttribute('href'))
-        .filter((href): href is string => Boolean(href)),
-    );
-    createdHref = currentHrefs.find((href) => !beforeHrefs.includes(href)) ?? null;
-    return createdHref;
-  }).not.toBeNull();
+  await expect
+    .poll(async () => {
+      const currentHrefs = await sessionLinks.evaluateAll((nodes) =>
+        nodes
+          .map((node) => node.getAttribute('href'))
+          .filter((href): href is string => Boolean(href)),
+      );
+      createdHref = currentHrefs.find((href) => !beforeHrefs.includes(href)) ?? null;
+      return createdHref;
+    })
+    .not.toBeNull();
 
   if (!createdHref) throw new Error('e2e_result_session_link_not_found');
   await page.goto(createdHref);
-  await expect(page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' }),
+  ).toBeVisible();
 }
 
 test.describe('planned session results', () => {
@@ -72,7 +74,7 @@ test.describe('planned session results', () => {
     await expect(page.getByLabel('Raison principale')).toHaveCount(0);
     await page.getByLabel('Durée réelle (min)').fill('30');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('3');
-    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 
     await expect(page.getByText('Réalisée comme prévu', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();
@@ -80,14 +82,16 @@ test.describe('planned session results', () => {
     await expect(page.getByRole('heading', { name: 'Adaptations renseignées' })).toHaveCount(0);
   });
 
-  test('records an adapted result only after an explicit adaptation is selected', async ({ page }) => {
+  test('records an adapted result only after an explicit adaptation is selected', async ({
+    page,
+  }) => {
     await createPlannedSession(page, 45, 'E2E — résultat adapté');
 
     await page.getByLabel('Réalisée avec adaptation').check();
     await page.getByLabel('Durée', { exact: true }).check();
     await page.getByLabel('Durée réelle (min)').fill('25');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('-1');
-    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 
     await expect(page.getByText('Réalisée avec adaptation', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();
@@ -106,7 +110,7 @@ test.describe('planned session results', () => {
 
     const primaryReason = page.getByLabel('Raison principale');
     await primaryReason.selectOption({ index: 1 });
-    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 
     await expect(page.getByText('Annulée', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toHaveCount(0);

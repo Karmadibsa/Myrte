@@ -1,5 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { currentLocalPrivacyEpoch, isLocalPrivacyAvailable, localDb, type LocalDraft, type OfflineMutation } from '../offline/drafts';
+import {
+  currentLocalPrivacyEpoch,
+  isLocalPrivacyAvailable,
+  localDb,
+  type LocalDraft,
+  type OfflineMutation,
+} from '../offline/drafts';
 import { normalizeStoredOfflineError } from '../offline/error-codes';
 
 export type LocalPersonalExport = {
@@ -8,9 +14,12 @@ export type LocalPersonalExport = {
   storage: 'this_browser_only';
   server_sync: 'not_confirmed';
   drafts: Array<Pick<LocalDraft, 'kind' | 'entityId' | 'payload' | 'updatedAt'>>;
-  queued_mutations: Array<Pick<OfflineMutation,
-    'kind' | 'payload' | 'status' | 'attemptCount' | 'createdAt' | 'updatedAt' | 'expiresAt'
-  > & { error_code?: string }>;
+  queued_mutations: Array<
+    Pick<
+      OfflineMutation,
+      'kind' | 'payload' | 'status' | 'attemptCount' | 'createdAt' | 'updatedAt' | 'expiresAt'
+    > & { error_code?: string | undefined }
+  >;
 };
 
 /**
@@ -29,27 +38,33 @@ export function buildLocalPersonalExport(
     generated_at: generatedAt,
     storage: 'this_browser_only',
     server_sync: 'not_confirmed',
-    drafts: drafts.filter((item) => item.userId === userId && item.kind !== 'activity_catalog').map((item) => ({
-      kind: item.kind,
-      entityId: item.entityId,
-      payload: item.payload,
-      updatedAt: item.updatedAt,
-    })),
-    queued_mutations: mutations.filter((item) => item.userId === userId).map((item) => ({
-      kind: item.kind,
-      payload: item.payload,
-      status: item.status,
-      attemptCount: item.attemptCount,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-      expiresAt: item.expiresAt,
-      error_code: normalizeStoredOfflineError(item.lastError),
-    })),
+    drafts: drafts
+      .filter((item) => item.userId === userId && item.kind !== 'activity_catalog')
+      .map((item) => ({
+        kind: item.kind,
+        entityId: item.entityId,
+        payload: item.payload,
+        updatedAt: item.updatedAt,
+      })),
+    queued_mutations: mutations
+      .filter((item) => item.userId === userId)
+      .map((item) => ({
+        kind: item.kind,
+        payload: item.payload,
+        status: item.status,
+        attemptCount: item.attemptCount,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+        expiresAt: item.expiresAt,
+        error_code: normalizeStoredOfflineError(item.lastError),
+      })),
   };
 }
 
 export async function exportMyLocalData(
-  client: SupabaseClient, userId: string, expectedAccessToken?: string,
+  client: SupabaseClient,
+  userId: string,
+  expectedAccessToken?: string,
 ) {
   const generation = currentLocalPrivacyEpoch();
   let initialToken: string | null = expectedAccessToken ?? null;
@@ -59,9 +74,15 @@ export async function exportMyLocalData(
     }
     const { data, error } = await client.auth.getSession();
     const session = data.session;
-    if (error || !session || session.user.id !== userId || !session.access_token
-      || (initialToken !== null && session.access_token !== initialToken)
-      || generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
+    if (
+      error ||
+      !session ||
+      session.user.id !== userId ||
+      !session.access_token ||
+      (initialToken !== null && session.access_token !== initialToken) ||
+      generation !== currentLocalPrivacyEpoch() ||
+      !isLocalPrivacyAvailable()
+    ) {
       throw new Error('local_export_session_changed');
     }
     // Snapshot once, before reading personal rows. JWT rotation for the same
@@ -70,11 +91,15 @@ export async function exportMyLocalData(
   }
 
   await assertSameSession();
-  const [drafts, mutations] = await localDb.transaction('r', localDb.drafts, localDb.mutations,
-    async () => Promise.all([
-      localDb.drafts.where('userId').equals(userId).toArray(),
-      localDb.mutations.where('userId').equals(userId).toArray(),
-    ]),
+  const [drafts, mutations] = await localDb.transaction(
+    'r',
+    localDb.drafts,
+    localDb.mutations,
+    async () =>
+      Promise.all([
+        localDb.drafts.where('userId').equals(userId).toArray(),
+        localDb.mutations.where('userId').equals(userId).toArray(),
+      ]),
   );
   await assertSameSession();
   return buildLocalPersonalExport(drafts, mutations, userId, new Date().toISOString());

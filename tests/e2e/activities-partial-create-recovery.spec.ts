@@ -22,37 +22,58 @@ const custom = {
 test.describe('private activity catalog recovery', () => {
   test.skip(!email || !password, 'Only synthetic E2E credentials supported');
 
-  test('distinguishes a failed preference read and a partially confirmed create', async ({ page }) => {
-    await page.route(url => url.pathname.endsWith('/rest/v1/profiles'), route =>
-      route.fulfill({
-        status: 200, contentType: 'application/vnd.pgrst.object+json',
-        body: JSON.stringify({ onboarding_completed_at: '2026-10-16T09:00:00.000Z' }),
-      }));
+  test('distinguishes a failed preference read and a partially confirmed create', async ({
+    page,
+  }) => {
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/profiles'),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/vnd.pgrst.object+json',
+          body: JSON.stringify({ onboarding_completed_at: '2026-10-16T09:00:00.000Z' }),
+        }),
+    );
 
     let preferenceReads = 0;
     let createCalls = 0;
-    await page.route(url => url.pathname.endsWith('/rest/v1/activity_types'), route =>
-      route.fulfill({
-        status: 200, contentType: 'application/json',
-        body: JSON.stringify(createCalls ? [original, custom] : [original]),
-      }));
-    await page.route(url => url.pathname.endsWith('/rest/v1/user_activity_preferences'), route => {
-      preferenceReads += 1;
-      if (preferenceReads === 1) return route.abort('failed');
-      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
-    });
-    await page.route(url => url.pathname.endsWith('/rpc/create_custom_activity'), route => {
-      createCalls += 1;
-      return route.fulfill({
-        status: 200, contentType: 'application/json',
-        body: JSON.stringify({ id: custom.id }),
-      });
-    });
-    await page.route(url => url.pathname.endsWith('/rpc/set_activity_preference'), route =>
-      route.fulfill({
-        status: 400, contentType: 'application/json',
-        body: JSON.stringify({ code: 'synthetic_preference_failure', message: 'Synthetic only' }),
-      }));
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/activity_types'),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(createCalls ? [original, custom] : [original]),
+        }),
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/rest/v1/user_activity_preferences'),
+      (route) => {
+        preferenceReads += 1;
+        if (preferenceReads === 1) return route.abort('failed');
+        return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+      },
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/create_custom_activity'),
+      (route) => {
+        createCalls += 1;
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ id: custom.id }),
+        });
+      },
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/set_activity_preference'),
+      (route) =>
+        route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 'synthetic_preference_failure', message: 'Synthetic only' }),
+        }),
+    );
 
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
@@ -69,7 +90,9 @@ test.describe('private activity catalog recovery', () => {
     await page.getByRole('button', { name: 'Ajouter' }).click();
 
     await expect(page.getByText(/Vérifiez la liste avant de réessayer/)).toBeVisible();
-    await expect(page.getByText('Activité personnalisée synthétique', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Activité personnalisée synthétique', { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText('Activité personnalisée ajoutée.')).toHaveCount(0);
     expect(createCalls).toBe(1);
   });

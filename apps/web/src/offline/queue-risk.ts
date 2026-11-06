@@ -26,8 +26,13 @@ export function summarizeLocalQueueRisk(
   let earliest: number | null = null;
 
   for (const row of rows) {
-    if (row.status !== 'pending' && row.status !== 'syncing'
-      && row.status !== 'conflict' && row.status !== 'failed') continue;
+    if (
+      row.status !== 'pending' &&
+      row.status !== 'syncing' &&
+      row.status !== 'conflict' &&
+      row.status !== 'failed'
+    )
+      continue;
 
     unsyncedCount += 1;
     if (row.status === 'conflict' || row.status === 'failed') conflictCount += 1;

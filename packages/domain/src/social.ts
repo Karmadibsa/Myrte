@@ -3,7 +3,12 @@ import { z } from 'zod';
 export const socialReactionKeySchema = z.enum(['bravo', 'courage', 'bien_joue']);
 
 export const requestFriendshipInputSchema = z.object({
-  socialHandle: z.string().trim().min(3).max(30).regex(/^[A-Za-z0-9_-]+$/),
+  socialHandle: z
+    .string()
+    .trim()
+    .min(3)
+    .max(30)
+    .regex(/^[A-Za-z0-9_-]+$/),
 });
 
 export const sendEncouragementInputSchema = z.object({
@@ -17,7 +22,10 @@ export type RequestFriendshipInput = z.infer<typeof requestFriendshipInputSchema
 export type SendEncouragementInput = z.infer<typeof sendEncouragementInputSchema>;
 
 export const createSupportRequestInputSchema = z.object({
-  recipientUserIds: z.array(z.string().uuid()).min(1).refine((ids) => new Set(ids).size === ids.length, 'Recipients must be unique'),
+  recipientUserIds: z
+    .array(z.string().uuid())
+    .min(1)
+    .refine((ids) => new Set(ids).size === ids.length, 'Recipients must be unique'),
   clientRequestId: z.string().uuid(),
 });
 

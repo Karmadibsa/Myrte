@@ -5,8 +5,8 @@ export type SessionDetail = {
   planned_activity_label: string;
   actual_activity_label: string | null;
   origin: 'planned' | 'spontaneous';
-  result_status: 'completed_as_planned' | 'completed_adapted'
-    | 'completed_spontaneous' | 'cancelled';
+  result_status:
+    'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled';
   display_date: string;
   planned_date: string | null;
   planned_time: string | null;
@@ -26,11 +26,14 @@ export type SessionDetail = {
   result_recorded_at: string | null;
 };
 
-const statuses = ['completed_as_planned', 'completed_adapted',
-  'completed_spontaneous', 'cancelled'] as const;
+const statuses = [
+  'completed_as_planned',
+  'completed_adapted',
+  'completed_spontaneous',
+  'cancelled',
+] as const;
 
-const nullableText = (x: unknown): x is string | null =>
-  x === null || typeof x === 'string';
+const nullableText = (x: unknown): x is string | null => x === null || typeof x === 'string';
 const nullableNumber = (x: unknown): x is number | null =>
   x === null || (typeof x === 'number' && Number.isFinite(x));
 const textArray = (x: unknown): x is string[] =>
@@ -45,8 +48,12 @@ export function requireCompletedSessionDetail(
   expectedSessionId: string,
   expectedStatus: string,
 ): SessionDetail {
-  if (!expectedSessionId || !statuses.some((status) => status === expectedStatus)
-    || !Array.isArray(data) || data.length !== 1) {
+  if (
+    !expectedSessionId ||
+    !statuses.some((status) => status === expectedStatus) ||
+    !Array.isArray(data) ||
+    data.length !== 1
+  ) {
     throw new Error('session_detail_unconfirmed');
   }
   const row = data[0] as unknown;
@@ -54,28 +61,34 @@ export function requireCompletedSessionDetail(
     throw new Error('session_detail_unconfirmed');
   }
   const x = row as Record<string, unknown>;
-  if (x.session_id !== expectedSessionId || x.result_status !== expectedStatus
-    || typeof x.activity_label !== 'string' || !x.activity_label
-    || typeof x.planned_activity_label !== 'string' || !x.planned_activity_label
-    || !nullableText(x.actual_activity_label)
-    || (x.origin !== 'planned' && x.origin !== 'spontaneous')
-    || typeof x.display_date !== 'string'
-    || !/^\d{4}-\d{2}-\d{2}$/.test(x.display_date)
-    || !nullableText(x.planned_date) || !nullableText(x.planned_time)
-    || !nullableText(x.planned_week_start)
-    || !nullableNumber(x.planned_duration_minutes)
-    || !nullableNumber(x.planned_distance_meters)
-    || !nullableNumber(x.actual_duration_minutes)
-    || !nullableNumber(x.actual_distance_meters)
-    || !nullableNumber(x.feeling_score)
-    || typeof x.was_moved !== 'boolean'
-    || !nullableText(x.intention_note)
-    || !nullableText(x.primary_reason_label)
-    || !nullableText(x.reason_free_text)
-    || !textArray(x.secondary_reason_labels)
-    || !textArray(x.adaptation_labels)
-    || !nullableText(x.adaptation_other_text)
-    || !nullableText(x.result_recorded_at)) {
+  if (
+    x.session_id !== expectedSessionId ||
+    x.result_status !== expectedStatus ||
+    typeof x.activity_label !== 'string' ||
+    !x.activity_label ||
+    typeof x.planned_activity_label !== 'string' ||
+    !x.planned_activity_label ||
+    !nullableText(x.actual_activity_label) ||
+    (x.origin !== 'planned' && x.origin !== 'spontaneous') ||
+    typeof x.display_date !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(x.display_date) ||
+    !nullableText(x.planned_date) ||
+    !nullableText(x.planned_time) ||
+    !nullableText(x.planned_week_start) ||
+    !nullableNumber(x.planned_duration_minutes) ||
+    !nullableNumber(x.planned_distance_meters) ||
+    !nullableNumber(x.actual_duration_minutes) ||
+    !nullableNumber(x.actual_distance_meters) ||
+    !nullableNumber(x.feeling_score) ||
+    typeof x.was_moved !== 'boolean' ||
+    !nullableText(x.intention_note) ||
+    !nullableText(x.primary_reason_label) ||
+    !nullableText(x.reason_free_text) ||
+    !textArray(x.secondary_reason_labels) ||
+    !textArray(x.adaptation_labels) ||
+    !nullableText(x.adaptation_other_text) ||
+    !nullableText(x.result_recorded_at)
+  ) {
     throw new Error('session_detail_unconfirmed');
   }
   return x as SessionDetail;

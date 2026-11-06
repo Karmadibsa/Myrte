@@ -40,7 +40,11 @@ describe('personal server export validation', () => {
 
   it('does not download null, malformed or unsupported RPC responses', () => {
     const invalid: unknown[] = [
-      null, undefined, {}, [], 'null',
+      null,
+      undefined,
+      {},
+      [],
+      'null',
       { ...valid, export_version: 'myrte-user-export-v3' },
       { ...valid, profile: null },
       { ...valid, profile: [] },
@@ -54,37 +58,72 @@ describe('personal server export validation', () => {
   });
 
   it('rejects a mixed-account practice profile or direct-owned record before download', () => {
-    expect(isValidPersonalExport({
-      ...valid, practice_profile: { user_id: 'foreign-user', current_situation: 'stable' },
-    }, accountId)).toBe(false);
+    expect(
+      isValidPersonalExport(
+        {
+          ...valid,
+          practice_profile: { user_id: 'foreign-user', current_situation: 'stable' },
+        },
+        accountId,
+      ),
+    ).toBe(false);
     for (const key of [
-      'practice_profile_changes', 'activity_preferences', 'sessions',
-      'session_planning_events', 'weekly_reviews', 'weekly_adjustments', 'trends',
+      'practice_profile_changes',
+      'activity_preferences',
+      'sessions',
+      'session_planning_events',
+      'weekly_reviews',
+      'weekly_adjustments',
+      'trends',
     ]) {
-      expect(isValidPersonalExport({
-        ...valid, [key]: [{ user_id: 'foreign-user', id: 'synthetic' }],
-      }, accountId)).toBe(false);
-      expect(isValidPersonalExport({
-        ...valid, [key]: [{ user_id: accountId, id: 'synthetic' }],
-      }, accountId)).toBe(true);
+      expect(
+        isValidPersonalExport(
+          {
+            ...valid,
+            [key]: [{ user_id: 'foreign-user', id: 'synthetic' }],
+          },
+          accountId,
+        ),
+      ).toBe(false);
+      expect(
+        isValidPersonalExport(
+          {
+            ...valid,
+            [key]: [{ user_id: accountId, id: 'synthetic' }],
+          },
+          accountId,
+        ),
+      ).toBe(true);
     }
   });
 
   it('does not mistake absent required account collections for an empty list', () => {
-    for (const key of ['practice_profile_changes', 'activity_preferences',
-      'session_planning_events', 'weekly_adjustments']) {
+    for (const key of [
+      'practice_profile_changes',
+      'activity_preferences',
+      'session_planning_events',
+      'weekly_adjustments',
+    ]) {
       expect(isValidPersonalExport({ ...valid, [key]: null }, accountId)).toBe(false);
     }
   });
 
   it('refuses to silently omit any v4 collection, even when empty', () => {
     const keys = [
-      'session_result_reasons', 'planning_event_reasons',
-      'session_adaptations', 'session_feelings', 'trend_evidence',
-      'close_friend_flags', 'sharing_presets', 'sharing_person_overrides',
-      'session_sharing_overrides', 'encouragements',
-      'support_requests_sent', 'support_requests_received',
-      'notification_preferences', 'notification_person_preferences',
+      'session_result_reasons',
+      'planning_event_reasons',
+      'session_adaptations',
+      'session_feelings',
+      'trend_evidence',
+      'close_friend_flags',
+      'sharing_presets',
+      'sharing_person_overrides',
+      'session_sharing_overrides',
+      'encouragements',
+      'support_requests_sent',
+      'support_requests_received',
+      'notification_preferences',
+      'notification_person_preferences',
     ];
     for (const key of keys) {
       expect(isValidPersonalExport({ ...valid, [key]: undefined }, accountId)).toBe(false);
@@ -94,12 +133,24 @@ describe('personal server export validation', () => {
 
   it('accepts absent study enrollment but refuses an incomplete study section', () => {
     expect(isValidPersonalExport({ ...valid, study: null }, accountId)).toBe(true);
-    expect(isValidPersonalExport({
-      ...valid, study: { participant: { study_version: 'synthetic' } },
-    }, accountId)).toBe(false);
-    expect(isValidPersonalExport({
-      ...valid, study: { participant: {}, actions: [] },
-    }, accountId)).toBe(true);
+    expect(
+      isValidPersonalExport(
+        {
+          ...valid,
+          study: { participant: { study_version: 'synthetic' } },
+        },
+        accountId,
+      ),
+    ).toBe(false);
+    expect(
+      isValidPersonalExport(
+        {
+          ...valid,
+          study: { participant: {}, actions: [] },
+        },
+        accountId,
+      ),
+    ).toBe(true);
   });
 
   it('refuses export for a different account even if the RPC returned HTTP 200', () => {

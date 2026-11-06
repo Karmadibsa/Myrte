@@ -17,10 +17,7 @@ test('admin sign-in page has no automatic axe violations', async ({ page }) => {
 });
 
 test.describe('admin authentication gate', () => {
-  test.skip(
-    !email || !password,
-    'MYRTE_ADMIN_E2E_EMAIL and MYRTE_ADMIN_E2E_PASSWORD are required',
-  );
+  test.skip(!email || !password, 'MYRTE_ADMIN_E2E_EMAIL and MYRTE_ADMIN_E2E_PASSWORD are required');
 
   test('password authentication never bypasses the AAL2 gate', async ({ page }) => {
     await page.goto('/connexion');
@@ -29,9 +26,7 @@ test.describe('admin authentication gate', () => {
     await page.getByRole('button', { name: 'Se connecter' }).click();
 
     await expect(page).not.toHaveURL(/\/connexion$/);
-    await expect(
-      page.getByRole('heading', { name: 'Authentification renforcée' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Authentification renforcée' })).toBeVisible();
 
     await expect(page.getByRole('link', { name: 'Participants' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Exports' })).toHaveCount(0);

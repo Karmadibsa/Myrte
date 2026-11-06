@@ -15,12 +15,16 @@ export function parseLocalRestoreTarget(raw) {
     throw new Error('restore_target_invalid_url');
   }
   const name = decodeURIComponent(url.pathname.slice(1));
-  if (!['postgres:', 'postgresql:'].includes(url.protocol)
-    || !['localhost', '127.0.0.1'].includes(url.hostname)
-    || url.port !== '54322'
-    || !/^myrte_restore_[a-z0-9_]{4,40}$/.test(name)
-    || url.search || url.hash
-    || !url.username || !url.password) {
+  if (
+    !['postgres:', 'postgresql:'].includes(url.protocol) ||
+    !['localhost', '127.0.0.1'].includes(url.hostname) ||
+    url.port !== '54322' ||
+    !/^myrte_restore_[a-z0-9_]{4,40}$/.test(name) ||
+    url.search ||
+    url.hash ||
+    !url.username ||
+    !url.password
+  ) {
     throw new Error('restore_target_not_isolated_local_database');
   }
   return {

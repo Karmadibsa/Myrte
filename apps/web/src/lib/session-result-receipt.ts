@@ -16,11 +16,14 @@ export function confirmedOwnSessionResultReceipt(
 ): { id: string } | null {
   if (!userId || !sessionId || !clientRequestId) return null;
   const row = confirmedRpcRow(data) as (Record<string, unknown> & { id: string }) | null;
-  if (!row
-    || row.id !== sessionId
-    || row.user_id !== userId
-    || row.origin !== 'planned'
-    || row.result_client_request_id !== clientRequestId
-    || row.result_status !== resultStatus) return null;
+  if (
+    !row ||
+    row.id !== sessionId ||
+    row.user_id !== userId ||
+    row.origin !== 'planned' ||
+    row.result_client_request_id !== clientRequestId ||
+    row.result_status !== resultStatus
+  )
+    return null;
   return { id: row.id };
 }

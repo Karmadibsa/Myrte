@@ -15,8 +15,8 @@ function parseEnv(text) {
     const key = rawKey.startsWith('export ') ? rawKey.slice(7).trim() : rawKey;
     let value = line.slice(separator + 1).trim();
     if (
-      (value.startsWith('"') && value.endsWith('"'))
-      || (value.startsWith("'") && value.endsWith("'"))
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
     ) {
       value = value.slice(1, -1);
     }
@@ -27,7 +27,9 @@ function parseEnv(text) {
 }
 
 if (!existsSync(envPath)) {
-  console.error('[ERREUR] .env est absent. Copiez .env.example puis renseignez les comptes E2E synthétiques.');
+  console.error(
+    '[ERREUR] .env est absent. Copiez .env.example puis renseignez les comptes E2E synthétiques.',
+  );
   process.exit(1);
 }
 
@@ -49,7 +51,14 @@ if (duplicatedSensitiveKeys.length > 0) {
 
 // Vite/Playwright can load mode-specific .env files after .env. Refuse
 // shadowed E2E settings so preflight and the running app use one source.
-const overlayNames = ['.env', '.env.local', '.env.development', '.env.development.local', '.env.test', '.env.test.local'];
+const overlayNames = [
+  '.env',
+  '.env.local',
+  '.env.development',
+  '.env.development.local',
+  '.env.test',
+  '.env.test.local',
+];
 const envLocations = [
   ...overlayNames.filter((name) => name !== '.env').map((name) => name),
   ...['apps/web', 'apps/admin'].flatMap((app) => overlayNames.map((name) => `${app}/${name}`)),
@@ -60,7 +69,9 @@ for (const filename of envLocations) {
   const overlay = parseEnv(readFileSync(overlayPath, 'utf8'));
   const shadowed = sensitiveKeys.filter((key) => overlay.values.has(key));
   if (shadowed.length > 0) {
-    console.error(`[ERREUR] ${filename} redefinit des variables E2E protegees : ${shadowed.join(', ')}`);
+    console.error(
+      `[ERREUR] ${filename} redefinit des variables E2E protegees : ${shadowed.join(', ')}`,
+    );
     process.exit(1);
   }
 }
@@ -91,7 +102,9 @@ const expectedEmails = {
 
 for (const [key, email] of Object.entries(expectedEmails)) {
   if (values.get(key)?.toLowerCase() !== email) {
-    console.error(`[ERREUR] ${key} doit être le compte synthétique ${email}, jamais un compte réel.`);
+    console.error(
+      `[ERREUR] ${key} doit être le compte synthétique ${email}, jamais un compte réel.`,
+    );
     process.exit(1);
   }
 }
@@ -111,10 +124,19 @@ try {
   console.error('[ERREUR] VITE_SUPABASE_URL doit être une URL Supabase locale valide.');
   process.exit(1);
 }
-if (url.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(url.hostname)
-  || url.port !== '54321' || url.username || url.password
-  || url.pathname !== '/' || url.search || url.hash) {
-  console.error('[ERREUR] La gate E2E exige exactement http://localhost:54321 ou http://127.0.0.1:54321 (sans chemin ni credentials).');
+if (
+  url.protocol !== 'http:' ||
+  !['localhost', '127.0.0.1'].includes(url.hostname) ||
+  url.port !== '54321' ||
+  url.username ||
+  url.password ||
+  url.pathname !== '/' ||
+  url.search ||
+  url.hash
+) {
+  console.error(
+    '[ERREUR] La gate E2E exige exactement http://localhost:54321 ou http://127.0.0.1:54321 (sans chemin ni credentials).',
+  );
   process.exit(1);
 }
 

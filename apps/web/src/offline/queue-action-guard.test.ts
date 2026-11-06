@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isCurrentQueueAction, mayWriteExpectedWeeklyReview, snapshotQueueAction, type QueueActionSnapshot } from './queue-action-guard';
+import {
+  isCurrentQueueAction,
+  mayWriteExpectedWeeklyReview,
+  snapshotQueueAction,
+  type QueueActionSnapshot,
+} from './queue-action-guard';
 
 const shown: QueueActionSnapshot = {
   kind: 'submit_weekly_review',
@@ -30,10 +35,22 @@ describe('guard destructive queue actions from a stale tab', () => {
   });
 
   it('rejects a new operation with a reused local identity', () => {
-    expect(isCurrentQueueAction({ ...current, createdAt: '2026-10-15T11:00:01Z' },
-      'account-a', current.id, shown)).toBe(false);
-    expect(isCurrentQueueAction({ ...current, actionRevision: 'second-local-revision' },
-      'account-a', current.id, shown)).toBe(false);
+    expect(
+      isCurrentQueueAction(
+        { ...current, createdAt: '2026-10-15T11:00:01Z' },
+        'account-a',
+        current.id,
+        shown,
+      ),
+    ).toBe(false);
+    expect(
+      isCurrentQueueAction(
+        { ...current, actionRevision: 'second-local-revision' },
+        'account-a',
+        current.id,
+        shown,
+      ),
+    ).toBe(false);
   });
 
   it('rejects a retry, claim or error change while the button was visible', () => {
@@ -50,14 +67,27 @@ describe('guard destructive queue actions from a stale tab', () => {
 
   it('rejects the wrong account or kind, and supports legacy rows only until changed', () => {
     expect(isCurrentQueueAction(current, 'account-b', current.id, shown)).toBe(false);
-    expect(isCurrentQueueAction({ ...current, kind: 'record_session_result' },
-      'account-a', current.id, shown)).toBe(false);
+    expect(
+      isCurrentQueueAction(
+        { ...current, kind: 'record_session_result' },
+        'account-a',
+        current.id,
+        shown,
+      ),
+    ).toBe(false);
     const legacy = { ...current, actionRevision: undefined };
-    expect(isCurrentQueueAction(legacy, 'account-a', current.id,
-      { ...shown, actionRevision: undefined })).toBe(true);
-    expect(isCurrentQueueAction({ ...legacy, actionRevision: 'upgraded' },
-      'account-a', current.id,
-      { ...shown, actionRevision: undefined })).toBe(false);
+    expect(
+      isCurrentQueueAction(legacy, 'account-a', current.id, {
+        ...shown,
+        actionRevision: undefined,
+      }),
+    ).toBe(true);
+    expect(
+      isCurrentQueueAction({ ...legacy, actionRevision: 'upgraded' }, 'account-a', current.id, {
+        ...shown,
+        actionRevision: undefined,
+      }),
+    ).toBe(false);
   });
 });
 
@@ -77,27 +107,67 @@ describe('weekly offline queue compare-and-swap', () => {
   });
 
   it('rejects another tab updating the same row within the same millisecond', () => {
-    expect(mayWriteExpectedWeeklyReview({
-      ...current, actionRevision: 'other-revision',
-    }, shown, 'account-a', current.id)).toBe(false);
-    expect(mayWriteExpectedWeeklyReview({
-      ...current, status: 'syncing',
-    }, shown, 'account-a', current.id)).toBe(false);
-    expect(mayWriteExpectedWeeklyReview({
-      ...current, attemptCount: 2,
-    }, shown, 'account-a', current.id)).toBe(false);
+    expect(
+      mayWriteExpectedWeeklyReview(
+        {
+          ...current,
+          actionRevision: 'other-revision',
+        },
+        shown,
+        'account-a',
+        current.id,
+      ),
+    ).toBe(false);
+    expect(
+      mayWriteExpectedWeeklyReview(
+        {
+          ...current,
+          status: 'syncing',
+        },
+        shown,
+        'account-a',
+        current.id,
+      ),
+    ).toBe(false);
+    expect(
+      mayWriteExpectedWeeklyReview(
+        {
+          ...current,
+          attemptCount: 2,
+        },
+        shown,
+        'account-a',
+        current.id,
+      ),
+    ).toBe(false);
   });
 
   it('keeps legacy no-token entries guarded by the remaining revision fields', () => {
     const legacy = { ...current, actionRevision: undefined };
     const expected = snapshotQueueAction(legacy);
     expect(mayWriteExpectedWeeklyReview(legacy, expected, 'account-a', current.id)).toBe(true);
-    expect(mayWriteExpectedWeeklyReview({
-      ...legacy, updatedAt: '2026-10-15T11:00:01.000Z',
-    }, expected, 'account-a', current.id)).toBe(false);
-    expect(mayWriteExpectedWeeklyReview({
-      ...legacy, actionRevision: 'upgraded',
-    }, expected, 'account-a', current.id)).toBe(false);
+    expect(
+      mayWriteExpectedWeeklyReview(
+        {
+          ...legacy,
+          updatedAt: '2026-10-15T11:00:01.000Z',
+        },
+        expected,
+        'account-a',
+        current.id,
+      ),
+    ).toBe(false);
+    expect(
+      mayWriteExpectedWeeklyReview(
+        {
+          ...legacy,
+          actionRevision: 'upgraded',
+        },
+        expected,
+        'account-a',
+        current.id,
+      ),
+    ).toBe(false);
   });
 
   it('a queue snapshot never contains user IDs or private payload text', () => {
