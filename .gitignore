@@ -7,6 +7,8 @@ test-results/
 .env.*
 !.env.example
 .supabase/
+supabase/.branches/
+supabase/.temp/
 .cache/
 .vite/
 *.tsbuildinfo
