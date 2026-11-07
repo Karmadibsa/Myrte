@@ -43,10 +43,10 @@
 L'exigence de volume du sujet officiel (`sujet-memoire-mba2.pdf`, §6.2 et §10) fixe une fourchette de **15 à 20 pages** pour le Livrable 2, avec une pagination des annexes autonome :
 
 - **Pages de garde et Sommaire (non numérotées) :** 2 pages (Page 1 : couverture ; Page 2 : `SOMMAIRE`).
-- **Corps paginé du Livrable 2 (`Page 1` à `Page 18`) :**
-  - Sections `1. Introduction` à `5. Conclusion du Livrable 2` : **`Page 1` à `Page 16` (16 pages)**.
-  - `Références bibliographiques` (33 entrées APA 7) : **`Page 17` à `Page 18` (2 pages)**.
-  - **Total de la section paginée principale : 16 pages hors bibliographie / 18 pages bibliographie comprise.** Le document se situe donc **au cœur de la fourchette officielle de 15 à 20 pages**, quelle que soit la convention de décompte retenue par le correcteur.
+- **Corps paginé du Livrable 2 (`Page 1` à `Page 20`) :**
+  - Sections `1. Introduction` à `5. Conclusion du Livrable 2` (Arial 12 pt, interligne 1,5 exact, justifié) : **`Page 1` à `Page 17` (17 pages)**.
+  - `Références bibliographiques` (33 entrées APA 7) : **`Page 18` à `Page 20` (3 pages)**.
+  - **Total de la section paginée principale : 17 pages hors bibliographie / 20 pages bibliographie comprise.** Le document respecte donc strictement la fourchette officielle de **15 à 20 pages**, que la bibliographie soit comptée dedans ou à part.
 - **Dossier des Annexes méthodologiques (pagination autonome) :**
   - Couverture des annexes + `TABLE DES ANNEXES` : 2 pages.
   - Annexes `A` à `F` : **`Annexes · Page 1` à `Annexes · Page 10` (10 pages pleines, sans ligne orpheline)**.
@@ -57,16 +57,16 @@ L'exigence de volume du sujet officiel (`sujet-memoire-mba2.pdf`, §6.2 et §10)
 
 | Critère officiel EPITECH (`sujet-memoire-mba2.pdf` & `guide-methodologique-apprenant-mba2.pdf`) | Statut   | Emplacement dans le Livrable 2 révisé                      |
 | ----------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------- |
-| Rappel de la problématique et continuité avec le Livrable 1                                     | Conforme | Section 1 (`Page 1`–`Page 2`)                              |
-| Revue de littérature scientifique, sectorielle et réglementaire (Approche Projet §2.6)          | Conforme | Sections 2.1 à 2.6 (`Page 2`–`Page 7`) & Annexe A          |
-| Modèle conceptuel et hypothèses falsifiables (H1 principale, H2 exploratoire)                   | Conforme | Sections 3.1 à 3.3 (`Page 7`–`Page 9`)                     |
-| Justification de l'architecture du MVP et des 5 dimensions _By Design_ (§2.7)                   | Conforme | Section 4.1 (`Page 9`–`Page 10`)                           |
-| Échantillonnage ($\ge 5$ participants complets, 7–8 recrutés) et critères d'inclusion           | Conforme | Section 4.2 (`Page 10`–`Page 11`)                          |
-| Protocole 4 semaines (`J1`–`J28`) et explication de l'évolution depuis L1                       | Conforme | Section 4.3 (`Page 11`–`Page 12`)                          |
-| Outils de collecte complets (`T0`, `J14`, `T1`) et méthode de triangulation                     | Conforme | Sections 4.4 à 4.6 (`Page 12`–`Page 14`) & Annexes C, D, E |
-| Conformité RGPD, consentement éclairé, retrait et minimisation                                  | Conforme | Section 4.7 (`Page 14`–`Page 15`) & Annexes B, F           |
-| Limites méthodologiques anticipées (dont horizon 4 semaines et maturité E2E)                    | Conforme | Section 4.8 (`Page 15`–`Page 16`)                          |
-| Normes typographiques (Arial 12 pt, interligne 1,5, justifié, APA 7) et volume (15–20 p.)       | Conforme | Vérifié sur `.docx` et `.pdf` (`Page 1` à `Page 18`)       |
+| Rappel de la problématique et continuité avec le Livrable 1                                     | Conforme | Section 1 (`Page 1`-`Page 2`)                              |
+| Revue de littérature scientifique, sectorielle et réglementaire (Approche Projet §2.6)          | Conforme | Sections 2.1 à 2.6 (`Page 2`-`Page 7`) & Annexe A          |
+| Modèle conceptuel et hypothèses falsifiables (H1 principale, H2 exploratoire)                   | Conforme | Sections 3.1 à 3.3 (`Page 7`-`Page 9`)                     |
+| Justification de l'architecture du MVP et des 5 dimensions _By Design_ (§2.7)                   | Conforme | Section 4.1 (`Page 9`-`Page 11`)                           |
+| Échantillonnage ($\ge 5$ participants complets, 7 à 8 recrutés) et critères d'inclusion         | Conforme | Section 4.2 (`Page 11`-`Page 12`)                          |
+| Protocole 4 semaines (`J1`-`J28`) et explication de l'évolution depuis L1                       | Conforme | Section 4.3 (`Page 12`-`Page 13`)                          |
+| Outils de collecte complets (`T0`, `J14`, `T1`) et méthode de triangulation                     | Conforme | Sections 4.4 à 4.6 (`Page 13`-`Page 15`) & Annexes C, D, E |
+| Conformité RGPD, consentement éclairé, retrait et minimisation                                  | Conforme | Section 4.7 (`Page 15`-`Page 16`) & Annexes B, F           |
+| Limites méthodologiques anticipées (dont horizon 4 semaines et maturité E2E)                    | Conforme | Section 4.8 (`Page 16`-`Page 17`)                          |
+| Normes typographiques (Arial 12 pt, interligne 1,5, justifié, APA 7) et volume (15-20 p.)       | Conforme | Vérifié sur `.docx` et `.pdf` (`Page 1` à `Page 20`)       |
 
 ---
 
