@@ -137,10 +137,10 @@ Grâce à **Supabase Storage** (compression automatique côté client à ~100 Ko
    * **Carte Bilan du Mois :** Le récapitulatif mensuel complet avec les progrès réalisés.
    * Ces cartes s'affichent dans le fil des amis (avec likes motivants et commentaires) et peuvent être **téléchargées en image en 1 clic** pour les partager sur Instagram/WhatsApp si l'utilisateur le souhaite.
 
-### 5.3. Les 5 types de Défis entre Amis (Équité procédurale même avec des niveaux ou sports différents)
+### 5.3. Les 5 types de Défis entre Amis (Défis équitables même avec des niveaux ou sports différents)
 Appuyés par l'étude de Stanford de **Shameli et al. (2017)** (`10.1145/3041021.3054172`, 2 500 défis analysés), la méta-analyse de **Weber & Hertel (2007)** (`10.1037/0022-3514.93.6.973`, *Effet Köhler*), l'essai randomisé d'**Adams et al. (2022)** (`10.1016/j.amepre.2021.09.014`, objectifs personnalisés) et **Boss et al. (2023)** (`10.1002/pchj.662`, risque de surcompensation), Myrte normalise les défis sur le **contrat personnel de chaque participant** avec un **plafond de sécurité anti-surentraînement** :
 
-> **Positionnement scientifique retenu pour le mémoire :** *« Myrte ne cherche pas à prétendre que deux sports sont physiologiquement identiques ; il garantit une **équité procédurale** en évaluant chaque ami en pourcentage de son propre contrat hebdomadaire. »*
+> **Positionnement scientifique retenu pour le mémoire :** *« Myrte ne cherche pas à prétendre que deux sports sont physiologiquement identiques ; il garantit une **règle du jeu équitable** en évaluant chaque ami en pourcentage de son propre contrat hebdomadaire. »*
 
 1. **Défi « Effort Relatif Pondéré » (Volume en km, en temps ou en D+ proportionnel à la base de chacun, avec Plafond Zone Verte à 110–115 %) :**
    * **Principe :** Si Axel court habituellement **25 km/semaine** et Prisca **50 km/semaine** ($2\times$ plus), le score individuel est calculé en pourcentage de son contrat personnel ($R_i = X_i / T_i$) : **2 km de Prisca = 1 km d'Axel = 4 % de leur contrat d'effort** !
@@ -165,24 +165,31 @@ Appuyés par l'étude de Stanford de **Shameli et al. (2017)** (`10.1145/3041021
 
 ---
 
-## 6. Parcours Bêta Unifié (`J0 -> J14 -> J28`) & Formulaire Longitudinal Unique (4 à 5 min)
+## 6. Parcours Bêta Unifié (`J0 -> J14 -> J28`) & Formulaire Longitudinal Unique, Dynamique et 100 % Intégré dans l'App (4 à 5 min)
 
 Pour pouvoir comparer scientifiquement l'évolution de chaque participant entre son arrivée (`J0`), le point à 2 semaines (`J14`) et le bilan à 4 semaines (`J28`), **les 3 questionnaires reposent exactement sur la même grille de base (4 à 5 minutes)** :
+* **100 % intégré nativement dans l'application (zéro Google Forms ni lien externe) :** Le formulaire s'affiche directement sous forme d'écran natif fluide dans Myrte. Cela garantit un taux de réponse maximal et relie automatiquement les réponses `J0`, `J14` et `J28` à l'identifiant d'étude (`P01`) en base de données Supabase sans ressaisie d'e-mail.
+* **Formulaire dynamique personnalisé selon ce que l'utilisateur a déclaré à `J0` :** Le formulaire injecte automatiquement dans les questions les **intitulés exacts des objectifs et du repère concret** que la personne a choisis lors de son inscription (ex. *« À ton inscription, tu as choisi comme repère : "Monter mes 3 étages d'escaliers sans être essoufflé". Où en es-tu aujourd'hui de 1 à 10 ? »*).
 
 ### 6.1. Le Socle Commun de Questions posées à `J0`, `J14` et `J28`
-1. **Volet A — Auto-évaluation de son organisation et de sa régularité (Échelle de 1 à 5, identique aux 3 jalons) :**
-   * *A1.* J'arrive facilement à planifier des séances réalistes dans ma semaine (`1 à 5`).
-   * *A2.* Je comprends clairement pourquoi certaines séances sautent ou changent (`1 à 5`).
-   * *A3.* Quand j'ai un imprévu ou de la fatigue, j'arrive à adapter ou décaler ma séance plutôt que d'abandonner ma semaine (`1 à 5`).
-   * *A4.* Je ressens de la culpabilité ou de la pression quand ma semaine ne se passe pas comme prévu (`1 à 5`).
-2. **Volet B — Suivi factuel de ses Objectifs (Échelle de 1 à 10 sur son repère concret) :**
-   * *B1.* Où en es-tu aujourd'hui sur ton repère concret de bien-être choisi au départ (ex. *Monter les escaliers sans être essoufflé / Jouer au foot avec mon enfant / Énergie en fin de journée*) ? (`Note de 1 à 10` -> permet de tracer la courbe `J0 -> J14 -> J28` !).
-   * *B2.* Où en es-tu sur ton objectif de cap sportif (ex. km, tractions, D+) ?
-3. **Volet C — Évaluation de Myrte, de la saisie et du Cercle social (à `J14` et `J28`) :**
-   * *C1.* Temps et effort ressentis pour valider mes séances (`1 Très léger` à `5 Trop lourd`).
-   * *C2.* Dans quelle mesure le Cercle d'amis, le bouton *Coup de mou* et les Défis m'ont-ils donné envie de bouger (`1 à 5`) ?
-   * *C3.* Ai-je ressenti une pression sociale négative vis-à-vis de mes proches sur l'application (`1 Pas du tout` à `5 Beaucoup`) ?
-   * *C4.* Note globale d'aide apportée par Myrte sur la période (`0 à 10`) + **1 exemple concret** d'une séance sauvée/adaptée ou d'une modification de routine + **1 chose à garder / 1 chose à améliorer**.
+1. **Volet A — Habitudes d'organisation, adaptation & ressenti (7 questions notées de 1 à 5, identiques à `J0`, `J14` et `J28`) :**
+   * *A1 (Planification).* J'ai l'habitude de planifier précisément mes jours et créneaux de sport à l'avance (`1 Pas du tout d'accord` à `5 Tout à fait d'accord`).
+   * *A2 (Anticipation d'obstacle).* J'anticipe à l'avance une solution de secours quand j'ai un imprévu (travail, fatigue, météo) (`1 à 5`).
+   * *A3 (Flexibilité).* Quand ma séance prévue saute, j'arrive facilement à la décaler ou à faire une séance plus courte plutôt que d'abandonner ma semaine (`1 à 5`).
+   * *A4 (Culpabilité — score inversé).* Quand je rate une séance ou que je lève le pied, je culpabilise et j'ai l'impression d'avoir gâché ma semaine (`1 à 5`).
+   * *A5 (Autonomie / Plaisir).* Je fais du sport parce que ça me fait du bien et que j'en ai envie, pas par contrainte (`1 à 5`).
+   * *A6 (Compétence perçue).* Je me sens capable de tenir mon rythme sportif sur la durée, même les semaines chargées (`1 à 5`).
+   * *A7 (Lien social).* Je me sens entouré(e) et soutenu(e) par mes proches/amis dans ma pratique sportive (`1 à 5`).
+2. **Volet B — Suivi factuel et dynamique de ses 3 Objectifs personnels (présent à `J0`, `J14` et `J28`) :**
+   * *B1 (Régularité).* Nombre moyen de séances par semaine visé (à `J0`) et ressenti de tenue de son contrat hebdomadaire (`1 à 10` à `J0`, `J14`, `J28`).
+   * *B2 (Cap sportif dynamique).* L'application affiche l'objectif de cap sportif déclaré par l'utilisateur (ex. *Courir 10 km*, *Passer 3 tractions*, *400 m D+*) : saisie de la valeur actuelle + auto-évaluation d'avancement de **`1 à 10`**.
+   * *B3 (Bien-être / Transformation opérationnalisé dynamique — PSFS, Stratford et al., 1995).* L'application ré-affiche **la phrase exacte du repère concret du quotidien** choisi par l'utilisateur à `J0` (ex. *Monter les escaliers sans être essoufflé / Jouer au foot avec mon enfant sans fatiguer / Énergie en fin de journée*) : notation de **`1 à 10`** à `J0`, `J14` et `J28` (permettant de calculer la progression factuelle en points entre les 3 jalons, complétée par le delta en kg/cm si un objectif de poids/affûtage a été choisi).
+3. **Volet C — Évaluation de l'application Myrte, de la saisie et du Cercle social (activé à `J14` et `J28`) :**
+   * *C1.* Temps et effort ressentis pour valider mes séances au quotidien (`1 Très léger` à `5 Trop lourd`).
+   * *C2.* Utilité perçue des fonctions d'adaptation (`Adapté`, `Décalé`, `Repos choisi`) et de la *Zone Verte (80–110 %)* (`1 à 5`).
+   * *C3.* Dans quelle mesure le Cercle d'amis, le bouton *Coup de mou* et les Défis à effort relatif m'ont-ils donné envie de bouger (`1 à 5`) ?
+   * *C4.* Ai-je ressenti une pression sociale négative ou un sentiment d'injustice dans les défis (`1 Pas du tout` à `5 Beaucoup`) ?
+   * *C5.* Note globale d'aide apportée par Myrte (`0 à 10`) + **1 exemple concret** d'une séance sauvée/adaptée + **1 chose à garder / 1 chose à améliorer**.
 
 ### 6.2. Mécanisme de Complétion Garantie
 * **À `J0` (Inscription) :** Intégré au parcours d'arrivée.
@@ -356,9 +363,14 @@ Pour que le cahier des charges couvre 100 % des situations techniques et fonctio
 * **Fonctionnement sans réseau (forêt / trail / piscine) :** Grâce au cache local (`Dexie / IndexedDB`), un utilisateur peut ouvrir Myrte et valider sa séance même sans réseau 4G/5G ; la synchronisation avec Supabase se fait automatiquement dès que le téléphone retrouve du réseau.
 * **Mot de passe oublié :** Lien standard *« Mot de passe oublié ? »* sur l'écran de connexion envoyant un lien sécurisé Supabase Auth par e-mail.
 
-### 10.3. Gestion des Photos, Posts, Commentaires et Blocage (Sécurité & RGPD)
+### 10.3. Gestion des Photos, Posts, Commentaires entre Non-Amis et Blocage (Sécurité & RGPD)
 * **Photos :** Compressées automatiquement dans le navigateur en format `WebP` (max `1080px`, ~80 à 100 Ko par photo) avant stockage dans le bucket privé `Supabase Storage`. L'utilisateur peut supprimer sa photo à tout moment en 1 clic.
-* **Posts & Commentaires :** Visibles uniquement par les amis autorisés. L'auteur peut modifier ou supprimer son post/commentaire en 1 clic, et l'auteur d'un post peut supprimer tout commentaire sous sa publication.
+* **Posts & Commentaires (dont gestion de la visibilité entre non-amis, ex. Prisca et un collègue sous un post d'Axel) :**
+  * **Que se passe-t-il si Axel publie un post (ou une séance) visible par ses Amis, et que Prisca et un collègue d'Axel commentent alors qu'ils ne sont pas amis entre eux ?** L'utilisateur dispose d'un réglage clair dans ses **Préférences de confidentialité (`Onglet 5 : Profil`)**, complété par une option par commentaire :
+    1. **Mode par défaut (« Salon convivial sous mes posts », comme sur Strava) :** Toute personne autorisée par Axel à voir son post voit les commentaires et encouragements publiés sous ce post (avec uniquement le `Prénom + Initiale` de l'auteur du commentaire), **mais sans que le collègue puisse cliquer ou accéder au profil, aux séances ou aux objectifs de Prisca** s'ils ne sont pas amis entre eux.
+    2. **Mode « Commentaires cloisonnés entre non-amis » (activable en 1 clic dans les Préférences du Profil) :** Si Axel active cette option, chaque lecteur ne voit sous les publications d'Axel que les commentaires d'Axel et ceux des personnes avec qui il est lui-même ami (le collègue ne voit pas le commentaire de Prisca).
+    3. **Option « Commentaire privé pour l'auteur uniquement » (icône cadenas au moment d'écrire un commentaire) :** En écrivant un commentaire sous la séance ou le post d'un ami, on peut cocher en 1 clic *« Visible uniquement par [Axel] »* pour glisser un mot personnel sans que les autres amis ou collègues de l'auteur puissent le lire.
+  * L'auteur d'un post ou d'un commentaire peut le modifier ou le supprimer en 1 clic à tout moment, et l'auteur d'un post peut supprimer tout commentaire sous sa publication.
 * **Blocage / Retrait d'un ami :** Retirer ou bloquer un utilisateur coupe immédiatement la visibilité mutuelle des séances, des posts, des commentaires et des défis en cours.
 
 ---
