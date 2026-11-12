@@ -45,11 +45,15 @@ L'utilisateur peut en activer un ou plusieurs selon ses sports :
 * **Marche :** *« Réaliser une marche/rando de X km »* ou *« Marcher X fois par semaine »*.
 * **Renforcement musculaire (Cap d'exercice) :** *« Réussir X répétitions d'un exercice cible »* (ex. **« Passer 3 tractions »**, **« Faire 25 pompes »**, **« Tenir 2 min de gainage »**) avec suivi du record actuel (`0 -> 1 -> 2 -> 3`).
 
-### Catégorie C : Objectifs de Bien-être & Transformation (Outcome Goals — Recommandé)
-* **Exemples :**
-  * *« Perte de poids / Affûtage : -X kg »* (ex. perdre 3 kg, suivi par paliers de réussite sans calcul médical).
-  * *« Énergie & Santé : Bouger chaque semaine sans coupure de plus de 7 jours »*.
-  * *« Prévention & Équilibre : Maintenir au moins 1 séance de renforcement ou mobilité par semaine en complément de mon sport d'endurance »*.
+### Catégorie C : Objectifs de Bien-être & Transformation Rendus 100 % Factuels (Outcome Goals — Optionnel)
+Pour éviter un objectif flou du type *« Je veux être plus en forme »* impossible à mesurer, Myrte s'appuie sur la méthode d'opérationnalisation fonctionnelle (**Stratford et al., 1995**, *Patient-Specific Functional Scale - PSFS* ; **Locke & Latham, 2002**) : dès que l'utilisateur choisit un objectif de bien-être, il choisit **son repère concret de la vie réelle** évalué de **1 à 10** à `J0`, `J14` et `J28` (ou en kilos/chiffres) :
+* **Exemples de repères concrets proposés en 1 clic (ou personnalisables) :**
+  1. *« Monter plusieurs étages d'escaliers sans être essoufflé »* (Noté de `1/10` à `10/10` à `J0`, `J14`, `J28`).
+  2. *« Jouer au foot / courir avec mon enfant sans fatiguer »* (Noté de `1/10` à `10/10`).
+  3. *« Finir ma journée de travail avec encore de l'énergie »* (Noté de `1/10` à `10/10`).
+  4. *« Faire ma boucle habituelle avec une sensation d'aisance respiratoire »* (Évolution du ressenti sur le même parcours).
+  5. *« Perte de poids / Affûtage : -X kg »* (Suivi factuel de l'avancement vers la cible, ex. `-1,5 kg / -3 kg`).
+  6. *« Prévention & Équilibre : Maintenir au moins 1 séance de renforcement ou mobilité chaque semaine »*.
 
 ### Choix de l'échéance pour chaque objectif (3 modes au choix)
 Pour éviter toute pression inutile tout en permettant de préparer une échéance :
@@ -161,16 +165,30 @@ Appuyés par l'étude de Stanford de **Shameli et al. (2017)** (`10.1145/3041021
 
 ---
 
-## 6. Parcours Bêta Unifié (`T0 -> J14 -> J28`) & Mécanisme de Complétion Garantie
+## 6. Parcours Bêta Unifié (`J0 -> J14 -> J28`) & Formulaire Longitudinal Unique (4 à 5 min)
 
-Pour que **chaque personne inscrite** (y compris les amis invités en cours de route) remplisse bien les 3 jalons du mémoire :
-1. **Inscription (J1 de l'utilisateur) :** Consentement RGPD + mini-questionnaire `T0` directement intégré dans les 4 étapes d'onboarding de Myrte (impossible d'oublier de le remplir puisque c'est l'inscription elle-même).
-2. **À `J+14` (14 jours après son inscription) — Modale plein écran avec report unique de 24h :**
-   * Dès que l'utilisateur ouvre l'application à partir de son 14e jour, **une modale plein écran** s'ouvre automatiquement (*« Point mi-parcours Bêta : 3 questions en 30 secondes »*).
-   * S'il est pressé (ex. sur le point de courir), il peut cliquer **1 seule fois** sur *« Me le rappeler demain »*. À l'ouverture suivante, il doit valider les 3 questions rapides pour accéder à son écran d'accueil.
-3. **À `J+28` (28 jours après son inscription) — Modale plein écran liée au déblocage du Bilan Mensuel :**
-   * À `J+28`, le remplissage du questionnaire final `T1` (2 à 3 minutes) **débloque en récompense immédiate sa grande Carte Bilan du Mois et son récapitulatif complet des 4 semaines** !
-4. **Au-delà de `J+28` :** Utilisation libre et continue sans blocage (permettant de mesurer la **rétention spontanée post-protocole** à `J+60`).
+Pour pouvoir comparer scientifiquement l'évolution de chaque participant entre son arrivée (`J0`), le point à 2 semaines (`J14`) et le bilan à 4 semaines (`J28`), **les 3 questionnaires reposent exactement sur la même grille de base (4 à 5 minutes)** :
+
+### 6.1. Le Socle Commun de Questions posées à `J0`, `J14` et `J28`
+1. **Volet A — Auto-évaluation de son organisation et de sa régularité (Échelle de 1 à 5, identique aux 3 jalons) :**
+   * *A1.* J'arrive facilement à planifier des séances réalistes dans ma semaine (`1 à 5`).
+   * *A2.* Je comprends clairement pourquoi certaines séances sautent ou changent (`1 à 5`).
+   * *A3.* Quand j'ai un imprévu ou de la fatigue, j'arrive à adapter ou décaler ma séance plutôt que d'abandonner ma semaine (`1 à 5`).
+   * *A4.* Je ressens de la culpabilité ou de la pression quand ma semaine ne se passe pas comme prévu (`1 à 5`).
+2. **Volet B — Suivi factuel de ses Objectifs (Échelle de 1 à 10 sur son repère concret) :**
+   * *B1.* Où en es-tu aujourd'hui sur ton repère concret de bien-être choisi au départ (ex. *Monter les escaliers sans être essoufflé / Jouer au foot avec mon enfant / Énergie en fin de journée*) ? (`Note de 1 à 10` -> permet de tracer la courbe `J0 -> J14 -> J28` !).
+   * *B2.* Où en es-tu sur ton objectif de cap sportif (ex. km, tractions, D+) ?
+3. **Volet C — Évaluation de Myrte, de la saisie et du Cercle social (à `J14` et `J28`) :**
+   * *C1.* Temps et effort ressentis pour valider mes séances (`1 Très léger` à `5 Trop lourd`).
+   * *C2.* Dans quelle mesure le Cercle d'amis, le bouton *Coup de mou* et les Défis m'ont-ils donné envie de bouger (`1 à 5`) ?
+   * *C3.* Ai-je ressenti une pression sociale négative vis-à-vis de mes proches sur l'application (`1 Pas du tout` à `5 Beaucoup`) ?
+   * *C4.* Note globale d'aide apportée par Myrte sur la période (`0 à 10`) + **1 exemple concret** d'une séance sauvée/adaptée ou d'une modification de routine + **1 chose à garder / 1 chose à améliorer**.
+
+### 6.2. Mécanisme de Complétion Garantie
+* **À `J0` (Inscription) :** Intégré au parcours d'arrivée.
+* **À `J+14` :** Modale plein écran à l'ouverture de l'app avec **1 seul joker de report de 24h** (*« Me le rappeler demain »*).
+* **À `J+28` :** Modale plein écran qui **débloque en récompense immédiate la Grande Carte Bilan du Mois et le Dashboard complet des 4 semaines** !
+* **Au-delà de `J+28` :** Utilisation libre et continue sans blocage (avec un point bonus facultatif à `J+60`).
 
 ---
 
@@ -209,9 +227,15 @@ Pour éviter tout point de blocage pendant les 4 semaines de test (et au-delà),
 * **Problème :** Si un utilisateur part en déplacement, est en congés ou ne peut pas pratiquer pendant une semaine entière, une application classique fait chuter son taux de régularité et fait échouer le défi de son binôme.
 * **Solution dans Myrte :** Un bouton **`[ ⏸️ Adapter ma semaine (Pause / Semaine allégée) ]`** permet de réduire temporairement le contrat de la semaine (ex. passer de 4 à 1 séance, ou mettre la semaine en pause) sans que cela soit compté comme des séances annulées et en ajustant automatiquement le contrat du défi d'équipe.
 
-### 8.2. Ajout de « Séance Spontanée » (et substitution intelligente)
-* **Problème :** Il fait beau le samedi et l'utilisateur part faire du vélo ou une marche non prévue dans sa routine.
-* **Solution dans Myrte :** Le bouton **`[ ➕ Séance spontanée ]`** permet de l'enregistrer en 3 secondes, avec une question intelligente : *« Est-ce une séance bonus en plus de ta semaine, ou remplace-t-elle une séance prévue (ex. ta sortie de dimanche) ? »*.
+### 8.2. Ajout d'une Activité le Dimanche (Séance Spontanée vs Remplacement d'une Séance Prévue)
+* **Scénario concret :** L'utilisateur a prévu **4 séances** dans sa semaine. Le dimanche, il va faire une **marche de 45 minutes**. Comment Myrte gère-t-il cela ?
+* **Cas A — Il a déjà validé ses 4 séances prévues de la semaine :**
+  * Il clique sur `Ajouter une séance` -> sélectionne `Marche • 45 min`.
+  * Myrte l'enregistre comme **5e séance (Séance Bonus Spontanée)** : sa semaine affiche **4/4 séances prévues (100 % de régularité) + 1 séance bonus (+45 min ajoutées à son volume du mois et à ses défis)**.
+* **Cas B — Il n'avait fait que 3 séances sur 4 et il lui restait 1 séance prévue non faite (ex. une course qu'il n'avait pas eu l'énergie de faire) :**
+  * Dès qu'il ajoute sa `Marche de 45 min`, Myrte lui demande en 1 clic :
+    1. **`[ Utiliser cette Marche de 45 min pour valider / adapter ma 4e séance prévue ]`** -> Sa 4e séance passe en `Adaptée (Remplacée par Marche 45 min)` et il boucle sa semaine à **4/4 (100 %)** !
+    2. **`[ L'ajouter à part comme séance spontanée ]`**.
 
 ### 8.3. Lien d'invitation « Pré-connecté » (Zéro syndrome de la page blanche)
 * **Problème :** Un nouvel utilisateur qui crée son compte et arrive sur un onglet Cercle vide risque d'oublier d'ajouter ses amis.
@@ -280,9 +304,10 @@ Lorsqu'un utilisateur ouvre Myrte pour la première fois (via le lien normal ou 
    * **En bas de l'écran :** Bouton `Ajouter une séance spontanée` (icône `PlusCircle`) et bouton `Adapter ma semaine (Pause / Allégée)` (icône `SlidersHorizontal`), plus la carte de **Rattrapage rapide** le dimanche soir.
 
 2. **Onglet 2 : `Mon Cercle & Défis` (Icône SVG `Users`)**
-   * **Sous-onglet 1 : Le Fil des Proches**
-     * Cartes de sorties validées, cartes bilans de la semaine et paliers d'objectifs atteints par mes `Amis` et `Amis proches` (avec photos).
-     * Boutons de réaction avec icônes SVG (`Flame : Ça me motive`, `ShieldCheck : Solide la régularité`, `ThumbsUp : Bien joué d'avoir adapté`) et espace **Commentaires** entre amis.
+   * **Sous-onglet 1 : Le Fil des Proches & Publications Libres**
+     * **Bouton `Publier dans mon Cercle` (en haut du fil) :** permet de publier un **Post libre** même en dehors d'une séance (partager une découverte de parcours, une photo, une question comme *« Qui vient au Blablarun mercredi soir ? »*, un nouveau matériel ou un conseil), avec visibilité au choix (`Tous mes Amis` ou `Amis proches uniquement`).
+     * Cartes automatiques de sorties validées, cartes bilans de la semaine et paliers d'objectifs atteints par mes `Amis` et `Amis proches` (avec photos).
+     * Boutons de réaction avec icônes SVG (`Flame : Ça me motive`, `ShieldCheck : Solide la régularité`, `ThumbsUp : Bien joué d'avoir adapté`) et espace **Commentaires** entre amis (avec modification/suppression).
    * **Sous-onglet 2 : Nos Défis Équitables**
      * Vue en direct du défi en cours (Jauge **Effort Relatif Pondéré** `25 km vs 50 km` plafonnée à 110–115 %, grille **Bingo d'Équilibre** avec la case *Renforcement musculaire*, et **Caps Croisés**).
    * **Sous-onglet 3 : Rechercher & Gérer mes Amis (`Amis` & `Amis proches`)**
@@ -294,13 +319,22 @@ Lorsqu'un utilisateur ouvre Myrte pour la première fois (via le lien normal ou 
      * Gestion de l'icône `Star (Ami proche)` (réciproque : nécessite l'accord des deux, et si l'un la retire, les deux redeviennent simples Amis).
 
 3. **Onglet 3 : `Objectifs & Routine` (Icône SVG `Target`)**
-   * **Mes Objectifs actifs :** barres de progression sur l'objectif de Régularité (obligatoire) et les objectifs optionnels de Cap sportif (`2/3 tractions`, `10 km`) et Bien-être.
-   * **Ma Semaine-Type :** édition rapide des créneaux habituels ou souples (7 sports, tags `EF / Fractionné / Blablarun`, km/durée/D+/D- pré-remplis, mode `Solo / À deux / En groupe`).
+   * **Mes Objectifs actifs (CRUD complet : Créer, Lire, Modifier, Archiver/Supprimer) :** barres de progression sur l'objectif de Régularité (obligatoire), de Cap sportif (`2/3 tractions`, `10 km`) et de Bien-être factuel (noté de 1 à 10 sur son repère concret comme *monter les escaliers sans être essoufflé*).
+   * **Ma Semaine-Type (CRUD complet) :** édition rapide des créneaux habituels ou souples (7 sports, tags `EF / Fractionné / Blablarun`, km/durée/D+/D- pré-remplis, mode `Solo / À deux / En groupe`).
 
-4. **Onglet 4 : `Bilan & Progression` (Icône SVG `BarChart3`)**
-   * **Mes 4 compteurs factuels :** Taux de régularité ($A$), Activité maintenue par adaptation ($D$), Volume cumulé par sport, et Compteur d'encouragements.
-   * **Générateur de Carte Bilan (Semaine & Mois)** téléchargeable en image et partageable.
-   * **Repérage automatique des créneaux fragiles** (ex. *« Ton créneau du jeudi soir saute souvent par fatigue : veux-tu l'alléger ou le décaler ? »*).
+4. **Onglet 4 : `Bilan & Statistiques` (Icône SVG `BarChart3`) — Le Dashboard de Progression Personnel**
+   * **1. Les 4 Cartes KPI en haut :**
+     * Taux de régularité ($A$) du mois et évolution vs mois précédent.
+     * Activité maintenue par adaptation ($D$) (ex. *« 3 séances adaptées = 2h10 et 18 km maintenus »*).
+     * Volume total cumulé (Séances, Heures, Km, D+/D-) avec filtre par sport.
+     * Compteur d'encouragements & d'inspiration sociale.
+   * **2. Graphique d'évolution semaine par semaine (`S1 -> S2 -> S3 -> S4...`) :**
+     * Barres visuelles propres montrant la constance hebdomadaire (séances *Faites*, *Faites +*, *Adaptées* et *Bonus*) et la progression du volume.
+   * **3. Courbe d'évolution de ses Objectifs (`J0 -> J14 -> J28`) :**
+     * Visualisation de sa progression sur ses caps sportifs (ex. `0 -> 2 -> 3 tractions`, record de distance) et sur son repère concret de bien-être (ex. *Aisance dans les escaliers : passé de 4/10 à 8/10*).
+   * **4. Analyse intelligente de ses créneaux & contextes :**
+     * Comparaison automatique `En groupe` vs `À deux` vs `En solo` et repérage des créneaux qui sautent le plus souvent pour proposer un ajustement en 1 clic.
+   * **5. Générateur de Carte Bilan (Semaine & Mois)** téléchargeable en image et partageable.
 
 5. **Onglet 5 : `Profil` (Icône SVG `User`)**
    * Paramètres du profil (`Prénom`, `Nom`, Photo, Mot de passe), préférences de confidentialité par défaut, export JSON RGPD et retrait de l'étude.
@@ -312,7 +346,7 @@ Lorsqu'un utilisateur ouvre Myrte pour la première fois (via le lien normal ou 
 Pour que le cahier des charges couvre 100 % des situations techniques et fonctionnelles :
 
 ### 10.1. Cycle de vie exact d'un Défi entre Amis
-* **Qui peut lancer un défi ?** Tout utilisateur peut inviter **1 à 5 amis** dans un défi.
+* **Qui peut lancer un défi ?** Tout utilisateur peut inviter **1 à 5 amis** dans un défi (et le modifier ou l'arrêter).
 * **Durée du défi :** Au choix lors de la création : **1 semaine (du Lundi 00h00 au Dimanche 23h59)** ou **4 semaines (1 mois)**.
 * **Que se passe-t-il si on crée un défi en milieu de semaine (ex. un mercredi) ?** Le créateur choisit entre :
   * *« Démarrer dès aujourd'hui (en prenant en compte toutes les séances déjà faites depuis lundi) »* -> recommandé pour ne pas attendre !
@@ -322,10 +356,42 @@ Pour que le cahier des charges couvre 100 % des situations techniques et fonctio
 * **Fonctionnement sans réseau (forêt / trail / piscine) :** Grâce au cache local (`Dexie / IndexedDB`), un utilisateur peut ouvrir Myrte et valider sa séance même sans réseau 4G/5G ; la synchronisation avec Supabase se fait automatiquement dès que le téléphone retrouve du réseau.
 * **Mot de passe oublié :** Lien standard *« Mot de passe oublié ? »* sur l'écran de connexion envoyant un lien sécurisé Supabase Auth par e-mail.
 
-### 10.3. Gestion des Photos, Commentaires et Blocage (Sécurité & RGPD)
+### 10.3. Gestion des Photos, Posts, Commentaires et Blocage (Sécurité & RGPD)
 * **Photos :** Compressées automatiquement dans le navigateur en format `WebP` (max `1080px`, ~80 à 100 Ko par photo) avant stockage dans le bucket privé `Supabase Storage`. L'utilisateur peut supprimer sa photo à tout moment en 1 clic.
-* **Commentaires :** Visibles uniquement par les amis du posteur. L'auteur du post (et l'auteur du commentaire) peut supprimer un commentaire en 1 clic.
-* **Blocage / Retrait d'un ami :** Retirer ou bloquer un utilisateur coupe immédiatement la visibilité mutuelle des séances, des commentaires et des défis en cours.
+* **Posts & Commentaires :** Visibles uniquement par les amis autorisés. L'auteur peut modifier ou supprimer son post/commentaire en 1 clic, et l'auteur d'un post peut supprimer tout commentaire sous sa publication.
+* **Blocage / Retrait d'un ami :** Retirer ou bloquer un utilisateur coupe immédiatement la visibilité mutuelle des séances, des posts, des commentaires et des défis en cours.
+
+---
+
+## 11. Exigences de Qualité : Design Premium (Zéro « AI Slop »), Accessibilité Parfaite, CRUD Complet & Sécurité
+
+### 11.1. Refonte Design Premium (« Zéro AI Slop »)
+* Nous pouvons repartir de zéro sur toute l'interface utilisateur pour offrir un **rendu visuel haut de gamme, éditorial et sportif** (inspiré de *Strava*, *Linear*, *Apple Fitness* et *Gentler Streak*).
+* **Interdictions strictes (« Anti-AI Slop ») :**
+  * Zéro émoji dans l'interface (100 % icônes vectorielles SVG fines et cohérentes).
+  * Zéro dégradé néon violet/bleu générique typique des interfaces générées par IA.
+  * Zéro ombre baveuse ou carte surchargée de texte inutile.
+* **Direction artistique :** Palette sobre à haut contraste (fond clair chaud / ardoise sombre nette, vert forêt/émeraude dynamique et orange terracotta/corail sportif pour l'énergie), typographie ultra-lisible (`Inter` / `Plus Jakarta Sans` avec chiffres tabulaires `tabular-nums` pour les kilomètres, temps et pourcentages), micro-animations sobres et fluides.
+
+### 11.2. Accessibilité Parfaite (Conformité WCAG 2.1 AA / RGAA)
+* **Contrastes vérifiés :** Ratio de contraste $\ge 4,5:1$ sur tous les textes et $\ge 3:1$ sur tous les composants graphiques et jauges.
+* **Ne jamais reposer sur la couleur seule :** Chaque état de séance ou jauge combine **Couleur + Icône SVG + Libellé explicite** (parfait pour les daltoniens).
+* **Cibles tactiles :** Tous les boutons sur mobile mesurent au minimum **`44 x 44 px`** pour être cliquables d'une main après une séance de sport.
+* **Sémantique HTML & Clavier :** Navigation 100 % utilisable au clavier (`Tab`, `Enter`, `Escape` sur les modales avec `focus-trap`), attributs `aria-label` sur chaque bouton d'icône SVG, et vérification automatisée `axe-core` à 0 erreur sur tous les écrans.
+
+### 11.3. CRUD Complet sur 100 % des Entités
+Chaque élément créé par l'utilisateur dispose systématiquement des 4 opérations (**Créer, Lire, Modifier, Supprimer**) sans jamais se retrouver bloqué :
+* **Séances** (modifier une séance validée par erreur, corriger la distance/durée, changer un tag, supprimer une séance ajoutée en double).
+* **Créneaux de la Semaine-Type** (ajouter, modifier l'horaire/sport/distance de base, mettre en pause, supprimer).
+* **Objectifs** (créer, mettre à jour sa progression, modifier l'échéance, archiver/supprimer).
+* **Posts libres, Photos & Commentaires** (publier, éditer son texte, remplacer/supprimer une photo, supprimer un commentaire).
+* **Amis, Amis proches & Défis** (inviter, accepter/refuser, activer/retirer l'étoile Ami proche, quitter ou supprimer un défi, bloquer).
+
+### 11.4. Sécurité Maximale (Security by Design)
+* **Row Level Security (RLS) stricte sur PostgreSQL/Supabase :** Aucune table n'est accessible publiquement ; un utilisateur ne peut lire les séances/posts d'un autre compte que s'il existe une ligne `accepted` dans `friendships` (et selon le niveau de visibilité choisi : `private`, `close_friends_only` ou `friends`).
+* **Stockage Photos sécurisé :** Bucket Supabase Storage privé protégé par des règles RLS (seuls les amis autorisés peuvent charger l'image via URL signée/authentifiée).
+* **Validation stricte des entrées (Zod + contraintes SQL) :** Protection contre toute injection XSS dans les posts/commentaires, limitation de taille des fichiers images et isolation totale du site Admin (`apps/admin`) protégé par rôle administrateur serveur + MFA.
+
 
 
 
