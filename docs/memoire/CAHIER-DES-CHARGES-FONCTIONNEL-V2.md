@@ -161,13 +161,16 @@ Appuyés par l'étude de Stanford de **Shameli et al. (2017)** (`10.1145/3041021
 
 ---
 
-## 6. Parcours Bêta Unifié (`T0 -> J14 -> J28`) intégré dans l'application
+## 6. Parcours Bêta Unifié (`T0 -> J14 -> J28`) & Mécanisme de Complétion Garantie
 
-Pour que **chaque personne inscrite** (y compris les amis invités en cours de route) soit exploitable scientifiquement dans le mémoire :
-1. **Inscription (J1 de l'utilisateur) :** Consentement RGPD (2 cases) + mini-questionnaire `T0` directement intégré dans l'onboarding de Myrte (2 minutes, même compte, zéro perte).
-2. **À `J+14` (14 jours après son inscription) :** Carte interactive directement dans Myrte (3 questions rapides en 1 minute sur la simplicité et les premiers ajustements).
-3. **À `J+28` (28 jours après son inscription) :** Carte bilan `T1` directement dans Myrte.
-4. **Au-delà de `J+28` :** Utilisation libre et continue sans blocage (permettant de mesurer la **rétention spontanée post-protocole**), avec un court point bonus facultatif à `J+60`.
+Pour que **chaque personne inscrite** (y compris les amis invités en cours de route) remplisse bien les 3 jalons du mémoire :
+1. **Inscription (J1 de l'utilisateur) :** Consentement RGPD + mini-questionnaire `T0` directement intégré dans les 4 étapes d'onboarding de Myrte (impossible d'oublier de le remplir puisque c'est l'inscription elle-même).
+2. **À `J+14` (14 jours après son inscription) — Modale plein écran avec report unique de 24h :**
+   * Dès que l'utilisateur ouvre l'application à partir de son 14e jour, **une modale plein écran** s'ouvre automatiquement (*« Point mi-parcours Bêta : 3 questions en 30 secondes »*).
+   * S'il est pressé (ex. sur le point de courir), il peut cliquer **1 seule fois** sur *« Me le rappeler demain »*. À l'ouverture suivante, il doit valider les 3 questions rapides pour accéder à son écran d'accueil.
+3. **À `J+28` (28 jours après son inscription) — Modale plein écran liée au déblocage du Bilan Mensuel :**
+   * À `J+28`, le remplissage du questionnaire final `T1` (2 à 3 minutes) **débloque en récompense immédiate sa grande Carte Bilan du Mois et son récapitulatif complet des 4 semaines** !
+4. **Au-delà de `J+28` :** Utilisation libre et continue sans blocage (permettant de mesurer la **rétention spontanée post-protocole** à `J+60`).
 
 ---
 
@@ -251,46 +254,78 @@ Lorsqu'un utilisateur ouvre Myrte pour la première fois (via le lien normal ou 
 
 ---
 
-### 9.3. Les 5 Écrans Principaux de l'Application (Navigation Mobile en bas & Sidebar sur PC)
+### 9.3. Règle Design Stricte : ZÉRO Émoji dans l'Interface (100 % Icônes Vectorielles SVG)
+* **Aucun émoji Unicode** ne doit apparaître dans l'interface de l'application (les émojis changent d'aspect selon Android/iOS/Windows et font amateur).
+* **100 % des icônes sont des icônes vectorielles SVG propres et homogènes** (bibliothèque `Lucide Icons` / `Phosphor Icons` en trait fin `stroke-width: 2px`, aux couleurs de la charte Myrte) :
+  * Icônes SVG dédiées pour chacun des 7 sports (`Footprints` / Coureur, `Mountain` pour le Trail, `Bike` pour le Vélo, `Waves` pour la Piscine, `Dumbbell` pour le Renforcement, `Compass` pour la Marche, `Sparkles` pour Autre).
+  * Icônes SVG pour les statuts de séance (`CheckCircle2` = Fait, `TrendingUp` = Fait +, `RefreshCw` = Adapté, `CalendarClock` = Décalé, `Moon` = Repos choisi, `Zap` / `BellRing` = SOS Coup de mou).
+  * Icônes SVG pour les réactions sociales (`Flame` = Ça me motive, `Award` = Solide la régularité, `HeartHandshake` = Bien joué d'avoir adapté) et `Star` pour Ami proche.
 
-L'application comporte **5 onglets clairs** (barre de navigation fixe en bas sur smartphone PWA, menu latéral à gauche sur écran PC) :
+---
 
-#### Écran 1 : `🏠 Aujourd'hui / Ma Semaine` (Écran d'accueil)
-* **En haut :** Bandeau discret d'émulation des `Amis proches ★` (*« 🔥 Prisca a validé sa sortie Course EF aujourd'hui »* ou alerte rouge si un ami proche a envoyé un **`🆘 J'ai la flemme`** pour le rebooster en 1 clic).
-* **Au centre : Mes cartes de séances de la semaine** (pré-remplies par la routine) :
-  * Sur la séance du jour : les boutons d'action en 1 geste (**`✅ Fait`**, **`📈 Fait +`**, **`🔄 Adapté`**, **`📅 Décalé`**, **`🆘 J'ai la flemme`**).
-  * En validant une séance : ouverture d'un petit tiroir rapide (3 secondes) pour ajuster si besoin les km/durée/D+, ajouter le ressenti, une photo optionnelle, et générer la **Carte visuelle style Instagram**.
-* **En bas de l'écran :** Bouton **`➕ Ajouter une séance spontanée`** et bouton **`⏸️ Adapter ma semaine (Pause / Allégée)`** (et le dimanche soir : la **Carte de Rattrapage rapide**).
+### 9.4. Les 5 Écrans de l'Application Utilisateur (`apps/web`) vs Le Site Admin PC Séparé (`apps/admin`)
 
-#### Écran 2 : `👥 Mon Cercle & Défis` (L'espace social)
-* **Sous-onglet 1 : Le Fil des Proches**
-  * Les cartes de sorties validées, les cartes bilans de la semaine et les paliers d'objectifs atteints par mes `Amis` et `Amis proches ★` (avec photos).
-  * Boutons de réaction rapide (**`🔥 Ça me motive !`**, **`💪 Solide la régularité !`**, **`👏 Bien joué d'avoir adapté !`**) et espace **Commentaires** entre amis.
-* **Sous-onglet 2 : Nos Défis Équitables**
-  * Vue en direct du défi en cours avec ses amis :
-    * Jauge du **Défi à Effort Relatif Pondéré** (ex. *Axel : 20/25 km = 80 %* vs *Prisca : 42/50 km = 84 %*, plafond Zone Verte à 110–115 %).
-    * Ou grille des **5 cases du Bingo d'Équilibre** (avec la case *Renforcement musculaire* à cocher !).
-    * Ou barres des **Caps Croisés** (*3 tractions* vs *10 km*).
-* **Sous-onglet 3 : Gérer mes Amis (`Amis` & `Amis proches ★`)**
-  * Bouton **`Partager mon lien d'invitation`**, demandes reçues, et étoile `★ Ami proche` (réciproque : si l'un décoche l'étoile, les deux redeviennent simples Amis).
+#### Séparation stricte App Utilisateur / Site Admin :
+* **Application Utilisateur (`apps/web`, Mobile PWA & PC) :** Vous utilisez **exactement la même application que tous les autres participants**, sans aucun menu ou bouton Admin visible qui alourdirait votre interface.
+* **Site Web Admin séparé (`apps/admin`, pensé pour PC avec compatibilité mobile) :** Déployé sur une URL distincte et sécurisée (ex. `admin-myrte.netlify.app`), connecté à la même base de données Supabase, réservé uniquement à votre compte chercheur pour visualiser les graphes d'amis, suivre l'entonnoir Bêta (`T0 -> J14 -> J28`) et exporter les KPI du mémoire.
 
-#### Écran 3 : `🎯 Mes Objectifs & Ma Routine`
-* **Mes Objectifs actifs :** barres de progression visuelles sur mes objectifs (Régularité + Cap sportif ex. `2/3 tractions` + Bien-être), bouton pour mettre à jour un cap ou créer un nouvel objectif.
-* **Ma Semaine-Type :** édition ultra-simple de mes créneaux habituels (ajout/modification d'un sport, des tags `EF / Fractionné / Blablarun`, des km/durée/D+/D- pré-remplis, et du mode `Solo / À deux / En groupe`).
+#### Les 5 Onglets de l'Application Utilisateur (`apps/web`) :
 
-#### Écran 4 : `📊 Bilan & Progression` (Mes KPI personnels)
-* **Mes 4 compteurs factuels de progression :**
-  1. **Taux de Régularité ($A$)** du mois et évolution vs mois précédent.
-  2. **Activité maintenue grâce à l'adaptation ($D$)** (ex. *« 3 séances adaptées = 2h10 et 18 km maintenus »*).
-  3. **Volume cumulé par sport** (Séances, Heures, Km, D+/D-).
-  4. **Compteur d'encouragements & d'inspiration sociale**.
-* **Générateur de Carte Bilan (Semaine & Mois) :** carte visuelle format Story Instagram prête à être partagée dans le Cercle ou téléchargée en image.
-* **Analyse intelligente de mes créneaux :** *« Ton créneau du mercredi en groupe (Blablarun) est tenu à 100 %, tandis que ton créneau du jeudi soir saute 1 fois sur 2 par fatigue : veux-tu le passer en séance courte ou le décaler au samedi ? »*.
+1. **Onglet 1 : `Aujourd'hui / Ma Semaine` (Icône SVG `CalendarCheck`)**
+   * **En haut :** Bandeau discret d'activité du jour de mes `Amis proches` (icône SVG `Star`) ou alerte si un ami proche a déclenché le bouton **`Coup de mou / Besoin d'un boost`** (icône SVG `Zap`) pour lui répondre en 1 clic.
+   * **Au centre : Mes cartes de séances de la semaine** (pré-remplies par la routine) :
+     * Sur la séance du jour : les boutons d'action en 1 geste (`Fait`, `Fait +`, `Adapté`, `Décalé`, `Repos choisi`, `Coup de mou`).
+     * **Droit à l'erreur :** sur toute séance déjà validée, un bouton discret (`Icône Crayon : Modifier ma saisie`) permet de corriger un clic fait par erreur (ex. changer `Fait` en `Adapté` ou corriger les kilomètres).
+     * En validant une séance : tiroir rapide (3 secondes) pour ajuster km/durée/D+/D-, indiquer le ressenti, ajouter une photo optionnelle, et générer la **Carte visuelle format Story/Post**.
+   * **En bas de l'écran :** Bouton `Ajouter une séance spontanée` (icône `PlusCircle`) et bouton `Adapter ma semaine (Pause / Allégée)` (icône `SlidersHorizontal`), plus la carte de **Rattrapage rapide** le dimanche soir.
 
-#### Écran 5 : `👤 Profil & Bêta` (et `🛠️ Admin` pour votre compte)
-* Paramètres du profil (Prénom, Nom, Photo), préférences de confidentialité, téléchargement de ses données JSON et retrait de l'étude en 1 clic.
-* **Cartes des jalons Bêta (`J+14` et `J+28`)** quand l'échéance arrive.
-* **Accès au Dashboard Admin (`/admin`, visible uniquement par Axel) :**
-  * Graphe visuel des cercles d'amis, entonnoir Bêta (`T0 -> J14 -> J28 -> J60`), tableau complet des 5 KPI du mémoire (avec double score Contrat du lundi vs Contrat révisé), et bouton **`Exporter les données pseudonymisées (P01..Pxx) pour le Livrable 3`**.
+2. **Onglet 2 : `Mon Cercle & Défis` (Icône SVG `Users`)**
+   * **Sous-onglet 1 : Le Fil des Proches**
+     * Cartes de sorties validées, cartes bilans de la semaine et paliers d'objectifs atteints par mes `Amis` et `Amis proches` (avec photos).
+     * Boutons de réaction avec icônes SVG (`Flame : Ça me motive`, `ShieldCheck : Solide la régularité`, `ThumbsUp : Bien joué d'avoir adapté`) et espace **Commentaires** entre amis.
+   * **Sous-onglet 2 : Nos Défis Équitables**
+     * Vue en direct du défi en cours (Jauge **Effort Relatif Pondéré** `25 km vs 50 km` plafonnée à 110–115 %, grille **Bingo d'Équilibre** avec la case *Renforcement musculaire*, et **Caps Croisés**).
+   * **Sous-onglet 3 : Rechercher & Gérer mes Amis (`Amis` & `Amis proches`)**
+     * **Comment trouver et ajouter un ami (4 méthodes simples comme sur Strava) :**
+       1. **Barre de recherche par `Prénom` ou `Nom`** (ex. taper *« Prisca »* affiche les profils correspondants avec leur photo de profil et le bouton `[ Ajouter en ami ]`, sans jamais afficher leur adresse e-mail privée).
+       2. **Lien d'invitation direct** partageable en 1 clic sur WhatsApp / SMS / Instagram (qui connecte automatiquement les deux comptes dès l'inscription).
+       3. **QR Code personnel** affichable sur son téléphone (ultra-pratique le mercredi soir après le *U&Run* pour s'ajouter en 2 secondes !).
+       4. **Suggestions « Amis en commun »** (ex. *« Vous avez 2 amis en commun avec Lucas »*).
+     * Gestion de l'icône `Star (Ami proche)` (réciproque : nécessite l'accord des deux, et si l'un la retire, les deux redeviennent simples Amis).
+
+3. **Onglet 3 : `Objectifs & Routine` (Icône SVG `Target`)**
+   * **Mes Objectifs actifs :** barres de progression sur l'objectif de Régularité (obligatoire) et les objectifs optionnels de Cap sportif (`2/3 tractions`, `10 km`) et Bien-être.
+   * **Ma Semaine-Type :** édition rapide des créneaux habituels ou souples (7 sports, tags `EF / Fractionné / Blablarun`, km/durée/D+/D- pré-remplis, mode `Solo / À deux / En groupe`).
+
+4. **Onglet 4 : `Bilan & Progression` (Icône SVG `BarChart3`)**
+   * **Mes 4 compteurs factuels :** Taux de régularité ($A$), Activité maintenue par adaptation ($D$), Volume cumulé par sport, et Compteur d'encouragements.
+   * **Générateur de Carte Bilan (Semaine & Mois)** téléchargeable en image et partageable.
+   * **Repérage automatique des créneaux fragiles** (ex. *« Ton créneau du jeudi soir saute souvent par fatigue : veux-tu l'alléger ou le décaler ? »*).
+
+5. **Onglet 5 : `Profil` (Icône SVG `User`)**
+   * Paramètres du profil (`Prénom`, `Nom`, Photo, Mot de passe), préférences de confidentialité par défaut, export JSON RGPD et retrait de l'étude.
+
+---
+
+## 10. Règles Complémentaires (Cycle de vie des Défis, Mode Hors-Ligne & Modération)
+
+Pour que le cahier des charges couvre 100 % des situations techniques et fonctionnelles :
+
+### 10.1. Cycle de vie exact d'un Défi entre Amis
+* **Qui peut lancer un défi ?** Tout utilisateur peut inviter **1 à 5 amis** dans un défi.
+* **Durée du défi :** Au choix lors de la création : **1 semaine (du Lundi 00h00 au Dimanche 23h59)** ou **4 semaines (1 mois)**.
+* **Que se passe-t-il si on crée un défi en milieu de semaine (ex. un mercredi) ?** Le créateur choisit entre :
+  * *« Démarrer dès aujourd'hui (en prenant en compte toutes les séances déjà faites depuis lundi) »* -> recommandé pour ne pas attendre !
+  * *« Démarrer lundi prochain »*.
+
+### 10.2. Mode Hors-Ligne (Offline PWA) & Réinitialisation de mot de passe
+* **Fonctionnement sans réseau (forêt / trail / piscine) :** Grâce au cache local (`Dexie / IndexedDB`), un utilisateur peut ouvrir Myrte et valider sa séance même sans réseau 4G/5G ; la synchronisation avec Supabase se fait automatiquement dès que le téléphone retrouve du réseau.
+* **Mot de passe oublié :** Lien standard *« Mot de passe oublié ? »* sur l'écran de connexion envoyant un lien sécurisé Supabase Auth par e-mail.
+
+### 10.3. Gestion des Photos, Commentaires et Blocage (Sécurité & RGPD)
+* **Photos :** Compressées automatiquement dans le navigateur en format `WebP` (max `1080px`, ~80 à 100 Ko par photo) avant stockage dans le bucket privé `Supabase Storage`. L'utilisateur peut supprimer sa photo à tout moment en 1 clic.
+* **Commentaires :** Visibles uniquement par les amis du posteur. L'auteur du post (et l'auteur du commentaire) peut supprimer un commentaire en 1 clic.
+* **Blocage / Retrait d'un ami :** Retirer ou bloquer un utilisateur coupe immédiatement la visibilité mutuelle des séances, des commentaires et des défis en cours.
+
 
 
