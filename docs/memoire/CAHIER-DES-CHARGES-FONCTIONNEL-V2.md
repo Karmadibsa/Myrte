@@ -30,10 +30,10 @@ C'est une **application d'organisation souple, d'adaptation et de soutien choisi
 
 Lors de son inscription, l'utilisateur définit **un objectif de régularité obligatoire**. Il peut également ajouter **un objectif de cap sportif** et/ou **un objectif de bien-être rendu mesurable**. Ces deux catégories sont facultatives et peuvent être activées ou modifiées ultérieurement à tout moment dans son profil :
 
-### Catégorie A : Objectif de régularité (Process Goal — Obligatoire, socle de Myrte)
+### Catégorie A : Objectif de régularité (Process Goal — Obligatoire, socle de Myrte, sans plafond de séances)
 * **Exemples :**
-  * *« Tenir X séances par semaine »* (ex. 3 séances/semaine, tous sports confondus ou par sport).
-  * *« Réaliser X séances sur le mois »* (ex. 12 séances/mois).
+  * *« Tenir X séances par semaine »* (ex. 1, 2, 3, 4 ou 5+ séances/semaine selon le niveau et l'envie de l'utilisateur, sans jamais bloquer à 3 séances, tous sports confondus ou par sport).
+  * *« Réaliser X séances sur le mois »* (ex. 12, 16 ou 20 séances/mois).
   * *« Cumuler X heures d'activité par semaine / mois »*.
 
 ### Catégorie B : Objectifs de cap sportif (Performance / Milestone Goals — Facultatif)
@@ -77,13 +77,15 @@ Pour chaque séance (dans la routine ou en séance libre), on dispose des param�
 | **6. Renforcement musculaire** | Durée (`min`), Exercice repère optionnel (`X rép.`) | **Multi-sélection possible :** `Full body`, `Haut du corps`, `Bas du corps`, `Gainage / Core`, `Poids du corps`, `Mobilité` |
 | **7. Autre / Sport personnalisé** | Durée (`min`), **Nom du sport créé par l'utilisateur** (ex. *Padel, Escalade, Boxe, Yoga, Foot...*) | `Cardio`, `Technique`, `Match / Collectif`, `Mobilité / Détente` *(Remontée automatique dans l'Admin pour voir les sports les plus créés)* |
 
-### Paramètre transversal sur toutes les séances : « Avec qui ? »
-Chaque séance (dans la routine ou lors de la validation) comporte un sélecteur en 1 tap :
-* **`En solo`**
-* **`À deux (Binôme / Proche)`**
-* **`En groupe / Club / Run collectif`** (ex. *U&Run du mercredi soir*)
+### Paramètre transversal sur toutes les séances : « Avec qui ? », étiquettes personnalisées et fiches repères pédagogiques
+1. **Sélecteur « Avec qui ? » en 1 tap :**
+   * **`En solo`**
+   * **`À deux (Binôme / Proche)`**
+   * **`En groupe / Club / Run collectif`** (ex. *U&Run du mercredi soir*)
+2. **Étiquettes personnalisées (`Custom Tags`) :** En plus des étiquettes prédéfinies (`EF`, `Fractionné`, `Sortie longue`, `Blablarun`, etc.), chaque utilisateur peut créer librement ses propres étiquettes de séance. Ces étiquettes personnalisées remontent automatiquement dans le tableau de bord d'administration (`apps/admin`) pour observer les pratiques réelles et enrichir les choix par défaut.
+3. **Fiches repères pédagogiques et progressivité (sans programme imposé) :** Sans imposer un plan d'entraînement rigide ou médical, Myrte affiche des infobulles et fiches repères claires expliquant les bases d'une pratique durable : ce qu'est l'**Endurance Fondamentale (EF : aisance respiratoire)**, le **Fractionné**, la **Sortie longue**, l'intérêt du **Renforcement musculaire**, et la **règle de progressivité** (augmenter progressivement la durée ou le nombre de séances plutôt que de doubler brusquement sa charge après une pause).
 
-> **Intérêt pour l'analyse du mémoire :** observer et comparer descriptivement dans le Livrable 3 le maintien des séances selon qu'elles sont prévues en groupe (ex. *Blablarun / U&Run*), à deux ou en solo, et voir dans quels cas les fonctions d'adaptation et d'encouragement de Myrte sont le plus utilisées.
+> **Intérêt pour l'analyse du mémoire :** observer et comparer descriptivement (moyennes, médianes et profils) dans le Livrable 3 le maintien des séances selon qu'elles sont prévues en groupe (ex. *Blablarun / U&Run*), à deux ou en solo, et voir dans quels cas les fonctions d'adaptation et d'encouragement de Myrte sont le plus utilisées.
 
 ---
 
@@ -197,11 +199,11 @@ Pour pouvoir comparer de façon structurée l'évolution individuelle de chaque 
    * *D4 (Retour sur le Cercle et les Défis — H2).* Effet concret des encouragements, du bouton *Coup de mou* ou des défis entre amis sur la motivation.
    * *D5 (Priorisation).* Fonctionnalité préférée à garder et amélioration principale à apporter.
 
-### 6.2. Modalités de réponse dans l'application
-* **À `J0` (Inscription) :** Intégré directement au parcours d'arrivée (4 à 5 minutes).
+### 6.2. Modalités de réponse dans l'application (socle `J0 -> J14 -> J28` et suivi continu tous les 14 jours)
+* **À `J0` (Inscription) :** Intégré directement au parcours d'arrivée (4 à 5 minutes), quel que soit le jour où la personne rejoint l'application (y compris si un ami est invité en cours de route).
 * **À `J+14` :** Écran dédié à l'ouverture de l'app avec **1 seul joker de report de 24h** (*« Me le rappeler demain »*).
 * **À `J+28` :** Écran dédié qui **rend disponible la carte bilan du mois et le tableau de bord complet des 4 semaines après validation du questionnaire J28**.
-* **Au-delà de `J+28` :** Utilisation libre et continue sans blocage (avec un point bonus facultatif à `J+60`, traité hors analyse principale).
+* **Au-delà de `J+28` (`J+42`, `J+56`, `J+70`...) :** Le questionnaire dynamique continue de se déclencher automatiquement **tous les 14 jours** tout au long de l'utilisation de Myrte. Cela permet de recueillir des données longitudinales bonus au-delà du premier mois, encore plus naturelles et représentatives une fois l'effet nouveauté des quatre premières semaines passé. Si un utilisateur arrête avant `J+28`, ses réponses partielles (`J0` / `J14`) et le moment de son arrêt sont également analysés.
 
 ---
 
@@ -304,8 +306,8 @@ L'inscription comprend la création du compte, puis le questionnaire `T0` longit
 ### 9.4. Les 5 écrans de l'application utilisateur (`apps/web`) et le site Admin séparé (`apps/admin`)
 
 #### Séparation stricte App Utilisateur / Site Admin :
-* **Application Utilisateur (`apps/web`, Mobile PWA & PC) :** L'ensemble des participants utilisent la même application web, sans menu ou bouton d'administration visible dans l'interface utilisateur.
-* **Site Web Admin séparé (`apps/admin`, pensé pour PC avec compatibilité mobile) :** Déployé sur une URL distincte et sécurisée (ex. `admin-myrte.netlify.app`), connecté à la même base de données Supabase, réservé uniquement au compte chercheur pour visualiser les graphes d'amis pseudonymisés, suivre l'entonnoir Bêta (`T0 -> J14 -> J28`) et exporter les KPI du mémoire.
+* **Application Utilisateur (`apps/web`, Mobile iOS/Android PWA & Ordinateur) :** L'ensemble des utilisateurs (y compris le créateur du projet pour sa pratique personnelle avec ses amis) utilisent exactement la même application web, aussi bien sur smartphone (iPhone, Android) que sur ordinateur (pour quelqu'un qui n'utiliserait pas de téléphone). Les réponses et données du compte personnel du créateur sont automatiquement exclues des moyennes et statistiques de l'étude.
+* **Site Web Admin séparé (`apps/admin`, pensé pour PC avec compatibilité mobile) :** Déployé sur une URL distincte et sécurisée (ex. `admin-myrte.netlify.app`), connecté à la même base de données Supabase, servant à la fois à l'administration globale de la plateforme Myrte (suivi des sports et étiquettes personnalisées créés, gestion technique) et au suivi scientifique de l'étude (graphes d'amis pseudonymisés, entonnoir `J0 -> J14 -> J28 -> J42+`, statistiques descriptives moyennes/médianes par profil et export JSON des KPI).
 
 #### Les 5 Onglets de l'Application Utilisateur (`apps/web`) :
 
@@ -418,7 +420,7 @@ Chaque entité métier gérée par l'utilisateur dispose des opérations nécess
   2. **Médias & Photos :** Compression côté navigateur en `WebP` (max `1080px`, budget $\le 100\text{ Ko}$ par image), chargement différé (`loading="lazy"`), aucune vidéo en lecture automatique (`autoplay` interdit).
   3. **Réseau :** Pagination du fil du Cercle (par tranches de 15 éléments), aucun suivi GPS continu en arrière-plan, aucun traqueur publicitaire tiers.
 * **Qualification RGPD, bases légales par finalité et décision documentée sur l'AIPD :**
-  * Bien que Myrte soit une application d'organisation et de bien-être non médicale (hors Règlement UE 2017/745), le croisement d'informations d'activité physique, de ressenti de fatigue/gêne passagère ou d'objectif de forme sur plusieurs semaines peut, selon la doctrine de la CNIL (2018b, 2024), se rapprocher de données sensibles relatives à l'état de forme. Le registre RGPD (Annexe F du Livrable 2) distingue les finalités et bases juridiques : fonctionnement du compte et du service demandé par l'utilisateur (art. 6.1.b / consentement spécifique), collecte et exploitation pseudonymisée des questionnaires et traces pour le mémoire (consentement explicite art. 6.1.a et 9.2.a via deux cases distinctes non pré-cochées), partage social facultatif (paramètres de visibilité choisis par l'utilisateur) et enregistrement audio éventuel à `J28` (consentement séparé).
+  * Bien que Myrte soit une application d'organisation et de bien-être non médicale (hors Règlement UE 2017/745), le croisement d'informations d'activité physique, de ressenti de fatigue/gêne passagère ou d'objectif de forme sur plusieurs semaines peut, selon la doctrine de la CNIL (2018b, 2024), se rapprocher de données sensibles relatives à l'état de forme. Le registre RGPD (Annexe F du Livrable 2) distingue les finalités et bases juridiques : fonctionnement du compte et du service demandé par l'utilisateur (art. 6.1.b / consentement spécifique), collecte et exploitation pseudonymisée des questionnaires et traces pour le mémoire (consentement explicite art. 6.1.a et 9.2.a via deux cases distinctes non pré-cochées) et partage social facultatif (paramètres de visibilité choisis par l'utilisateur). Aucun enregistrement audio ou vocal n'est effectué.
   * **Décision AIPD (examen explicite des 9 critères WP248 / CNIL consigné en Annexe F.2 du Livrable 2) :**
     1. *Évaluation ou notation (scoring) :* **Examiné** — calcul d'indicateurs individuels descriptifs ($A_{\text{actif}}$, $D_{\text{adapt}}$, évolution `J0–J28`), sans profilage algorithmique ni conséquence externe.
     2. *Décision automatisée produisant des effets juridiques ou significatifs :* **Non applicable** — aucune décision automatisée.
