@@ -26,17 +26,17 @@ C'est une **application d'organisation souple, d'adaptation et de soutien choisi
 
 ---
 
-## 2. Système d'objectifs (les trois catégories)
+## 2. Système d'objectifs (les trois catégories au choix)
 
-Lors de son inscription, l'utilisateur définit **un objectif de régularité obligatoire**. Il peut également ajouter **un objectif de cap sportif** et/ou **un objectif de bien-être rendu mesurable**. Ces deux catégories sont facultatives et peuvent être activées ou modifiées ultérieurement à tout moment dans son profil :
+Lors de son inscription, l'utilisateur choisit librement **au moins un objectif** parmi les trois familles ci-dessous (sans plafond de séances et avec la possibilité de dépasser tout objectif). Sa fréquence hebdomadaire de référence (pour le calcul du taux de régularité et des défis équilibrés) découle directement du nombre de séances configurées dans sa **Semaine-Type** :
 
-### Catégorie A : Objectif de régularité (Process Goal — Obligatoire, socle de Myrte, sans plafond de séances)
+### Catégorie A : Objectif de régularité (Process Goal — Lié à la Semaine-Type, sans plafond et dépassable)
 * **Exemples :**
-  * *« Tenir X séances par semaine »* (ex. 1, 2, 3, 4 ou 5+ séances/semaine selon le niveau et l'envie de l'utilisateur, sans jamais bloquer à 3 séances, tous sports confondus ou par sport).
+  * *« Tenir X séances par semaine »* (ex. 1, 2, 3, 4 ou 5+ séances/semaine selon le niveau et l'envie de l'utilisateur, sans jamais bloquer à 3 séances et avec valorisation des séances en plus, tous sports confondus ou par sport).
   * *« Réaliser X séances sur le mois »* (ex. 12, 16 ou 20 séances/mois).
   * *« Cumuler X heures d'activité par semaine / mois »*.
 
-### Catégorie B : Objectifs de cap sportif (Performance / Milestone Goals — Facultatif)
+### Catégorie B : Objectifs de cap sportif (Performance / Milestone Goals — Au choix)
 L'utilisateur peut en activer un ou plusieurs selon ses sports :
 * **Course à pied :** *« Courir X km en une seule sortie »* (ex. 5 km, 10 km, 21 km) ou *« Cumuler X km sur le mois »*.
 * **Trail :** *« Boucler une sortie de X km et Y m de D+ »* ou *« Cumuler X m de D+ sur le mois »*.
@@ -45,14 +45,14 @@ L'utilisateur peut en activer un ou plusieurs selon ses sports :
 * **Marche :** *« Réaliser une marche/rando de X km »* ou *« Marcher X fois par semaine »*.
 * **Renforcement musculaire (Cap d'exercice) :** *« Réussir X répétitions d'un exercice cible »* (ex. **« Passer 3 tractions »**, **« Faire 25 pompes »**, **« Tenir 2 min de gainage »**) avec suivi du record actuel (`0 -> 1 -> 2 -> 3`).
 
-### Catégorie C : Objectifs de bien-être rendus mesurables (Outcome Goals — Facultatif)
-Pour éviter un objectif flou du type *« Je veux être plus en forme »* difficile à suivre, Myrte s'inspire de l'approche fonctionnelle personnalisée de **Stratford et al. (1995)** (*Patient-Specific Functional Scale - PSFS*, adaptée ici hors cadre clinique sur une échelle de 1 à 10 sans constituer un instrument clinique validé) et de l'opérationnalisation des buts (**Locke & Latham, 2002**) : dès que l'utilisateur choisit un objectif de bien-être, il choisit **son repère concret de la vie quotidienne** évalué de **1 à 10** à `J0`, `J14` et `J28` (ou en kilos/chiffres) :
-* **Exemples de repères concrets proposés en 1 clic (ou personnalisables) :**
-  1. *« Monter plusieurs étages d'escaliers sans être essoufflé »* (Noté de `1/10` à `10/10` à `J0`, `J14`, `J28`).
+### Catégorie C : Objectifs de bien-être, poids et mensurations rendus mesurables (Outcome Goals — Au choix)
+Pour éviter un objectif flou du type *« Je veux être plus en forme »* difficile à suivre, Myrte s'inspire de l'approche fonctionnelle personnalisée de **Stratford et al. (1995)** (*Patient-Specific Functional Scale - PSFS*, adaptée ici hors cadre clinique sur une échelle de 1 à 10 sans constituer un instrument clinique validé) et permet également un suivi corporel personnel (poids et mensurations, strictement facultatif et privé par défaut) :
+* **Exemples de repères concrets et d'indicateurs corporels proposés en 1 clic (ou personnalisables) :**
+  1. *« Monter plusieurs étages d'escaliers sans être essoufflé »* (Noté de `1/10` à `10/10` à `J0`, `J14`, `J28` et tous les 14 jours).
   2. *« Jouer au foot / courir avec mon enfant sans fatiguer »* (Noté de `1/10` à `10/10`).
   3. *« Finir ma journée de travail avec encore de l'énergie »* (Noté de `1/10` à `10/10`).
   4. *« Faire ma boucle habituelle avec une sensation d'aisance respiratoire »* (Évolution du ressenti sur le même parcours).
-  5. *« Perte de poids / Affûtage : -X kg »* (Suivi factuel de l'avancement vers la cible, ex. `-1,5 kg / -3 kg`).
+  5. *« Suivi du poids (kg) et des mensurations corporelles (cm : tour de taille, hanches, bras, cuisses, poitrine) »* : suivi factuel et privé de sa courbe d'affûtage ou de prise de muscle (sans calcul d'IMC médical).
   6. *« Prévention & Équilibre : Maintenir au moins 1 séance de renforcement ou mobilité chaque semaine »*.
 
 ### Choix de l'échéance pour chaque objectif (3 modes au choix)
@@ -91,9 +91,10 @@ Pour chaque séance (dans la routine ou en séance libre), on dispose des param�
 
 ## 4. La « Semaine-Type » (routine fixe, souple et évolutive)
 
-### 4.1. Deux modes de planification (et combinaison possible)
+### 4.1. Deux modes de planification et option « Plan de secours pré-configuré » (`Coping Plan`)
 1. **Séances à jour habituel :** ex. *Mercredi • Après le travail • Course à pied (Blablarun, 8 km, 50 min, En groupe)*.
 2. **Séances à jour flottant (« Banque de la semaine ») :** pour ceux qui n'ont pas de jour fixe (ex. *« Je veux faire 2 courses EF de 45 min et 1 renfo de 30 min cette semaine, mais je décide du jour au fur et à mesure »*).
+3. **Créneau ou séance de secours pré-configuré (`Plan B` défini à l'avance, inspiré de Scholz et al., 2008) :** Sur chaque créneau habituel (ex. *Lundi soir • Course 45 min*), l'utilisateur peut définir à l'avance sa solution de repli automatique en cas d'imprévu (ex. *« Si indisponible le lundi soir $\rightarrow$ basculer au Mardi matin »* ou *« Si manque de temps $\rightarrow$ remplacer par 20 min de renforcement à la maison »*). Le jour J, un bouton **`[ Activer mon plan de secours ]`** applique ce repli en un seul clic.
 
 ### 4.2. Créneaux horaires : repères relatifs ou heure précise (au choix)
 En s'appuyant sur **Keller et al. (2017)**, l'utilisateur peut choisir par défaut un **repère de journée relatif** (pour éviter de se sentir en retard si sa journée décale de 30 min), **ou une heure précise** (pratique pour un rendez-vous collectif à heure fixe comme le *Blablarun / U&Run* de 19h00 ou un créneau piscine) :
@@ -162,8 +163,10 @@ Appuyés par l'étude de **Shameli et al. (2017)** (`10.1145/3041021.3054172`, 2
    * **Règle d'attribution du Bingo (pour permettre un 5/5 même avec 2 séances par semaine) :** Les cinq cases du Bingo correspondent à cinq dimensions et non à cinq séances distinctes. Une même séance peut valider au maximum deux cases si elle satisfait explicitement les deux critères correspondants (par exemple, une sortie d'endurance fondamentale en groupe ou en extérieur peut valider à la fois la case 1 et la case 4 ; une séance combinant renforcement et mobilité souple peut valider les cases 2 et 3). La case 5 (« récupération + encouragement d'un ami ») peut être validée par une séance souple ou indépendamment d'une séance dès lors que l'utilisateur a pris un jour de récupération active/choisie et envoyé un encouragement à un ami. Ainsi, le Bingo n'avantage pas mécaniquement l'utilisateur qui programme davantage de séances.
 4. **Défi « Caps Croisés » (Chacun son défi, même échéance) :**
    * Chacun choisit son défi personnel sur la même période (ex. *Axel : passer 3 tractions* / *Ami : courir 10 km*) avec des jalons intermédiaires, et on suit la barre de progression en % de chacun côte à côte.
-5. **Défi « Gestion des imprévus » :**
-   * Valorise le fait que chaque séance prévue donne lieu à une **décision explicite et adaptée** (faite, adaptée, décalée ou repos raisonnable en cas de douleur/maladie) plutôt qu'à un oubli ou un abandon de l'application.
+5. **Mode « Équipe contre Équipe équilibré » (ex. 2v2, 3v3 ou 4v4 entre amis et amis d'amis) :**
+   * Lorsqu'un groupe lance un défi d'équipes, Myrte propose un **dispatching intelligent et équilibré** des équipes (en tenant compte des affinités d'amitié pour jouer avec ou contre ses proches, tout en équilibrant les profils) et calcule le score de chaque équipe à partir de la moyenne des % du contrat personnel de ses membres (plafonné à 110–115 %).
+6. **Défi Communautaire Coopératif Global (« Pierre à l'édifice » ouvert à tous) :**
+   * Un défi collectif global ouvert à l'ensemble des utilisateurs de Myrte où **chacun apporte sa pierre à l'édifice** dans une jauge commune (ex. *« Objectif commun du mois : valider ensemble 200 séances ou 100 % de la jauge collective ! »*), sans classement individuel punitif entre inconnus.
 
 ---
 
@@ -199,11 +202,13 @@ Pour pouvoir comparer de façon structurée l'évolution individuelle de chaque 
    * *D4 (Retour sur le Cercle et les Défis — H2).* Effet concret des encouragements, du bouton *Coup de mou* ou des défis entre amis sur la motivation.
    * *D5 (Priorisation).* Fonctionnalité préférée à garder et amélioration principale à apporter.
 
-### 6.2. Modalités de réponse dans l'application (socle `J0 -> J14 -> J28` et suivi continu tous les 14 jours)
-* **À `J0` (Inscription) :** Intégré directement au parcours d'arrivée (4 à 5 minutes), quel que soit le jour où la personne rejoint l'application (y compris si un ami est invité en cours de route).
-* **À `J+14` :** Écran dédié à l'ouverture de l'app avec **1 seul joker de report de 24h** (*« Me le rappeler demain »*).
-* **À `J+28` :** Écran dédié qui **rend disponible la carte bilan du mois et le tableau de bord complet des 4 semaines après validation du questionnaire J28**.
-* **Au-delà de `J+28` (`J+42`, `J+56`, `J+70`...) :** Le questionnaire dynamique continue de se déclencher automatiquement **tous les 14 jours** tout au long de l'utilisation de Myrte. Cela permet de recueillir des données longitudinales bonus au-delà du premier mois, encore plus naturelles et représentatives une fois l'effet nouveauté des quatre premières semaines passé. Si un utilisateur arrête avant `J+28`, ses réponses partielles (`J0` / `J14`) et le moment de son arrêt sont également analysés.
+### 6.2. Modalités de réponse dans l'application (fenêtres souples `J14–J18` / `J28–J32`, suivi tous les 14 jours et micro-formulaire d'inactivité)
+* **Consigne affichée en haut de chaque formulaire :** *« Il n'y a ni bonne ni mauvaise réponse : ce n'est pas vous qui êtes évalué(e), mais l'application Myrte. Merci de répondre le plus franchement possible, sans chercher à gonfler vos résultats. »*
+* **À `J0` (Inscription) :** Intégré directement au parcours d'arrivée (4 à 5 minutes), quel que soit le jour où la personne rejoint l'application.
+* **Fenêtre `J+14` (`J14 à J18`) :** Disponible dès le 14e jour sur une fenêtre souple de 5 jours avec possibilité de reporter une fois au lendemain (*« Me le rappeler demain »*) pour ne jamais gêner un utilisateur au moment où il lance sa séance.
+* **Fenêtre `J+28` (`J28 à J32`) :** Écran dédié qui **rend disponible la carte bilan du mois et le récapitulatif complet des 4 semaines après validation**.
+* **Au-delà de `J+28` (`J+42`, `J+56`, `J+70`...) :** Le questionnaire dynamique continue de se déclencher automatiquement **tous les 14 jours** tout au long de l'utilisation de Myrte, offrant des données longitudinales bonus encore plus naturelles une fois l'effet nouveauté du premier mois passé.
+* **Micro-formulaire automatique en cas de 14 jours sans utilisation (30 secondes) :** Si un utilisateur ne se connecte plus pendant 14 jours consécutifs, une notification douce lui propose un questionnaire en 1 clic pour indiquer la raison de sa pause (*Manque de temps/imprévus*, *Fatigue/blessure/vacances*, *Je continue le sport sans le noter*, ou *L'application ne me convenait pas*).
 
 ---
 
