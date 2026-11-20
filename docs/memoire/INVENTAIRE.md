@@ -2,9 +2,8 @@
 
 ## 1. Dépôt GitHub — [Karmadibsa/Myrte](https://github.com/Karmadibsa/Myrte)
 
-- **`docs/livrable-2-revision` ([PR #25](https://github.com/Karmadibsa/Myrte/pull/25)) :** branche active de consolidation du **Livrable 2** (17 pages de corps + 3 pages de bibliographie APA 7 = 20 pages + 15 pages d’annexes A à F) et du **Cahier des Charges Fonctionnel & Scientifique V2**.
-- **`dev` :** branche d’intégration technique du monorepo `pnpm` (`apps/web`, `apps/admin`, `packages/*`, `supabase/` avec 99 migrations SQL et 99 fichiers de tests `pgTAP`).
-- **`main` :** branche de production (la [PR #11](https://github.com/Karmadibsa/Myrte/pull/11) reste en brouillon jusqu’à la finalisation V2 et la validation complète des gates locales décrites dans [`docs/development/LOCAL-GATE.md`](../development/LOCAL-GATE.md)).
+- **`main` :** branche de référence propre et à jour (fusionnée le 20 novembre 2026 via les PR #25 et #11), contenant le monorepo complet (`apps/web`, `apps/admin`, `packages/*`, `supabase/` avec 99 migrations SQL et 99 fichiers de tests `pgTAP`), le **Livrable 2 finalisé** (17 pages de corps + 3 pages de bibliographie APA 7 = 20 pages + 15 pages d’annexes A à F) et le **Cahier des Charges Fonctionnel & Scientifique V2**.
+- **`dev` :** branche d’intégration technique synchronisée sur le même commit de référence que `main`, prête pour le développement des fonctionnalités V2 (décembre 2026 – fin janvier 2027).
 
 ---
 

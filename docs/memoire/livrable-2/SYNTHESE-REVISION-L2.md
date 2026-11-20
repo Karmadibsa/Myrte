@@ -1,7 +1,7 @@
 # Synthèse de la révision académique du Livrable 2 — Myrte
 
 **Date de consolidation finale :** 20 novembre 2026  
-**Branche :** `docs/livrable-2-revision` ([PR #25](https://github.com/Karmadibsa/Myrte/pull/25))  
+**Branches synchronisées :** `main` & `dev` (fusionnées via [PR #25](https://github.com/Karmadibsa/Myrte/pull/25) et [PR #11](https://github.com/Karmadibsa/Myrte/pull/11))  
 **Archive historique conservée intacte :** `docs/memoire/archives/L2-v0.70-original-septembre-2026.docx`
 
 ---
