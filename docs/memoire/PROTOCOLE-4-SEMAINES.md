@@ -1,72 +1,42 @@
-# Protocole de test Myrte — 4 semaines
+# Protocole méthodologique Myrte — 4 semaines continues (`J1 à J28`) et suivi bi-hebdomadaire (`J42+`)
 
-**Décision de cadrage du 6 novembre 2026.** Ce protocole remplace, pour la prochaine version du livrable 2, les durées de 8 à 12 semaines et l'objectif fixe de dix personnes du brouillon v0.70. Il reprend le périmètre annoncé dans le livrable 1.
+**Statut :** Protocole consolidé et intégré dans le Livrable 2 (20 novembre 2026)  
+**Documents de référence :** [`livrable-2/06 — Livrable 2 — Revue de littérature et protocole méthodologique.pdf`](livrable-2/06%20—%20Livrable%202%20—%20Revue%20de%20littérature%20et%20protocole%20méthodologique.pdf) (Sections 3 & 4, Annexes B à F) et [`CAHIER-DES-CHARGES-FONCTIONNEL-V2.md`](CAHIER-DES-CHARGES-FONCTIONNEL-V2.md).
 
-## Objectif
+---
 
-Vérifier si Myrte aide des adultes qui commencent ou reprennent une activité physique à :
+## 1. Objectif et hypothèses évaluées
 
-1. organiser leur pratique selon leurs contraintes ;
-2. comprendre des écarts entre séances prévues et réalisées ;
-3. décider de petits ajustements réalisables.
+Observer en conditions réelles comment **Myrte** (application web / PWA sur iOS, Android et ordinateur) aide des adultes majeurs volontaires à organiser leur activité physique, à comprendre les écarts entre séances prévues et réalisées, et à ajuster leur semaine :
 
-**Hypothèse centrale (H1)** : le suivi « prévu → réalisé → contexte → bilan » peut aider les participants à mieux comprendre et ajuster leur organisation. Le Cercle social reste facultatif et pourra recevoir des retours exploratoires ; il n'impose pas de seconde expérimentation.
+1. **Hypothèse principale (`H1` — Compréhension et ajustement autonome, §3.2) :** comparer ce qui était prévu, ce qui a réellement été fait (`Fait comme prévu`, `Fait +`, `Adapté`, `Repos choisi` ou `Annulé`, après un éventuel déplacement `Décalé` ou l’ajout d’une séance spontanée) et les conditions du jour (*météo défavorable, retour tardif du travail, fatigue, légère gêne*) au sein d’un suivi non prescriptif (plan de secours pré-configuré, fiches repères et capsules *« Le saviez-vous ? »*) aide l’utilisateur à moins culpabiliser et à ajuster concrètement son organisation.
+   - **Règle de décision exclusive à `J28` (Annexe E.2) :** classement reproductible de chaque participant en **(1) Cas favorable** ($\ge 1$ imprévu rencontré + $\ge 1$ ajustement tracé en base + retour positif `C2a >= 4` ou `D2/D3` positif + charge `C1 <= 3`), **(2) Cas défavorable** (imprévus sans ajustement tracé et `C2a <= 2` ou `D1 < 5`, ou abandon lié à une charge `C1 >= 4`), **(3) Cas mixte** (critère favorable + critère défavorable, divergence traces/déclaratif, ou `T1` manquant malgré `J14` rempli et traces d’adaptation), ou **(4) Cas non évaluable** (arrêt avant `J14` sans questionnaire de suivi, ou 4 semaines sans aucun imprévu rencontré). `H1` est soutenue si $\ge 5$ cas sont évaluables (catégories 1 à 3) et qu’une majorité est favorable.
+2. **Hypothèse secondaire exploratoire (`H2` — Soutien social choisi, sorties locales et défis équilibrés, §3.3) :** évaluée par mécanisme social (*Cercle et encouragements*, *bouton SOS « Coup de mou »*, *sorties collectives locales par sélection manuelle de ville et rayon en km sans GPS*, *défis en binôme ou Équipe vs Équipe plafonnés à 115 %*, *Défi Communautaire Coopératif global plafonné à 110 %*) en distinguant **(a) participants exposés**, **(b) utilisateurs effectifs**, et **(c) effet observé** (motivation `C3/D4a`, maintien perçu `D4b`, pression `C4/D4`, et liaison horodatée à 24h avec l’état final de la séance — ou *aucune séance prévue dans les 24h* — pour le SOS et les sorties inscrites au planning).
 
-## Participants
+---
 
-- **Au moins cinq participants de la cible ayant effectué le suivi** : engagement du L1, et non quota officiel Epitech.
-- Si possible, recruter sept à huit volontaires pour anticiper les interruptions.
-- Adultes de 18 ans ou plus, débutant/reprenant une pratique ou rencontrant des difficultés à la maintenir.
-- Écarter les situations dans lesquelles la demande relève d'un suivi médical, thérapeutique ou de rééducation.
-- Participation volontaire avec information et consentement appropriés ; le créateur de l'application ne compte pas comme participant.
+## 2. Échantillon et critères de sélection (§4.2)
 
-## Déroulement
+- **Public cible :** adultes majeurs volontaires (18 ans et plus, tous âges), hors suivi médical ou rééducation, répartis sur trois profils complémentaires (reprise après une pause, rythme irrégulier de 1 à 3 séances/semaine, ou pratique déjà régulière de 3 à 4+ séances/semaine).
+- **Taille de l’échantillon :** socle minimum de **7 à 10 volontaires recrutés au départ** (en privilégiant les duos et petits groupes d’amis) afin de garantir **au moins 5 suivis complets sur 4 semaines**, tout en laissant les inscriptions ouvertes aux invitations d’amis jusqu’à la clôture `J0`.
+- **Exclusion du créateur :** le créateur utilise la même application (`apps/web`) avec ses proches, mais son compte est intégralement exclu des moyennes et statistiques de l’étude.
 
-| Moment                         | Action                                                           | Durée visée                          |
-| ------------------------------ | ---------------------------------------------------------------- | ------------------------------------ |
-| Avant J1 — T0                  | Notice, consentement, situation initiale et questions courtes    | 5 à 10 min                           |
-| J1 à J28                       | Usage habituel de la version stable du MVP                       | Quelques minutes au fil des semaines |
-| Vers J14 — point intermédiaire | Trois questions sur obstacles, compréhension et charge de saisie | 3 à 5 min                            |
-| Vers J28 — T1                  | Questions de fin et exemples concrets d'ajustements              | 10 à 15 min                          |
+---
 
-L'observation s'étend sur **environ quatre semaines**. Garder le parcours essentiel stable pendant l'étude ; documenter les corrections indispensables.
+## 3. Déroulement temporel et jalons intégrés (§4.3, Annexes C & D)
 
-## Questions et indicateurs minimaux
+| Moment du protocole | Contenu de l’étape | Support intégré dans Myrte | Durée |
+| :--- | :--- | :--- | :--- |
+| **À l’inscription (`T0 / J0`)** | Notice RGPD (Annexe B), dissociation compte (`art. 6.1.b`) / consentement étude (`art. 6.1.a` & `9.2.a`, 2 cases non pré-cochées : si refus, `study_opt_in = false` et saut automatique des questionnaires), questionnaire initial `T0` (`Q1–Q4`, `Volet A` sur 5, `Volet B` sur 10 + poids/mensurations facultatifs) et configuration de la Semaine-Type (prorata des séances prévues si inscription en cours de semaine). | Formulaire `J0` intégré (Annexes B et C) | 4 à 5 min (ou 2 min hors étude) |
+| **De `J1` à `J28` (et au-delà)** | Planification souple avec plan de secours en 1 clic, fiches repères et capsules *« Le saviez-vous ? »*, validation des séances et des conditions du jour (*météo, retard, fatigue, légère gêne*), accès permanent à l’onglet `Bilan`, et usage libre du Cercle, des sorties locales et des défis. | Application web / PWA Myrte (`apps/web`) | Quelques min / semaine |
+| **Fenêtre `J14` (`J14 à J18`)** | Reprise du socle commun (`Volet A` sur 5 et `Volet B` dynamique sur les 2 dernières semaines avec journalisation de la cible active) + évaluation de l’application (`Volet C : C1, C2a, C2b, C3, C4, C5`). | Formulaire dynamique intégré (Annexe D.1) | 4 à 5 min |
+| **Fenêtre `J28` (`J28 à J32`), puis tous les 14 jours (`J42, J56…`) ou pause** | Bilan des 4 semaines (traces principales arrêtées à `J28` ; reprise Volets A, B, C + `Volet D : D1, D2 à 4 options, D3, D4a/D4b, D5`), poursuivi tous les 14 jours jusqu’en avril 2027. Après 14 jours consécutifs sans connexion, priorité au micro-formulaire de pause (`Volet E / E1` à 6 options sans terme médical). | Formulaire dynamique intégré (Annexe D.2) | 5 à 8 min (ou 30 s si pause) |
 
-**T0 :** situation de pratique, nombre approximatif de séances sur les quatre dernières semaines, principaux obstacles, capacité perçue à organiser une semaine et à l'adapter, attentes vis-à-vis de Myrte.
+---
 
-**À mi-parcours :** ce qui fonctionne, ce qui bloque, et la charge de suivi ressentie.
+## 4. Conformité RGPD, hébergement UE et AIPD préalable (§4.7, Annexes B & F)
 
-**T1 :** reprendre les questions comparables au T0 ; demander un exemple précis d'écart et de décision, ce qui a aidé ou gêné, ce qui serait conservé ou supprimé.
-
-**Traces d'usage du MVP, uniquement nécessaires à l'analyse :**
-
-- séances planifiées et leur état (réalisée, adaptée, déplacée, non réalisée, éventuellement spontanée) ;
-- raisons courtes lorsqu'elles sont utiles et volontairement renseignées ;
-- consultation du bilan et ajustements observables ;
-- usage très faible ou abandon, conservés comme résultats descriptifs.
-
-Éviter GPS, suivi continu, poids, fréquence cardiaque, blessures et autres données de santé non indispensables.
-
-## Analyse
-
-- Comparer T0 et T1 **par participant**, sans prétendre établir une causalité.
-- Croiser une déclaration (« j'ai compris pourquoi ce créneau ne marche pas ») et les traces d'usage lorsqu'elles existent.
-- Décrire aussi les cas sans bénéfice, les abandons, les bugs et la charge de saisie.
-- Présenter quelques tendances descriptives et exemples pseudonymisés. Pas de test statistique d'efficacité avec un si petit groupe.
-- Conclure sur les mécanismes perçus et les améliorations prioritaires du MVP, **pas sur une habitude durable prouvée en un mois**.
-
-## Éthique et conservation
-
-Information claire, participation libre, retrait possible, limitation des données, pseudonymes P01/P02, séparation des coordonnées de contact et des analyses. Préciser avant recrutement les modalités réelles de stockage, d'accès, d'effacement et la durée de conservation ; vérifier les bases juridiques applicables et les documents de consentement. Aucun export brut de données réelles vers GitHub.
-
-## Sections de la v0.70 à aligner
-
-- **3.2** : horizon d'observation H1 (4 semaines).
-- **3.3 et 4.1** : H2 social exploratoire, non nécessaire au test principal.
-- **4.2 à 4.6** : 5 participants minimum prévus, calendrier J0/J14/J28, indicateurs et analyse.
-- **4.7** : durée annoncée et notices de consentement cohérentes.
-- **4.8 et conclusion** : limites de 4 semaines et du petit échantillon.
-- **Annexes B à E** : questionnaires, entretien intermédiaire/final, notice et conservation.
-
-**Références :** [livrable 1](https://docs.google.com/document/d/1v70dUrRx84K92DxmQGmXyzd81EFA-mQ7cesqIHCLc7M/edit) et [livrable 2 v0.70](https://docs.google.com/document/d/15VhMJn5o90LICjLyVo4y0ZgECOs4FYbm/edit). Ce fichier fixe le protocole validé ; le manuscrit L2 n'a pas encore été réécrit.
+- **Dissociation compte / étude :** tout utilisateur qui ne coche pas les deux cases de recherche ou clique ensuite sur *« Se retirer de l’étude »* conserve son accès applicatif (`study_opt_in = false`), saute les questionnaires de recherche, est exclu des exports JSON et voit ses données purgées des jeux d’analyse déjà extraits avant publication.
+- **Hébergement et sécurité :** base PostgreSQL Supabase hébergée dans l’**Union européenne (région UE)** avec politiques **Row Level Security (RLS)** testées sous `pgTAP`, hébergement web statique Netlify sous Clauses Contractuelles Types UE, et interface `apps/admin` isolée sous double authentification **MFA AAL2**.
+- **AIPD complète avant `J0` :** réalisation et consignation formelle d’une **Analyse d’Impact relative à la Protection des Données (AIPD)** avant l’ouverture des inscriptions (critères WP248 1, 3 et 4 retenus par précaution en Annexe F.2).
+- **Durées de conservation dissociées :** compte applicatif conservé tant qu’il est actif (suppression en 1 clic ou après 12 mois d’inactivité totale) ; données pseudonymisées de l’étude (`P01, P02…`) supprimées au plus tard **6 mois après la soutenance ou 12 mois après la fin de la collecte**.

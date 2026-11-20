@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
-cd /d "%~dp0" || goto :error
+cd /d "%~dp0.." || goto :error
 title Myrte - Initialisation et mise a jour Git
 echo === MYRTE : GIT DEV ===
 where git >nul 2>&1

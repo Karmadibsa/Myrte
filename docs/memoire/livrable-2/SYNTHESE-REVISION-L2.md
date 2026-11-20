@@ -1,77 +1,43 @@
 # Synthèse de la révision académique du Livrable 2 — Myrte
 
-**Date de révision :** 6 novembre 2026  
-**Branche :** `docs/livrable-2-revision`  
-**Base de départ conservée intacte :** `docs/memoire/archives/L2-v0.70-original-septembre-2026.docx`
+**Date de consolidation finale :** 20 novembre 2026  
+**Branche :** `docs/livrable-2-revision` ([PR #25](https://github.com/Karmadibsa/Myrte/pull/25))  
+**Archive historique conservée intacte :** `docs/memoire/archives/L2-v0.70-original-septembre-2026.docx`
 
 ---
 
-## 1. Fichiers produits dans `docs/memoire/livrable-2/`
+## 1. Fichiers officiels produits dans `docs/memoire/livrable-2/`
 
-1. **`06 — Livrable 2 — Revue de littérature et protocole méthodologique.docx`** : version Word complète, éditable, intégrant le corps du Livrable 2, la bibliographie APA 7 et le dossier des annexes méthodologiques (avec table et pagination autonomes conformément au §10 du sujet officiel EPITECH).
-2. **`06 — Livrable 2 — Revue de littérature et protocole méthodologique.pdf`** : version PDF générée directement depuis Microsoft Word 16.0 pour relecture et contrôle visuel de la mise en page.
-3. **`Annexes — Protocole méthodologique 4 semaines.docx`** : tiré à part opérationnel des annexes méthodologiques (A à F) pour faciliter l'exploitation terrain (notice de consentement, questionnaires T0 / J14 / T1, grille d'analyse, registre RGPD).
-4. **`SYNTHESE-REVISION-L2.md`** : le présent document de synthèse et d'audit de conformité.
-
----
-
-## 2. Bilan de l'audit de la version v0.70 et corrections appliquées
-
-### 2.1. Ce qui était déjà solide dans la v0.70 (conservé et valorisé)
-
-- **Problématique et positionnement non prescriptif** : fidélité au Livrable 1 (« _observer, comprendre, ajuster_ ») et rappel honnête des résultats exploratoires ($N = 19$, non représentatifs).
-- **Socle bibliographique scientifique** : les **21 références scientifiques** citées dans la v0.70 (ainsi que la 22e issue du Livrable 1, `Kritz et al., 2026`) ont toutes été vérifiées une par une via l'API Crossref : auteurs, années, titres, revues, numéros d'articles et DOI sont 100 % exacts et réels.
-- **Modèle conceptuel** : articulation claire entre motivation autonome (`Teixeira et al., 2012`), planification de l'action et d'adaptation (`Scholz et al., 2008` ; `Peng et al., 2022` ; `Braun et al., 2023`), ressenti affectif post-effort (`Hardy & Rejeski, 1989` ; `Rhodes & Kates, 2015`) et prévention du technostress (`Krukowski et al., 2024` ; `Werner & Bischof, 2024`).
-- **Gouvernance RGPD et éthique** : séparation stricte entre données de contact et code participant (`P01`, `P02`...), double case de consentement non pré-cochée, accord distinct pour l'audio, exclusion de l'auteur du panel et absence totale de données médicales ou GPS.
-
-### 2.2. Problèmes identifiés dans la v0.70 et corrigés dans la nouvelle version
-
-| Domaine                                          | Anomalie constatée dans la v0.70                                                                                                                                                                            | Correction apportée dans la version consolidée                                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Protocole expérimental**                       | Protocole lourd de **8 à 12 semaines**, ~10 participants, bilans hebdomadaires externes de 10 min et 3 entretiens longs (20–45 min).                                                                        | Alignement intégral sur **`PROTOCOLE-4-SEMAINES.md`** : **4 semaines (`J1` à `J28`)**, **$\ge 5$ participants complets** (7 à 8 recrutés), et **3 jalons légers** (`T0` 5–10 min, `J14` 3–5 min, `T1` 10–15 min).                                                                                                                                                                                      |
-| **Justification de l'évolution depuis L1**       | Passage sous silence de l'évolution depuis le Livrable 1 (cycles de 2–3 semaines de janvier à mai 2027 et deux hypothèses au même niveau).                                                                  | Explication transparente et argumentée en **sections 3.2, 3.3 et 4.3** (sans aucune référence aux brouillons internes du L2) : passage des mini-cycles de 2–3 semaines du Livrable 1 à **1 cycle continu de 4 semaines (`J1`–`J28`) sur MVP stabilisé**, prévention de la fatigue d'enquête (`Kidman et al., 2024`), et hiérarchisation entre **H1 (principale)** et **H2 (secondaire exploratoire)**. |
-| **Portée scientifique sur 4 semaines**           | Risque de confusion entre suivi à court terme et formation d'habitude.                                                                                                                                      | Distinction explicite en **sections 3.2, 4.3 et 4.8** : 4 semaines ne prouvent pas une habitude durable (`Lally et al., 2010` : médiane 66 j, jusqu'à 254 j ; `Singh et al., 2024`), mais permettent d'observer **4 boucles hebdomadaires complètes d'autorégulation** (`planifier → réaliser/adapter → consulter le bilan → ajuster la semaine suivante`).                                            |
-| **Style rédactionnel et lisibilité**             | Paragraphes denses, jargon académique parfois rigide et mentions internes (`v0.70`, `30 septembre 2026`).                                                                                                   | Réécriture dans un style clair, direct et naturel (niveau M2 humain, sans tournures « IA » artificielles), paragraphes aérés avec points clés mis en valeur, et couverture alignée sur le titre et la problématique exacts du Livrable 1.                                                                                                                                                              |
-| **État de l'art marché & réglementaire (L1)**    | Les 6 applications comparées (`Gentler Streak`, `DOZ`, `Motion`, `Goals`, `Iterofit`, `WeSweat`) et les sources réglementaires (`UE 2017/745`, `CNIL`, `Arcep`) manquaient.                                 | Ajout de la **section 2.6** (tableau comparatif des 6 solutions + cadre réglementaire `UE 2017/745`, `CNIL 2018a, 2018b, 2020, 2024`, `Arcep 2026` + méta-analyse `Kritz et al., 2026`) conformément au guide méthodologique EPITECH (§2.6 Approche Projet).                                                                                                                                           |
-| **État technique réel du MVP & _By Design_**     | Passages obsolètes (« _La stack précise sera choisie pendant la conception_ », mention de commentaires libres ou d'une échelle 1–5 de motivation non implémentée).                                          | Mise à jour complète en **section 4.1** avec l'état réel vérifié sur `dev` (tableau des **4 niveaux de maturité** incluant les 99/99 tests pgTAP, les 433 tests unitaires et les 55 tests E2E Web restant à isoler) et tableau des **5 dimensions _By Design_** (§2.7 EPITECH).                                                                                                                        |
-| **Mise en page Word, Sommaire et Bibliographie** | Le `SOMMAIRE` (p. 2–3) incluait par erreur tous les titres d'annexes (`Titre1`/`Titre2`) ; `C.` et `D.` étaient décalés en p. 23 ; page 35 quasi vide ; pas d'italique ni retrait négatif en bibliographie. | Correction des styles XML (`AnnexHeading1`/`AnnexHeading2`), `SOMMAIRE` sur 1 page, `TABLE DES ANNEXES` alignée sur 1 page, bibliographie APA 7 avec retrait négatif et italiques, suppression de la page orpheline finale.                                                                                                                                                                            |
+1. **[`06 — Livrable 2 — Revue de littérature et protocole méthodologique.docx`](06%20—%20Livrable%202%20—%20Revue%20de%20littérature%20et%20protocole%20méthodologique.docx)** : version Word complète, propre (sans commentaires ni marques de révision), intégrant le corps du Livrable 2 (17 pages), la bibliographie APA 7 (3 pages, soit **20 pages** au total pour la séquence numérotée principale) et le dossier des annexes méthodologiques A à F (15 pages numérotées séparément conformément au §10 du sujet officiel EPITECH).
+2. **[`06 — Livrable 2 — Revue de littérature et protocole méthodologique.pdf`](06%20—%20Livrable%202%20—%20Revue%20de%20littérature%20et%20protocole%20méthodologique.pdf)** : version PDF officielle générée directement depuis Microsoft Word (39 pages physiques, 43 renvois de sommaires vérifiés).
+3. **[`Annexes — Protocole méthodologique 4 semaines.docx`](Annexes%20—%20Protocole%20méthodologique%204%20semaines.docx)** : tiré à part opérationnel des annexes méthodologiques (Annexes A à F : matrice de la littérature, notice d’information et consentement RGPD dissocié, questionnaires intégrés `T0/J0`, `J14–J18`, `J28–J32`, `J42+` et `Volet E`, grille d’évaluation et règles de classement `H1/H2`, registre RGPD et décision d’AIPD avant `J0`).
+4. **[`../CAHIER-DES-CHARGES-FONCTIONNEL-V2.md`](../CAHIER-DES-CHARGES-FONCTIONNEL-V2.md) (et [`.docx`](../CAHIER-DES-CHARGES-FONCTIONNEL-V2.docx))** : spécification fonctionnelle, scientifique et technique V2 alignée à 100 % sur le Livrable 2.
 
 ---
 
-## 3. Vérification de la pagination et du volume EPITECH
+## 2. Synthèse des consolidations réalisées pour le Livrable 2
 
-L'exigence de volume du sujet officiel (`sujet-memoire-mba2.pdf`, §6.2 et §10) fixe une fourchette de **15 à 20 pages** pour le Livrable 2, avec une pagination des annexes autonome :
-
-- **Pages de garde et Sommaire (non numérotées) :** 2 pages (Page 1 : couverture ; Page 2 : `SOMMAIRE`).
-- **Corps paginé du Livrable 2 (`Page 1` à `Page 20`) :**
-  - Sections `1. Introduction` à `5. Conclusion du Livrable 2` (Arial 12 pt, interligne 1,5 exact, justifié) : **`Page 1` à `Page 17` (17 pages)**.
-  - `Références bibliographiques` (33 entrées APA 7) : **`Page 18` à `Page 20` (3 pages)**.
-  - **Total de la section paginée principale : 17 pages hors bibliographie / 20 pages bibliographie comprise.** Le document respecte donc strictement la fourchette officielle de **15 à 20 pages**, que la bibliographie soit comptée dedans ou à part.
-- **Dossier des Annexes méthodologiques (pagination autonome) :**
-  - Couverture des annexes + `TABLE DES ANNEXES` : 2 pages.
-  - Annexes `A` à `F` : **`Annexes · Page 1` à `Annexes · Page 10` (10 pages pleines, sans ligne orpheline)**.
+| Volet du Livrable 2 | Consolidation apportée dans la version finale (20/11/2026) |
+| :--- | :--- |
+| **1. Volume & Mise en page EPITECH (§6.2 & §10)** | **17 pages de corps** (`Page 1` à `Page 17`, Arial 12 pt, interligne 1,5, justifié) + **3 pages de bibliographie APA 7** (`Page 18` à `Page 20`, 35 références vérifiées) = **20 pages**, respectant strictement la cible de **15 à 20 pages** (que la bibliographie soit comptée avec le corps ou à part) + **15 pages d’annexes** numérotées séparément (`Annexes · Page 1` à `Page 15`). Les 43 champs `PAGEREF` du `SOMMAIRE` et de la `TABLE DES ANNEXES` sont synchronisés dans le XML du `.docx` et dans le `.pdf`. |
+| **2. Rappel fidèle du Livrable 1 & Portée scientifique (§§1, 2.1–2.6)** | Rappel exact des résultats exploratoires du L1 ($N = 19$ : `12/19` rythme réaliste, `11/19` planification adaptable, `11/19` et `9/19` freins déclarés sur la saisie et les notifications, `15/19` déclarant que les encouragements d’un proche peuvent influencer positivement leur pratique contre `1/19` classant une fonction d’encouragement comme prioritaire). Distinction des plages de `Lally et al. (2010 : 18–254 j)` et `Singh et al. (2024 : 4–335 j)`, présentation du repère inspiré de `Stratford et al. (1995)` comme auto-évaluation propre à Myrte interprétée au niveau individuel, distinction entre ressenti pendant l’effort (`Rhodes & Kates, 2015`) et *Feeling Scale* post-séance (`Hardy & Rejeski, 1989`), et précision exacte des échantillons de `Peng et al. (2022 : 41 essais, 35 en méta-analyse)`, `Braun et al. (2023 : 359 étudiants, 5 252 propositions dont 361 non codables/sans stratégie)`, `Kidman et al. (2024 : médiane 70 % à 100 j)` et `Krukowski et al. (2024 : 19 essais, 6 agrégés pour l’AP)`. |
+| **3. Modèle conceptuel V2 & Règles de décision exclusives `H1` / `H2` (§§3.1–3.3, Annexe E.2)** | Intégration des 3 familles d’objectifs (régularité liée à la semaine-type, cap sportif sur 7 sports, bien-être sur 10 et/ou poids et mensurations facultatifs), du plan de secours pré-configuré en 1 clic, des fiches repères et capsules *« Le saviez-vous ? »*, des conditions du jour (*météo, retard, fatigue, légère gêne*), des sorties locales par ville et rayon sans GPS, et des défis équilibrés (110 % en coopératif, 115 % en duel relatif). Fixation de **4 catégories mutuellement exclusives pour `H1`** (*favorable, défavorable, mixte, non évaluable*, avec seuil $\ge 5$ cas évaluables et majorité favorable) et d’un **décompte structuré par mécanisme social pour `H2`** (*exposés → utilisateurs effectifs → motivation `D4a`, maintien `D4b`, pression `C4/D4` et liaison à 24h aux séances*). |
+| **4. Protocole 4 semaines, suivi continu tous les 14 jours & Preuves *By Design* (§§4.1–4.6)** | Socle minimum de 7 à 10 inscrits au départ (pour $\ge 5$ suivis complets sur 4 semaines `J1–J28`, traces principales arrêtées à `J28`, prorata en cas d’inscription en milieu de semaine), prolongé par un point court automatique tous les 14 jours (`J42, J56…`) jusqu’en avril 2027 et un micro-formulaire prioritaire d’inactivité (`Volet E`, 30 s après 14 jours sans connexion). Ajout d’une **preuve observable à la recette** pour chacun des 5 principes *By Design* (§4.1) et lien direct vers l’espace de pilotage [Notion Myrte](https://app.notion.com/p/3e2c433807ab814ea6b6f087961b4450) (§2.6 & §5). |
+| **5. Conformité RGPD, dissociation compte/étude & AIPD avant `J0` (§4.7, Annexes B & F)** | Dissociation stricte entre la création du compte applicatif (`art. 6.1.b`, avec consentement spécifique révocable pour le poids/mensurations hors étude) et la participation volontaire à l’étude (`art. 6.1.a` et `9.2.a` via 2 cases non pré-cochées : saut automatique de `T0, J14, J28, J42+, Volet E` si `study_opt_in = false`, exclusion des exports et purge des jeux déjà extraits en cas de retrait). Mention des destinataires (Axel Momper + Supabase en région UE et Netlify sous Clauses Contractuelles Types UE), des durées de conservation dissociées et **décision formelle de réaliser et consigner une AIPD complète avant `J0`** (critères WP248 1, 3 et 4 retenus par précaution en Annexe F.2). |
 
 ---
 
-## 4. Liste de contrôle de conformité EPITECH
+## 3. Liste de contrôle de conformité EPITECH avant dépôt (02/12/2026)
 
-| Critère officiel EPITECH (`sujet-memoire-mba2.pdf` & `guide-methodologique-apprenant-mba2.pdf`) | Statut   | Emplacement dans le Livrable 2 révisé                      |
-| ----------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------- |
-| Rappel de la problématique et continuité avec le Livrable 1                                     | Conforme | Section 1 (`Page 1`-`Page 2`)                              |
-| Revue de littérature scientifique, sectorielle et réglementaire (Approche Projet §2.6)          | Conforme | Sections 2.1 à 2.6 (`Page 2`-`Page 7`) & Annexe A          |
-| Modèle conceptuel et hypothèses falsifiables (H1 principale, H2 exploratoire)                   | Conforme | Sections 3.1 à 3.3 (`Page 7`-`Page 9`)                     |
-| Justification de l'architecture du MVP et des 5 dimensions _By Design_ (§2.7)                   | Conforme | Section 4.1 (`Page 9`-`Page 11`)                           |
-| Échantillonnage ($\ge 5$ participants complets, 7 à 8 recrutés) et critères d'inclusion         | Conforme | Section 4.2 (`Page 11`-`Page 12`)                          |
-| Protocole 4 semaines (`J1`-`J28`) et explication de l'évolution depuis L1                       | Conforme | Section 4.3 (`Page 12`-`Page 13`)                          |
-| Outils de collecte complets (`T0`, `J14`, `T1`) et méthode de triangulation                     | Conforme | Sections 4.4 à 4.6 (`Page 13`-`Page 15`) & Annexes C, D, E |
-| Conformité RGPD, consentement éclairé, retrait et minimisation                                  | Conforme | Section 4.7 (`Page 15`-`Page 16`) & Annexes B, F           |
-| Limites méthodologiques anticipées (dont horizon 4 semaines et maturité E2E)                    | Conforme | Section 4.8 (`Page 16`-`Page 17`)                          |
-| Normes typographiques (Arial 12 pt, interligne 1,5, justifié, APA 7) et volume (15-20 p.)       | Conforme | Vérifié sur `.docx` et `.pdf` (`Page 1` à `Page 20`)       |
-
----
-
-## 5. Points restant à valider avec le tuteur ou avant lancement terrain (`J1`)
-
-1. **Validation formelle du protocole de 4 semaines avec le tuteur pédagogique :** présenter l'arbitrage méthodologique exposé en sections 3.3 et 4.3 (passage à 4 semaines continues sur MVP stable avec 3 jalons légers `T0`/`J14`/`T1` et statut exploratoire de `H2`).
-2. **Stabilisation des parcours E2E Web avant `J1` :** bien que le socle SQL/RLS (`99/99` pgTAP) et les tests unitaires (`433/433` Vitest) soient à 100 %, isoler les jeux de données Playwright Web (55 tests en échec sur 123 liés au partage d'état des comptes `PTEST01`–`PTEST08`) et vérifier sur mobile réel le flux `T0 → planification → 5 états de séance → bilan hebdomadaire` avant d'ouvrir l'application aux volontaires.
-3. **Support pratique des questionnaires `T0`, `J14` et `T1` :** choisir le support d'administration des formulaires reproduits en Annexes B, C et D (formulaire numérique sobre conforme RGPD ou document individuel remis aux participants) et initialiser localement (hors GitHub) la table de correspondance `P01`–`P08`.
+| Critère officiel EPITECH (`sujet-memoire-mba2.pdf` & `guide-methodologique-apprenant-mba2.pdf`) | Statut | Emplacement dans le Livrable 2 |
+| :--- | :--- | :--- |
+| Rappel de la problématique et continuité avec le Livrable 1 | **Conforme** | Section 1 (`Page 1`–`Page 2`) |
+| Revue de littérature scientifique, applicative (6 comparables + PWA) et réglementaire (§2.6) | **Conforme** | Sections 2.1 à 2.6 (`Page 3`–`Page 8`) & Annexe A |
+| Modèle conceptuel et hypothèses avec règles de décision (`H1` principale, `H2` exploratoire) | **Conforme** | Sections 3.1 à 3.3 (`Page 8`–`Page 10`) & Annexe E.2 |
+| Approche Projet, périmètre du MVP V2 et preuves de recette des 5 dimensions *By Design* (§2.7) | **Conforme** | Section 4.1 (`Page 10`–`Page 12`) |
+| Échantillonnage ($\ge 5$ suivis complets, 7 à 10 recrutés au départ) et critères d’inclusion | **Conforme** | Section 4.2 (`Page 12`) |
+| Protocole 4 semaines (`J1–J28`), suivi tous les 14 jours (`J42+`) et évolution depuis le L1 | **Conforme** | Section 4.3 (`Page 12`–`Page 13`) |
+| Indicateurs, questionnaires intégrés (`T0`, `J14`, `J28`, `J42+`, `Volet E`) et méthode d’analyse | **Conforme** | Sections 4.4 à 4.6 (`Page 13`–`Page 15`) & Annexes C, D, E |
+| Éthique, dissociation compte/étude, RGPD, hébergement UE et décision d’AIPD avant `J0` | **Conforme** | Section 4.7 (`Page 15`–`Page 16`) & Annexes B, F |
+| Limites méthodologiques anticipées et jalons L3 (10/02/2027) / L4 (04/07/2027) + lien Notion | **Conforme** | Sections 4.8 & 5 (`Page 16`–`Page 17`) |
+| Normes typographiques (Arial 12 pt, interligne 1,5, justifié, APA 7) et volume ($\le 20$ p.) | **Conforme** | Vérifié sur `.docx` et `.pdf` (`Page 1` à `Page 20` + 15 p. d’annexes) |

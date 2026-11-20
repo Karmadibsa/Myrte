@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
-cd /d "%~dp0" || goto :failed
+cd /d "%~dp0.." || goto :failed
 title Myrte - Installation et tests locaux
 set "DIAG_STAGE=startup"
 if not exist "package.json" (echo [ERREUR] Placez ce script a la racine du ZIP Myrte. & goto :failed)
@@ -104,7 +104,7 @@ if errorlevel 1 (
  echo [AVERTISSEMENT] PowerShell absent : impossible de generer le rapport partageable.
  exit /b 1
 )
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\create-safe-diagnostic.ps1" -Stage "%DIAG_STAGE%" -Outcome "%~1" -RepositoryRoot "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0create-safe-diagnostic.ps1" -Stage "%DIAG_STAGE%" -Outcome "%~1" -RepositoryRoot "%CD%"
 if errorlevel 1 (
  echo [AVERTISSEMENT] Diagnostic non genere. Ne transmettez pas le journal brut.
  exit /b 1
