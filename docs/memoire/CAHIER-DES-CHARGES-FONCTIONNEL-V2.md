@@ -23,6 +23,7 @@ C'est une **application d'organisation souple, d'adaptation et de soutien choisi
 | **6. Bouton SOS « Coup de mou » & Boosts bienveillants** | **Höhener et al. (2026)** (`10.2196/67136`) ; **Berli et al. (2018)** (`10.1177/0146167217739264`) | Un encouragement envoyé au bon moment par un proche est associé à une hausse de l'activité le jour même, à condition qu'il reste bienveillant et sans pression. |
 | **7. Soutien donné aux proches** | **Inagaki & Orehek (2017)** (`10.1177/0963721417695459`) | Encourager et soutenir activement ses proches soutient également l'engagement personnel de celui qui donne ce soutien. |
 | **8. Défis normalisés par rapport au contrat personnel** | **Shameli et al. (2017)** (`10.1145/3041021.3054172`) ; **Weber & Hertel (2007)** (`10.1037/0022-3514.93.6.973`) ; **Adams et al. (2022)** (`10.1016/j.amepre.2021.09.014`) ; **Boss et al. (2023)** (`10.1002/pchj.662`) | Sur 2 500 défis (800 000 journées), les compétitions en volume brut découragent quand les niveaux sont très inégaux (Shameli et al., 2017). Calculer le score en % du contrat personnel de chacun (avec une règle de score plafonnée à 110 % en mode coopératif et 115 % en duel relatif) vise à limiter l'avantage lié aux différences de volume initial. |
+| **9. Divulgation progressive (Progressive Disclosure) en 3 niveaux de lecture** | **Nielsen (2006)** (*NN/g Progressive Disclosure*) ; **Forsey et al. (2025)** (*Ergonomics in Design*, `10.1177/10648046241273291`) | Hiérarchiser l'interface en couches (*Niveau 1 : Comprendre & Agir en 3 secondes* → *Niveau 2 : Identifier & Ajuster en tiroir* → *Niveau 3 : Approfondir via les fiches « Comprendre / Le saviez-vous ? » et le Bilan Sankey*) évite la surcharge cognitive sur mobile tout en gardant les explications riches accessibles en un clic. |
 
 ---
 
@@ -445,3 +446,172 @@ Chaque entité métier gérée par l'utilisateur dispose des opérations nécess
     9. *Exclusion du bénéfice d'un droit, d'un service ou d'un contrat :* **Non applicable** — accès à l'application maintenu même en cas de refus ou retrait du volet étude (`study_opt_in = false`) et effacement immédiat en un clic.
     * **Décision formelle :** Bien que l'étude pilote ne soit pas à grande échelle (critère 5 non rempli), la présence retenue par précaution des critères 1, 3 et 4 conduit à **réaliser et consigner formellement une Analyse d'Impact relative à la Protection des Données (AIPD) complète avant `J0`** (couvrant nécessité, proportionnalité, risques d'accès illégitime ou de ré-identification, et mesures techniques/organisationnelles : dissociation compte/étude, double consentement explicite `art. 9.2.a`, pseudonymisation `P01`, chiffrement, isolation RLS testée sous `pgTAP`, MFA AAL2 sur `apps/admin` et purge en 1 clic).
   * **Durées de conservation dissociées :** Le compte applicatif personnel est conservé tant qu'il est actif (et supprimé en 1 clic à la demande de l'utilisateur ou après **12 mois d'inactivité totale**), tandis que les données pseudonymisées de l'étude sont intégralement supprimées au plus tard à la première des deux échéances suivantes : **six mois après la soutenance ou douze mois après la fin de la collecte**.
+
+---
+
+## 12. Architecture UX en Divulgation Progressive (3 niveaux de lecture) et les 10 Règles du Design System
+
+### 12.1. Principe de Divulgation Progressive (*Progressive Disclosure* — Nielsen, 2006 ; Forsey et al., 2025)
+Lorsqu'un utilisateur ouvre Myrte avant ou après sa séance (souvent sur smartphone), il ne doit jamais être submergé par 40 informations simultanées. Inspirée du principe de **divulgation progressive** (Jakob Nielsen, *Nielsen Norman Group*, `https://www.nngroup.com/articles/progressive-disclosure/` ; Forsey et al., 2025, *Designing for Learnability: Improvement Through Layered Interfaces*, `https://doi.org/10.1177/10648046241273291`) et d'une séparation claire entre **Vue Pratique (Action)** et **Vue Comprendre (Explications & Pédagogie)**, chaque page de Myrte est structurée en **trois niveaux de lecture** :
+
+1. **NIVEAU 1 — COMPRENDRE & AGIR EN 3 SECONDES (Vue principale épurée, 3 à 5 indicateurs clés maximum) :**
+   * Répond immédiatement aux 3 questions prioritaires : *« Où en est ma semaine ? »*, *« Qu'est-ce qui nécessite mon attention ? »*, *« Quelle est mon action du jour ? »*.
+   * Sur l'accueil (`Onglet 1 : Aujourd'hui / Ma Semaine`) :
+     * En-tête synthétique : **`2 / 3 séances • 1 adaptée • Semaine-Type active`** + bandeau discret d'activité ou d'alerte SOS des `Amis proches ★`.
+     * Carte de la **séance du jour** prête à l'emploi (ex. *Mercredi • Après le travail • Course EF 45 min • 7 km*) avec **1 bouton principal mis en avant** (`[ Fait comme prévu ]`) et les actions d'ajustement rapide (`[ Activer mon plan de secours : Jeudi matin ]`, `[ Adapter / Décaler ]`, `[ SOS Coup de mou ]`).
+     * Maximum 3 prochaines séances visibles directement ; le reste de la semaine est replié ou accessible d'un glissement.
+2. **NIVEAU 2 — IDENTIFIER & AJUSTER (Tiroirs fluides contextuels sans quitter l'écran) :**
+   * S'ouvre uniquement au clic sur une action (avec une transition CSS fluide `cubic-bezier(0.22, 1, 0.36, 1)`) :
+     * **Tiroir de validation / adaptation :** sélection en 1 tap des **conditions du jour** (*Météo défavorable / Pluie*, *Rentré plus tard du travail*, *Fatigue*, *Légère gêne physique*), choix de l'adaptation (*Passé en EF au lieu de Fractionné*, *Durée réduite à 25 min*, *Autre sport*), case contrefactuelle (*« Sans cette adaptation, j'aurais probablement annulé »*) et curseur visuel *Feeling Scale* (`-5 à +5`).
+3. **NIVEAU 3 — APPROFONDIR À LA DEMANDE (Bouton « Comprendre / Le saviez-vous ? » & Détails du Bilan) :**
+   * Au lieu d'alourdir la carte de séance avec de longs textes théoriques, chaque carte ou étiquette (`EF`, `Fractionné`, `Sortie longue`, `Renforcement`, `Progressivité`) comporte un bouton discret **`[ Comprendre / Le saviez-vous ? ]`** (icône SVG `BookOpen` ou `Lightbulb`).
+   * En cliquant dessus, un panneau pédagogique (« Vue Comprendre ») s'ouvre sans faire perdre l'étape en cours : objectif de ce type de séance en 1 phrase, repère concret (ex. *« En Endurance Fondamentale, tu dois pouvoir parler sans être essoufflé »*), pourquoi c'est utile, et conseils pratiques étiquetés par sport (`Course à pied / Trail` ou `Tous sports`).
+
+---
+
+### 12.2. Les 10 Règles UX/UI du Design System Myrte (inspirées du système de design Banko)
+
+Ces 10 règles s'appliquent obligatoirement au **Prototype HTML interactif** comme à l'application finale **React / PWA (`apps/web` et `apps/admin`)** :
+
+| # | Règle UX/UI | Application concrète et repères chiffrés dans Myrte |
+| :--- | :--- | :--- |
+| **Règle 1** | **Hiérarchie typographique stricte selon l'importance** | Grille typographique stable (`Inter` / `Plus Jakarta Sans` + chiffres `font-variant-numeric: tabular-nums`) :<br>• **Titre de page / Chiffre KPI majeur :** `26–30 px` (`font-weight: 700`)<br>• **Titre de section :** `20–22 px` (`font-weight: 600`)<br>• **Texte principal / Carte :** `15–16 px` (`font-weight: 400/500`, interligne `1.5`)<br>• **Texte secondaire / Métadonnée :** `13–14 px` (contraste vérifié $\ge 4,5:1$) |
+| **Règle 2** | **Couleurs sémantiques stables (jamais décoratives ni seules)** | Une couleur d'état = une signification unique partout dans l'application, **toujours associée à une icône SVG + un libellé explicite** :<br>• **Vert Émeraude (`#10B981` / surface `#ECFDF5`) :** `Fait comme prévu`, `Fait +`, objectif tenu.<br>• **Ambre / Terracotta (`#F59E0B` / `#EA580C`) :** `Adapté`, `Plan de secours activé`, séance sauvée.<br>• **Bleu Indigo (`#4F46E5` / `#6366F1`) :** `Décalé`, `Information / Capsule Le saviez-vous ?`, `Repos choisi`.<br>• **Corail / Rouge doux (`#E11D48`) :** `Annulé`, alerte `SOS Coup de mou`, erreur.<br>• **Violet Myrte (`#4727A8` / `#6F4EE8`) :** Identité de marque, navigation active, défis coopératifs. |
+| **Règle 3** | **Une priorité claire par écran** | Chaque onglet possède **1 bloc dominant** (Niveau 1), **quelques cartes d'identification** (Niveau 2) et **les détails à la demande** (Niveau 3). La page d'accueil ne affiche jamais toute l'application d'un coup. |
+| **Règle 4** | **Regrouper ce qui va ensemble** | Sur une séance : l'horaire, le sport, l'objectif, le plan de secours et les conditions du jour appartiennent au même bloc de pilotage. Les commentaires des amis, les photos et l'historique détaillé sont séparés dans leur zone dédiée. |
+| **Règle 5** | **Réduire la densité initiale** | Maximum **3 à 5 indicateurs clés** en haut d'un écran ; maximum **3 prochaines séances** développées sur l'accueil ; utilisation de sous-onglets, filtres par sport et panneaux extensibles (*Vue Compacte vs Vue Détaillée*). |
+| **Règle 6** | **Échelle d'espacement cohérente (4 / 8 px)** | Échelle unique : `4 px`, `8 px`, `12 px`, `16 px`, `24 px`, `32 px`. Espacement interne (*padding*) des cartes de **`16 à 24 px`** avec surfaces différenciées (fond de page `#F8F7FA` en clair / `#0F1117` en sombre, cartes `#FFFFFF` / `#181B23`, bordures subtiles `1px solid`). |
+| **Règle 7** | **1 seul bouton principal fortement mis en avant par zone** | Sur la carte du jour, `[ Valider ma séance ]` est le bouton primaire plein ; les actions secondaires (`[ Plan de secours ]`, `[ Adapter ]`, `[ Décaler ]`, `[ Modifier ]`) utilisent des boutons secondaires/contours sobres pour ne jamais mettre 5 boutons au même poids visuel. |
+| **Règle 8** | **Navigation organisée par intentions (5 entrées)** | Barre de navigation claire séparée du contenu :<br>1. **`Aujourd'hui`** (Agir sur ma semaine)<br>2. **`Cercle & Défis`** (Soutenir et partager)<br>3. **`Objectifs & Routine`** (Préparer ma semaine-type et mes repères)<br>4. **`Bilan`** (Comprendre mes progrès et mes flux)<br>5. **`Profil`** (Gérer mes réglages, la confidentialité et mes données) |
+| **Règle 9** | **Composants réutilisables et transitions fluides** | Les badges de statut, cartes de séance, barres de progression en %, jauges de défis et tiroirs modaux utilisent exactement les mêmes composants partout, avec des micro-transitions fluides (`180–240 ms cubic-bezier`, désactivées si `prefers-reduced-motion: reduce`). |
+| **Règle 10** | **Lisibilité et accessibilité avant la décoration** | Contrastes WCAG 2.1 AA / 2.2 AA $\ge 4,5:1$, cibles tactiles $\ge 44 \times 44\text{ px}$, focus clavier visible (`:focus-visible`), zéro émoji Unicode (100 % icônes vectorielles SVG `Lucide`). |
+
+---
+
+## 13. Diagramme de Flux / Sankey et visualisations de données (`Onglet Bilan` & `apps/admin`)
+
+Pour rendre immédiatement parlante l'hypothèse principale `H1` (*comment l'utilisateur réagit face aux imprévus et sauve sa régularité grâce à l'adaptation et au plan de secours*), l'**Onglet 4 (`Bilan & Statistiques`)** ainsi que le **Dashboard Chercheur (`apps/admin`)** intègrent un **Diagramme de Flux / Sankey interactif en SVG** accompagné de graphiques clairs :
+
+### 13.1. Le Diagramme de Sankey « Du Prévu au Réalisé face aux aléas »
+Le diagramme de Sankey trace visuellement le parcours des séances sur les 4 semaines (ou le mois sélectionné) en **3 colonnes reliées par des rubans proportionnels** :
+1. **Colonne 1 (Gauche — Origine) :**
+   * `Séances prévues au contrat initial` (ex. `16 séances prévues sur 4 semaines`) + `Séances spontanées bonus` (ex. `+2 séances`).
+2. **Colonne 2 (Milieu — Conditions & Contexte rencontrés) :**
+   * `Créneau normal (sans obstacle)` (ex. `9 séances`)
+   * `Imprévus & Obstacles documentés` (ex. `7 séances` : *Retard travail / Manque de temps*, *Fatigue*, *Météo / Pluie*, *Légère gêne physique*).
+3. **Colonne 3 (Droite — Issue / État final de la séance) :**
+   * **Flux Vert Émeraude :** `Fait comme prévu` & `Fait +` (séances normales + séances maintenues telles quelles malgré un imprévu).
+   * **Flux Bleu Indigo :** `Sauvées par Plan de secours / Décalées puis faites` (séances qui auraient sauté le jour J mais ont été réalisées sur le créneau de repli).
+   * **Flux Ambre / Terracotta :** `Adaptées` (durée raccourcie, passage en EF au lieu de fractionné, ou remplacement par renfo/marche).
+   * **Flux Ardoise :** `Repos choisi` (décision raisonnable de récupération).
+   * **Flux Corail discret :** `Annulées` (séances perdues).
+
+> **Lecture immédiate (Niveau 1 + Niveau 2 au survol/clic) :** Au-dessus du Sankey, une phrase de synthèse explicable résume le flux : *« Sur **7 séances perturbées par un imprévu** ce mois-ci (fatigue, pluie, travail), tu en as **sauvé 5 (71 %)** grâce à ton plan de secours ou en adaptant la séance, représentant **3h15 et 26 km maintenus** ! »* En cliquant sur un ruban du Sankey (ex. *Adaptées*), la liste filtrée des séances correspondantes s'affiche juste en dessous.
+
+### 13.2. Les 3 autres graphiques complémentaires de l'Onglet Bilan
+1. **Graphique en barres empilées semaine par semaine (`S1 → S2 → S3 → S4`) :** montre la constance hebdomadaire (`Fait comme prévu`, `Fait +`, `Adapté`, `Plan de secours`, `Bonus`) par rapport à la ligne de cible du contrat hebdomadaire.
+2. **Courbes d'évolution multi-objectifs (`J0 → J14 → J28 → J42+`) :**
+   * Progression des **Caps sportifs** (ex. `Tractions : 0 → 1 → 2 → 3` ; `Course : 5 km → 8 km → 10 km`).
+   * Évolution du **repère concret du quotidien sur 10** (ex. *Monter 3 étages sans être essoufflé : `4/10 → 6/10 → 8/10`*).
+   * Courbe privée facultative du **poids (`kg`) et des mensurations (`cm`)**.
+3. **Comparaison descriptive par contexte social (`En solo` vs `À deux` vs `Sortie groupe / Blablarun`) :** barres horizontales montrant le taux de maintien selon que la séance est prévue seul, en binôme ou en rendez-vous collectif.
+
+---
+
+## 14. Système intégré de signalement visuel et contextuel : « Bug ou idée ? »
+
+Afin de permettre aux pré-testeurs (dès le Prototype HTML déployé sur Netlify) puis aux participants de la Bêta de signaler un bug ou de proposer une idée d'amélioration **en pointant directement l'élément concerné sur l'écran**, Myrte intègre nativement le module **« Bug ou idée ? »**.
+
+### 14.1. Parcours utilisateur en 4 étapes fluides
+**`[ Bug ou idée ? ]` → 1. Je pointe un élément sur l'écran → 2. Je choisis Bug ou Idée et j'explique → 3. Je vérifie l'aperçu et le contexte → 4. Je confirme.**
+
+1. **Point d'entrée discret mais toujours accessible :**
+   * Un bouton sobre **`[ Bug ou idée ? ]`** (icône SVG `MessageSquarePlus` ou `Crosshair`) placé dans la barre supérieure de l'application (et dans `Onglet 5 : Profil / Aide`).
+2. **Étape 1 — Mode sélection visuelle d'un élément (avant toute ouverture de formulaire) :**
+   * Le clic sur `Bug ou idée ?` active immédiatement le **mode ciblage visuel** sans ouvrir de modale bloquante :
+     * Un bandeau flottant compact en haut/bas de l'écran affiche : *« Cliquez ou touchez l'élément que vous voulez signaler »* avec deux boutons : **`[ Pas d'élément précis (retour général) ]`** et **`[ Annuler (Échap) ]`**.
+     * Au survol (souris), au focus clavier (`Tab` + `Entrée`) ou au premier toucher (mobile), l'élément d'interface ciblé (carte, bouton, jauge, graphique Sankey, champ, onglet via attributs `data-myrte-target` ou sélecteur sémantique) est entouré d'un **contour visuel net (`2px solid #F08A24` + halo doux)** et son nom lisible s'affiche en infobulle (ex. `Aujourd'hui → Carte Séance → Bouton « Activer mon plan de secours »`).
+     * Le clic intercepte l'événement (`event.preventDefault()`, `event.stopPropagation()`) pour **ne jamais déclencher l'action habituelle du bouton**.
+3. **Étape 2 — Formulaire léger adapté au choix « Un bug » ou « Une idée » :**
+   * Affiche en haut l'élément ciblé : **`Élément concerné : Aujourd'hui → Bouton « Activer mon plan de secours »`** (avec un lien `[ Changer d'élément ]` qui conserve le texte déjà saisi).
+   * Sélecteur en 1 tap : **`[ Un bug (quelque chose ne fonctionne pas) ]`** ou **`[ Une idée (amélioration ou suggestion) ]`**.
+   * **Si « Un bug » :**
+     * Titre court (ex. *« Le bouton ne décale pas au mardi »*).
+     * Accordéon discret `Préciser (facultatif)` : gravité (`Visuel`, `Gênant`, `Fonction indisponible`, `Bloquant`) et *« Comment reproduire ? »*.
+     * Champ principal en bas au-dessus des boutons d'action : *« Que s'est-il passé ? »*.
+   * **Si « Une idée » :**
+     * Titre court.
+     * Accordéon discret `Préciser (facultatif)` : *« Quel problème cela résoudrait-il ? »*.
+     * Champ principal en bas : *« Quelle est votre idée ? »*.
+4. **Étape 3 — Capture automatique du contexte non sensible (`Privacy by Design`) :**
+   * Le module attache uniquement les métadonnées techniques et structurelles sûres :
+     * `screen_name` (ex. `Onglet 1 : Aujourd'hui`),
+     * `target_type` & `target_label` (ex. `button` / `Activer mon plan de secours`, lu depuis `data-myrte-label` et **jamais** depuis `innerText` ou `value` d'un champ contenant des données personnelles comme le poids, l'e-mail, un commentaire privé ou le nom d'un ami),
+     * `viewport_mode` (`Mobile 390x844` ou `Desktop 1440x900`, thème `light`/`dark`, version de l'application).
+5. **Étape 4 — Prévisualisation, validation explicite et envoi (compatible Netlify Forms dès la maquette HTML + Supabase en V2) :**
+   * Avant l'envoi, un écran d'aperçu montre exactement ce qui sera transmis (texte + chemin de l'élément + métadonnées techniques visibles par l'utilisateur).
+   * **Fonctionnement réel dès la Maquette HTML sur Netlify (`0 €`) :**
+     * Le prototype inclut un formulaire HTML caché configuré avec **`data-netlify="true" name="myrte-feedback"`**.
+     * Lorsqu'un testeur (Prisca, William, Stéphane...) confirme son signalement sur l'URL Netlify de la maquette, une requête `POST` envoie le rapport directement dans l'onglet **Forms** de ton compte Netlify (qui peut t'envoyer un e-mail instantané sur `momper.axel.99@gmail.com`), tout en le sauvegardant aussi dans le `localStorage` du navigateur (consultable et exportable en JSON dans un petit tiroir *« Mes retours envoyés »*).
+   * **Fonctionnement en V2 Production :** enregistré en plus dans la table Supabase `feedback_reports` et consultable dans `apps/admin`.
+
+---
+
+## 15. Prototype HTML interactif (Validation UX préalable), Site Vitrine, Switch PC/Mobile et Jeu de données fictives vivantes
+
+Conformément à la démarche itérative d'Approche Projet (§2.6 du Livrable 2), le développement V2 commence par une **maquette HTML/CSS/JS interactive complète** (sans dépendance lourde, lisible localement en 1 clic et déployée sur Netlify) permettant de tester l'ergonomie auprès des proches avant de figer le code React/Supabase final.
+
+### 15.1. Architecture d'accès : Site Vitrine + Maquette Interactive + Switch Vue PC / Vue Mobile
+1. **Barre de contrôle du Prototype (en haut sur PC) :**
+   * Lorsqu'on ouvre la maquette sur un ordinateur, une barre supérieure discrète propose :
+     * **Switch d'affichage instantané :** **`[ Vue Ordinateur (Desktop large) ]`** $\leftrightarrow$ **`[ Vue Smartphone (Cadre mobile 390×844 interactif centré) ]`** (et sur un vrai smartphone, la vue mobile plein écran s'affiche nativement).
+     * **Sélecteur de persona en 1 clic :** permet de basculer instantanément entre le point de vue d'**`Axel (Pratiquant régulier, 4 séances/sem.)`**, **`Prisca (Binôme & Ami proche ★, 2–3 séances/sem.)`**, **`Stéphane (Collègue, horaires chargés & plan de secours)`** ou **`Nouvel inscrit (Parcours J0 & Questionnaire T0)`**.
+     * **Switch Thème Clair / Sombre** et bouton **`[ Bug ou idée ? ]`**.
+2. **Page d'accueil « Site Vitrine Myrte » (intégrée en entrée ou onglet `Présentation du projet`) :**
+   * Présente l'identité de Myrte (*« Bouger à son rythme. Observer, comprendre, ajuster. »*), les 3 piliers scientifiques, un aperçu visuel du Sankey et des défis équilibrés, et deux boutons : **`[ Explorer la démo interactive ]`** et **`[ Rejoindre l'expérimentation ]`**.
+3. **Script de lancement local en 1 double-clic sous Windows (`scripts/launch-prototype.bat`) :**
+   * Un script batch permettant de lancer un serveur local léger et d'ouvrir automatiquement la maquette interactive dans le navigateur sur PC pour tester la vue Desktop et la vue Mobile.
+
+### 15.2. Panel réel de pré-testeurs et Jeu de données fictives vivantes (« Le Cercle d'Axel »)
+Pour que la maquette interactive soit immédiatement vivante et parlante lors des tests avec la famille et les collègues, les données fictives du prototype mettent en scène les vrais prénoms du panel identifié (avec des données sportives fictives réalistes sur 4 semaines) :
+
+* **Cercle Famille & Proches (pré-testeurs identifiés) :**
+  1. **Axel (Créateur — Lunéville / Nancy, 4 séances/semaine) :** Course à pied (`EF`, `Fractionné`, `Blablarun Lunéville` du mercredi 18h30), Trail (`Sortie longue D+`) et Renforcement musculaire. *Objectifs :* Régularité 4 séances/sem. + Cap *« Passer 3 tractions (actuel : 2/3) »* & *« 10 km course »* + Bien-être/Poids *« Monter 3 étages sans essoufflement (8/10) & Affûtage -2 kg »*.
+  2. **Prisca (`Ami proche ★` — 100 % sûre) :** Course à pied (`EF`, `Blablarun`) & Renforcement / Marche active (2 à 3 séances/semaine). En défi *Effort Relatif Pondéré* et *Bingo 5 cases* avec Axel ; utilise le bouton *SOS Coup de mou* un soir de fatigue et valide une séance adaptée de 25 min grâce au boost reçu.
+  3. **Marie (100 % sûre) & Mathieu (frère de Marie) :** pratique régulière / reprise souple, contribuent au *Défi Communautaire Coopératif (« Pierre à l'édifice »)* et aux sorties locales (`Nancy + 10 km`).
+  4. **William (100 % sûr) & Maëllia (sœur d'Axel) :** Course / Vélo / Renfo (3 séances/semaine), participent au défi *Équipe contre Équipe équilibré (2v2 / 3v3)*.
+  5. **Samuel (100 % sûr), Vincent & Gérôme :** profils complémentaires (reprise et maintien hebdomadaire, usage des fiches repères *« Comprendre l'EF / Le saviez-vous ? »*).
+  6. **Matis, Florian (frères de Prisca) & Océane (copine de Matis) :** jeunes adultes actifs en duo/groupe, testeurs des défis *Caps Croisés* et du *Bingo d'équilibre*.
+* **Cercle Collègues (pré-testeurs identifiés) :**
+  7. **Stéphane (100 % sûr), Thomas (100 % sûr) & Maxime :** adultes avec contraintes d'horaires de travail (*créneaux relatifs « Après le travail »* ou *« Pause midi »*). Illustrent parfaitement l'activation en 1 clic du **Plan de secours pré-configuré** (*« Réunion tardive le mardi soir → basculé sur le créneau de secours du jeudi midi »*) et la baisse de culpabilité mesurée par `H1`.
+* **Piste communautaire locale :**
+  8. **Groupe `Lun&Run / Blablarun Lunéville` :** représenté dans le module de **Sorties collectives locales par sélection manuelle de ville et rayon** (*« Lunéville + 15 km autour • Mercredi 18h30 • Sortie EF conviviale 45 min »*).
+
+---
+
+## 16. Système d'e-mails transactionnels et gouvernance GitHub (Branches, Issues, PR)
+
+### 16.1. Système d'envoi d'e-mails sobres et utiles (4 scénarios uniquement)
+Conformément à la politique de sobriété (§8.5 — zéro spam quotidien culpabilisant), l'architecture prévoit uniquement **4 e-mails transactionnels** (via Supabase Auth + Edge Function connectée à un service transactionnel gratuit type *Resend* ou *Netlify Emails*) :
+1. **E-mail d'authentification & sécurité :** confirmation d'adresse e-mail à l'inscription et lien sécurisé *« Mot de passe oublié »*.
+2. **E-mail d'invitation au Cercle (à la demande explicite d'un utilisateur) :** lorsqu'Axel invite un proche par e-mail avec son lien pré-rempli (`myrte.app/invite/...`).
+3. **E-mail doux d'ouverture des jalons d'étude (`J14–J18` et `J28–J32`, ou `Volet E` après 14 jours d'inactivité) :** envoyé **uniquement aux participants `study_opt_in = true`** qui n'ont pas encore ouvert l'application sur la fenêtre du jalon (*« Ton point d'étape de 4 minutes est disponible dans Myrte »*).
+4. **E-mail de notification « Bug ou idée ? » pour l'administrateur (`momper.axel.99@gmail.com`) :** envoyé automatiquement lorsqu'un testeur soumet un signalement visuel sur la maquette Netlify ou sur l'application V2.
+
+### 16.2. Gouvernance GitHub : Branches, Nomenclature des Issues et Pull Requests
+1. **Règles de branches strictes (aucun push direct sur `main`) :**
+   * **`main` :** branche de référence stable (production / livrables validés). **Aucun commit direct sur `main` n'est autorisé** ; toute mise à jour de `main` passe par une Pull Request depuis `dev`.
+   * **`dev` :** branche d'intégration continue du projet.
+   * **Branches de travail courtes depuis `dev` :**
+     * `feat/<issue>-<slug>` (nouvelle fonctionnalité ou écran, ex. `feat/26-interactive-html-prototype`)
+     * `fix/<issue>-<slug>` (correction de bug)
+     * `ui/<issue>-<slug>` (design system, divulgation progressive, Sankey, animations)
+     * `db/<issue>-<slug>` (migrations Supabase PostgreSQL, RLS et tests `pgTAP`)
+     * `docs/<issue>-<slug>` (documentation académique, AIPD, cahier des charges)
+2. **Nomenclature des commits (Conventional Commits) :**
+   * `feat(scope): ...`, `fix(scope): ...`, `ui(scope): ...`, `db(scope): ...`, `test(scope): ...`, `docs(scope): ...`, `chore(scope): ...`.
+3. **Templates standardisés dans `.github/` :**
+   * `.github/ISSUE_TEMPLATE/bug_report.yml` (aligné sur les champs du module *« Bug ou idée ? »*)
+   * `.github/ISSUE_TEMPLATE/feature_request.yml` (aligné sur les niveaux de divulgation progressive et les critères de recette *By Design*)
+   * `.github/PULL_REQUEST_TEMPLATE.md` (checklist de vérification : conformité CDC V2, 10 règles UX/UI, accessibilité WCAG/RGAA, tests `pgTAP` / `pnpm check`, absence de données réelles).
+
