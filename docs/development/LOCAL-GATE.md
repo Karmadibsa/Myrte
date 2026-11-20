@@ -4,16 +4,16 @@ Cette procédure transforme le snapshot `dev` statiquement audité en base réel
 
 ## Lanceurs Windows depuis un ZIP
 
-Depuis la branche `dev`, telecharger le ZIP et extraire les fichiers. Demarrer Docker Desktop, puis lancer a la racine du dossier :
+Depuis la branche `dev`, telecharger le ZIP et extraire les fichiers. Demarrer Docker Desktop, puis lancer :
 
-1. `01-MYRTE-MISE-A-JOUR.bat` : initialise Git dans le ZIP, rattache `origin/dev` et applique les futures mises a jour sans reset destructif.
-2. `02-MYRTE-INSTALLER-ET-TESTER.bat` : installe/verifie Node 24.21.0, Corepack/pnpm, demande confirmation avant la remise a zero de Supabase **local**, lance les tests core, prepare automatiquement `.env` avec les comptes synthetiques et execute les tests E2E Web/Admin.
+1. `scripts\01-MYRTE-MISE-A-JOUR.bat` : initialise Git dans le ZIP, rattache `origin/dev` et applique les futures mises a jour sans reset destructif.
+2. `scripts\02-MYRTE-INSTALLER-ET-TESTER.bat` : installe/verifie Node 24.21.0, Corepack/pnpm, demande confirmation avant la remise a zero de Supabase **local**, lance les tests core, prepare automatiquement `.env` avec les comptes synthetiques et execute les tests E2E Web/Admin.
 
 Le journal local se trouve dans `logs/myrte-tests.log`. Ne pas transmettre de secrets presents dans les logs Supabase. Git ignore les fichiers `*.log` et `.env`. L'automatisation complete n'est pas encore validee sur Windows ; Docker doit etre installe et demarre, winget disponible.
 
 ### Diagnostic minimal partageable (issue #16)
 
-À chaque lancement de `02-MYRTE-INSTALLER-ET-TESTER.bat` (succès, échec ou annulation), `scripts/create-safe-diagnostic.ps1` tente de créer :
+À chaque lancement de `scripts\02-MYRTE-INSTALLER-ET-TESTER.bat` (succès, échec ou annulation), `scripts/create-safe-diagnostic.ps1` tente de créer :
 
 - `reports/MYRTE-DIAGNOSTIC-<identifiant>.txt` ;
 - `reports/MYRTE-DIAGNOSTIC-<identifiant>.zip`, contenant **uniquement** ce fichier `.txt`.
