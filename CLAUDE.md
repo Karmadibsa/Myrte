@@ -1,224 +1,76 @@
-# CLAUDE.md — Myrte
+# CLAUDE.md — Guide de référence et instructions d’exécution pour Claude (Myrte V2)
 
-## Avant de coder
+## 1. Source de vérité absolue avant toute modification
 
-Myrte est un produit déjà largement spécifié. Ne repars pas de zéro et ne remplace pas une décision simplement parce que tu aurais choisi autrement.
+Myrte a franchi le jalon du **Livrable 2 MBA2 EPITECH** (novembre 2026). Avant d’écrire du code, une maquette HTML ou une migration SQL, lis impérativement :
 
-En même temps, **aucune décision existante n'est protégée de la critique**.
+1. **`docs/memoire/CAHIER-DES-CHARGES-FONCTIONNEL-V2.md`** : **la spécification fonctionnelle, scientifique, UX/UI et RGPD de référence (Sections 1 à 16)**. Toutes les règles métier, les 5 onglets, les questionnaires dynamiques intégrés (`J0`, `J14–J18`, `J28–J32`, `J42+`, `Volet E`), la divulgation progressive en 3 niveaux, les 10 règles UX/UI (inspirées de Banko), le diagramme de Sankey, le module visuel **« Bug ou idée ? »** et le jeu de données fictives vivantes (*Le Cercle d’Axel*) y sont spécifiés en détail.
+2. **`docs/memoire/PROTOCOLE-4-SEMAINES.md`** : le résumé du protocole expérimental sur 4 semaines continues (`J1 à J28`) et des règles de décision exclusives pour `H1` et `H2`.
+3. **`docs/development/LOCAL-GATE.md`** : les procédures de recette technique locale (`pnpm check`, `pnpm test:db` pgTAP, `pnpm test:e2e`).
 
-Si tu identifies une architecture, une dépendance, une abstraction, une règle métier, une convention, un script, une migration ou une issue qui peut réellement être amélioré(e), fais d'abord un retour explicite.
+---
 
-Pour chaque critique importante :
+## 2. Posture d’ingénierie attendue
 
-1. indique précisément ce que tu critiques ;
-2. explique pourquoi ;
-3. distingue : bug / risque / complexité inutile / préférence personnelle / hypothèse ;
-4. propose ton alternative recommandée ;
-5. explique pourquoi elle est meilleure ;
-6. estime l'impact sur le code existant et la migration ;
-7. recommande : corriger maintenant / reporter / conserver l'existant.
+- **Respecte le Cahier des Charges V2 tout en gardant un esprit critique constructif :** si tu identifies une amélioration ergonomique, technique ou d’accessibilité qui sert mieux l’utilisateur, explique-la clairement (1. Ce que tu proposes, 2. Pourquoi c’est meilleur, 3. Impact sur l’existant).
+- **Gouvernance GitHub stricte (zéro push direct sur `main`) :**
+  - `main` = branche stable de référence (mise à jour uniquement par PR depuis `dev`).
+  - `dev` = branche d’intégration continue.
+  - Travaille toujours sur une branche courte issue de `dev` nommée selon la convention :
+    - `feat/<issue>-<slug>`
+    - `ui/<issue>-<slug>`
+    - `fix/<issue>-<slug>`
+    - `db/<issue>-<slug>`
+    - `docs/<issue>-<slug>`
+  - Ouvre une Pull Request vers `dev` en remplissant la checklist de `.github/PULL_REQUEST_TEMPLATE.md`.
 
-Ne valide pas un choix uniquement parce qu'il a déjà demandé du travail. Ne refais pas non plus un choix uniquement pour imposer ta préférence : il faut un bénéfice démontrable.
+---
 
-## Ce que tu peux changer sans attendre la DA
+## 3. Ordre d’exécution de la Phase V2 (Étape 2 → Étape 3)
 
-Tu peux avancer sur :
+### Priorité immédiate (Étape 2) : Prototype HTML/CSS/JS Interactif Complet + Site Vitrine + « Bug ou idée ? » fonctionnel sur Netlify
 
-- monorepo / tooling ;
-- TypeScript / lint / format ;
-- routes ;
-- Supabase local ;
-- migrations SQL ;
-- RLS / grants ;
-- Auth ;
-- repositories / query functions ;
-- règles métier pures ;
-- tests SQL / unit / E2E ;
-- seed synthétique ;
-- PWA technique ;
-- offline drafts ;
-- CI ;
-- scripts développeur ;
-- sécurité ;
-- exports / privacy techniques.
+Nous avons décidé de **ne plus passer par Figma** et de construire directement un **Prototype HTML/CSS/JS interactif complet, déployable sur Netlify et lançable en local en 1 clic (`scripts/launch-prototype.bat`)**, afin de le faire tester sur téléphone et PC par les proches d’Axel (Prisca, William, Marie, Samuel, Stéphane, Thomas…) avant de brancher le backend Supabase V2 final :
 
-## Ce que tu ne dois pas figer avant l'audit DA/Figma
+1. **Double affichage PC & Mobile intégré :**
+   - Barre supérieure de contrôle sur PC permettant de basculer en 1 clic entre :
+     - **`[ Vue Ordinateur (Desktop large) ]`**
+     - **`[ Vue Smartphone (Cadre mobile 390×844 interactif centré) ]`**
+   - Sur un vrai smartphone, l’application s’affiche nativement en plein écran mobile-first.
+   - Sélecteur de persona en direct : **`Axel (4 séances/sem.)`**, **`Prisca (Ami proche ★, 2–3 séances/sem.)`**, **`Stéphane (Collègue, horaires chargés & plan de secours)`**, et **`Nouvel inscrit (Parcours J0 & Questionnaire T0)`**.
+   - Switch **Thème Clair / Sombre**.
+2. **Site Vitrine intégré en entrée :**
+   - Page vitrine élégante présentant Myrte (*« Bouger à son rythme. Observer, comprendre, ajuster. »*), l’ancrage scientifique MBA2 EPITECH, un aperçu visuel du diagramme de Sankey et des défis équilibrés, et le bouton **`[ Explorer la démo interactive ]`**.
+3. **Divulgation Progressive en 3 niveaux (Nielsen, 2006 ; Forsey et al., 2025) & Les 10 Règles UX/UI (Section 12 du CDC V2) :**
+   - **Niveau 1 (Comprendre & Agir en 3 secondes) :** 3 à 5 indicateurs clés maximum en haut d’écran, carte de la séance du jour avec **1 seul bouton primaire plein** (`[ Fait comme prévu ]`) et boutons secondaires sobres (`[ Activer mon plan de secours ]`, `[ Adapter / Décaler ]`, `[ SOS Coup de mou ]`).
+   - **Niveau 2 (Identifier & Ajuster en tiroir fluide) :** sélection en 1 tap des conditions du jour (*Météo, Retard travail, Fatigue, Légère gêne*), type d’adaptation, contrefactuel d’annulation évitée et *Feeling Scale* (`-5 à +5`).
+   - **Niveau 3 (Approfondir à la demande — Vue Comprendre) :** bouton discret **`[ Comprendre / Le saviez-vous ? ]`** sur les séances/étiquettes ouvrant la fiche repère pédagogique par sport (`Course à pied / Trail` pour EF, Fractionné, Sortie longue, ou `Tous sports` pour Renforcement et Progressivité) sans encombrer la vue d’action.
+   - **Respect strict des 10 règles UX/UI (§12.2 du CDC V2) :** grille typographique (`26–30px / 20–22px / 15–16px / 13–14px`, chiffres `tabular-nums`), échelle d’espacement `4/8/16/24/32 px`, couleurs sémantiques stables toujours associées à une **icône SVG Lucide + libellé explicite** (zéro émoji Unicode dans l’interface !), contrastes WCAG $\ge 4,5:1$, cibles tactiles $\ge 44 \times 44\text{ px}$ et transitions fluides (`cubic-bezier`, respectant `prefers-reduced-motion`).
+4. **Diagramme de Flux / Sankey interactif en SVG dans l’Onglet `Bilan` (Section 13 du CDC V2) :**
+   - Visualise en 3 colonnes le flux des séances du mois :
+     `Colonne 1 : Séances prévues au contrat initial (+ Séances spontanées)` $\longrightarrow$ `Colonne 2 : Créneau normal vs Imprévus (Météo, Retard travail, Fatigue, Gêne)` $\longrightarrow$ `Colonne 3 : Maintenues (Vert) / Sauvées par Plan de secours ou Décalées (Indigo) / Adaptées (Ambre) / Repos choisi (Ardoise) / Annulées (Corail)`.
+   - Cliquer sur un flux du Sankey filtre les séances correspondantes en dessous.
+   - Complété par les 3 graphiques du Bilan : barres hebdomadaires `S1 → S4`, courbes d’évolution des objectifs `J0 → J14 → J28` (caps sportifs, repère sur 10, poids kg et mensurations cm), et comparaison `En solo` vs `À deux` vs `En groupe (Blablarun)`.
+5. **Module fonctionnel « Bug ou idée ? » avec sélection visuelle d’élément et Netlify Forms (Section 14 du CDC V2) :**
+   - Parcours obligatoire : **`[ Bug ou idée ? ]` → 1. Mode sélection visuelle sur l’écran (contour `#F08A24` au survol/toucher, clic intercepté sans déclencher l’action, bouton `[ Pas d’élément précis ]`, annulation `Échap`) → 2. Formulaire léger affichant le chemin de l’élément (`Écran → Zone → Élément`), choix `Un bug` ou `Une idée`, titre court, message principal en bas et accordéon optionnel `Préciser` → 3. Capture uniquement du contexte d’interface non sensible (`Privacy by Design` : jamais de données personnelles saisies) → 4. Écran d’aperçu et confirmation explicite.**
+   - **Envoi réel sur Netlify (`0 €`) :** formulaire HTML `data-netlify="true" name="myrte-feedback"` soumis en `fetch('/', { method: 'POST', ... })` + sauvegarde locale dans `localStorage` avec export JSON.
+6. **Couverture complète des fonctionnalités V2 et du jeu de données fictives vivantes (« Le Cercle d’Axel », Section 15.2 du CDC V2) :**
+   - Mettre en scène **Axel, Prisca (`Ami proche ★`), Marie, William, Samuel, Vincent, Gérôme, Matis, Florian, Océane, Mathieu, Maëllia, Stéphane, Thomas, Maxime** et le groupe **Lun&Run / Blablarun Lunéville**.
+   - Couvrir les 5 onglets utilisateur + le parcours d’onboarding `J0` (avec dissociation compte / double consentement étude `study_opt_in` : si décoché, saut automatique de `T0`) + un aperçu des questionnaires dynamiques `J0`, `J14`, `J28` et `Volet E` (30 s d’inactivité) + une vue de démonstration du **Dashboard Chercheur (`apps/admin`)** (entonnoir, Sankey de groupe, classement automatique `H1` en 4 catégories exclusives et décomptes `H2` par mécanisme).
 
-- palette finale ;
-- typographie finale ;
-- logo ;
-- iconographie ;
-- radii / shadows définitifs ;
-- composition visuelle finale ;
-- composants décoratifs ;
-- micro-interactions visuelles finales.
+---
 
-Les shells actuels sont volontairement neutres. Ne les transforme pas en DA provisoire.
+### Étape suivante (Étape 3 — après retours sur le Prototype HTML) : Branchement React 19 / PWA / Supabase PostgreSQL & RLS V2
 
-## Principes produit à préserver
-
-- observer → comprendre → ajuster ;
-- non prescriptif ;
-- pas de performance maximisée ;
-- pas de streaks / classement / compétition ;
-- pas de médicalisation ;
-- pratique souple compatible avec la vraie vie ;
-- séance déplacée = événement d'organisation, pas résultat final ;
-- séance spontanée légitime ;
-- Feeling Scale seulement après activité réelle ;
-- tendances explicables ;
-- cercle facultatif, choisi et non compétitif ; blocages et statut Ami proche forcés par RPC ;
-- confidentialité par défaut ; historique de profil minimisé : aucun ancien texte complet d’objectif conservé.
-
-Si tu penses qu'un principe verrouillé doit changer, **ne le changes pas silencieusement** : remonte un arbitrage argumenté.
-
-Le placement UX final de l’action spontanée n’est **pas** figé : Claude peut proposer une meilleure entrée/navigation et expliquer pourquoi. En revanche, supprimer silencieusement la possibilité d’enregistrer une activité spontanée, son caractère d’activité réelle, son ressenti post-séance ou son idempotence serait une régression métier à justifier explicitement.
-
-## Décisions techniques actuelles
-
-- React + TypeScript + Vite ;
-- pnpm monorepo ;
-- React Router ;
-- React Hook Form + Zod ;
-- Supabase PostgREST + RPC + RLS ;
-- Edge Functions uniquement secrets / externes / Push / jobs spécifiques ;
-- CSS variables + CSS Modules ;
-- HTML natif d'abord, Radix uniquement si nécessaire ;
-- pas d'ORM ;
-- pas de Tailwind ;
-- pas de Redux ;
-- pas de Realtime au MVP ;
-- pas d'avatar uploadé ;
-- pas de texte social libre ;
-- pas de scroll infini ;
-- pas d'autosave serveur silencieux ;
-- conflits critiques via version/updated_at ;
-- Supabase local + staging synthétique + production ;
-- aucun secret/service_role côté frontend.
-
-## Sécurité et données
-
-Ne jamais ajouter volontairement : diagnostic, traitement, blessure détaillée, poids, fréquence cardiaque, sommeil, GPS ou autres données de santé détaillées au MVP.
-
-Aucune donnée réelle de participant dans les seeds, fixtures, screenshots, tests ou logs.
-
-RLS + GRANT doivent être testés, y compris cas refusés.
-
-Admin avec MFA AAL2 obligatoire avant données réelles.
-
-Le Service Worker ne cache jamais Auth, Data API, RPC, admin, étude ou données privées.
-
-## Definition of Done
-
-Une tâche n'est pas terminée parce que l'écran s'affiche.
-
-Selon la tâche, vérifier :
-
-- nominal ;
-- erreur ;
-- vide ;
-- loading ;
-- permissions serveur ;
-- tests ;
-- accessibilité ;
-- responsive ;
-- offline si pertinent ;
-- privacy ;
-- instrumentation recherche si pertinente ;
-- documentation minimale.
-
-## GitHub
-
-Le dépôt peut être versionné en **WIP** avant validation locale complète afin de sécuriser le travail et permettre la revue. Tant que la gate locale n'est pas verte, aucune branche ne doit être présentée comme prête à déployer. À chaque push :
-
-- créer/reprendre les issues préparées, seulement pour le travail encore à faire ;
-- ne pas créer de fausses issues historiques pour du travail déjà terminé ;
-- conserver `dev` comme branche d'intégration ;
-- travailler ensuite sur branche courte depuis `dev` ;
-- PR vers `dev` ;
-- squash merge ;
-- promotion `dev -> main` uniquement par PR après validation réelle.
-- la CI GitHub est volontairement en déclenchement manuel uniquement tant que les runners échouent avant toute step ; ne pas réactiver les triggers automatiques sans run manuel réellement exécutable.
-
-## État technique actuel — 7 octobre 2026
-
-Déjà implémenté statiquement :
-
-- migrations `0001` à `0099` ;
-- schéma relationnel principal + private schema ;
-- RLS/GRANT et mutations sensibles par RPC ;
-- séances idempotentes, édition/report/suppression, résultat/adaptation ; activité réellement pratiquée cohérente avec le statut adapté et le flag d’adaptation ; résultat lui-même idempotent par requête, historique propriétaire enrichi, détail propriétaire et intégrité des événements de planification verrouillée ;
-- séance spontanée idempotente avec Feeling Scale et parcours web neutre ; l’ancienne RPC non idempotente est révoquée ;
-- queue offline spontanée ajoutée seulement après idempotence serveur, avec récupération dédiée ;
-- onboarding one-shot et sérialisé par utilisateur ; gates de routes pending/complete côté web ;
-- bilan hebdomadaire + tendances explicables ; date d’évaluation imposée par le serveur, calcul sérialisé par utilisateur, ownership des preuves vérifié et projection détaillée consultable par le propriétaire ;
-- offline queue Dexie pour création de séance planifiée, activité spontanée, résultat et bilan ; rétention 7 jours, conflits explicites et nettoyage logout ;
-- PWA app-shell sans cache privé et mise à jour jamais forcée ;
-- Playwright PWA : worker waiting simulé, saisie conservée, activation uniquement après clic explicite ;
-- Cercle : identifiant exact + invitations privées tokenisées, Ami proche, blocage, encouragements et demandes de soutien sans texte libre ; mutations Ami proche/blocage gardées par RPC ;
-- demandes d’encouragement envoyées consultables via projection owner-only avec compteur de réponses et fermeture manuelle ;
-- partage d’une séance planifiée à la semaine : la semaine elle-même suit désormais `planned_day`, donc `planned_activity` seul ne révèle plus le bucket calendaire ;
-- anciennes RPC sociales non idempotentes révoquées pour `authenticated` ; seules les surfaces idempotentes restent prévues côté navigateur ;
-- fermeture et réponse à une demande d’encouragement sérialisées sur la demande afin qu’une fermeture concurrente ne puisse pas être contournée ;
-- liste owner-only des personnes bloquées via projection dédiée, sans exposer qui a bloqué l’utilisateur ; déblocage possible sans recréer automatiquement l’amitié ;
-- les blocages entrants sont masqués jusque dans les erreurs d’ajout exact/invitation, avec réponses génériques et garde static-audit ;
-- encouragement et demande de soutien utilisent désormais le verrou relationnel de paire pour se sérialiser avec les blocages concurrents ;
-- confidentialité groupe/personne + notifications par personne ; exceptions individuelles/session via RPC et nettoyées à la fin d'une relation ; jobs Push sociaux liés aux entités et au sender, revérifiés avant livraison ;
-- projection owner-only de lecture des exceptions de partage par séance prête côté backend ; UX volontairement non figée et suivie dans #14 ;
-- profil/rythme/moment bilan + historique léger, mutations profil/pratique gardées par RPC ;
-- activités fréquentes et personnalisées ; préférences et masquage atomiques via RPC avec validation propriétaire ;
-- abonnements Push bornés côté serveur (HTTPS, longueurs endpoint/clés) ;
-- Web Push : permission progressive, abonnement RPC, réglages catégories/quiet hours atomiques, worker serveur/invalid endpoint préparés ; rappels de séance liés à l'instant planifié exact et revérifiés avant livraison ; erreurs transitoires bornées par retry/backoff, stale claims bornés, déconnexion appareil avec détachement Push best-effort ;
-- Étude participant ;
-- admin researcher/technical AAL2, H1/H2/Étude/technique/exports ; métriques H1 alignées sur le fuseau participant, accès H1/H2 audités, santé notifications agrégée et observabilité technique privacy-safe sans utilisateur ni endpoint ;
-- export utilisateur et export recherche pseudonymisé ;
-- export utilisateur v4 : blocages créés par l’utilisateur inclus via allowlist sociale, blocages entrants explicitement exclus ;
-- seed PTEST01–08 ; provisioning login PTEST01–08, PTEST08 remis en onboarding pending et blocage PTEST06→PTEST07 restauré ;
-- pgTAP jusqu'à `0099_friend_invite_input_hardening.test.sql` ;
-- Playwright web public/auth/offline + admin Auth/AAL2 préparé ; axe automatisé préparé sur toutes les routes web stables et sur les écrans admin principaux ;
-- Playwright métier : cycle séance planifiée création → déplacement → modification → suppression préparé avec nettoyage best-effort ;
-- Playwright métier : tendances explicables + preuves + feedback préparées ; bilan hebdomadaire création/mise à jour préparé ;
-- Playwright métier : support social PTEST04→PTEST05 préparé (sans texte libre, réponse prédéfinie, suivi et fermeture) ;
-- Playwright métier : cycle d’amitié PTEST02↔PTEST01 couvrant ajout exact puis invitation privée, avec acceptation et retrait dans les deux cas ;
-- Playwright métier : résultats comme prévu/adapté/annulé préparés ; export personnel privacy téléchargé et inspecté ;
-- Playwright métier : onboarding one-shot PTEST08, blocage/non-divulgation PTEST06→PTEST07 et permission de partage réversible préparés ;
-- Playwright métier : espace Étude PTEST03 avec confirmation de retrait explicitement non destructive préparé ;
-- Playwright web/admin volontairement sérialisé (1 worker) tant que les fixtures DB/comptes ne sont pas isolés par worker ;
-- audit statique renforcé : 99 migrations présentes, 99 fichiers pgTAP contrôlés, surfaces RPC faibles, lectures sociales sensibles, verrous de relation, navigations externes et primitives navigateur dangereuses surveillées.
-
-Important : **écrit ≠ validé**. Rien ne doit être déclaré vert tant que Node 24 + pnpm + Docker/Supabase local n'ont pas réellement exécuté `db:reset`, `db:types`, `test:db`, `check` et `test:e2e`. Le worker Push doit en plus être testé avec de vraies clés VAPID de test et des secrets serveur.
-
-Avant de modifier ce travail, lis les migrations dans l'ordre. Si tu proposes de remplacer une règle déjà codée, explique d'abord le gain attendu et le coût de migration.
-
-## Note de numérotation — 7 octobre 2026
-
-Une collision de numéros est apparue pendant deux travaux parallèles autour de 0070–0072. Elle a été résolue sans perte de contenu : les migrations concurrentes existantes conservent 0070–0072, le détail séance est 0073, puis les gardes user_blocks / close_friend_flags / minimisation historique profil sont 0074–0076. La séquence courante est continue et sans doublon.
-
-## Durcissements ajoutés après 0076
-
-- abonnements Push bornés côté serveur ;
-- lecture brute des clefs Push interdite au navigateur : projection owner-only sans p256dh/auth ;
-- activité prévue et activité réellement pratiquée distinguées dans le détail propriétaire ;
-- activité réelle différente => résultat adapté + flag changed_activity obligatoires ;
-- confidentialité sociale testée sur les séances avec changement d’activité ;
-- gates admin/MFA fail closed sur erreur réseau ;
-- static-audit rejette aussi les numéros pgTAP dupliqués et toute réouverture du SELECT brut sur push_subscriptions.
-- lectures brutes des presets/overrides de partage et préférences de notification par personne retirées du navigateur au profit de projections minimales owner-only ;
-- cohérence DB bidirectionnelle entre `changed_activity` et l’activité réellement pratiquée via trigger sur `session_adaptations` ;
-- replay offline : un payload local devenu invalide est maintenant terminal immédiatement et ne bloque plus les mutations suivantes.
-- préférences globales de notification lues via projection owner-only au lieu de `select('*')` ;
-- lecture brute de `friendships`, `close_friend_flags`, `user_blocks` et `session_sharing_overrides` retirée au navigateur ; le Cercle et les permissions utilisent les projections/RPC métier.
-- création de relation sérialisée par paire pour l'ajout direct et l'acceptation d'invitation afin d'éviter les courses avant création de ligne ;
-- mutations relationnelles sensibles (Ami proche, partage, notifications, retrait, blocage) sérialisées avec le même verrou de paire ;
-- retrait volontaire de l'étude disponible via RPC idempotent, distinct de la suppression du compte ; la politique de conservation/suppression reste explicitement ouverte.
-- politique de retry offline isolée/testable ; une mutation réseau arrivée au plafond d'essais devient terminale sans bloquer les mutations suivantes.
-- conflits offline renvoient maintenant vers l’élément à vérifier ; mismatch d’idempotence classé comme conflit ; retry manuel limité aux erreurs de transport.
-- headers de déploiement web/admin durcis : CSP, anti-clickjacking, nosniff, referrer policy, permissions policy, HSTS et noindex ;
-- déconnexion admin explicite ajoutée ; couverture Playwright admin séparée préparée pour Auth/AAL2/axe ;
-- bug Base64URL Push corrigé et codec isolé/testable ; absence de Service Worker ne bloque plus indéfiniment l’état Push ou la déconnexion ;
-- worker notifications : auth scheduler alignée via `verify_jwt=false` uniquement pour cette fonction + secret dédié + POST-only ; runbook `docs/operations/NOTIFICATION-WORKER.md` ;
-- MFA admin : rendu QR corrigé selon le format Supabase, avec validation stricte data-SVG/raw-SVG et fallback clé manuelle ;
-- Playwright web/admin charge désormais réellement `.env` via Vite au lieu de skipper silencieusement les suites authentifiées.
-- navigation issue d’une notification Push limitée strictement au même origin ;
-- React Query retiré du web/admin car aucun écran ne l’utilisait ;
-- gate locale canonique documentée dans `docs/development/LOCAL-GATE.md`.
+Une fois la maquette HTML validée par Axel et ses pré-testeurs :
+1. Appliquer le Design System V2, la divulgation progressive, le diagramme de Sankey et le module « Bug ou idée ? » dans `apps/web` et `apps/admin`.
+2. Créer les migrations SQL Supabase V2 (après `0099`) et leurs tests `pgTAP` couvrant :
+   - les 7 sports + étiquettes personnalisées (`custom_tags`),
+   - le créneau de secours pré-configuré (`backup_slot`) et les conditions du jour (`weather`, `late_work`, `fatigue`, `mild_discomfort`),
+   - les 3 catégories d’objectifs (incluant le repère personnalisé sur 10 et le suivi privé facultatif du poids `kg` et des mensurations `cm`),
+   - les 6 formats de défis équilibrés (plafonds `110 %` en coopératif et `115 %` en duel relatif, mode *Équipe contre Équipe*, *Bingo 5 cases*, *Défi Communautaire Coopératif global*),
+   - les sorties collectives locales par sélection manuelle de ville et rayon en km (sans GPS),
+   - les posts libres, photos compressées en `WebP` ($\le 100\text{ Ko}$) et commentaires (modes `salon`, `cloisonné`, `privé pour l’auteur`),
+   - les questionnaires dynamiques intégrés (`J0`, `J14–J18`, `J28–J32`, `J42+`, `Volet E`) conditionnés à `study_opt_in = true`,
+   - la table `feedback_reports` pour le module « Bug ou idée ? » et les 4 e-mails transactionnels sobres.
+3. Exécuter et valider la gate locale complète (`pnpm check`, `pnpm test:db`, `pnpm test:e2e`, `pnpm test:e2e:admin`).

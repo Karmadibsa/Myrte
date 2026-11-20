@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "Cahier des Charges Fonctionnel & Scientifique V2"
+    url: "https://github.com/Karmadibsa/Myrte/blob/main/docs/memoire/CAHIER-DES-CHARGES-FONCTIONNEL-V2.md"
+    about: "Consulter la spécification complète de Myrte V2 avant d'ouvrir un ticket."
+  - name: "Tableau de bord et Planning Gantt Notion (Myrte)"
+    url: "https://app.notion.com/p/3e2c433807ab814ea6b6f087961b4450"
+    about: "Suivi des jalons, des tâches et du changelog du mémoire MBA2 EPITECH."
