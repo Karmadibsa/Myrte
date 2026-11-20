@@ -1,0 +1,124 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type {
+  CreateSupportRequestInput,
+  RequestFriendshipInput,
+  SendEncouragementInput,
+} from '@myrte/domain';
+
+export async function requestFriendship(client: SupabaseClient, input: RequestFriendshipInput) {
+  return client.rpc('request_friendship_by_handle', { p_social_handle: input.socialHandle });
+}
+
+export async function respondFriendship(
+  client: SupabaseClient,
+  friendshipId: string,
+  accept: boolean,
+) {
+  return client.rpc('respond_friendship', { p_friendship_id: friendshipId, p_accept: accept });
+}
+
+export async function removeFriendship(client: SupabaseClient, friendshipId: string) {
+  return client.rpc('remove_friendship', { p_friendship_id: friendshipId });
+}
+
+export async function setCloseFriend(
+  client: SupabaseClient,
+  friendUserId: string,
+  enabled: boolean,
+) {
+  return client.rpc('set_close_friend', { p_friend_user_id: friendUserId, p_enabled: enabled });
+}
+
+export async function blockUser(client: SupabaseClient, targetUserId: string) {
+  return client.rpc('block_user', { p_target_user_id: targetUserId });
+}
+
+export async function unblockUser(client: SupabaseClient, targetUserId: string) {
+  return client.rpc('unblock_user', { p_target_user_id: targetUserId });
+}
+
+export async function sendEncouragement(client: SupabaseClient, input: SendEncouragementInput) {
+  return client.rpc('send_encouragement_idempotent', {
+    p_recipient_user_id: input.recipientUserId,
+    p_reaction_key: input.reactionKey,
+    p_session_id: input.sessionId ?? null,
+    p_client_request_id: input.clientRequestId,
+  });
+}
+
+export async function getSocialProfileSummary(client: SupabaseClient, ownerUserId: string) {
+  return client.rpc('get_social_profile_summary', { p_owner_user_id: ownerUserId });
+}
+
+export async function getSocialRecentActivity(client: SupabaseClient, limit = 20) {
+  return client.rpc('get_social_recent_activity', { p_limit: limit });
+}
+
+export async function getSocialPlannedSessions(client: SupabaseClient, limit = 20) {
+  return client.rpc('get_social_planned_sessions', { p_limit: limit });
+}
+
+export async function getSocialReactionCatalog(client: SupabaseClient) {
+  return client.from('social_reaction_catalog').select('*').eq('active', true).order('sort_order');
+}
+
+export async function createSupportRequest(
+  client: SupabaseClient,
+  input: CreateSupportRequestInput,
+) {
+  return client.rpc('create_support_request_idempotent', {
+    p_recipient_user_ids: input.recipientUserIds,
+    p_client_request_id: input.clientRequestId,
+  });
+}
+
+export async function respondSupportRequest(
+  client: SupabaseClient,
+  supportRequestId: string,
+  reactionKey: 'bravo' | 'courage' | 'bien_joue',
+) {
+  return client.rpc('respond_support_request', {
+    p_support_request_id: supportRequestId,
+    p_reaction_key: reactionKey,
+  });
+}
+
+export async function closeSupportRequest(client: SupabaseClient, supportRequestId: string) {
+  return client.rpc('close_support_request', { p_support_request_id: supportRequestId });
+}
+
+export async function getCircleRelationships(client: SupabaseClient) {
+  return client.rpc('get_circle_relationships');
+}
+
+export async function getMyBlockedUsers(client: SupabaseClient) {
+  return client.rpc('get_my_blocked_users');
+}
+
+export async function getSupportRequestInbox(client: SupabaseClient, limit = 20) {
+  return client.rpc('get_support_request_inbox', { p_limit: limit });
+}
+
+export async function getMySentSupportRequests(client: SupabaseClient, limit = 20) {
+  return client.rpc('get_my_sent_support_requests', { p_limit: limit });
+}
+
+export async function getEncouragementInbox(client: SupabaseClient, limit = 20) {
+  return client.rpc('get_encouragement_inbox', { p_limit: limit });
+}
+
+export async function createFriendInvite(client: SupabaseClient, expiresHours = 168) {
+  return client.rpc('create_friend_invite', { p_expires_hours: expiresHours });
+}
+
+export async function getActiveFriendInvites(client: SupabaseClient) {
+  return client.rpc('get_active_friend_invites');
+}
+
+export async function revokeFriendInvite(client: SupabaseClient, inviteId: string) {
+  return client.rpc('revoke_friend_invite', { p_invite_id: inviteId });
+}
+
+export async function acceptFriendInvite(client: SupabaseClient, token: string) {
+  return client.rpc('accept_friend_invite', { p_token: token });
+}

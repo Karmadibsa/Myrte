@@ -1,0 +1,49 @@
+{
+  "name": "myrte",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": "24.21.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @myrte/web --filter @myrte/admin dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "unit": "pnpm -r --if-present unit",
+    "check": "pnpm test:preflight && pnpm audit:static && pnpm format:check && pnpm lint && pnpm typecheck && pnpm unit && pnpm build",
+    "test:e2e": "playwright test",
+    "test:db": "supabase test db",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:types": "node scripts/generate-db-types.mjs",
+    "audit:static": "node scripts/static-audit.mjs",
+    "test:e2e:admin": "playwright test --config playwright.admin.config.ts",
+    "notifications:serve": "supabase functions serve send-notifications --env-file supabase/functions/.env",
+    "e2e:provision": "pnpm --filter @myrte/database e2e:provision",
+    "test:preflight": "node --test scripts/test-e2e-env.mjs packages/database/scripts/local-supabase-url.test.mjs packages/database/scripts/verify-seed-identities.test.mjs packages/database/scripts/validate-active-supabase.test.mjs scripts/test-local-restore-guard.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.63.0",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.1",
+    "eslint": "10.10.0",
+    "prettier": "3.9.9",
+    "typescript": "6.0.3",
+    "vite": "8.3.2",
+    "vitest": "5.0.3",
+    "globals": "17.12.0",
+    "typescript-eslint": "8.70.1",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "@eslint/js": "10.0.1",
+    "supabase": "2.119.0"
+  },
+  "packageManager": "pnpm@12.9.1"
+}

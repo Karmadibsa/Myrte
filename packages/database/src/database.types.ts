@@ -1,0 +1,2651 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+  public: {
+    Tables: {
+      activity_types: {
+        Row: {
+          canonical_key: string | null;
+          created_at: string;
+          hidden_at: string | null;
+          id: string;
+          is_system: boolean;
+          label: string;
+          owner_user_id: string | null;
+          supports_distance: boolean;
+          supports_duration: boolean;
+        };
+        Insert: {
+          canonical_key?: string | null;
+          created_at?: string;
+          hidden_at?: string | null;
+          id?: string;
+          is_system?: boolean;
+          label: string;
+          owner_user_id?: string | null;
+          supports_distance?: boolean;
+          supports_duration?: boolean;
+        };
+        Update: {
+          canonical_key?: string | null;
+          created_at?: string;
+          hidden_at?: string | null;
+          id?: string;
+          is_system?: boolean;
+          label?: string;
+          owner_user_id?: string | null;
+          supports_distance?: boolean;
+          supports_duration?: boolean;
+        };
+        Relationships: [];
+      };
+      app_releases: {
+        Row: {
+          deployed_at: string;
+          environment: string;
+          git_sha: string;
+          notes: string | null;
+          version: string;
+        };
+        Insert: {
+          deployed_at: string;
+          environment: string;
+          git_sha: string;
+          notes?: string | null;
+          version: string;
+        };
+        Update: {
+          deployed_at?: string;
+          environment?: string;
+          git_sha?: string;
+          notes?: string | null;
+          version?: string;
+        };
+        Relationships: [];
+      };
+      close_friend_flags: {
+        Row: {
+          enabled: boolean;
+          friend_user_id: string;
+          owner_user_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          enabled?: boolean;
+          friend_user_id: string;
+          owner_user_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          enabled?: boolean;
+          friend_user_id?: string;
+          owner_user_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      encouragements: {
+        Row: {
+          client_request_id: string | null;
+          created_at: string;
+          id: string;
+          quick_reaction_key: string;
+          read_at: string | null;
+          recipient_user_id: string;
+          sender_user_id: string;
+          session_id: string | null;
+        };
+        Insert: {
+          client_request_id?: string | null;
+          created_at?: string;
+          id?: string;
+          quick_reaction_key: string;
+          read_at?: string | null;
+          recipient_user_id: string;
+          sender_user_id: string;
+          session_id?: string | null;
+        };
+        Update: {
+          client_request_id?: string | null;
+          created_at?: string;
+          id?: string;
+          quick_reaction_key?: string;
+          read_at?: string | null;
+          recipient_user_id?: string;
+          sender_user_id?: string;
+          session_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'encouragements_reaction_fk';
+            columns: ['quick_reaction_key'];
+            isOneToOne: false;
+            referencedRelation: 'social_reaction_catalog';
+            referencedColumns: ['key'];
+          },
+          {
+            foreignKeyName: 'encouragements_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      friendships: {
+        Row: {
+          addressee_user_id: string;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          requester_user_id: string;
+          responded_at: string | null;
+          status: Database['public']['Enums']['friendship_status'];
+          updated_at: string;
+        };
+        Insert: {
+          addressee_user_id: string;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          requester_user_id: string;
+          responded_at?: string | null;
+          status?: Database['public']['Enums']['friendship_status'];
+          updated_at?: string;
+        };
+        Update: {
+          addressee_user_id?: string;
+          created_at?: string;
+          ended_at?: string | null;
+          id?: string;
+          requester_user_id?: string;
+          responded_at?: string | null;
+          status?: Database['public']['Enums']['friendship_status'];
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      notification_person_preferences: {
+        Row: {
+          category: Database['public']['Enums']['notification_category'];
+          enabled: boolean;
+          source_user_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          category: Database['public']['Enums']['notification_category'];
+          enabled: boolean;
+          source_user_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          category?: Database['public']['Enums']['notification_category'];
+          enabled?: boolean;
+          source_user_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      notification_preferences: {
+        Row: {
+          category: Database['public']['Enums']['notification_category'];
+          enabled: boolean;
+          quiet_hours_end: string | null;
+          quiet_hours_start: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          category: Database['public']['Enums']['notification_category'];
+          enabled?: boolean;
+          quiet_hours_end?: string | null;
+          quiet_hours_start?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          category?: Database['public']['Enums']['notification_category'];
+          enabled?: boolean;
+          quiet_hours_end?: string | null;
+          quiet_hours_start?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      planning_event_reasons: {
+        Row: {
+          created_at: string;
+          free_text: string | null;
+          id: string;
+          planning_event_id: string;
+          priority: Database['public']['Enums']['reason_priority'];
+          reason_id: number;
+        };
+        Insert: {
+          created_at?: string;
+          free_text?: string | null;
+          id?: string;
+          planning_event_id: string;
+          priority: Database['public']['Enums']['reason_priority'];
+          reason_id: number;
+        };
+        Update: {
+          created_at?: string;
+          free_text?: string | null;
+          id?: string;
+          planning_event_id?: string;
+          priority?: Database['public']['Enums']['reason_priority'];
+          reason_id?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'planning_event_reasons_planning_event_id_fkey';
+            columns: ['planning_event_id'];
+            isOneToOne: false;
+            referencedRelation: 'session_planning_events';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'planning_event_reasons_reason_id_fkey';
+            columns: ['reason_id'];
+            isOneToOne: false;
+            referencedRelation: 'reason_catalog';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      practice_profile_changes: {
+        Row: {
+          changed_at: string;
+          field_name: string;
+          id: string;
+          new_value: Json | null;
+          old_value: Json | null;
+          source: Database['public']['Enums']['practice_change_source'];
+          user_id: string;
+        };
+        Insert: {
+          changed_at?: string;
+          field_name: string;
+          id?: string;
+          new_value?: Json | null;
+          old_value?: Json | null;
+          source: Database['public']['Enums']['practice_change_source'];
+          user_id: string;
+        };
+        Update: {
+          changed_at?: string;
+          field_name?: string;
+          id?: string;
+          new_value?: Json | null;
+          old_value?: Json | null;
+          source?: Database['public']['Enums']['practice_change_source'];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      practice_profiles: {
+        Row: {
+          created_at: string;
+          current_situation: Database['public']['Enums']['current_situation'];
+          goal_text: string | null;
+          normal_sessions_per_week: number;
+          realistic_min_sessions_per_week: number;
+          updated_at: string;
+          user_id: string;
+          why_text: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          current_situation: Database['public']['Enums']['current_situation'];
+          goal_text?: string | null;
+          normal_sessions_per_week: number;
+          realistic_min_sessions_per_week: number;
+          updated_at?: string;
+          user_id: string;
+          why_text?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          current_situation?: Database['public']['Enums']['current_situation'];
+          goal_text?: string | null;
+          normal_sessions_per_week?: number;
+          realistic_min_sessions_per_week?: number;
+          updated_at?: string;
+          user_id?: string;
+          why_text?: string | null;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          display_name: string;
+          locale: string;
+          onboarding_completed_at: string | null;
+          review_day_of_week: number | null;
+          review_time_local: string | null;
+          social_handle: string | null;
+          theme_preference: Database['public']['Enums']['theme_preference'];
+          timezone: string;
+          updated_at: string;
+          user_id: string;
+          week_starts_on: string;
+        };
+        Insert: {
+          created_at?: string;
+          display_name: string;
+          locale?: string;
+          onboarding_completed_at?: string | null;
+          review_day_of_week?: number | null;
+          review_time_local?: string | null;
+          social_handle?: string | null;
+          theme_preference?: Database['public']['Enums']['theme_preference'];
+          timezone?: string;
+          updated_at?: string;
+          user_id: string;
+          week_starts_on?: string;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string;
+          locale?: string;
+          onboarding_completed_at?: string | null;
+          review_day_of_week?: number | null;
+          review_time_local?: string | null;
+          social_handle?: string | null;
+          theme_preference?: Database['public']['Enums']['theme_preference'];
+          timezone?: string;
+          updated_at?: string;
+          user_id?: string;
+          week_starts_on?: string;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          last_validated_at: string | null;
+          p256dh: string;
+          revoked_at: string | null;
+          user_agent_summary: string | null;
+          user_id: string;
+        };
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          last_validated_at?: string | null;
+          p256dh: string;
+          revoked_at?: string | null;
+          user_agent_summary?: string | null;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          last_validated_at?: string | null;
+          p256dh?: string;
+          revoked_at?: string | null;
+          user_agent_summary?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      reason_catalog: {
+        Row: {
+          active: boolean;
+          id: number;
+          key: string;
+          label_fr: string;
+          sort_order: number;
+        };
+        Insert: {
+          active?: boolean;
+          id?: never;
+          key: string;
+          label_fr: string;
+          sort_order: number;
+        };
+        Update: {
+          active?: boolean;
+          id?: never;
+          key?: string;
+          label_fr?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      session_adaptations: {
+        Row: {
+          changed_activity: boolean;
+          changed_distance: boolean;
+          changed_duration: boolean;
+          changed_other: boolean;
+          changed_perceived_intensity: boolean;
+          changed_timing: boolean;
+          other_text: string | null;
+          session_id: string;
+        };
+        Insert: {
+          changed_activity?: boolean;
+          changed_distance?: boolean;
+          changed_duration?: boolean;
+          changed_other?: boolean;
+          changed_perceived_intensity?: boolean;
+          changed_timing?: boolean;
+          other_text?: string | null;
+          session_id: string;
+        };
+        Update: {
+          changed_activity?: boolean;
+          changed_distance?: boolean;
+          changed_duration?: boolean;
+          changed_other?: boolean;
+          changed_perceived_intensity?: boolean;
+          changed_timing?: boolean;
+          other_text?: string | null;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'session_adaptations_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: true;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      session_feelings: {
+        Row: {
+          feeling_score: number;
+          recorded_at: string;
+          session_id: string;
+        };
+        Insert: {
+          feeling_score: number;
+          recorded_at?: string;
+          session_id: string;
+        };
+        Update: {
+          feeling_score?: number;
+          recorded_at?: string;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'session_feelings_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: true;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      session_planning_events: {
+        Row: {
+          event_type: Database['public']['Enums']['planning_event_type'];
+          id: string;
+          new_date: string | null;
+          new_precision: Database['public']['Enums']['planning_precision'] | null;
+          new_time: string | null;
+          new_week_start: string | null;
+          occurred_at: string;
+          previous_date: string | null;
+          previous_precision: Database['public']['Enums']['planning_precision'] | null;
+          previous_time: string | null;
+          previous_week_start: string | null;
+          session_id: string;
+          user_id: string;
+        };
+        Insert: {
+          event_type: Database['public']['Enums']['planning_event_type'];
+          id?: string;
+          new_date?: string | null;
+          new_precision?: Database['public']['Enums']['planning_precision'] | null;
+          new_time?: string | null;
+          new_week_start?: string | null;
+          occurred_at?: string;
+          previous_date?: string | null;
+          previous_precision?: Database['public']['Enums']['planning_precision'] | null;
+          previous_time?: string | null;
+          previous_week_start?: string | null;
+          session_id: string;
+          user_id: string;
+        };
+        Update: {
+          event_type?: Database['public']['Enums']['planning_event_type'];
+          id?: string;
+          new_date?: string | null;
+          new_precision?: Database['public']['Enums']['planning_precision'] | null;
+          new_time?: string | null;
+          new_week_start?: string | null;
+          occurred_at?: string;
+          previous_date?: string | null;
+          previous_precision?: Database['public']['Enums']['planning_precision'] | null;
+          previous_time?: string | null;
+          previous_week_start?: string | null;
+          session_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'session_planning_events_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      session_result_reasons: {
+        Row: {
+          created_at: string;
+          free_text: string | null;
+          id: string;
+          priority: Database['public']['Enums']['reason_priority'];
+          reason_id: number;
+          session_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          free_text?: string | null;
+          id?: string;
+          priority: Database['public']['Enums']['reason_priority'];
+          reason_id: number;
+          session_id: string;
+        };
+        Update: {
+          created_at?: string;
+          free_text?: string | null;
+          id?: string;
+          priority?: Database['public']['Enums']['reason_priority'];
+          reason_id?: number;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'session_result_reasons_reason_id_fkey';
+            columns: ['reason_id'];
+            isOneToOne: false;
+            referencedRelation: 'reason_catalog';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'session_result_reasons_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      session_sharing_overrides: {
+        Row: {
+          allowed: boolean;
+          owner_user_id: string;
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+          session_id: string;
+          updated_at: string;
+          viewer_user_id: string;
+        };
+        Insert: {
+          allowed: boolean;
+          owner_user_id: string;
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+          session_id: string;
+          updated_at?: string;
+          viewer_user_id: string;
+        };
+        Update: {
+          allowed?: boolean;
+          owner_user_id?: string;
+          permission_key?: Database['public']['Enums']['sharing_permission_key'];
+          session_id?: string;
+          updated_at?: string;
+          viewer_user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'session_sharing_overrides_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sessions: {
+        Row: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          activity_type_id: string;
+          actual_activity_type_id?: string | null;
+          actual_distance_meters?: number | null;
+          actual_duration_minutes?: number | null;
+          actual_started_at?: string | null;
+          client_request_id?: string | null;
+          created_at?: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id?: string;
+          intention_note?: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date?: string | null;
+          planned_distance_meters?: number | null;
+          planned_duration_minutes?: number | null;
+          planned_time?: string | null;
+          planned_week_start?: string | null;
+          planning_precision?: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id?: string | null;
+          result_recorded_at?: string | null;
+          result_request_fingerprint?: string | null;
+          result_status?: Database['public']['Enums']['session_result_status'] | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          activity_type_id?: string;
+          actual_activity_type_id?: string | null;
+          actual_distance_meters?: number | null;
+          actual_duration_minutes?: number | null;
+          actual_started_at?: string | null;
+          client_request_id?: string | null;
+          created_at?: string;
+          current_planning_state?: Database['public']['Enums']['planning_state'];
+          id?: string;
+          intention_note?: string | null;
+          origin?: Database['public']['Enums']['session_origin'];
+          planned_date?: string | null;
+          planned_distance_meters?: number | null;
+          planned_duration_minutes?: number | null;
+          planned_time?: string | null;
+          planned_week_start?: string | null;
+          planning_precision?: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id?: string | null;
+          result_recorded_at?: string | null;
+          result_request_fingerprint?: string | null;
+          result_status?: Database['public']['Enums']['session_result_status'] | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sessions_activity_type_id_fkey';
+            columns: ['activity_type_id'];
+            isOneToOne: false;
+            referencedRelation: 'activity_types';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sessions_actual_activity_type_id_fkey';
+            columns: ['actual_activity_type_id'];
+            isOneToOne: false;
+            referencedRelation: 'activity_types';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sharing_person_overrides: {
+        Row: {
+          allowed: boolean;
+          owner_user_id: string;
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+          updated_at: string;
+          viewer_user_id: string;
+        };
+        Insert: {
+          allowed: boolean;
+          owner_user_id: string;
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+          updated_at?: string;
+          viewer_user_id: string;
+        };
+        Update: {
+          allowed?: boolean;
+          owner_user_id?: string;
+          permission_key?: Database['public']['Enums']['sharing_permission_key'];
+          updated_at?: string;
+          viewer_user_id?: string;
+        };
+        Relationships: [];
+      };
+      sharing_presets: {
+        Row: {
+          allowed: boolean;
+          audience: Database['public']['Enums']['sharing_audience'];
+          owner_user_id: string;
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+          updated_at: string;
+        };
+        Insert: {
+          allowed: boolean;
+          audience: Database['public']['Enums']['sharing_audience'];
+          owner_user_id: string;
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+          updated_at?: string;
+        };
+        Update: {
+          allowed?: boolean;
+          audience?: Database['public']['Enums']['sharing_audience'];
+          owner_user_id?: string;
+          permission_key?: Database['public']['Enums']['sharing_permission_key'];
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      social_reaction_catalog: {
+        Row: {
+          active: boolean;
+          key: string;
+          label_fr: string;
+          sort_order: number;
+        };
+        Insert: {
+          active?: boolean;
+          key: string;
+          label_fr: string;
+          sort_order: number;
+        };
+        Update: {
+          active?: boolean;
+          key?: string;
+          label_fr?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      support_request_recipients: {
+        Row: {
+          recipient_user_id: string;
+          responded_at: string | null;
+          response_reaction_key: string | null;
+          support_request_id: string;
+        };
+        Insert: {
+          recipient_user_id: string;
+          responded_at?: string | null;
+          response_reaction_key?: string | null;
+          support_request_id: string;
+        };
+        Update: {
+          recipient_user_id?: string;
+          responded_at?: string | null;
+          response_reaction_key?: string | null;
+          support_request_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_request_recipients_reaction_fk';
+            columns: ['response_reaction_key'];
+            isOneToOne: false;
+            referencedRelation: 'social_reaction_catalog';
+            referencedColumns: ['key'];
+          },
+          {
+            foreignKeyName: 'support_request_recipients_support_request_id_fkey';
+            columns: ['support_request_id'];
+            isOneToOne: false;
+            referencedRelation: 'support_requests';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      support_requests: {
+        Row: {
+          client_request_id: string | null;
+          closed_at: string | null;
+          created_at: string;
+          id: string;
+          request_fingerprint: string | null;
+          requester_user_id: string;
+        };
+        Insert: {
+          client_request_id?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          request_fingerprint?: string | null;
+          requester_user_id: string;
+        };
+        Update: {
+          client_request_id?: string | null;
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          request_fingerprint?: string | null;
+          requester_user_id?: string;
+        };
+        Relationships: [];
+      };
+      trend_evidence: {
+        Row: {
+          created_at: string;
+          evidence_type: string;
+          id: string;
+          planning_event_id: string | null;
+          reason_id: number | null;
+          session_id: string | null;
+          trend_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          evidence_type: string;
+          id?: string;
+          planning_event_id?: string | null;
+          reason_id?: number | null;
+          session_id?: string | null;
+          trend_id: string;
+        };
+        Update: {
+          created_at?: string;
+          evidence_type?: string;
+          id?: string;
+          planning_event_id?: string | null;
+          reason_id?: number | null;
+          session_id?: string | null;
+          trend_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'trend_evidence_planning_event_id_fkey';
+            columns: ['planning_event_id'];
+            isOneToOne: false;
+            referencedRelation: 'session_planning_events';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trend_evidence_reason_id_fkey';
+            columns: ['reason_id'];
+            isOneToOne: false;
+            referencedRelation: 'reason_catalog';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trend_evidence_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: false;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'trend_evidence_trend_id_fkey';
+            columns: ['trend_id'];
+            isOneToOne: false;
+            referencedRelation: 'trends';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      trends: {
+        Row: {
+          algorithm_version: string;
+          created_at: string;
+          denominator: number | null;
+          evidence_summary: NonNullable<Json>;
+          generated_at: string;
+          id: string;
+          linked_adjustment_id: string | null;
+          numerator: number | null;
+          statement: string;
+          status: Database['public']['Enums']['trend_status'];
+          suppressed_until: string | null;
+          title: string;
+          trend_type: Database['public']['Enums']['trend_type'];
+          updated_at: string;
+          user_id: string;
+          window_end: string;
+          window_start: string;
+        };
+        Insert: {
+          algorithm_version: string;
+          created_at?: string;
+          denominator?: number | null;
+          evidence_summary?: NonNullable<Json>;
+          generated_at?: string;
+          id?: string;
+          linked_adjustment_id?: string | null;
+          numerator?: number | null;
+          statement: string;
+          status?: Database['public']['Enums']['trend_status'];
+          suppressed_until?: string | null;
+          title: string;
+          trend_type: Database['public']['Enums']['trend_type'];
+          updated_at?: string;
+          user_id: string;
+          window_end: string;
+          window_start: string;
+        };
+        Update: {
+          algorithm_version?: string;
+          created_at?: string;
+          denominator?: number | null;
+          evidence_summary?: NonNullable<Json>;
+          generated_at?: string;
+          id?: string;
+          linked_adjustment_id?: string | null;
+          numerator?: number | null;
+          statement?: string;
+          status?: Database['public']['Enums']['trend_status'];
+          suppressed_until?: string | null;
+          title?: string;
+          trend_type?: Database['public']['Enums']['trend_type'];
+          updated_at?: string;
+          user_id?: string;
+          window_end?: string;
+          window_start?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'trends_linked_adjustment_id_fkey';
+            columns: ['linked_adjustment_id'];
+            isOneToOne: false;
+            referencedRelation: 'weekly_adjustments';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      user_activity_preferences: {
+        Row: {
+          activity_type_id: string;
+          created_at: string;
+          sort_order: number;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          activity_type_id: string;
+          created_at?: string;
+          sort_order?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          activity_type_id?: string;
+          created_at?: string;
+          sort_order?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_activity_preferences_activity_type_id_fkey';
+            columns: ['activity_type_id'];
+            isOneToOne: false;
+            referencedRelation: 'activity_types';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      user_blocks: {
+        Row: {
+          blocked_user_id: string;
+          blocker_user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          blocked_user_id: string;
+          blocker_user_id: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked_user_id?: string;
+          blocker_user_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      weekly_adjustments: {
+        Row: {
+          adjustment_type: Database['public']['Enums']['adjustment_type'];
+          applied_at: string;
+          free_text: string | null;
+          id: string;
+          new_value: Json | null;
+          previous_value: Json | null;
+          user_id: string;
+          weekly_review_id: string;
+        };
+        Insert: {
+          adjustment_type: Database['public']['Enums']['adjustment_type'];
+          applied_at?: string;
+          free_text?: string | null;
+          id?: string;
+          new_value?: Json | null;
+          previous_value?: Json | null;
+          user_id: string;
+          weekly_review_id: string;
+        };
+        Update: {
+          adjustment_type?: Database['public']['Enums']['adjustment_type'];
+          applied_at?: string;
+          free_text?: string | null;
+          id?: string;
+          new_value?: Json | null;
+          previous_value?: Json | null;
+          user_id?: string;
+          weekly_review_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'weekly_adjustments_weekly_review_id_fkey';
+            columns: ['weekly_review_id'];
+            isOneToOne: false;
+            referencedRelation: 'weekly_reviews';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      weekly_reviews: {
+        Row: {
+          completed_at: string;
+          created_at: string;
+          factual_snapshot: NonNullable<Json>;
+          helped_or_complicated_text: string | null;
+          id: string;
+          last_client_request_id: string | null;
+          updated_at: string;
+          user_id: string;
+          wants_change: Database['public']['Enums']['weekly_change_answer'];
+          week_start: string;
+        };
+        Insert: {
+          completed_at?: string;
+          created_at?: string;
+          factual_snapshot: NonNullable<Json>;
+          helped_or_complicated_text?: string | null;
+          id?: string;
+          last_client_request_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+          wants_change: Database['public']['Enums']['weekly_change_answer'];
+          week_start: string;
+        };
+        Update: {
+          completed_at?: string;
+          created_at?: string;
+          factual_snapshot?: NonNullable<Json>;
+          helped_or_complicated_text?: string | null;
+          id?: string;
+          last_client_request_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          wants_change?: Database['public']['Enums']['weekly_change_answer'];
+          week_start?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      accept_friend_invite: {
+        Args: { p_token: string };
+        Returns: {
+          addressee_user_id: string;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          requester_user_id: string;
+          responded_at: string | null;
+          status: Database['public']['Enums']['friendship_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'friendships';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_cohort_overview: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          active_last_7_days_count: number;
+          encouragements_last_42_days_count: number;
+          onboarding_completed_count: number;
+          participants_count: number;
+          sessions_last_7_days_count: number;
+          support_requests_last_42_days_count: number;
+          trends_last_42_days_count: number;
+          weekly_reviews_last_7_days_count: number;
+        }[];
+      };
+      admin_export_research: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_h1_weekly_metrics: {
+        Args: { p_week_start: string };
+        Returns: {
+          cancelled_count: number;
+          completed_adapted_count: number;
+          completed_as_planned_count: number;
+          participant_code: string;
+          planned_count: number;
+          rescheduled_events_count: number;
+          spontaneous_count: number;
+          weekly_review_completed: boolean;
+        }[];
+      };
+      admin_h2_metrics: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          accepted_friendships_count: number;
+          close_friend_flags_count: number;
+          encouragements_received_count: number;
+          encouragements_sent_count: number;
+          participant_code: string;
+          support_requests_received_count: number;
+          support_requests_responded_count: number;
+          support_requests_sent_count: number;
+        }[];
+      };
+      admin_notification_health: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          active_push_subscriptions_count: number;
+          cancelled_last_24h_count: number;
+          failed_last_24h_count: number;
+          oldest_pending_age_seconds: number;
+          pending_count: number;
+          processing_count: number;
+          retrying_pending_count: number;
+          revoked_push_subscriptions_count: number;
+          sent_last_24h_count: number;
+          stale_processing_count: number;
+        }[];
+      };
+      admin_participant_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          consent_verified_at: string;
+          enrolled_at: string;
+          participant_code: string;
+          research_data_allowed: boolean;
+          study_completed_at: string;
+          study_version: string;
+          withdrawn_at: string;
+        }[];
+      };
+      admin_participant_summary: {
+        Args: { p_participant_code: string };
+        Returns: {
+          app_version_at_entry: string;
+          behavioral_data_visible: boolean;
+          consent_verified_at: string;
+          current_week_review_completed: boolean;
+          enrolled_at: string;
+          last_structured_activity_at: string;
+          onboarding_completed_at: string;
+          participant_code: string;
+          study_completed_at: string;
+          study_version: string;
+          weeks_since_enrollment: number;
+          withdrawn_at: string;
+        }[];
+      };
+      admin_recent_technical_events: {
+        Args: { p_limit?: number };
+        Returns: {
+          app_version: string;
+          error_code: string;
+          event_id: string;
+          occurred_at: string;
+          resolved_at: string;
+          severity: string;
+          source: string;
+        }[];
+      };
+      admin_resolve_technical_event: { Args: { p_event_id: string }; Returns: boolean };
+      admin_study_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          action_type: string;
+          completed_at: string;
+          due_at: string;
+          participant_code: string;
+          status: string;
+        }[];
+      };
+      admin_technical_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          critical_last_24h_count: number;
+          latest_release_deployed_at: string;
+          latest_release_version: string;
+          unresolved_error_count: number;
+        }[];
+      };
+      block_user: { Args: { p_target_user_id: string }; Returns: boolean };
+      cancel_notification_job: {
+        Args: { p_claim_token: string; p_error_code: string; p_job_id: string };
+        Returns: boolean;
+      };
+      claim_due_notification_jobs: {
+        Args: { p_limit?: number };
+        Returns: {
+          category: Database['public']['Enums']['notification_category'];
+          claim_token: string;
+          due_at: string;
+          job_id: string;
+          user_id: string;
+        }[];
+      };
+      clear_person_notification_preference: {
+        Args: {
+          p_category: Database['public']['Enums']['notification_category'];
+          p_source_user_id: string;
+        };
+        Returns: boolean;
+      };
+      clear_person_sharing_override: {
+        Args: {
+          p_permission_key: Database['public']['Enums']['sharing_permission_key'];
+          p_viewer_user_id: string;
+        };
+        Returns: boolean;
+      };
+      clear_session_sharing_override: {
+        Args: {
+          p_permission_key: Database['public']['Enums']['sharing_permission_key'];
+          p_session_id: string;
+          p_viewer_user_id: string;
+        };
+        Returns: boolean;
+      };
+      close_support_request: {
+        Args: { p_support_request_id: string };
+        Returns: {
+          client_request_id: string | null;
+          closed_at: string | null;
+          created_at: string;
+          id: string;
+          request_fingerprint: string | null;
+          requester_user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'support_requests';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      complete_notification_job: {
+        Args: {
+          p_claim_token: string;
+          p_error_code?: string;
+          p_job_id: string;
+          p_success: boolean;
+        };
+        Returns: boolean;
+      };
+      complete_onboarding: {
+        Args: {
+          p_activity_type_ids: string[];
+          p_current_situation: Database['public']['Enums']['current_situation'];
+          p_display_name: string;
+          p_goal_text: string;
+          p_normal_sessions_per_week: number;
+          p_realistic_min_sessions_per_week: number;
+          p_social_handle: string;
+          p_timezone?: string;
+          p_why_text: string;
+        };
+        Returns: undefined;
+      };
+      create_custom_activity: {
+        Args: { p_label: string; p_supports_distance?: boolean; p_supports_duration?: boolean };
+        Returns: {
+          canonical_key: string | null;
+          created_at: string;
+          hidden_at: string | null;
+          id: string;
+          is_system: boolean;
+          label: string;
+          owner_user_id: string | null;
+          supports_distance: boolean;
+          supports_duration: boolean;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'activity_types';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      create_friend_invite: {
+        Args: { p_expires_hours?: number };
+        Returns: {
+          expires_at: string;
+          token: string;
+        }[];
+      };
+      create_planned_session: {
+        Args: {
+          p_activity_type_id: string;
+          p_client_request_id?: string;
+          p_intention_note?: string;
+          p_planned_date?: string;
+          p_planned_distance_meters?: number;
+          p_planned_duration_minutes?: number;
+          p_planned_time?: string;
+          p_planned_week_start?: string;
+          p_planning_precision: Database['public']['Enums']['planning_precision'];
+        };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      create_spontaneous_session: {
+        Args: {
+          p_activity_type_id: string;
+          p_actual_distance_meters?: number;
+          p_actual_duration_minutes?: number;
+          p_actual_started_at?: string;
+        };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      create_spontaneous_session_idempotent: {
+        Args: {
+          p_activity_type_id: string;
+          p_actual_distance_meters?: number;
+          p_actual_duration_minutes?: number;
+          p_actual_started_at: string;
+          p_client_request_id: string;
+          p_feeling_score?: number;
+        };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      create_support_request: {
+        Args: { p_recipient_user_ids: string[] };
+        Returns: {
+          client_request_id: string | null;
+          closed_at: string | null;
+          created_at: string;
+          id: string;
+          request_fingerprint: string | null;
+          requester_user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'support_requests';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      create_support_request_idempotent: {
+        Args: { p_client_request_id: string; p_recipient_user_ids: string[] };
+        Returns: {
+          client_request_id: string | null;
+          closed_at: string | null;
+          created_at: string;
+          id: string;
+          request_fingerprint: string | null;
+          requester_user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'support_requests';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      delete_planned_session: {
+        Args: { p_expected_updated_at: string; p_session_id: string };
+        Returns: string;
+      };
+      evaluate_trends:
+        | {
+            Args: Record<PropertyKey, never>;
+            Returns: {
+              algorithm_version: string;
+              created_at: string;
+              denominator: number | null;
+              evidence_summary: NonNullable<Json>;
+              generated_at: string;
+              id: string;
+              linked_adjustment_id: string | null;
+              numerator: number | null;
+              statement: string;
+              status: Database['public']['Enums']['trend_status'];
+              suppressed_until: string | null;
+              title: string;
+              trend_type: Database['public']['Enums']['trend_type'];
+              updated_at: string;
+              user_id: string;
+              window_end: string;
+              window_start: string;
+            }[];
+            SetofOptions: {
+              from: '*';
+              to: 'trends';
+              isOneToOne: false;
+              isSetofReturn: true;
+            };
+          }
+        | {
+            Args: { p_as_of: string };
+            Returns: {
+              algorithm_version: string;
+              created_at: string;
+              denominator: number | null;
+              evidence_summary: NonNullable<Json>;
+              generated_at: string;
+              id: string;
+              linked_adjustment_id: string | null;
+              numerator: number | null;
+              statement: string;
+              status: Database['public']['Enums']['trend_status'];
+              suppressed_until: string | null;
+              title: string;
+              trend_type: Database['public']['Enums']['trend_type'];
+              updated_at: string;
+              user_id: string;
+              window_end: string;
+              window_start: string;
+            }[];
+            SetofOptions: {
+              from: '*';
+              to: 'trends';
+              isOneToOne: false;
+              isSetofReturn: true;
+            };
+          };
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_active_friend_invites: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          expires_at: string;
+          id: string;
+          max_uses: number;
+          used_count: number;
+        }[];
+      };
+      get_circle_relationships: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          can_request_support: boolean;
+          display_name: string;
+          friendship_id: string;
+          is_close_friend: boolean;
+          other_user_id: string;
+          relationship_status: string;
+          request_direction: string;
+          social_handle: string;
+          updated_at: string;
+        }[];
+      };
+      get_effective_sharing_for_person: {
+        Args: { p_viewer_user_id: string };
+        Returns: {
+          allowed: boolean;
+          permission_key: string;
+        }[];
+      };
+      get_encouragement_inbox: {
+        Args: { p_limit?: number };
+        Returns: {
+          created_at: string;
+          encouragement_id: string;
+          reaction_key: string;
+          read_at: string;
+          sender_display_name: string;
+          sender_user_id: string;
+          session_id: string;
+        }[];
+      };
+      get_home_summary: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_admin_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      get_my_blocked_users: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          blocked_at: string;
+          blocked_user_id: string;
+          display_name: string;
+        }[];
+      };
+      get_my_notification_preferences: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          category: Database['public']['Enums']['notification_category'];
+          enabled: boolean;
+          quiet_hours_end: string;
+          quiet_hours_start: string;
+        }[];
+      };
+      get_my_person_notification_preferences: {
+        Args: { p_source_user_id: string };
+        Returns: {
+          category: Database['public']['Enums']['notification_category'];
+          enabled: boolean;
+        }[];
+      };
+      get_my_person_sharing_overrides: {
+        Args: { p_viewer_user_id: string };
+        Returns: {
+          allowed: boolean;
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+        }[];
+      };
+      get_my_push_subscriptions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          endpoint: string;
+          last_validated_at: string;
+          revoked_at: string;
+          subscription_id: string;
+          user_agent_summary: string;
+        }[];
+      };
+      get_my_sent_support_requests: {
+        Args: { p_limit?: number };
+        Returns: {
+          closed_at: string;
+          created_at: string;
+          recipient_count: number;
+          responded_count: number;
+          support_request_id: string;
+        }[];
+      };
+      get_my_session_detail: {
+        Args: { p_session_id: string };
+        Returns: {
+          activity_label: string;
+          actual_activity_label: string;
+          actual_distance_meters: number;
+          actual_duration_minutes: number;
+          adaptation_labels: string[];
+          adaptation_other_text: string;
+          display_date: string;
+          feeling_score: number;
+          intention_note: string;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_activity_label: string;
+          planned_date: string;
+          planned_distance_meters: number;
+          planned_duration_minutes: number;
+          planned_time: string;
+          planned_week_start: string;
+          primary_reason_label: string;
+          reason_free_text: string;
+          result_recorded_at: string;
+          result_status: Database['public']['Enums']['session_result_status'];
+          secondary_reason_labels: string[];
+          session_id: string;
+          was_moved: boolean;
+        }[];
+      };
+      get_my_session_history: {
+        Args: { p_limit?: number };
+        Returns: {
+          activity_label: string;
+          display_date: string;
+          distance_meters: number;
+          duration_minutes: number;
+          feeling_score: number;
+          origin: Database['public']['Enums']['session_origin'];
+          reason_labels: string[];
+          result_recorded_at: string;
+          result_status: Database['public']['Enums']['session_result_status'];
+          session_id: string;
+          was_moved: boolean;
+        }[];
+      };
+      get_my_session_sharing_overrides: {
+        Args: { p_session_id: string };
+        Returns: {
+          allowed: boolean;
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+          updated_at: string;
+          viewer_display_name: string;
+          viewer_user_id: string;
+        }[];
+      };
+      get_my_sharing_presets: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          allowed: boolean;
+          audience: Database['public']['Enums']['sharing_audience'];
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+        }[];
+      };
+      get_my_study_actions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          action_id: string;
+          action_type: string;
+          completed_at: string;
+          due_at: string;
+          external_url: string;
+          status: string;
+        }[];
+      };
+      get_my_study_context: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          app_version_at_entry: string;
+          consent_verified_at: string;
+          enrolled_at: string;
+          participant_code: string;
+          research_data_allowed: boolean;
+          study_completed_at: string;
+          study_version: string;
+          withdrawn_at: string;
+        }[];
+      };
+      get_social_planned_sessions: {
+        Args: { p_limit?: number };
+        Returns: {
+          activity_label: string;
+          owner_display_name: string;
+          owner_user_id: string;
+          planned_date: string;
+          planned_time: string;
+          planned_week_start: string;
+          session_id: string;
+        }[];
+      };
+      get_social_profile_summary: {
+        Args: { p_owner_user_id: string };
+        Returns: {
+          display_name: string;
+          goal_text: string;
+          is_close_friend: boolean;
+          relationship_status: Database['public']['Enums']['friendship_status'];
+          user_id: string;
+        }[];
+      };
+      get_social_recent_activity: {
+        Args: { p_limit?: number };
+        Returns: {
+          activity_label: string;
+          distance_meters: number;
+          duration_minutes: number;
+          feeling_score: number;
+          owner_display_name: string;
+          owner_user_id: string;
+          reason_labels: string[];
+          result_status: Database['public']['Enums']['session_result_status'];
+          session_id: string;
+          was_cancelled: boolean;
+          was_moved: boolean;
+        }[];
+      };
+      get_support_request_inbox: {
+        Args: { p_limit?: number };
+        Returns: {
+          closed_at: string;
+          created_at: string;
+          requester_display_name: string;
+          requester_user_id: string;
+          responded_at: string;
+          response_reaction_key: string;
+          support_request_id: string;
+        }[];
+      };
+      get_trend_evidence_details: {
+        Args: { p_trend_id: string };
+        Returns: {
+          activity_label: string;
+          evidence_id: string;
+          evidence_type: string;
+          planning_event_type: string;
+          reason_label: string;
+          session_date: string;
+          session_id: string;
+        }[];
+      };
+      get_week_sessions: {
+        Args: { p_week_start: string };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      hide_custom_activity: { Args: { p_activity_type_id: string }; Returns: boolean };
+      notification_job_still_deliverable: {
+        Args: { p_claim_token: string; p_job_id: string };
+        Returns: boolean;
+      };
+      record_session_result: {
+        Args: {
+          p_actual_activity_type_id?: string;
+          p_actual_distance_meters?: number;
+          p_actual_duration_minutes?: number;
+          p_actual_started_at?: string;
+          p_adaptation_other_text?: string;
+          p_changed_activity?: boolean;
+          p_changed_distance?: boolean;
+          p_changed_duration?: boolean;
+          p_changed_other?: boolean;
+          p_changed_perceived_intensity?: boolean;
+          p_changed_timing?: boolean;
+          p_expected_updated_at: string;
+          p_feeling_score?: number;
+          p_primary_reason_id?: number;
+          p_reason_free_text?: string;
+          p_result_status: Database['public']['Enums']['session_result_status'];
+          p_secondary_reason_ids?: number[];
+          p_session_id: string;
+        };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_session_result_idempotent: {
+        Args: {
+          p_actual_activity_type_id?: string;
+          p_actual_distance_meters?: number;
+          p_actual_duration_minutes?: number;
+          p_actual_started_at?: string;
+          p_adaptation_other_text?: string;
+          p_changed_activity?: boolean;
+          p_changed_distance?: boolean;
+          p_changed_duration?: boolean;
+          p_changed_other?: boolean;
+          p_changed_perceived_intensity?: boolean;
+          p_changed_timing?: boolean;
+          p_client_request_id?: string;
+          p_expected_updated_at: string;
+          p_feeling_score?: number;
+          p_primary_reason_id?: number;
+          p_reason_free_text?: string;
+          p_result_status: Database['public']['Enums']['session_result_status'];
+          p_secondary_reason_ids?: number[];
+          p_session_id: string;
+        };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_technical_event: {
+        Args: {
+          p_app_version?: string;
+          p_error_code: string;
+          p_metadata?: Json;
+          p_severity: string;
+          p_source: string;
+        };
+        Returns: string;
+      };
+      register_push_subscription: {
+        Args: {
+          p_auth: string;
+          p_endpoint: string;
+          p_p256dh: string;
+          p_user_agent_summary?: string;
+        };
+        Returns: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          last_validated_at: string | null;
+          p256dh: string;
+          revoked_at: string | null;
+          user_agent_summary: string | null;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'push_subscriptions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      release_stale_notification_jobs: { Args: { p_older_than_minutes?: number }; Returns: number };
+      remove_friendship: {
+        Args: { p_friendship_id: string };
+        Returns: {
+          addressee_user_id: string;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          requester_user_id: string;
+          responded_at: string | null;
+          status: Database['public']['Enums']['friendship_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'friendships';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      request_friendship_by_handle: {
+        Args: { p_social_handle: string };
+        Returns: {
+          addressee_user_id: string;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          requester_user_id: string;
+          responded_at: string | null;
+          status: Database['public']['Enums']['friendship_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'friendships';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      reschedule_session: {
+        Args: {
+          p_expected_updated_at: string;
+          p_new_date?: string;
+          p_new_precision: Database['public']['Enums']['planning_precision'];
+          p_new_time?: string;
+          p_new_week_start?: string;
+          p_session_id: string;
+        };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      resolve_social_permission: {
+        Args: {
+          p_owner_user_id: string;
+          p_permission_key: Database['public']['Enums']['sharing_permission_key'];
+          p_session_id: string;
+          p_viewer_user_id: string;
+        };
+        Returns: boolean;
+      };
+      respond_friendship: {
+        Args: { p_accept: boolean; p_friendship_id: string };
+        Returns: {
+          addressee_user_id: string;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          requester_user_id: string;
+          responded_at: string | null;
+          status: Database['public']['Enums']['friendship_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'friendships';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      respond_support_request: {
+        Args: { p_reaction_key: string; p_support_request_id: string };
+        Returns: {
+          recipient_user_id: string;
+          responded_at: string | null;
+          response_reaction_key: string | null;
+          support_request_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'support_request_recipients';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      retry_notification_job: {
+        Args: { p_claim_token: string; p_error_code: string; p_job_id: string };
+        Returns: string;
+      };
+      revoke_all_push_subscriptions: { Args: Record<PropertyKey, never>; Returns: number };
+      revoke_friend_invite: { Args: { p_invite_id: string }; Returns: boolean };
+      revoke_push_subscription: { Args: { p_endpoint: string }; Returns: boolean };
+      schedule_weekly_review_reminders: {
+        Args: { p_as_of?: string; p_weeks_ahead?: number };
+        Returns: number;
+      };
+      send_encouragement: {
+        Args: { p_reaction_key: string; p_recipient_user_id: string; p_session_id?: string };
+        Returns: {
+          client_request_id: string | null;
+          created_at: string;
+          id: string;
+          quick_reaction_key: string;
+          read_at: string | null;
+          recipient_user_id: string;
+          sender_user_id: string;
+          session_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'encouragements';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      send_encouragement_idempotent: {
+        Args: {
+          p_client_request_id: string;
+          p_reaction_key: string;
+          p_recipient_user_id: string;
+          p_session_id: string;
+        };
+        Returns: {
+          client_request_id: string | null;
+          created_at: string;
+          id: string;
+          quick_reaction_key: string;
+          read_at: string | null;
+          recipient_user_id: string;
+          sender_user_id: string;
+          session_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'encouragements';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      set_activity_preference: {
+        Args: { p_activity_type_id: string; p_enabled: boolean; p_sort_order?: number };
+        Returns: boolean;
+      };
+      set_close_friend: {
+        Args: { p_enabled: boolean; p_friend_user_id: string };
+        Returns: boolean;
+      };
+      set_notification_preference: {
+        Args: {
+          p_category: Database['public']['Enums']['notification_category'];
+          p_enabled: boolean;
+          p_quiet_hours_end?: string;
+          p_quiet_hours_start?: string;
+        };
+        Returns: {
+          category: Database['public']['Enums']['notification_category'];
+          enabled: boolean;
+          quiet_hours_end: string | null;
+          quiet_hours_start: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'notification_preferences';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      set_notification_quiet_hours: {
+        Args: { p_quiet_hours_end: string; p_quiet_hours_start: string };
+        Returns: number;
+      };
+      set_person_notification_preference: {
+        Args: {
+          p_category: Database['public']['Enums']['notification_category'];
+          p_enabled: boolean;
+          p_source_user_id: string;
+        };
+        Returns: boolean;
+      };
+      set_person_sharing_override: {
+        Args: {
+          p_allowed: boolean;
+          p_permission_key: Database['public']['Enums']['sharing_permission_key'];
+          p_viewer_user_id: string;
+        };
+        Returns: boolean;
+      };
+      set_session_sharing_override: {
+        Args: {
+          p_allowed: boolean;
+          p_permission_key: Database['public']['Enums']['sharing_permission_key'];
+          p_session_id: string;
+          p_viewer_user_id: string;
+        };
+        Returns: boolean;
+      };
+      set_sharing_preset: {
+        Args: {
+          p_allowed: boolean;
+          p_audience: Database['public']['Enums']['sharing_audience'];
+          p_permission_key: Database['public']['Enums']['sharing_permission_key'];
+        };
+        Returns: {
+          allowed: boolean;
+          audience: Database['public']['Enums']['sharing_audience'];
+          owner_user_id: string;
+          permission_key: Database['public']['Enums']['sharing_permission_key'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sharing_presets';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      set_trend_status: {
+        Args: { p_status: Database['public']['Enums']['trend_status']; p_trend_id: string };
+        Returns: {
+          algorithm_version: string;
+          created_at: string;
+          denominator: number | null;
+          evidence_summary: NonNullable<Json>;
+          generated_at: string;
+          id: string;
+          linked_adjustment_id: string | null;
+          numerator: number | null;
+          statement: string;
+          status: Database['public']['Enums']['trend_status'];
+          suppressed_until: string | null;
+          title: string;
+          trend_type: Database['public']['Enums']['trend_type'];
+          updated_at: string;
+          user_id: string;
+          window_end: string;
+          window_start: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'trends';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      submit_weekly_review:
+        | {
+            Args: {
+              p_helped_or_complicated_text: string;
+              p_wants_change: Database['public']['Enums']['weekly_change_answer'];
+              p_week_start: string;
+            };
+            Returns: {
+              completed_at: string;
+              created_at: string;
+              factual_snapshot: NonNullable<Json>;
+              helped_or_complicated_text: string | null;
+              id: string;
+              last_client_request_id: string | null;
+              updated_at: string;
+              user_id: string;
+              wants_change: Database['public']['Enums']['weekly_change_answer'];
+              week_start: string;
+            };
+            SetofOptions: {
+              from: '*';
+              to: 'weekly_reviews';
+              isOneToOne: true;
+              isSetofReturn: false;
+            };
+          }
+        | {
+            Args: {
+              p_client_request_id: string;
+              p_expected_updated_at: string;
+              p_helped_or_complicated_text: string;
+              p_wants_change: Database['public']['Enums']['weekly_change_answer'];
+              p_week_start: string;
+            };
+            Returns: {
+              completed_at: string;
+              created_at: string;
+              factual_snapshot: NonNullable<Json>;
+              helped_or_complicated_text: string | null;
+              id: string;
+              last_client_request_id: string | null;
+              updated_at: string;
+              user_id: string;
+              wants_change: Database['public']['Enums']['weekly_change_answer'];
+              week_start: string;
+            };
+            SetofOptions: {
+              from: '*';
+              to: 'weekly_reviews';
+              isOneToOne: true;
+              isSetofReturn: false;
+            };
+          };
+      unblock_user: { Args: { p_target_user_id: string }; Returns: boolean };
+      update_planned_session: {
+        Args: {
+          p_activity_type_id: string;
+          p_expected_updated_at: string;
+          p_intention_note?: string;
+          p_planned_date?: string;
+          p_planned_distance_meters?: number;
+          p_planned_duration_minutes?: number;
+          p_planned_time?: string;
+          p_planned_week_start?: string;
+          p_planning_precision: Database['public']['Enums']['planning_precision'];
+          p_primary_reason_id?: number;
+          p_reason_free_text?: string;
+          p_secondary_reason_ids?: number[];
+          p_session_id: string;
+        };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      update_profile_settings: {
+        Args: {
+          p_current_situation: Database['public']['Enums']['current_situation'];
+          p_display_name: string;
+          p_goal_text: string;
+          p_normal_sessions_per_week: number;
+          p_realistic_min_sessions_per_week: number;
+          p_review_day_of_week: number;
+          p_review_time_local: string;
+          p_social_handle: string;
+          p_timezone: string;
+          p_why_text: string;
+        };
+        Returns: {
+          created_at: string;
+          current_situation: Database['public']['Enums']['current_situation'];
+          goal_text: string | null;
+          normal_sessions_per_week: number;
+          realistic_min_sessions_per_week: number;
+          updated_at: string;
+          user_id: string;
+          why_text: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'practice_profiles';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      withdraw_from_study: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          already_withdrawn: boolean;
+          withdrawn_at: string;
+        }[];
+      };
+    };
+    Enums: {
+      adjustment_type:
+        'timing' | 'duration' | 'activity' | 'realistic_min' | 'normal_rhythm' | 'other';
+      current_situation: 'starting' | 'restarting' | 'irregular' | 'stable' | 'other';
+      friendship_status: 'pending' | 'accepted' | 'declined' | 'removed';
+      notification_category:
+        | 'session_reminder'
+        | 'weekly_review_reminder'
+        | 'encouragement_received'
+        | 'support_request_received'
+        | 'friendship_action';
+      planning_event_type:
+        'created' | 'rescheduled' | 'moved_to_unscheduled' | 'scheduled_from_unscheduled';
+      planning_precision: 'datetime' | 'date' | 'week';
+      planning_state: 'scheduled' | 'to_place' | 'none';
+      practice_change_source: 'onboarding' | 'settings' | 'weekly_review' | 'trend_adjustment';
+      reason_priority: 'primary' | 'secondary';
+      session_origin: 'planned' | 'spontaneous';
+      session_result_status:
+        'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled';
+      sharing_audience: 'friend' | 'close_friend';
+      sharing_permission_key:
+        | 'completed_activity'
+        | 'activity_type'
+        | 'result_status'
+        | 'planned_activity'
+        | 'planned_day'
+        | 'planned_exact_time'
+        | 'duration_distance'
+        | 'moved_cancelled'
+        | 'goal_text'
+        | 'feeling'
+        | 'reasons';
+      theme_preference: 'system' | 'light' | 'dark';
+      trend_status:
+        'new' | 'viewed' | 'relevant' | 'not_relevant' | 'unsure' | 'adjusted' | 'archived';
+      trend_type: 'recurring_reason' | 'planning_context';
+      weekly_change_answer: 'yes' | 'no' | 'unsure';
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      adjustment_type: [
+        'timing',
+        'duration',
+        'activity',
+        'realistic_min',
+        'normal_rhythm',
+        'other',
+      ],
+      current_situation: ['starting', 'restarting', 'irregular', 'stable', 'other'],
+      friendship_status: ['pending', 'accepted', 'declined', 'removed'],
+      notification_category: [
+        'session_reminder',
+        'weekly_review_reminder',
+        'encouragement_received',
+        'support_request_received',
+        'friendship_action',
+      ],
+      planning_event_type: [
+        'created',
+        'rescheduled',
+        'moved_to_unscheduled',
+        'scheduled_from_unscheduled',
+      ],
+      planning_precision: ['datetime', 'date', 'week'],
+      planning_state: ['scheduled', 'to_place', 'none'],
+      practice_change_source: ['onboarding', 'settings', 'weekly_review', 'trend_adjustment'],
+      reason_priority: ['primary', 'secondary'],
+      session_origin: ['planned', 'spontaneous'],
+      session_result_status: [
+        'completed_as_planned',
+        'completed_adapted',
+        'completed_spontaneous',
+        'cancelled',
+      ],
+      sharing_audience: ['friend', 'close_friend'],
+      sharing_permission_key: [
+        'completed_activity',
+        'activity_type',
+        'result_status',
+        'planned_activity',
+        'planned_day',
+        'planned_exact_time',
+        'duration_distance',
+        'moved_cancelled',
+        'goal_text',
+        'feeling',
+        'reasons',
+      ],
+      theme_preference: ['system', 'light', 'dark'],
+      trend_status: ['new', 'viewed', 'relevant', 'not_relevant', 'unsure', 'adjusted', 'archived'],
+      trend_type: ['recurring_reason', 'planning_context'],
+      weekly_change_answer: ['yes', 'no', 'unsure'],
+    },
+  },
+} as const;

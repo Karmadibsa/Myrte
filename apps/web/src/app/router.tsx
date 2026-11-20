@@ -1,0 +1,98 @@
+import { createBrowserRouter, Link, Navigate, Outlet } from 'react-router';
+import { RequireAuth } from '../auth/RequireAuth';
+import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
+import { SignInPage } from '../pages/SignInPage';
+import { SignUpPage } from '../pages/SignUpPage';
+import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
+import { UpdatePasswordPage } from '../pages/UpdatePasswordPage';
+import { OnboardingPage } from '../pages/OnboardingPage';
+import { WeekPage } from '../pages/WeekPage';
+import { WeeklyReviewsPage } from '../pages/WeeklyReviewsPage';
+import { TrendsPage } from '../pages/TrendsPage';
+import { CirclePage } from '../pages/CirclePage';
+import { SessionPage } from '../pages/SessionPage';
+import { HistoryPage } from '../pages/HistoryPage';
+import { HomePage } from '../pages/HomePage';
+import { SessionEditPage } from '../pages/SessionEditPage';
+import { SpontaneousSessionPage } from '../pages/SpontaneousSessionPage';
+import { RelationPage } from '../pages/RelationPage';
+import { PrivacySettingsPage } from '../pages/PrivacySettingsPage';
+import { NotificationSettingsPage } from '../pages/NotificationSettingsPage';
+import { StudyPage } from '../pages/StudyPage';
+import { DataSettingsPage } from '../pages/DataSettingsPage';
+import { ProfilePage } from '../pages/ProfilePage';
+import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
+import { HelpPage } from '../pages/HelpPage';
+import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
+import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
+import { AppNavigation } from './AppNavigation';
+
+function Shell() {
+  return (
+    <main id="main-content">
+      <AppNavigation />
+      <PwaUpdatePrompt />
+      <OfflineSyncStatus />
+      <Outlet />
+    </main>
+  );
+}
+
+function NotFoundPage() {
+  return (
+    <section aria-labelledby="not-found-title">
+      <h1 id="not-found-title">Page introuvable</h1>
+      <p>Cette adresse ne correspond à aucune page de Myrte.</p>
+      <p>
+        <Link to="/accueil">Retourner à l’accueil</Link>
+        {' · '}
+        <Link to="/aide">Consulter l’aide</Link>
+      </p>
+    </section>
+  );
+}
+
+export const router = createBrowserRouter([
+  { path: '/', element: <Navigate to="/accueil" replace /> },
+  {
+    element: <Shell />,
+    children: [
+      { path: '/connexion', element: <SignInPage /> },
+      { path: '/inscription', element: <SignUpPage /> },
+      { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
+      { path: '/nouveau-mot-de-passe', element: <UpdatePasswordPage /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            element: <RequireOnboardingPending />,
+            children: [{ path: '/onboarding', element: <OnboardingPage /> }],
+          },
+          {
+            element: <RequireOnboardingComplete />,
+            children: [
+              { path: '/accueil', element: <HomePage /> },
+              { path: '/semaine', element: <WeekPage /> },
+              { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
+              { path: '/seances/:sessionId', element: <SessionPage /> },
+              { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
+              { path: '/suivi/historique', element: <HistoryPage /> },
+              { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
+              { path: '/suivi/tendances', element: <TrendsPage /> },
+              { path: '/cercle', element: <CirclePage /> },
+              { path: '/cercle/:relationId', element: <RelationPage /> },
+              { path: '/profil', element: <ProfilePage /> },
+              { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
+              { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
+              { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
+              { path: '/parametres/donnees', element: <DataSettingsPage /> },
+              { path: '/etude', element: <StudyPage /> },
+            ],
+          },
+        ],
+      },
+      { path: '/aide', element: <HelpPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]);

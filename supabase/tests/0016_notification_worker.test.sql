@@ -1,0 +1,12 @@
+begin;
+select plan(8);
+select has_function('public','claim_due_notification_jobs',array['integer'],'worker claim RPC exists');
+select has_function('public','complete_notification_job',array['uuid','uuid','boolean','text'],'worker complete RPC exists');
+select has_function('public','release_stale_notification_jobs',array['integer'],'worker release RPC exists');
+select function_privs_are('public','claim_due_notification_jobs',array['integer'],'service_role',array['EXECUTE'],'service role can claim');
+select function_privs_are('public','claim_due_notification_jobs',array['integer'],'authenticated',array[]::text[],'authenticated cannot claim');
+select function_privs_are('public','complete_notification_job',array['uuid','uuid','boolean','text'],'authenticated',array[]::text[],'authenticated cannot complete');
+select isnt_empty($$select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='claim_due_notification_jobs' and p.proconfig::text like '%search_path=public, private%'$$,'claim fixes search_path');
+select ok(exists(select 1 from information_schema.columns where table_schema='private' and table_name='notification_jobs' and column_name='claim_token'),'job claim token exists');
+select * from finish();
+rollback;

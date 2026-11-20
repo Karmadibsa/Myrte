@@ -1,0 +1,16 @@
+{
+  "name": "@myrte/database",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "unit": "vitest run src",
+    "e2e:provision": "node scripts/provision-e2e-users.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.117.2",
+    "@myrte/domain": "workspace:*"
+  }
+}

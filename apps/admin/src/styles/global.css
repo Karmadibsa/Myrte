@@ -1,0 +1,25 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+  --color-bg-canvas: Canvas;
+  --color-text-primary: CanvasText;
+  --color-focus-ring: Highlight;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --radius-md: 0.5rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+}
+:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
