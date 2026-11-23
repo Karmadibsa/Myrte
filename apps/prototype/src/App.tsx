@@ -1,9 +1,18 @@
 import { useEffect, useState, type JSX } from 'react';
-import { Button, Card, CrosshairIcon, StatusBadge, XIcon } from '@myrte/ui';
 import { AppShell } from './components/AppShell';
 import { PrototypeToolbar } from './components/PrototypeToolbar';
 import { ShowcaseLanding } from './components/ShowcaseLanding';
+import { FeedbackWidget } from './feedback/FeedbackWidget';
 import {
+  FEEDBACK_APP_VERSION,
+  clearFeedbackHistory,
+  loadFeedbackHistory,
+  saveFeedbackRecord,
+  type FeedbackWidgetMode,
+  type SubmittedFeedbackRecord,
+} from './feedback/feedback-types';
+import {
+  getAppTabInfo,
   loadPrototypePrefs,
   savePrototypePrefs,
   type AppTabId,
@@ -13,11 +22,32 @@ import {
   type ViewportMode,
 } from './state/prototype-state';
 
+function resolveFallbackScreen(prefs: PrototypePrefs): string {
+  if (prefs.viewMode === 'landing') return 'Site Vitrine';
+  if (prefs.persona === 'new_user') return 'Onboarding J0';
+  if (prefs.persona === 'admin') return 'Dashboard Chercheur (apps/admin)';
+  const tab = getAppTabInfo(prefs.activeTab);
+  const index =
+    prefs.activeTab === 'today'
+      ? 1
+      : prefs.activeTab === 'circle'
+        ? 2
+        : prefs.activeTab === 'goals'
+          ? 3
+          : prefs.activeTab === 'summary'
+            ? 4
+            : 5;
+  return `Onglet ${index} : ${tab.label}`;
+}
+
 export function App(): JSX.Element {
   const [prefs, setPrefs] = useState<PrototypePrefs>(() =>
     loadPrototypePrefs(undefined, typeof window !== 'undefined' ? window.innerWidth : undefined),
   );
-  const [feedbackNoticeOpen, setFeedbackNoticeOpen] = useState(false);
+  const [feedbackMode, setFeedbackMode] = useState<FeedbackWidgetMode>('idle');
+  const [feedbackHistory, setFeedbackHistory] = useState<SubmittedFeedbackRecord[]>(() =>
+    loadFeedbackHistory(),
+  );
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', prefs.theme);
@@ -55,48 +85,51 @@ export function App(): JSX.Element {
     updatePrefs({ activeTab });
   };
 
+  const handleStartFeedback = (): void => {
+    setFeedbackMode((prev) => (prev === 'selecting' ? 'idle' : 'selecting'));
+  };
+
+  const handleRecordSubmitted = (record: SubmittedFeedbackRecord): void => {
+    setFeedbackHistory(saveFeedbackRecord(record));
+  };
+
+  const handleClearFeedbackHistory = (): void => {
+    clearFeedbackHistory();
+    setFeedbackHistory([]);
+  };
+
   return (
-    <div className="proto-root" data-theme={prefs.theme}>
+    <div
+      className={`proto-root ${feedbackMode === 'selecting' ? 'proto-root--selecting' : ''}`.trim()}
+      data-theme={prefs.theme}
+    >
       <PrototypeToolbar
         viewMode={prefs.viewMode}
         viewportMode={prefs.viewportMode}
         theme={prefs.theme}
         persona={prefs.persona}
-        feedbackNoticeOpen={feedbackNoticeOpen}
+        feedbackActive={feedbackMode !== 'idle'}
         onChangeViewMode={handleChangeViewMode}
         onChangeViewportMode={handleChangeViewportMode}
         onToggleTheme={handleToggleTheme}
         onChangePersona={handleChangePersona}
-        onToggleFeedbackNotice={() => setFeedbackNoticeOpen((open) => !open)}
+        onStartFeedback={handleStartFeedback}
       />
 
-      {feedbackNoticeOpen ? (
-        <div className="proto-feedback-banner-wrap" role="status" aria-live="polite">
-          <Card padding="sm" variant="highlight" className="proto-feedback-banner">
-            <div className="proto-inline-between">
-              <div className="proto-inline-label">
-                <StatusBadge tone="brand" icon={<CrosshairIcon size={13} />}>
-                  Session 2 · Issue #31
-                </StatusBadge>
-                <span className="proto-card-text">
-                  Le sélecteur visuel d’élément « Bug ou idée ? » est prêt dans le shell et son
-                  formulaire Netlify Forms est déclaré dans index.html ; son interactivité complète
-                  sera livrée dès la Session 2.
-                </span>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<XIcon size={16} />}
-                aria-label="Fermer l’information sur le module Bug ou idée"
-                onClick={() => setFeedbackNoticeOpen(false)}
-              >
-                Fermer
-              </Button>
-            </div>
-          </Card>
-        </div>
-      ) : null}
+      <FeedbackWidget
+        mode={feedbackMode}
+        onChangeMode={setFeedbackMode}
+        contextMeta={{
+          fallbackScreen: resolveFallbackScreen(prefs),
+          viewportMode: prefs.viewportMode,
+          theme: prefs.theme,
+          persona: prefs.persona,
+          appVersion: FEEDBACK_APP_VERSION,
+        }}
+        history={feedbackHistory}
+        onRecordSubmitted={handleRecordSubmitted}
+        onClearHistory={handleClearFeedbackHistory}
+      />
 
       {prefs.viewMode === 'landing' ? (
         <ShowcaseLanding onOpenApp={handleOpenApp} />
@@ -105,8 +138,10 @@ export function App(): JSX.Element {
           viewportMode={prefs.viewportMode}
           persona={prefs.persona}
           activeTab={prefs.activeTab}
+          feedbackCount={feedbackHistory.length}
           onChangeTab={handleChangeTab}
           onSwitchPersona={handleChangePersona}
+          onOpenFeedback={setFeedbackMode}
         />
       )}
     </div>

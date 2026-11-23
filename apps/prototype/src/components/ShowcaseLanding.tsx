@@ -158,7 +158,13 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
         </div>
 
         <div className="proto-grid proto-grid--2">
-          <Card padding="lg" variant="default">
+          <Card
+            padding="lg"
+            variant="default"
+            data-myrte-screen="Site Vitrine"
+            data-myrte-type="card"
+            data-myrte-label="Divulgation progressive"
+          >
             <div className="proto-pillar__head">
               <StatusBadge tone="info" icon={<BookOpenIcon size={14} />}>
                 Divulgation progressive (Nielsen, 2006 ; Forsey et al., 2025)

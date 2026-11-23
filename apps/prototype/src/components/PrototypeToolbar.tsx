@@ -21,12 +21,12 @@ export interface PrototypeToolbarProps {
   viewportMode: ViewportMode;
   theme: ThemeMode;
   persona: PersonaId;
-  feedbackNoticeOpen: boolean;
+  feedbackActive: boolean;
   onChangeViewMode: (next: ViewMode) => void;
   onChangeViewportMode: (next: ViewportMode) => void;
   onToggleTheme: () => void;
   onChangePersona: (next: PersonaId) => void;
-  onToggleFeedbackNotice: () => void;
+  onStartFeedback: () => void;
 }
 
 export function PrototypeToolbar({
@@ -34,12 +34,12 @@ export function PrototypeToolbar({
   viewportMode,
   theme,
   persona,
-  feedbackNoticeOpen,
+  feedbackActive,
   onChangeViewMode,
   onChangeViewportMode,
   onToggleTheme,
   onChangePersona,
-  onToggleFeedbackNotice,
+  onStartFeedback,
 }: PrototypeToolbarProps): JSX.Element {
   return (
     <header className="proto-toolbar" aria-label="Barre de contrôle du prototype Myrte">
@@ -130,14 +130,12 @@ export function PrototypeToolbar({
           </Button>
 
           <Button
-            variant={feedbackNoticeOpen ? 'primary' : 'secondary'}
+            variant={feedbackActive ? 'primary' : 'secondary'}
             size="sm"
             icon={<CrosshairIcon size={15} />}
-            aria-expanded={feedbackNoticeOpen}
-            data-myrte-screen="Barre prototype"
-            data-myrte-type="button"
-            data-myrte-label="Bug ou idée ?"
-            onClick={onToggleFeedbackNotice}
+            aria-pressed={feedbackActive}
+            data-myrte-feedback-ui="true"
+            onClick={onStartFeedback}
           >
             Bug ou idée ?
           </Button>
