@@ -21,6 +21,11 @@ import {
   type ViewMode,
   type ViewportMode,
 } from './state/prototype-state';
+import {
+  loadPrototypeStore,
+  savePrototypeStore,
+  type PrototypeStoreState,
+} from './state/prototype-store';
 
 function resolveFallbackScreen(prefs: PrototypePrefs): string {
   if (prefs.viewMode === 'landing') return 'Site Vitrine';
@@ -48,11 +53,17 @@ export function App(): JSX.Element {
   const [feedbackHistory, setFeedbackHistory] = useState<SubmittedFeedbackRecord[]>(() =>
     loadFeedbackHistory(),
   );
+  const [store, setStore] = useState<PrototypeStoreState>(() => loadPrototypeStore());
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', prefs.theme);
     savePrototypePrefs(prefs);
   }, [prefs]);
+
+  const handleUpdateStore = (next: PrototypeStoreState): void => {
+    setStore(next);
+    savePrototypeStore(next);
+  };
 
   const updatePrefs = (patch: Partial<PrototypePrefs>): void => {
     setPrefs((prev) => ({ ...prev, ...patch }));
@@ -139,6 +150,8 @@ export function App(): JSX.Element {
           persona={prefs.persona}
           activeTab={prefs.activeTab}
           feedbackCount={feedbackHistory.length}
+          store={store}
+          onUpdateStore={handleUpdateStore}
           onChangeTab={handleChangeTab}
           onSwitchPersona={handleChangePersona}
           onOpenFeedback={setFeedbackMode}
