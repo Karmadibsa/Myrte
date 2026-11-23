@@ -1,1 +1,2 @@
-// UI components are intentionally deferred until DA/Figma validation.
+export * from './icons';
+export * from './primitives';
