@@ -1,49 +1,62 @@
-# Design System V3 — « Myrte Organique & Sport Calme »
+# Design System V3 — Myrte
 
-Document de référence pour la refonte sur-mesure du prototype et de l’application Myrte (`packages/ui` + `apps/prototype`).
+Système visuel, typographique, chromatique et d’interaction du prototype Myrte (`packages/ui` et `apps/prototype`).
 
----
+## 1. Identité chromatique — Violet Myrte sur pierre neutre
 
-## 1. Intention & Positionnement visuel (Anti-Slop IA)
+Le système repose sur une règle stricte de sobriété : **surfaces neutres chaudes (90 %)** et **Violet Myrte chirurgical (10 %)** réservé à l’action principale, aux états sélectionnés, à l’anneau de focus clavier et aux repères identitaires.
 
-Myrte s’adresse à des adultes autonomes cherchant à maintenir une régularité physique malgré la fatigue et les imprévus. Le langage visuel rompt volontairement avec les codes génériques « SaaS IA » (fonds lavande, boutons violets saturés, empilement de cartes identiques à ombres grises, kickers en majuscules au-dessus des titres) :
+### Mode clair (`[data-theme='light']`)
 
-- **Monde visuel :** carnet de sport calme et organique — papier pierre chaude, encre carbone teintée de forêt, accents végétaux profonds et cuivre minéral.
-- **Règle 60 / 30 / 10 :**
-  - **60 %** surfaces calmes et neutres (`#F3F4F1` toile, `#FFFFFF` surface active, `#EAECE6` rail latéral / zones secondaires ; `#0C100F` / `#131917` en thème sombre).
-  - **30 %** encre sombre et contours capillaires (`#111916` encre principale, `#424F49` secondaire, bordures `1px solid rgba(17,25,22,0.09)`).
-  - **10 %** accent d’identité réservé uniquement aux actions principales et repères d’état (`#14533E` Vert Myrte en clair, `#4CC396` en sombre ; `#9C4807` / `#F0A156` cuivre minéral pour le Plan B et les adaptations).
+| Rôle                      | Token                    | Valeur    | Contraste vérifié           |
+| ------------------------- | ------------------------ | --------- | --------------------------- |
+| Fond toile                | `--color-bg-canvas`      | `#f7f6f3` | Pierre d’albâtre neutre     |
+| Surface carte             | `--color-bg-surface`     | `#ffffff` | —                           |
+| Surface encart / inset    | `--color-bg-subtle`      | `#efede7` | —                           |
+| Texte principal           | `--color-text-primary`   | `#16141f` | > 15:1 sur toile/carte      |
+| Texte secondaire          | `--color-text-secondary` | `#4a4659` | > 8.5:1                     |
+| Texte atténué             | `--color-text-muted`     | `#656075` | > 5.5:1                     |
+| **Violet Myrte (Action)** | `--color-brand`          | `#4b2bb8` | ~8.97:1 avec `#ffffff`      |
+| Violet survol             | `--color-brand-hover`    | `#3b2099` | —                           |
+| Focus clavier             | `--color-focus-ring`     | `#5b3ad6` | Outline `2px`, offset `2px` |
 
----
+### Mode sombre (`[data-theme='dark']`)
 
-## 2. Typographie auto-hébergée (CSP `font-src 'self'`)
+| Rôle                      | Token                | Valeur    | Contraste vérifié                  |
+| ------------------------- | -------------------- | --------- | ---------------------------------- |
+| Fond toile                | `--color-bg-canvas`  | `#0d0c13` | Encre obsidienne                   |
+| Surface carte             | `--color-bg-surface` | `#151320` | Séparation bord `#282438`          |
+| Surface encart / inset    | `--color-bg-subtle`  | `#1d1a2b` | —                                  |
+| **Violet Myrte lumineux** | `--color-brand`      | `#957bff` | > 5.3:1 sur `#151320` et `#120e24` |
+| Texte sur bouton Violet   | `--color-brand-on`   | `#120e24` | > 5.6:1                            |
+| Focus clavier             | `--color-focus-ring` | `#b8a5ff` | Outline `2px`, offset `2px`        |
 
-Polices open-source (`OFL`) servies depuis `apps/prototype/public/fonts/*.woff2` via `apps/prototype/src/styles/fonts.css` et préchargées dans `index.html` :
+### Couleurs sémantiques (CDC Règle 2 — lecture non punitive)
 
-- **Interface & données (`--font-sans`) :** `Plus Jakarta Sans` (graisse variable `200..800`) + `font-variant-numeric: tabular-nums` (`.myrte-tabular`) sur tous les indicateurs chiffrés (`km`, `min`, `%`, barres hebdomadaires).
-- **Titres éditoriaux de la Vitrine (`--font-display`) :** `Instrument Serif` (`400` normal & italic), réservée exclusivement au hero du Site Vitrine (`Mode Persuade`) — jamais utilisée dans les labels, boutons ou tableaux de l’application (`Mode Operate`).
+| État                              | Clair     | Sombre    | Usage exclusif                                 |
+| --------------------------------- | --------- | --------- | ---------------------------------------------- |
+| Succès (`Fait` / `Fait +`)        | `#0f7a53` | `#34d399` | Séance tenue comme prévu ou dépassée           |
+| Adaptation (`Plan B` / `Adaptée`) | `#b45309` | `#f5a14d` | Séance sauvée en format souple ou décalée      |
+| Repos / Info                      | `#1d4ed8` | `#60a5fa` | Repos choisi (neutralisé), repère informatif   |
+| Alerte (`SOS` / `Annulée`)        | `#c0372b` | `#f87171` | Signal SOS Coup de mou ou annulation constatée |
 
----
+## 2. Typographie unifiée (`Plus Jakarta Sans`)
 
-## 3. Principes UX/UI fondés scientifiquement (Vue sans scroll & Zone du pouce)
+- **Police unique auto-hébergée** (`CSP font-src 'self'`, OLF) : variable `Plus Jakarta Sans` (`200..800`) dans `apps/prototype/public/fonts/` (`plus-jakarta-sans-latin.woff2` et `plus-jakarta-sans-latin-ext.woff2`).
+- Titre vitrine (`--text-display`) : `clamp(2rem, 1.45rem + 2.4vw, 3rem)`, graisse `750`, tracking `-0.032em`.
+- Chiffres et métriques hebdomadaires : `font-variant-numeric: tabular-nums`.
+- Zéro emoji Unicode dans l’interface ; iconographie vectorielle cohérente via `@myrte/ui`.
 
-1. **Divulgation progressive à 3 niveaux** — _Nielsen (2006) ; Forsey et al. (2025, `10.1177/10648046241273291`)_ :
-   - **Niveau 1 :** agir en 3 secondes sans scroller (1 bloc focal `Aujourd’hui`, barre de rythme S4 compacte).
-   - **Niveau 2 :** tiroirs d’ajustement (`Adapter`, `Décaler`, `Fait +`, `Repos choisi`, `Coup de mou`) ouverts à la demande sur l’écran courant.
-   - **Niveau 3 :** fiches pédagogiques _« Comprendre »_ et fondements repliés dans `DisclosurePanel`.
-2. **Limite de mémoire de travail (`4 ± 1` éléments) & réduction de charge extrinsèque** — _Cowan (2001, `10.1017/s0140525x01003922`) ; Sweller (1988, `10.1207/s15516709cog1202_4`)_ :
-   - Suppression des grilles de `StatTile` redondantes au profit d’une ligne de rythme hebdomadaire segmentée (`48 px` de haut) et d’un cockpit PC à 2 colonnes (`Séance active` à gauche / `Agenda S4 + SOS` à droite) visible d’un seul coup d’œil sans scroll vertical.
-3. **Loi de Hick & Loi de Fitts (Zone du pouce mobile)** — _Hick (1952, `10.1080/17470215208416600`) ; Fitts (1954, `10.1037/h0055392`)_ :
-   - Deux choix majeurs immédiats sur la séance du jour (`Fait comme prévu` en CTA primaire plein + `Plan de secours`), les options secondaires étant hiérarchisées en dessous.
-   - Sur `Vue Mobile`, cadre centré `390 px` adapté automatiquement à la hauteur d’écran (`min(760px, calc(100vh - 82px))`), cibles ≥ `44 × 44 px`, et barre de navigation basse native (`Aujourd’hui`, `Cercle`, `Routine`, `Bilan`, `Profil`).
-4. **Modèle `B = MAP` & Règle Pic-Fin** — _Fogg (2009, `10.1145/1541948.1541999`) ; Kahneman et al. (1993, `10.1111/j.1467-9280.1993.tb00589.x`)_ :
-   - Réduction de la friction sur l’action de repli (`Plan B en 1 clic`) et retour apaisant post-séance (ressenti + Story Card partageable).
+## 3. Mouvement fonctionnel et transitions fluides
 
----
+- **Transitions de vue (`runViewTransition`)** : encapsulation de `flushSync` dans `document.startViewTransition` pour les passages Vitrine ↔ App, Desktop ↔ Mobile et changements d’onglets, avec routage du focus vers `#main-content`.
+- **Ouverture à hauteur intrinsèque** :
+  - Accordéons React (`DisclosurePanel` et `.proto-collapse`) animés par `grid-template-rows: 0fr -> 1fr`, `opacity` et `visibility` avec `transition-behavior: allow-discrete`.
+  - Éléments `<details className="proto-native-details">` équipés de `interpolate-size: allow-keywords` et `::details-content` sous `@supports`.
+- **Préférence utilisateur (`prefers-reduced-motion: reduce`)** : désactivation ciblée des translations, zooms et rotations spatiales tout en conservant les transitions douces de couleur, bordure et opacité (aucun écrasement global de `transition-duration: 0ms`).
 
-## 4. Règles strictes d’exécution (Phase 2 à suivre)
+## 4. Distillation de la charge cognitive (Site Vitrine & `Aujourd'hui`)
 
-- **Zéro kicker / eyebrow** au-dessus des titres (`<h1>`, `<h2>`, `<h3>`).
-- **Zéro carte imbriquée** et zéro bordure décorative sur un seul côté d’un bloc arrondi.
-- **Zéro émoji Unicode** dans l’interface (icônes SVG `@myrte/ui` uniquement).
-- **Accessibilité WCAG 2.2 AA** : contrastes textuels ≥ `4,5:1`, `:focus-visible` visible (`scroll-margin-top: 72px`), skip-link clavier, `touch-action: manipulation`, et `prefers-reduced-motion: reduce`.
+- **Site Vitrine** : héro centré sans badge décoratif ni grilles génériques ; scène interactive produit à 3 onglets (`Plan B en 1 geste`, `Bilan Sankey`, `Cercle proche`) avec démo manipulable sans ouvrir de modal.
+- **Écran `Aujourd'hui`** : carte prioritaire épurée à 4 éléments visibles (titre sans étiquette superflue avant validation, 1 ligne de métadonnées, paire `Valider la séance` / `Activer le Plan B` intégrant la description du Plan de secours, et pied discret `Ajuster…` + `Comprendre`).
+- **Mobile (`390 px`)** : suppression de la double barre supérieure ; barre d’ancrage basse à 5 libellés courts (`Aujourd'hui`, `Cercle`, `Objectifs`, `Bilan`, `Profil`) dans la zone pouce (`min-height: 48px`).

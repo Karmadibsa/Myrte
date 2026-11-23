@@ -150,7 +150,7 @@ export function DisclosurePanel({
   const panelId = useId();
 
   return (
-    <div className="myrte-disclosure" {...rest}>
+    <div className={`myrte-disclosure ${open ? 'myrte-disclosure--open' : ''}`.trim()} {...rest}>
       <button
         type="button"
         className="myrte-disclosure__trigger"
@@ -168,11 +168,11 @@ export function DisclosurePanel({
           className={`myrte-disclosure__chevron ${open ? 'myrte-disclosure__chevron--open' : ''}`.trim()}
         />
       </button>
-      {open ? (
-        <div id={panelId} className="myrte-disclosure__body">
-          {children}
+      <div id={panelId} className="myrte-disclosure__collapse" aria-hidden={!open}>
+        <div className="myrte-disclosure__collapse-inner">
+          <div className="myrte-disclosure__body">{children}</div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

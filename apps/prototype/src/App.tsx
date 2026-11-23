@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell';
 import { PrototypeToolbar } from './components/PrototypeToolbar';
 import { ShowcaseLanding } from './components/ShowcaseLanding';
 import { FeedbackWidget } from './feedback/FeedbackWidget';
+import { runViewTransition } from './utils/view-transition';
 import { PrototypeSurveyModal } from './feedback/PrototypeSurveyModal';
 import {
   FEEDBACK_APP_VERSION,
@@ -87,18 +88,24 @@ export function App(): JSX.Element {
   };
 
   const handleOpenApp = (viewport?: ViewportMode): void => {
-    updatePrefs({
-      viewMode: 'app',
-      ...(viewport ? { viewportMode: viewport } : {}),
-    });
+    runViewTransition(() => {
+      updatePrefs({
+        viewMode: 'app',
+        ...(viewport ? { viewportMode: viewport } : {}),
+      });
+    }, 'main-content');
   };
 
   const handleChangeViewMode = (viewMode: ViewMode): void => {
-    updatePrefs({ viewMode });
+    runViewTransition(() => {
+      updatePrefs({ viewMode });
+    }, 'main-content');
   };
 
   const handleChangeViewportMode = (viewportMode: ViewportMode): void => {
-    updatePrefs({ viewportMode });
+    runViewTransition(() => {
+      updatePrefs({ viewportMode });
+    });
   };
 
   const handleToggleTheme = (): void => {
@@ -106,11 +113,15 @@ export function App(): JSX.Element {
   };
 
   const handleChangePersona = (persona: PersonaId): void => {
-    updatePrefs({ persona });
+    runViewTransition(() => {
+      updatePrefs({ persona });
+    }, 'main-content');
   };
 
   const handleChangeTab = (activeTab: AppTabId): void => {
-    updatePrefs({ activeTab });
+    runViewTransition(() => {
+      updatePrefs({ activeTab });
+    }, 'main-content');
   };
 
   const handleStartFeedback = (): void => {

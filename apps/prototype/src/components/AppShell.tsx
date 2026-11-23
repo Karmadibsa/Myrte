@@ -1,13 +1,12 @@
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 import {
   BarChartIcon,
+  Button,
   CalendarCheckIcon,
-  MyrteLogoMark,
   TargetIcon,
   UserIcon,
   UsersIcon,
 } from '@myrte/ui';
-import type { ActivePersonaId } from '../data/cercle-axel-seed';
 import type { FeedbackWidgetMode } from '../feedback/feedback-types';
 import {
   APP_TABS,
@@ -17,6 +16,7 @@ import {
   type PersonaId,
   type ViewportMode,
 } from '../state/prototype-state';
+import type { ActivePersonaId } from '../data/cercle-axel-seed';
 import type { PrototypeStoreState } from '../state/prototype-store';
 import { AdminDashboard } from './AdminDashboard';
 import { CircleTab } from './CircleTab';
@@ -41,103 +41,26 @@ export interface AppShellProps {
   onResetDemo: () => void;
 }
 
-function getTabIcon(tabId: AppTabId): ReactNode {
-  switch (tabId) {
+const MOBILE_SHORT_LABELS: Record<AppTabId, string> = {
+  today: "Aujourd'hui",
+  circle: 'Cercle',
+  goals: 'Objectifs',
+  summary: 'Bilan',
+  profile: 'Profil',
+};
+
+function TabIcon({ id, size = 18 }: { id: AppTabId; size?: number }): JSX.Element {
+  switch (id) {
     case 'today':
-      return <CalendarCheckIcon size={18} />;
+      return <CalendarCheckIcon size={size} />;
     case 'circle':
-      return <UsersIcon size={18} />;
+      return <UsersIcon size={size} />;
     case 'goals':
-      return <TargetIcon size={18} />;
+      return <TargetIcon size={size} />;
     case 'summary':
-      return <BarChartIcon size={18} />;
+      return <BarChartIcon size={size} />;
     case 'profile':
-      return <UserIcon size={18} />;
-  }
-}
-
-function getMobileTabLabel(tabId: AppTabId): string {
-  switch (tabId) {
-    case 'today':
-      return "Aujourd'hui";
-    case 'circle':
-      return 'Cercle';
-    case 'goals':
-      return 'Routine';
-    case 'summary':
-      return 'Bilan';
-    case 'profile':
-      return 'Profil';
-  }
-}
-
-function renderTabPreviewContent(
-  tabId: AppTabId,
-  persona: PersonaId,
-  viewportMode: ViewportMode,
-  feedbackCount: number,
-  surveyCount: number,
-  store: PrototypeStoreState,
-  onUpdateStore: (next: PrototypeStoreState) => void,
-  onChangeTab: (tab: AppTabId) => void,
-  onSwitchPersona: (persona: PersonaId) => void,
-  onOpenFeedback: (mode: FeedbackWidgetMode) => void,
-  onOpenSurvey: () => void,
-  onResetDemo: () => void,
-): JSX.Element {
-  if (persona === 'new_user') {
-    return <OnboardingJ0 onOpenConfiguredSpace={() => onSwitchPersona('axel')} />;
-  }
-
-  if (persona === 'admin') {
-    return <AdminDashboard viewportMode={viewportMode} store={store} />;
-  }
-
-  const activePersona: ActivePersonaId = persona;
-
-  switch (tabId) {
-    case 'today':
-      return (
-        <TodayTab
-          personaId={activePersona}
-          viewportMode={viewportMode}
-          store={store}
-          onUpdateStore={onUpdateStore}
-          onChangeTab={onChangeTab}
-        />
-      );
-
-    case 'circle':
-      return <CircleTab personaId={activePersona} store={store} onUpdateStore={onUpdateStore} />;
-
-    case 'goals':
-      return (
-        <GoalsRoutineTab personaId={activePersona} store={store} onUpdateStore={onUpdateStore} />
-      );
-
-    case 'summary':
-      return (
-        <SummaryTab
-          personaId={activePersona}
-          viewportMode={viewportMode}
-          store={store}
-          onUpdateStore={onUpdateStore}
-        />
-      );
-
-    case 'profile':
-      return (
-        <ProfileTab
-          personaId={activePersona}
-          feedbackCount={feedbackCount}
-          surveyCount={surveyCount}
-          store={store}
-          onUpdateStore={onUpdateStore}
-          onOpenFeedback={onOpenFeedback}
-          onOpenSurvey={onOpenSurvey}
-          onResetDemo={onResetDemo}
-        />
-      );
+      return <UserIcon size={size} />;
   }
 }
 
@@ -155,115 +78,154 @@ export function AppShell({
   onOpenSurvey,
   onResetDemo,
 }: AppShellProps): JSX.Element {
-  const isSimulatedPhone = viewportMode === 'mobile';
-  const activeTabInfo = getAppTabInfo(activeTab);
   const personaInfo = getPersonaInfo(persona);
+  const currentTabInfo = getAppTabInfo(activeTab);
+  const isSpecialView = persona === 'new_user' || persona === 'admin';
+  const activePersonaId: ActivePersonaId =
+    persona === 'axel' || persona === 'prisca' || persona === 'stephane' ? persona : 'axel';
 
-  const shellContent = (
-    <div
-      className={`proto-app ${isSimulatedPhone ? 'proto-app--mobile' : 'proto-app--desktop'}`.trim()}
-    >
-      {!isSimulatedPhone ? (
-        <aside className="proto-sidebar" aria-label="Navigation principale">
-          <div className="proto-sidebar__head">
-            <div className="proto-sidebar__brand">
-              <MyrteLogoMark size={24} />
-              <span className="proto-sidebar__brand-name">Mon espace</span>
-            </div>
-            <div className="proto-sidebar__persona">
-              <div className="proto-sidebar__persona-name">{personaInfo.shortLabel}</div>
-              <div className="proto-sidebar__persona-meta">{personaInfo.locationLabel}</div>
-            </div>
+  const screenAttr =
+    persona === 'admin'
+      ? 'Vue Admin Chercheur'
+      : persona === 'new_user'
+        ? 'Onboarding J0 & Questionnaire T0'
+        : `Onglet : ${currentTabInfo.label}`;
+
+  const contentKey = isSpecialView ? persona : `${activePersonaId}-${activeTab}`;
+
+  const renderedContent = (
+    <div key={contentKey} className="proto-view-pane">
+      {persona === 'admin' ? (
+        <div className="proto-stack">
+          <div className="proto-special-bar">
+            <span className="proto-text-muted">Espace chercheur pseudonymisé · P01–P10</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onSwitchPersona('axel')}
+              data-myrte-type="bouton"
+              data-myrte-label="Revenir à l'espace pratiquant"
+            >
+              Retour à l’app
+            </Button>
           </div>
+          <AdminDashboard viewportMode={viewportMode} store={store} />
+        </div>
+      ) : null}
 
-          <nav className="proto-sidebar__nav" aria-label="Onglets de l'application">
+      {persona === 'new_user' ? (
+        <OnboardingJ0 onOpenConfiguredSpace={() => onSwitchPersona('axel')} />
+      ) : null}
+
+      {!isSpecialView && activeTab === 'today' ? (
+        <TodayTab
+          personaId={activePersonaId}
+          viewportMode={viewportMode}
+          store={store}
+          onUpdateStore={onUpdateStore}
+        />
+      ) : null}
+
+      {!isSpecialView && activeTab === 'circle' ? (
+        <CircleTab personaId={activePersonaId} store={store} onUpdateStore={onUpdateStore} />
+      ) : null}
+
+      {!isSpecialView && activeTab === 'goals' ? (
+        <GoalsRoutineTab personaId={activePersonaId} store={store} onUpdateStore={onUpdateStore} />
+      ) : null}
+
+      {!isSpecialView && activeTab === 'summary' ? (
+        <SummaryTab
+          personaId={activePersonaId}
+          viewportMode={viewportMode}
+          store={store}
+          onUpdateStore={onUpdateStore}
+        />
+      ) : null}
+
+      {!isSpecialView && activeTab === 'profile' ? (
+        <ProfileTab
+          personaId={activePersonaId}
+          feedbackCount={feedbackCount}
+          surveyCount={surveyCount}
+          store={store}
+          onUpdateStore={onUpdateStore}
+          onOpenFeedback={onOpenFeedback}
+          onOpenSurvey={onOpenSurvey}
+          onResetDemo={onResetDemo}
+        />
+      ) : null}
+    </div>
+  );
+
+  if (viewportMode === 'mobile') {
+    return (
+      <div className="proto-phone-stage" data-myrte-screen={screenAttr}>
+        <div className="proto-phone-frame">
+          <main id="main-content" tabIndex={-1} className="proto-app-main proto-app-main--mobile">
+            {renderedContent}
+          </main>
+
+          {!isSpecialView ? (
+            <nav className="proto-bottom-tabs" aria-label="Navigation principale mobile">
+              {APP_TABS.map((tab) => {
+                const isActive = tab.id === activeTab;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`proto-bottom-tab ${isActive ? 'proto-bottom-tab--active' : ''}`.trim()}
+                    onClick={() => onChangeTab(tab.id)}
+                    data-myrte-type="navigation"
+                    data-myrte-label={`Mobile nav : ${tab.label}`}
+                  >
+                    <TabIcon id={tab.id} size={19} />
+                    <span>{MOBILE_SHORT_LABELS[tab.id]}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="proto-shell-desktop" data-myrte-screen={screenAttr}>
+      <aside className="proto-sidebar" aria-label="Navigation et profil actif">
+        <div className="proto-sidebar__identity">
+          <span className="proto-sidebar__name">{personaInfo.shortLabel}</span>
+          <span className="proto-sidebar__meta">{personaInfo.rhythmSummary}</span>
+        </div>
+
+        {!isSpecialView ? (
+          <nav className="proto-sidebar__nav" aria-label="Navigation principale">
             {APP_TABS.map((tab) => {
               const isActive = tab.id === activeTab;
               return (
                 <button
                   key={tab.id}
                   type="button"
-                  title={tab.intent}
-                  className={`proto-nav-item ${isActive ? 'proto-nav-item--active' : ''}`.trim()}
                   aria-current={isActive ? 'page' : undefined}
-                  data-myrte-screen="Navigation"
-                  data-myrte-type="nav-button"
-                  data-myrte-label={tab.label}
+                  className={`proto-sidebar__item ${isActive ? 'proto-sidebar__item--active' : ''}`.trim()}
                   onClick={() => onChangeTab(tab.id)}
+                  data-myrte-type="navigation"
+                  data-myrte-label={`Sidebar : ${tab.label}`}
                 >
-                  {getTabIcon(tab.id)}
-                  <span className="proto-nav-item__label">{tab.label}</span>
+                  <TabIcon id={tab.id} size={18} />
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
           </nav>
+        ) : null}
+      </aside>
 
-          <div className="proto-sidebar__foot">
-            <span>Données fictives · Le Cercle d’Axel</span>
-          </div>
-        </aside>
-      ) : (
-        <div className="proto-mobile-topbar">
-          <span className="proto-mobile-topbar__title">{activeTabInfo.label}</span>
-          <span className="proto-mobile-topbar__meta">{personaInfo.shortLabel}</span>
-        </div>
-      )}
-
-      <main id="main-content" className="proto-app-main">
-        {renderTabPreviewContent(
-          activeTab,
-          persona,
-          viewportMode,
-          feedbackCount,
-          surveyCount,
-          store,
-          onUpdateStore,
-          onChangeTab,
-          onSwitchPersona,
-          onOpenFeedback,
-          onOpenSurvey,
-          onResetDemo,
-        )}
+      <main id="main-content" tabIndex={-1} className="proto-app-main proto-app-main--desktop">
+        {renderedContent}
       </main>
-
-      <nav
-        className={`proto-bottom-nav ${isSimulatedPhone ? 'proto-bottom-nav--visible' : ''}`.trim()}
-        aria-label="Navigation mobile"
-      >
-        {APP_TABS.map((tab) => {
-          const isActive = tab.id === activeTab;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              className={`proto-bottom-nav__btn ${isActive ? 'proto-bottom-nav__btn--active' : ''}`.trim()}
-              aria-current={isActive ? 'page' : undefined}
-              data-myrte-screen="Navigation mobile"
-              data-myrte-type="nav-button"
-              data-myrte-label={tab.label}
-              onClick={() => onChangeTab(tab.id)}
-            >
-              {getTabIcon(tab.id)}
-              <span className="proto-bottom-nav__label">{getMobileTabLabel(tab.id)}</span>
-            </button>
-          );
-        })}
-      </nav>
     </div>
   );
-
-  if (isSimulatedPhone) {
-    return (
-      <div className="proto-phone-stage">
-        <div className="proto-phone-frame">
-          <div className="proto-phone-notch" aria-hidden="true">
-            <span className="proto-phone-pill" />
-          </div>
-          {shellContent}
-        </div>
-      </div>
-    );
-  }
-
-  return shellContent;
 }

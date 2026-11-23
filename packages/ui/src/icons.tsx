@@ -59,7 +59,7 @@ export function MyrteLogoMark({ size = 28, className }: IconProps): JSX.Element 
         strokeWidth="2"
         strokeLinejoin="round"
       />
-      <circle cx="23.5" cy="22.5" r="2.6" fill="#D97A2B" />
+      <circle cx="23.5" cy="22.5" r="2.6" fill="#F59E3F" />
     </svg>
   );
 }

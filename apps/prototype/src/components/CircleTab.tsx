@@ -94,7 +94,7 @@ function renderStaticInviteQrSvg(): JSX.Element {
           .split('')
           .map((cell, c) =>
             cell === '1' ? (
-              <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#111916" />
+              <rect key={`${r}-${c}`} x={c} y={r} width="1" height="1" fill="#13111c" />
             ) : null,
           ),
       )}

@@ -30,16 +30,16 @@ function buildStorySvgContent(props: StoryCardGeneratorProps): string {
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420">
-  <rect width="720" height="420" rx="24" fill="#0c100f"/>
-  <rect x="24" y="24" width="672" height="372" rx="18" fill="#131917" stroke="#4cc396" stroke-width="1.5"/>
-  <rect x="52" y="54" width="220" height="32" rx="8" fill="#14533e"/>
-  <text x="162" y="75" text-anchor="middle" fill="#eef2ef" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="600">${safeBadge}</text>
-  <text x="52" y="142" fill="#eef2ef" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="28" font-weight="700">${safeTitle}</text>
-  <text x="52" y="182" fill="#b4c2bb" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="17">${safeSubtitle}</text>
-  <rect x="52" y="218" width="616" height="72" rx="12" fill="#1a2320"/>
-  <text x="72" y="262" fill="#4cc396" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="23" font-weight="700">${safeMetrics}</text>
-  <text x="52" y="336" fill="#f0a156" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15" font-weight="600">${safeNote}</text>
-  <text x="668" y="370" text-anchor="end" fill="#8b9b93" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13">Myrte · Bouger à son rythme</text>
+  <rect width="720" height="420" rx="24" fill="#12101d"/>
+  <rect x="24" y="24" width="672" height="372" rx="18" fill="#1a1729" stroke="#957bff" stroke-width="1.5"/>
+  <rect x="52" y="54" width="220" height="32" rx="8" fill="#4b2bb8"/>
+  <text x="162" y="75" text-anchor="middle" fill="#f3f1ff" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="600">${safeBadge}</text>
+  <text x="52" y="142" fill="#f3f1ff" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="28" font-weight="700">${safeTitle}</text>
+  <text x="52" y="182" fill="#c3bed9" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="17">${safeSubtitle}</text>
+  <rect x="52" y="218" width="616" height="72" rx="12" fill="#221e33"/>
+  <text x="72" y="262" fill="#34d399" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="23" font-weight="700">${safeMetrics}</text>
+  <text x="52" y="336" fill="#f5a14d" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15" font-weight="600">${safeNote}</text>
+  <text x="668" y="370" text-anchor="end" fill="#9c96b8" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13">Myrte · Bouger à son rythme</text>
 </svg>`;
 }
 
