@@ -1,13 +1,5 @@
 import { useState, type JSX } from 'react';
-import {
-  BarChartIcon,
-  Button,
-  Card,
-  DownloadIcon,
-  ShieldCheckIcon,
-  StatTile,
-  StatusBadge,
-} from '@myrte/ui';
+import { BarChartIcon, Button, Card, DownloadIcon, StatTile, StatusBadge } from '@myrte/ui';
 import {
   buildAnonymizedResearchExport,
   classifyH1Participant,
@@ -64,9 +56,7 @@ export function AdminDashboard({ viewportMode, store }: AdminDashboardProps): JS
     <div className="proto-stack" data-myrte-screen="Dashboard Chercheur (apps/admin)">
       <div className="proto-page-head">
         <div className="proto-inline-between">
-          <StatusBadge tone="info" icon={<ShieldCheckIcon size={14} />}>
-            apps/admin · MFA AAL2 · Compte créateur (Axel) exclu des statistiques
-          </StatusBadge>
+          <h1 className="proto-page-title">Tableau de bord Chercheur (P01..P10)</h1>
           <Button
             variant="primary"
             size="sm"
@@ -84,13 +74,12 @@ export function AdminDashboard({ viewportMode, store }: AdminDashboardProps): JS
               )
             }
           >
-            Exporter JSON recherche anonymisé
+            Exporter JSON anonymisé
           </Button>
         </div>
-        <h1 className="proto-page-title">Tableau de bord Chercheur (P01..P10)</h1>
         <p className="proto-page-subtitle">
-          Entonnoir J0 → J14 → J28 → J42+, double contrat A_initial / A_actif, classement H1 et
-          décomptes H2 par mécanisme social.
+          Cohorte P01–P10 · MFA AAL2 · Compte créateur exclu · Entonnoir J0 → J42+, contrat initial
+          / actif et classement H1/H2.
         </p>
       </div>
 

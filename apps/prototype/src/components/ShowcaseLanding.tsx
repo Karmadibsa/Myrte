@@ -381,7 +381,12 @@ export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProp
             <div className="proto-demo-circle">
               <div className="proto-demo-circle__alert">
                 <div className="proto-demo-circle__head">
-                  <strong>Prisca · Amis proches ★</strong>
+                  <div className="proto-inline-label">
+                    <span className="proto-avatar proto-avatar--sage" aria-hidden="true">
+                      PB
+                    </span>
+                    <strong>Prisca · Amis proches</strong>
+                  </div>
                   <span className="proto-text-muted">Il y a 18 min</span>
                 </div>
                 <p>

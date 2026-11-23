@@ -10,7 +10,6 @@ import {
   PlusIcon,
   ShareIcon,
   SlidersIcon,
-  SparklesIcon,
   StatusBadge,
   ZapIcon,
   type ToneVariant,
@@ -216,16 +215,18 @@ export function TodayTab({
 
   const handleValidatePlanned = (): void => {
     if (!featuredSession) return;
+    setFocusedSessionId(featuredSession.id);
     onUpdateStore(validateSessionAsPlanned(store, featuredSession.id));
     setAdjustOpen(false);
-    showNotice('Séance validée. Vos indicateurs S4 sont à jour.');
+    setBannerNote(null);
   };
 
   const handleActivatePlanB = (): void => {
     if (!featuredSession) return;
+    setFocusedSessionId(featuredSession.id);
     onUpdateStore(activatePlanB(store, featuredSession.id, true, 'work_time'));
     setAdjustOpen(false);
-    showNotice('Plan de secours validé : votre continuité reste intacte.');
+    setBannerNote(null);
   };
 
   const handleSubmitAdjust = (): void => {
@@ -233,6 +234,7 @@ export function TodayTab({
     if (adjustKind === 'plus') {
       const minutes = Number(plusMinutes) || featuredSession.plannedMinutes;
       const km = Number(plusKm) || 0;
+      setFocusedSessionId(featuredSession.id);
       onUpdateStore(
         validateSessionPlus(store, featuredSession.id, {
           actualMinutes: minutes,
@@ -241,17 +243,18 @@ export function TodayTab({
         }),
       );
       setAdjustOpen(false);
-      showNotice(
-        updateRoutineDefault
-          ? 'Séance « Fait + » enregistrée et routine mise à jour.'
-          : 'Séance « Fait + » enregistrée.',
-      );
+      if (updateRoutineDefault) {
+        showNotice('Séance « Fait + » enregistrée et routine mise à jour.');
+      } else {
+        setBannerNote(null);
+      }
       return;
     }
 
     if (adjustKind === 'adapt') {
       const minutes = Number(adaptMinutes) || 25;
       const km = Number(adaptKm) || 0;
+      setFocusedSessionId(featuredSession.id);
       onUpdateStore(
         adaptSession(store, featuredSession.id, {
           obstacle,
@@ -262,7 +265,7 @@ export function TodayTab({
         }),
       );
       setAdjustOpen(false);
-      showNotice('Séance adaptée enregistrée.');
+      setBannerNote(null);
       return;
     }
 
@@ -279,19 +282,16 @@ export function TodayTab({
       );
       setSosNote('');
       setAdjustOpen(false);
-      showNotice('Coup de mou envoyé à vos Amis proches ★ (visible dans Cercle).');
+      showNotice('Coup de mou envoyé à vos Amis proches (visible dans Cercle).');
     }
   };
 
   const handleSubmitRestOrCancel = (kind: 'rest_decision' | 'cancelled'): void => {
     if (!featuredSession) return;
+    setFocusedSessionId(featuredSession.id);
     onUpdateStore(markSessionRestOrCancel(store, featuredSession.id, kind, obstacle));
     setAdjustOpen(false);
-    showNotice(
-      kind === 'rest_decision'
-        ? 'Repos choisi noté sans pénalité sur votre bilan.'
-        : 'Séance annulée notée en toute transparence.',
-    );
+    setBannerNote(null);
   };
 
   const handleSendSosBoost = (sosId: string, text: string): void => {
@@ -396,6 +396,40 @@ export function TodayTab({
             </div>
           ) : (
             <div className="proto-hero-session__completed">
+              <div
+                className={`proto-completion-banner proto-completion-banner--${
+                  featuredSession.status === 'completed_adapted'
+                    ? 'warning'
+                    : featuredSession.status === 'rest_decision'
+                      ? 'info'
+                      : featuredSession.status === 'cancelled'
+                        ? 'danger'
+                        : 'success'
+                }`.trim()}
+                role="status"
+              >
+                {featuredSession.status === 'completed_adapted' ? (
+                  <ZapIcon size={17} />
+                ) : featuredSession.status === 'rest_decision' ? (
+                  <PauseCircleIcon size={17} />
+                ) : featuredSession.status === 'cancelled' ? (
+                  <CalendarClockIcon size={17} />
+                ) : (
+                  <CheckCircleIcon size={17} />
+                )}
+                <span>
+                  {featuredSession.status === 'completed_adapted'
+                    ? featuredSession.usedPlanB
+                      ? `Plan B validé · ${featuredSession.actualMinutes || featuredSession.plannedMinutes} min préservées au lieu d’annuler.`
+                      : `Séance adaptée · ${featuredSession.actualMinutes || featuredSession.plannedMinutes} min maintenues sans pression.`
+                    : featuredSession.status === 'rest_decision'
+                      ? 'Repos choisi assumé · neutralisé sans pénalité sur votre bilan.'
+                      : featuredSession.status === 'cancelled'
+                        ? 'Séance notée annulée · vous pourrez rééquilibrer d’ici dimanche si besoin.'
+                        : `Séance tenue · ${featuredSession.actualMinutes || featuredSession.plannedMinutes} min enregistrées pour votre régularité S4.`}
+                </span>
+              </div>
+
               {featuredSession.status !== 'rest_decision' &&
               featuredSession.status !== 'cancelled' ? (
                 <div className="proto-scale-row">
@@ -702,7 +736,7 @@ export function TodayTab({
                   <div className="proto-stack proto-mt-2">
                     <label className="proto-field">
                       <span className="proto-field__label">
-                        Message discret pour vos Amis proches ★
+                        Message discret pour vos Amis proches
                       </span>
                       <input
                         type="text"
@@ -938,7 +972,34 @@ export function TodayTab({
 
         <div className="proto-today-head__pills">
           <span className="proto-meter-pill">
-            <SparklesIcon size={14} />
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              aria-hidden="true"
+              className="proto-ring-svg"
+            >
+              <circle
+                cx="9"
+                cy="9"
+                r="6.5"
+                fill="none"
+                stroke="var(--color-border-subtle)"
+                strokeWidth="2.4"
+              />
+              <circle
+                cx="9"
+                cy="9"
+                r="6.5"
+                fill="none"
+                stroke="var(--color-brand)"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeDasharray="40.84"
+                strokeDashoffset={40.84 * (1 - Math.min(1, Math.max(0, progressBarPct / 100)))}
+                className="proto-ring-svg__progress"
+              />
+            </svg>
             <span>
               {kpis.completedCount}/{kpis.activeDenominator} · S4
             </span>

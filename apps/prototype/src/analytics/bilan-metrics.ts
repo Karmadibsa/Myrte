@@ -186,10 +186,14 @@ export function computeSankeyFlows(sessions: readonly SessionRecord[]): SankeyFl
       ? `représentant ${formatHoursMinutes(counterfactualMinutes)} et ${counterfactualKm} km maintenus grâce à l’adaptation (${counterfactualCount} avec contrefactuel confirmé)`
       : `représentant ${formatHoursMinutes(adaptedTotalMinutes)} et ${adaptedTotalKm} km réalisés lors de séances adaptées`;
 
+  const obstacleWord = obstacleSlotCount <= 1 ? 'séance perturbée' : 'séances perturbées';
+  const savedVerb = savedFromObstacleCount <= 1 ? 'a été préservée' : 'ont été préservées';
+  const maintainedWord = outcomes.maintained.count <= 1 ? 'séance maintenue' : 'séances maintenues';
+
   const summarySentence =
     obstacleSlotCount > 0
-      ? `Sur ${obstacleSlotCount} séance(s) perturbée(s) par un imprévu sur S1–S4, ${savedFromObstacleCount} ont été préservées (${savedFromObstaclePct} %) via votre Plan de secours ou une adaptation, ${volumePhrase}.`
-      : `Aucune séance perturbée sur la période analysée : ${outcomes.maintained.count} séance(s) maintenue(s) telles que prévues.`;
+      ? `Sur ${obstacleSlotCount} ${obstacleWord} par un imprévu sur S1–S4, ${savedFromObstacleCount} ${savedVerb} (${savedFromObstaclePct} %) via votre Plan de secours ou une adaptation, ${volumePhrase}.`
+      : `Aucune séance perturbée sur la période analysée : ${outcomes.maintained.count} ${maintainedWord} telles que prévues.`;
 
   return {
     initialPlannedCount,

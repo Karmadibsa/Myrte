@@ -45,11 +45,28 @@
 .myrte-btn--primary {
   background: var(--color-brand);
   color: var(--color-brand-on);
-  box-shadow: 0 1px 2px rgba(22, 20, 31, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 3px 10px rgba(75, 43, 184, 0.22);
 }
 
 .myrte-btn--primary:not(:disabled):hover {
   background: var(--color-brand-hover);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 5px 14px rgba(75, 43, 184, 0.28);
+}
+
+[data-theme='dark'] .myrte-btn--primary {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 14px rgba(149, 123, 255, 0.24);
+}
+
+[data-theme='dark'] .myrte-btn--primary:not(:disabled):hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 6px 18px rgba(149, 123, 255, 0.3);
 }
 
 .myrte-btn--secondary {
@@ -114,6 +131,12 @@
   transition:
     border-color var(--dur-fast) ease,
     background-color var(--dur-fast) ease;
+}
+
+[data-theme='dark'] .myrte-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    var(--shadow-sm);
 }
 
 .myrte-card--subtle {

@@ -57,13 +57,13 @@ export function SankeyChart({
   onSelectOutcome,
 }: SankeyChartProps): JSX.Element {
   const total = Math.max(1, summary.initialPlannedCount + summary.bonusCount);
-  const normalHeight = Math.max(36, Math.round((summary.normalSlotCount / total) * 148));
-  const obstacleYStart = 38 + normalHeight + 24;
-  const obstacleHeight = Math.max(36, 232 - obstacleYStart);
 
   const toggleOutcome = (id: SankeyOutcomeId): void => {
     onSelectOutcome(selectedOutcome === id ? null : id);
   };
+
+  const normalNodeCenterY = 78;
+  const obstacleNodeCenterY = 178;
 
   return (
     <div className="proto-stack">
@@ -77,15 +77,15 @@ export function SankeyChart({
           data-myrte-label="Sankey mobile compact"
         >
           <div className="proto-sankey-mobile__row">
-            <strong>1. Origine</strong>
+            <strong>1. Programme prévu</strong>
             <span className="myrte-tabular">
               {summary.initialPlannedCount} prévues · +{summary.bonusCount} bonus
             </span>
           </div>
           <div className="proto-sankey-mobile__row">
-            <strong>2. Contexte</strong>
+            <strong>2. Contexte de semaine</strong>
             <span className="myrte-tabular">
-              {summary.normalSlotCount} normal · {summary.obstacleSlotCount} imprévus
+              {summary.normalSlotCount} sans obstacle · {summary.obstacleSlotCount} imprévus
             </span>
           </div>
           <div className="proto-sankey-mobile__outcomes">
@@ -122,23 +122,23 @@ export function SankeyChart({
       ) : (
         <div className="proto-sankey-svg-wrap">
           <svg
-            viewBox="0 0 720 264"
+            viewBox="0 0 720 272"
             className="proto-sankey-svg"
             role="img"
             aria-label="Diagramme de Sankey interactif : Origine vers Contexte vers État final des séances"
           >
             <text
-              x="128"
+              x="120"
               y="18"
               textAnchor="middle"
               fill="var(--color-text-muted)"
               fontSize="11"
               fontWeight="600"
             >
-              1. Origine ({total})
+              1. Programme ({total})
             </text>
             <text
-              x="318"
+              x="294"
               y="18"
               textAnchor="middle"
               fill="var(--color-text-muted)"
@@ -148,7 +148,7 @@ export function SankeyChart({
               2. Conditions
             </text>
             <text
-              x="590"
+              x="596"
               y="18"
               textAnchor="middle"
               fill="var(--color-text-muted)"
@@ -158,115 +158,132 @@ export function SankeyChart({
               3. Issue finale (cliquer pour filtrer)
             </text>
 
-            {/* Col 1 -> Col 2 ribbons */}
+            {/* Col 1 -> Col 2 continuous ribbons anchored cleanly to Col 2 card left edge x=234 */}
             <path
-              d={`M 134 95 C 205 95, 225 ${38 + normalHeight / 2}, 298 ${38 + normalHeight / 2}`}
+              d={`M 126 98 C 176 98, 186 ${normalNodeCenterY}, 234 ${normalNodeCenterY}`}
               stroke="var(--color-success)"
-              strokeWidth={Math.max(6, Math.round((summary.normalSlotCount / total) * 52))}
-              strokeOpacity="0.22"
-              fill="none"
-            />
-            <path
-              d={`M 134 152 C 205 152, 225 ${obstacleYStart + obstacleHeight / 2}, 298 ${obstacleYStart + obstacleHeight / 2}`}
-              stroke="var(--color-warning)"
-              strokeWidth={Math.max(6, Math.round((summary.obstacleSlotCount / total) * 52))}
+              strokeWidth={Math.max(6, Math.round((summary.normalSlotCount / total) * 34))}
               strokeOpacity="0.24"
               fill="none"
             />
+            {summary.bonusCount > 0 ? (
+              <path
+                d={`M 126 214 C 176 214, 186 ${normalNodeCenterY + 14}, 234 ${normalNodeCenterY + 14}`}
+                stroke="var(--color-info)"
+                strokeWidth={Math.max(4, Math.round((summary.bonusCount / total) * 26))}
+                strokeOpacity="0.24"
+                fill="none"
+              />
+            ) : null}
+            <path
+              d={`M 126 150 C 176 150, 186 ${obstacleNodeCenterY}, 234 ${obstacleNodeCenterY}`}
+              stroke="var(--color-warning)"
+              strokeWidth={Math.max(6, Math.round((summary.obstacleSlotCount / total) * 34))}
+              strokeOpacity="0.26"
+              fill="none"
+            />
 
-            {/* Col 1 thin editorial bars */}
-            <rect x="122" y="38" width="12" height="140" rx="5" fill="var(--color-brand)" />
+            {/* Col 1 bars & left labels */}
+            <rect x="114" y="42" width="12" height="140" rx="5" fill="var(--color-brand)" />
             <text
-              x="110"
-              y="102"
+              x="104"
+              y="106"
               textAnchor="end"
               fill="var(--color-text-primary)"
-              fontSize="14"
+              fontSize="13.5"
               fontWeight="700"
             >
               {summary.initialPlannedCount} prévues
             </text>
-            <text x="110" y="120" textAnchor="end" fill="var(--color-text-muted)" fontSize="11">
+            <text x="104" y="123" textAnchor="end" fill="var(--color-text-muted)" fontSize="11">
               Contrat S1–S4
             </text>
 
-            <rect x="122" y="192" width="12" height="38" rx="5" fill="var(--color-info)" />
+            <rect x="114" y="196" width="12" height="36" rx="5" fill="var(--color-info)" />
             <text
-              x="110"
-              y="216"
+              x="104"
+              y="219"
               textAnchor="end"
               fill="var(--color-info)"
-              fontSize="12.5"
+              fontSize="12"
               fontWeight="700"
             >
               +{summary.bonusCount} Bonus
             </text>
 
-            {/* Col 2 thin bars */}
+            {/* Col 2 integrated cards (x=234..354): ribbons exit flush at x=354 */}
             <rect
-              x="298"
-              y="38"
-              width="12"
-              height={normalHeight}
-              rx="5"
+              x="234"
+              y={normalNodeCenterY - 30}
+              width="120"
+              height="60"
+              rx="10"
+              fill="var(--color-bg-surface)"
+              stroke="var(--color-border-strong)"
+              strokeWidth="1.2"
+            />
+            <rect
+              x="241"
+              y={normalNodeCenterY - 21}
+              width="3.5"
+              height="42"
+              rx="1.75"
               fill="var(--color-success)"
             />
             <text
-              x="318"
-              y={38 + normalHeight / 2 - 4}
+              x="253"
+              y={normalNodeCenterY - 4}
               fill="var(--color-text-primary)"
               fontSize="13"
               fontWeight="700"
             >
               {summary.normalSlotCount} Normal
             </text>
-            <text
-              x="318"
-              y={38 + normalHeight / 2 + 12}
-              fill="var(--color-text-muted)"
-              fontSize="10.5"
-            >
+            <text x="253" y={normalNodeCenterY + 13} fill="var(--color-text-muted)" fontSize="11">
               Sans obstacle
             </text>
 
             <rect
-              x="298"
-              y={obstacleYStart}
-              width="12"
-              height={obstacleHeight}
-              rx="5"
+              x="234"
+              y={obstacleNodeCenterY - 30}
+              width="120"
+              height="60"
+              rx="10"
+              fill="var(--color-bg-surface)"
+              stroke="var(--color-border-strong)"
+              strokeWidth="1.2"
+            />
+            <rect
+              x="241"
+              y={obstacleNodeCenterY - 21}
+              width="3.5"
+              height="42"
+              rx="1.75"
               fill="var(--color-warning)"
             />
             <text
-              x="318"
-              y={obstacleYStart + obstacleHeight / 2 - 4}
+              x="253"
+              y={obstacleNodeCenterY - 4}
               fill="var(--color-text-primary)"
               fontSize="13"
               fontWeight="700"
             >
               {summary.obstacleSlotCount} Imprévus
             </text>
-            <text
-              x="318"
-              y={obstacleYStart + obstacleHeight / 2 + 12}
-              fill="var(--color-text-muted)"
-              fontSize="10.5"
-            >
-              Aléas tracés
+            <text x="253" y={obstacleNodeCenterY + 13} fill="var(--color-text-muted)" fontSize="11">
+              Aléas du quotidien
             </text>
 
-            {/* Col 2 -> Col 3 interactive ribbons + outcome rows */}
+            {/* Col 2 -> Col 3 interactive ribbons starting cleanly at x=354 */}
             {OUTCOME_VISUALS.map((meta, idx) => {
               const bucket = summary.outcomes[meta.id];
-              const yTop = 32 + idx * 45;
+              const yTop = 36 + idx * 46;
               const midY = yTop + 18;
               const isSelected = selectedOutcome === meta.id;
+              const isDimmed = selectedOutcome !== null && !isSelected;
               const hasAny = bucket.count > 0;
-              const srcY =
-                meta.id === 'maintained'
-                  ? 38 + normalHeight / 2
-                  : obstacleYStart + obstacleHeight / 2;
-              const strokeWidth = hasAny ? Math.max(3, Math.round((bucket.count / total) * 38)) : 2;
+              const srcY = meta.id === 'maintained' ? normalNodeCenterY : obstacleNodeCenterY;
+              const strokeWidth = hasAny ? Math.max(3, Math.round((bucket.count / total) * 34)) : 2;
 
               return (
                 <g
@@ -279,6 +296,7 @@ export function SankeyChart({
                   data-myrte-type="sankey-ribbon"
                   data-myrte-label={`Ruban ${meta.shortLabel}`}
                   className="proto-sankey-node"
+                  style={{ opacity: isDimmed ? 0.34 : 1 }}
                   onClick={() => toggleOutcome(meta.id)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -288,25 +306,25 @@ export function SankeyChart({
                   }}
                 >
                   <path
-                    d={`M 392 ${srcY} C 438 ${srcY}, 452 ${midY}, 494 ${midY}`}
+                    d={`M 354 ${srcY} C 414 ${srcY}, 430 ${midY}, 486 ${midY}`}
                     stroke={meta.colorVar}
                     strokeWidth={strokeWidth}
-                    strokeOpacity={isSelected ? 0.65 : hasAny ? 0.28 : 0.1}
+                    strokeOpacity={isSelected ? 0.72 : hasAny ? 0.3 : 0.12}
                     fill="none"
                   />
                   <rect
-                    x="494"
+                    x="486"
                     y={yTop}
-                    width="216"
+                    width="224"
                     height="36"
-                    rx="8"
+                    rx="9"
                     fill={isSelected ? 'var(--color-brand-soft)' : 'var(--color-bg-surface)'}
                     stroke={isSelected ? meta.colorVar : 'var(--color-border-strong)'}
-                    strokeWidth={isSelected ? 1.8 : 1}
+                    strokeWidth={isSelected ? 1.75 : 1}
                   />
-                  <circle cx="511" cy={yTop + 18} r="4.5" fill={meta.colorVar} />
+                  <circle cx="503" cy={yTop + 18} r="4.5" fill={meta.colorVar} />
                   <text
-                    x="524"
+                    x="516"
                     y={yTop + 22}
                     fill="var(--color-text-primary)"
                     fontSize="11.5"
@@ -332,35 +350,44 @@ export function SankeyChart({
         </div>
       )}
 
-      {selectedOutcome ? (
-        <div className="proto-drawer">
-          <div className="proto-inline-between">
-            <strong>
-              Détail · {summary.outcomes[selectedOutcome].label} (
-              {summary.outcomes[selectedOutcome].count})
-            </strong>
-            <Button variant="ghost" size="sm" onClick={() => onSelectOutcome(null)}>
-              Tout afficher
-            </Button>
-          </div>
-          {summary.outcomes[selectedOutcome].sessions.length === 0 ? (
-            <p className="proto-card-text">Aucune séance dans cette catégorie sur la période.</p>
-          ) : (
-            <ul className="proto-clean-list">
-              {summary.outcomes[selectedOutcome].sessions.map((s) => (
-                <li key={s.id} className="proto-inline-between">
-                  <span>
-                    <strong>{s.dayLabel}</strong> · {s.title} ({s.sportLabel})
-                  </span>
-                  <span className="myrte-tabular proto-history-meta">
-                    {s.actualMinutes} min{s.actualKm > 0 ? ` · ${s.actualKm} km` : ''}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+      <div
+        className={`proto-collapse ${selectedOutcome !== null ? 'proto-collapse--open' : ''}`.trim()}
+        aria-hidden={selectedOutcome === null}
+      >
+        <div className="proto-collapse__inner">
+          {selectedOutcome ? (
+            <div className="proto-drawer">
+              <div className="proto-inline-between">
+                <strong>
+                  Détail · {summary.outcomes[selectedOutcome].label} (
+                  {summary.outcomes[selectedOutcome].count})
+                </strong>
+                <Button variant="ghost" size="sm" onClick={() => onSelectOutcome(null)}>
+                  Tout afficher
+                </Button>
+              </div>
+              {summary.outcomes[selectedOutcome].sessions.length === 0 ? (
+                <p className="proto-card-text">
+                  Aucune séance dans cette catégorie sur la période.
+                </p>
+              ) : (
+                <ul className="proto-clean-list">
+                  {summary.outcomes[selectedOutcome].sessions.map((s) => (
+                    <li key={s.id} className="proto-inline-between">
+                      <span>
+                        <strong>{s.dayLabel}</strong> · {s.title} ({s.sportLabel})
+                      </span>
+                      <span className="myrte-tabular proto-history-meta">
+                        {s.actualMinutes} min{s.actualKm > 0 ? ` · ${s.actualKm} km` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }
