@@ -1,7 +1,7 @@
 name: "Bug Report — Signalement d'anomalie"
 description: "Signaler un bug visuel, fonctionnel, d'accessibilité ou de sécurité (aligné sur le module « Bug ou idée ? »)"
-title: "[BUG] "
-labels: ["bug"]
+title: '[BUG] '
+labels: ['bug']
 body:
   - type: markdown
     attributes:
@@ -12,44 +12,44 @@ body:
     attributes:
       label: "Élément ou écran concerné (Chemin d'interface)"
       description: "Ex. : Onglet 1 : Aujourd'hui → Carte Séance → Bouton « Activer mon plan de secours »"
-      placeholder: "Écran → Zone → Élément"
+      placeholder: 'Écran → Zone → Élément'
     validations:
       required: true
   - type: dropdown
     id: severity
     attributes:
-      label: "Gravité"
+      label: 'Gravité'
       options:
-        - "Visuel (alignement, contraste, texte, icône SVG)"
+        - 'Visuel (alignement, contraste, texte, icône SVG)'
         - "Gênant (contournable mais dégrade l'expérience)"
-        - "Fonction indisponible (une action ne répond pas)"
+        - 'Fonction indisponible (une action ne répond pas)'
         - "Bloquant / Sécurité / RLS (empêche l'usage ou touche à la confidentialité)"
     validations:
       required: true
   - type: dropdown
     id: environment
     attributes:
-      label: "Support & Vue"
+      label: 'Support & Vue'
       options:
-        - "Prototype HTML interactif (Vue Mobile 390×844)"
-        - "Prototype HTML interactif (Vue Ordinateur Desktop)"
-        - "Application PWA apps/web (Mobile iOS / Android)"
-        - "Application apps/web (Ordinateur)"
-        - "Dashboard Chercheur apps/admin"
-        - "Base de données Supabase / RLS pgTAP"
+        - 'Prototype HTML interactif (Vue Mobile 390×844)'
+        - 'Prototype HTML interactif (Vue Ordinateur Desktop)'
+        - 'Application PWA apps/web (Mobile iOS / Android)'
+        - 'Application apps/web (Ordinateur)'
+        - 'Dashboard Chercheur apps/admin'
+        - 'Base de données Supabase / RLS pgTAP'
     validations:
       required: true
   - type: textarea
     id: description
     attributes:
       label: "Que s'est-il passé ?"
-      description: "Décrivez le comportement observé et le comportement attendu."
+      description: 'Décrivez le comportement observé et le comportement attendu.'
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
-      label: "Comment reproduire le problème ? (Facultatif)"
+      label: 'Comment reproduire le problème ? (Facultatif)'
       placeholder: "1. Aller sur...\n2. Cliquer sur...\n3. Observer..."
     validations:
       required: false

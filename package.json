@@ -7,7 +7,9 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @myrte/web --filter @myrte/admin dev",
+    "dev:prototype": "pnpm --filter @myrte/prototype dev",
     "build": "pnpm -r build",
+    "build:prototype": "pnpm --filter @myrte/prototype build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
