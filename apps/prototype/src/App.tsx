@@ -22,6 +22,7 @@ import {
   type ViewportMode,
 } from './state/prototype-state';
 import {
+  createInitialPrototypeStore,
   loadPrototypeStore,
   savePrototypeStore,
   type PrototypeStoreState,
@@ -63,6 +64,12 @@ export function App(): JSX.Element {
   const handleUpdateStore = (next: PrototypeStoreState): void => {
     setStore(next);
     savePrototypeStore(next);
+  };
+
+  const handleResetDemo = (): void => {
+    const fresh = createInitialPrototypeStore();
+    setStore(fresh);
+    savePrototypeStore(fresh);
   };
 
   const updatePrefs = (patch: Partial<PrototypePrefs>): void => {
@@ -155,6 +162,7 @@ export function App(): JSX.Element {
           onChangeTab={handleChangeTab}
           onSwitchPersona={handleChangePersona}
           onOpenFeedback={setFeedbackMode}
+          onResetDemo={handleResetDemo}
         />
       )}
     </div>
