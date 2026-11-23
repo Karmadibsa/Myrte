@@ -4,28 +4,19 @@ import {
   BookOpenIcon,
   Button,
   CalendarCheckIcon,
-  CalendarClockIcon,
   Card,
-  CheckCircleIcon,
-  ClockIcon,
   CrosshairIcon,
-  DisclosurePanel,
-  DumbbellIcon,
   FlameIcon,
-  FootprintsIcon,
-  LightbulbIcon,
   MapPinIcon,
   MyrteLogoMark,
-  RefreshCwIcon,
   ShieldCheckIcon,
-  StarIcon,
   StatTile,
   StatusBadge,
   TargetIcon,
   UserIcon,
   UsersIcon,
-  ZapIcon,
 } from '@myrte/ui';
+import type { ActivePersonaId } from '../data/cercle-axel-seed';
 import type { FeedbackWidgetMode } from '../feedback/feedback-types';
 import {
   APP_TABS,
@@ -35,12 +26,18 @@ import {
   type PersonaId,
   type ViewportMode,
 } from '../state/prototype-state';
+import type { PrototypeStoreState } from '../state/prototype-store';
+import { GoalsRoutineTab } from './GoalsRoutineTab';
+import { OnboardingJ0 } from './OnboardingJ0';
+import { TodayTab } from './TodayTab';
 
 export interface AppShellProps {
   viewportMode: ViewportMode;
   persona: PersonaId;
   activeTab: AppTabId;
   feedbackCount: number;
+  store: PrototypeStoreState;
+  onUpdateStore: (next: PrototypeStoreState) => void;
   onChangeTab: (tab: AppTabId) => void;
   onSwitchPersona: (persona: PersonaId) => void;
   onOpenFeedback: (mode: FeedbackWidgetMode) => void;
@@ -82,51 +79,14 @@ function renderTabPreviewContent(
   tabId: AppTabId,
   persona: PersonaId,
   feedbackCount: number,
+  store: PrototypeStoreState,
+  onUpdateStore: (next: PrototypeStoreState) => void,
   onChangeTab: (tab: AppTabId) => void,
   onSwitchPersona: (persona: PersonaId) => void,
   onOpenFeedback: (mode: FeedbackWidgetMode) => void,
 ): JSX.Element {
   if (persona === 'new_user') {
-    return (
-      <div className="proto-stack">
-        <div className="proto-page-head">
-          <StatusBadge tone="brand" icon={<ShieldCheckIcon size={14} />}>
-            Étape 1 · Parcours J0 (Dissociation Compte / Étude)
-          </StatusBadge>
-          <h1 className="proto-page-title">Bienvenue sur Myrte</h1>
-          <p className="proto-page-subtitle">
-            Ce socle prépare le parcours J0 complet (Issue #28) : création de compte (art. 6.1.b)
-            séparée des deux cases non pré-cochées du volet recherche (study_opt_in).
-          </p>
-        </div>
-
-        <Card
-          padding="md"
-          variant="highlight"
-          data-myrte-screen="Onboarding J0"
-          data-myrte-type="card"
-          data-myrte-label="Consentement dissocié"
-        >
-          <h2 className="proto-card-title">Consentement éclairé facultatif (Annexe B)</h2>
-          <p className="proto-card-text">
-            Si l’utilisateur ne coche pas le volet recherche (study_opt_in = false), l’application
-            saute automatiquement T0 / J14 / J28 / Volet E et donne accès directement aux objectifs
-            et à la Semaine-Type.
-          </p>
-          <div className="proto-actions-row">
-            <Button
-              variant="primary"
-              onClick={() => onSwitchPersona('axel')}
-              data-myrte-screen="Onboarding J0"
-              data-myrte-type="button"
-              data-myrte-label="Simuler accès espace Axel"
-            >
-              Voir l’espace configuré (Axel)
-            </Button>
-          </div>
-        </Card>
-      </div>
-    );
+    return <OnboardingJ0 onOpenConfiguredSpace={() => onSwitchPersona('axel')} />;
   }
 
   if (persona === 'admin') {
@@ -159,155 +119,17 @@ function renderTabPreviewContent(
     );
   }
 
-  const personaName =
-    persona === 'prisca' ? 'Prisca' : persona === 'stephane' ? 'Stéphane' : 'Axel';
+  const activePersona: ActivePersonaId = persona;
 
   switch (tabId) {
     case 'today':
       return (
-        <div className="proto-stack" data-myrte-screen="Onglet 1 : Aujourd'hui">
-          <div className="proto-page-head">
-            <h1 className="proto-page-title">Bonjour {personaName}</h1>
-            <p className="proto-page-subtitle">
-              Niveau 1 · Comprendre votre semaine et agir en un geste.
-            </p>
-          </div>
-
-          <div className="proto-stats-grid">
-            <StatTile
-              label="Semaine en cours"
-              value={persona === 'axel' ? '2 / 4' : '2 / 3'}
-              meta="Semaine-Type active"
-              tone="brand"
-              icon={<CalendarCheckIcon size={16} />}
-            />
-            <StatTile
-              label="Régularité active"
-              value="88 %"
-              meta="1 séance adaptée"
-              tone="success"
-              icon={<CheckCircleIcon size={16} />}
-            />
-            <StatTile
-              label="Plan de secours"
-              value="Prêt"
-              meta={persona === 'stephane' ? 'Jeudi midi (25 min)' : 'Jeudi matin (EF 30 min)'}
-              tone="warning"
-              icon={<CalendarClockIcon size={16} />}
-            />
-          </div>
-
-          <Card
-            padding="sm"
-            variant="subtle"
-            data-myrte-screen="Onglet 1 : Aujourd'hui"
-            data-myrte-type="banner"
-            data-myrte-label="Activité Amis proches"
-          >
-            <div className="proto-inline-between">
-              <span className="proto-inline-label">
-                <StarIcon size={15} />
-                <span>
-                  {persona === 'prisca'
-                    ? 'Axel a validé sa séance de renforcement ce matin'
-                    : 'Prisca a activé son plan de secours hier (25 min EF)'}
-                </span>
-              </span>
-              <Button variant="ghost" size="sm" onClick={() => onChangeTab('circle')}>
-                Voir le Cercle
-              </Button>
-            </div>
-          </Card>
-
-          <Card
-            padding="lg"
-            variant="highlight"
-            as="article"
-            data-myrte-screen="Onglet 1 : Aujourd'hui"
-            data-myrte-type="card"
-            data-myrte-label="Carte séance du jour"
-          >
-            <div className="proto-session-card__header">
-              <StatusBadge tone="brand" icon={<FootprintsIcon size={14} />}>
-                {persona === 'stephane' ? 'Course · Pause midi' : 'Course · Mercredi 18h30'}
-              </StatusBadge>
-              <StatusBadge tone="info" icon={<ClockIcon size={14} />}>
-                {persona === 'stephane' ? '40 min · 6 km' : '45 min · Blablarun'}
-              </StatusBadge>
-            </div>
-
-            <h2 className="proto-card-title">
-              {persona === 'stephane'
-                ? 'Endurance Fondamentale — Souple'
-                : 'Sortie collective Blablarun Lunéville (EF)'}
-            </h2>
-            <p className="proto-card-text">
-              Séance pré-remplie depuis votre Semaine-Type. Plan de secours configuré : bascule
-              automatique sans perte de rythme en cas d’imprévu travail, fatigue ou météo.
-            </p>
-
-            <div className="proto-actions-stack">
-              <Button
-                variant="primary"
-                size="md"
-                fullWidth
-                icon={<CheckCircleIcon size={18} />}
-                data-myrte-screen="Onglet 1 : Aujourd'hui"
-                data-myrte-type="button"
-                data-myrte-label="Fait comme prévu"
-              >
-                Fait comme prévu
-              </Button>
-              <div className="proto-actions-row">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  icon={<CalendarClockIcon size={16} />}
-                  data-myrte-screen="Onglet 1 : Aujourd'hui"
-                  data-myrte-type="button"
-                  data-myrte-label="Activer mon plan de secours"
-                >
-                  Plan de secours
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  icon={<RefreshCwIcon size={16} />}
-                  data-myrte-screen="Onglet 1 : Aujourd'hui"
-                  data-myrte-type="button"
-                  data-myrte-label="Adapter"
-                >
-                  Adapter
-                </Button>
-                <Button
-                  variant="danger"
-                  size="md"
-                  icon={<ZapIcon size={16} />}
-                  data-myrte-screen="Onglet 1 : Aujourd'hui"
-                  data-myrte-type="button"
-                  data-myrte-label="SOS Coup de mou"
-                >
-                  Coup de mou
-                </Button>
-              </div>
-            </div>
-
-            <div className="proto-disclosure-slot">
-              <DisclosurePanel
-                title="Comprendre cette séance (Le saviez-vous ?)"
-                icon={<LightbulbIcon size={16} />}
-                badge={<StatusBadge tone="info">Course à pied / Trail</StatusBadge>}
-                data-myrte-screen="Onglet 1 : Aujourd'hui"
-                data-myrte-type="disclosure"
-                data-myrte-label="Capsule Le saviez-vous ?"
-              >
-                Les sorties en Endurance Fondamentale réalisées à deux ou en groupe (Blablarun)
-                améliorent le maintien dans le temps sans augmenter la charge perçue (Stevens et
-                al., 2019). Raccourcir à 25 min reste pleinement bénéfique les soirs de fatigue.
-              </DisclosurePanel>
-            </div>
-          </Card>
-        </div>
+        <TodayTab
+          personaId={activePersona}
+          store={store}
+          onUpdateStore={onUpdateStore}
+          onChangeTab={onChangeTab}
+        />
       );
 
     case 'circle':
@@ -348,35 +170,7 @@ function renderTabPreviewContent(
 
     case 'goals':
       return (
-        <div className="proto-stack" data-myrte-screen="Onglet 3 : Objectifs & Routine">
-          <div className="proto-page-head">
-            <h1 className="proto-page-title">Objectifs &amp; Routine</h1>
-            <p className="proto-page-subtitle">
-              Vos objectifs choisis, votre Semaine-Type sur 7 sports et vos fiches repères.
-            </p>
-          </div>
-          <div className="proto-grid proto-grid--2">
-            <Card padding="md">
-              <StatusBadge tone="success" icon={<TargetIcon size={14} />}>
-                Objectifs actifs
-              </StatusBadge>
-              <h2 className="proto-card-title">Régularité · Cap sportif · Bien-être (1–10)</h2>
-              <p className="proto-card-text">
-                Édition complète de la Semaine-Type, du créneau de secours pré-configuré et des
-                fiches repères « Comprendre » livrée en Session 3 (Issue #28).
-              </p>
-            </Card>
-            <Card padding="md">
-              <StatusBadge tone="info" icon={<DumbbellIcon size={14} />}>
-                Capsules par sport
-              </StatusBadge>
-              <h2 className="proto-card-title">Progressivité &amp; Renforcement musculaire</h2>
-              <p className="proto-card-text">
-                Contenus pédagogiques séparés entre Vue Action et Vue Comprendre (Niveau 3).
-              </p>
-            </Card>
-          </div>
-        </div>
+        <GoalsRoutineTab personaId={activePersona} store={store} onUpdateStore={onUpdateStore} />
       );
 
     case 'summary':
@@ -474,6 +268,8 @@ export function AppShell({
   persona,
   activeTab,
   feedbackCount,
+  store,
+  onUpdateStore,
   onChangeTab,
   onSwitchPersona,
   onOpenFeedback,
@@ -541,6 +337,8 @@ export function AppShell({
           activeTab,
           persona,
           feedbackCount,
+          store,
+          onUpdateStore,
           onChangeTab,
           onSwitchPersona,
           onOpenFeedback,
