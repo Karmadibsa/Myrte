@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest';
+import {
+  FEEDBACK_APP_VERSION,
+  FEEDBACK_STORAGE_KEY,
+  buildNetlifyPayloadFields,
+  clearFeedbackHistory,
+  createEmptyDraft,
+  encodeNetlifyFormBody,
+  exportFeedbackHistoryJson,
+  extractSafeTargetFromElement,
+  loadFeedbackHistory,
+  saveFeedbackRecord,
+  type FeedbackStorageLike,
+  type QueryableElement,
+  type SubmittedFeedbackRecord,
+} from './feedback-types';
+
+interface MockDomNode extends QueryableElement {
+  attrs: Record<string, string>;
+  parent?: MockDomNode;
+  innerText?: string;
+  value?: string;
+}
+
+function makeNode(
+  attrs: Record<string, string>,
+  parent?: MockDomNode,
+  extra?: { innerText?: string; value?: string },
+): MockDomNode {
+  const node: MockDomNode = {
+    attrs,
+    ...(parent ? { parent } : {}),
+    ...(extra?.innerText ? { innerText: extra.innerText } : {}),
+    ...(extra?.value ? { value: extra.value } : {}),
+    getAttribute(name: string): string | null {
+      return node.attrs[name] ?? null;
+    },
+    closest(selector: string): QueryableElement | null {
+      let cur: MockDomNode | undefined = node;
+      while (cur) {
+        if (
+          selector === '[data-myrte-feedback-ui="true"]' &&
+          cur.attrs['data-myrte-feedback-ui'] === 'true'
+        ) {
+          return cur;
+        }
+        if (selector === '[data-myrte-label]' && 'data-myrte-label' in cur.attrs) {
+          return cur;
+        }
+        if (selector === '[data-myrte-screen]' && 'data-myrte-screen' in cur.attrs) {
+          return cur;
+        }
+        cur = cur.parent;
+      }
+      return null;
+    },
+  };
+  return node;
+}
+
+function createMemoryStorage(): FeedbackStorageLike {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => {
+      map.set(k, v);
+    },
+    removeItem: (k) => {
+      map.delete(k);
+    },
+  };
+}
+
+describe('feedback-types', () => {
+  it('captures only static data-myrte-* attributes and never reads personal innerText/value', () => {
+    const screenEl = makeNode({ 'data-myrte-screen': "Onglet 1 : Aujourd'hui" });
+    const buttonEl = makeNode(
+      {
+        'data-myrte-type': 'button',
+        'data-myrte-label': 'Activer mon plan de secours',
+      },
+      screenEl,
+      { innerText: 'Prisca 84.5 kg secret', value: 'momper.axel.99@gmail.com' },
+    );
+    const spanChild = makeNode({}, buttonEl, { innerText: 'texte sensible enfant' });
+
+    const extracted = extractSafeTargetFromElement(spanChild, 'Écran par défaut');
+    expect(extracted).toEqual({
+      screen: "Onglet 1 : Aujourd'hui",
+      type: 'button',
+      label: 'Activer mon plan de secours',
+      breadcrumb: "Onglet 1 : Aujourd'hui → Bouton « Activer mon plan de secours »",
+    });
+    expect(JSON.stringify(extracted)).not.toContain('84.5');
+    expect(JSON.stringify(extracted)).not.toContain('gmail.com');
+  });
+
+  it('ignores elements belonging to the feedback UI overlay itself', () => {
+    const overlay = makeNode({ 'data-myrte-feedback-ui': 'true' });
+    const cancelBtn = makeNode({ 'data-myrte-label': 'Annuler' }, overlay);
+
+    expect(extractSafeTargetFromElement(cancelBtn, 'Site Vitrine')).toBeNull();
+  });
+
+  it('encodes all 13 Netlify Forms fields cleanly with form-name=myrte-feedback', () => {
+    const draft = {
+      ...createEmptyDraft('bug'),
+      title: 'Le bouton ne décale pas au mardi',
+      description: 'Sur mobile, rien ne se passe au clic.',
+      details: 'Ouvrir Onglet 1 puis cliquer Plan de secours',
+      severity: 'blocking' as const,
+    };
+    const fields = buildNetlifyPayloadFields(
+      draft,
+      {
+        screen: "Onglet 1 : Aujourd'hui",
+        type: 'button',
+        label: 'Activer mon plan de secours',
+        breadcrumb: "Onglet 1 : Aujourd'hui → Bouton « Activer mon plan de secours »",
+      },
+      {
+        fallbackScreen: 'Application',
+        viewportMode: 'mobile',
+        theme: 'dark',
+        persona: 'prisca',
+        appVersion: FEEDBACK_APP_VERSION,
+      },
+    );
+
+    const encoded = encodeNetlifyFormBody(fields);
+    const decoded = new URLSearchParams(encoded);
+    expect(decoded.get('form-name')).toBe('myrte-feedback');
+    expect(decoded.get('bot-field')).toBe('');
+    expect(decoded.get('feedback_type')).toBe('bug');
+    expect(decoded.get('severity')).toBe('Bloquant');
+    expect(decoded.get('target_screen')).toBe("Onglet 1 : Aujourd'hui");
+    expect(decoded.get('target_type')).toBe('button');
+    expect(decoded.get('target_label')).toBe('Activer mon plan de secours');
+    expect(decoded.get('viewport_mode')).toBe('Mobile 390x844');
+    expect(decoded.get('theme')).toBe('dark');
+    expect(decoded.get('persona')).toBe('prisca');
+    expect(decoded.get('app_version')).toBe(FEEDBACK_APP_VERSION);
+  });
+
+  it('saves, loads safely on corrupt JSON, exports JSON, and clears feedback history', () => {
+    const store = createMemoryStorage();
+    store.setItem(FEEDBACK_STORAGE_KEY, '{corrupt');
+    expect(loadFeedbackHistory(store)).toEqual([]);
+
+    const sample: SubmittedFeedbackRecord = {
+      id: 'fb-1',
+      createdAt: '2026-11-23T18:00:00.000Z',
+      deliveryStatus: 'local-only',
+      feedback_type: 'idea',
+      title: 'Ajouter un raccourci repos',
+      description: 'Bouton plus visible le dimanche soir',
+      details: 'Évite de chercher dans le menu',
+      severity: 'Non applicable (Idée)',
+      target_screen: 'Onglet 4 : Bilan',
+      target_type: 'sankey-ribbon',
+      target_label: 'Séances adaptées',
+      target_breadcrumb: 'Onglet 4 : Bilan → Ruban Sankey « Séances adaptées »',
+      viewport_mode: 'Desktop 1440x900',
+      theme: 'light',
+      persona: 'axel',
+      app_version: FEEDBACK_APP_VERSION,
+    };
+
+    const updated = saveFeedbackRecord(sample, store);
+    expect(updated).toHaveLength(1);
+    expect(loadFeedbackHistory(store)).toEqual([sample]);
+
+    const json = JSON.parse(exportFeedbackHistoryJson(updated)) as {
+      count: number;
+      items: unknown[];
+    };
+    expect(json.count).toBe(1);
+    expect(json.items).toHaveLength(1);
+
+    clearFeedbackHistory(store);
+    expect(loadFeedbackHistory(store)).toEqual([]);
+  });
+});

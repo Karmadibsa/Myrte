@@ -8,6 +8,7 @@ import {
   Card,
   CheckCircleIcon,
   ClockIcon,
+  CrosshairIcon,
   DisclosurePanel,
   DumbbellIcon,
   FlameIcon,
@@ -25,6 +26,7 @@ import {
   UsersIcon,
   ZapIcon,
 } from '@myrte/ui';
+import type { FeedbackWidgetMode } from '../feedback/feedback-types';
 import {
   APP_TABS,
   getAppTabInfo,
@@ -38,8 +40,10 @@ export interface AppShellProps {
   viewportMode: ViewportMode;
   persona: PersonaId;
   activeTab: AppTabId;
+  feedbackCount: number;
   onChangeTab: (tab: AppTabId) => void;
   onSwitchPersona: (persona: PersonaId) => void;
+  onOpenFeedback: (mode: FeedbackWidgetMode) => void;
 }
 
 function getTabIcon(tabId: AppTabId): ReactNode {
@@ -77,8 +81,10 @@ function renderPersonaBanner(persona: PersonaId): JSX.Element {
 function renderTabPreviewContent(
   tabId: AppTabId,
   persona: PersonaId,
+  feedbackCount: number,
   onChangeTab: (tab: AppTabId) => void,
   onSwitchPersona: (persona: PersonaId) => void,
+  onOpenFeedback: (mode: FeedbackWidgetMode) => void,
 ): JSX.Element {
   if (persona === 'new_user') {
     return (
@@ -403,19 +409,60 @@ function renderTabPreviewContent(
           <div className="proto-page-head">
             <h1 className="proto-page-title">Profil &amp; Confidentialité</h1>
             <p className="proto-page-subtitle">
-              Paramètres de visibilité, export JSON personnel et retrait de l’étude à tout moment.
+              Paramètres de visibilité, export JSON personnel, retrait de l’étude et retours « Bug
+              ou idée ? ».
             </p>
           </div>
-          <Card padding="md">
+          <Card
+            padding="md"
+            data-myrte-screen="Onglet 5 : Profil"
+            data-myrte-type="card"
+            data-myrte-label="Droits RGPD"
+          >
             <StatusBadge tone="info" icon={<BookOpenIcon size={14} />}>
               RGPD · Droits &amp; Export
             </StatusBadge>
             <h2 className="proto-card-title">Contrôle complet de vos données</h2>
             <p className="proto-card-text">
-              Réglages des commentaires entre non-amis (salon convivial / cloisonné / privé pour
-              l’auteur), bouton « Se retirer de l’étude » (`study_opt_in = false`), et accès au
-              journal des retours « Bug ou idée ? ».
+              Réglages complets des commentaires entre non-amis, retrait de l’étude et export
+              personnel livrés en Session 5 (Issue #30).
             </p>
+          </Card>
+
+          <Card
+            padding="md"
+            variant="subtle"
+            data-myrte-screen="Onglet 5 : Profil"
+            data-myrte-type="card"
+            data-myrte-label="Signalements Bug ou idée"
+          >
+            <StatusBadge tone="brand" icon={<CrosshairIcon size={14} />}>
+              Retours pré-testeurs · Netlify Forms
+            </StatusBadge>
+            <h2 className="proto-card-title">Module « Bug ou idée ? »</h2>
+            <p className="proto-card-text">
+              Pointez directement n’importe quel élément de l’écran ou consultez vos retours déjà
+              enregistrés ({feedbackCount}).
+            </p>
+            <div className="proto-actions-row proto-mt-3">
+              <Button
+                variant="primary"
+                size="md"
+                icon={<CrosshairIcon size={16} />}
+                data-myrte-feedback-ui="true"
+                onClick={() => onOpenFeedback('selecting')}
+              >
+                Signaler un bug ou une idée
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                data-myrte-feedback-ui="true"
+                onClick={() => onOpenFeedback('history')}
+              >
+                Mes retours envoyés ({feedbackCount})
+              </Button>
+            </div>
           </Card>
         </div>
       );
@@ -426,8 +473,10 @@ export function AppShell({
   viewportMode,
   persona,
   activeTab,
+  feedbackCount,
   onChangeTab,
   onSwitchPersona,
+  onOpenFeedback,
 }: AppShellProps): JSX.Element {
   const isSimulatedPhone = viewportMode === 'mobile';
   const activeTabInfo = getAppTabInfo(activeTab);
@@ -474,7 +523,7 @@ export function AppShell({
 
           <div className="proto-sidebar__foot">
             <span className="proto-sidebar__foot-text">
-              Données fictives de démonstration · Session 1 (Socle V2)
+              Données fictives de démonstration · Prototype V2 interactif
             </span>
           </div>
         </aside>
@@ -488,7 +537,14 @@ export function AppShell({
 
       <main className="proto-app-main">
         {isSimulatedPhone ? renderPersonaBanner(persona) : null}
-        {renderTabPreviewContent(activeTab, persona, onChangeTab, onSwitchPersona)}
+        {renderTabPreviewContent(
+          activeTab,
+          persona,
+          feedbackCount,
+          onChangeTab,
+          onSwitchPersona,
+          onOpenFeedback,
+        )}
       </main>
 
       <nav
