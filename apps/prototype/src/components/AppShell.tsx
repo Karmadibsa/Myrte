@@ -2,10 +2,7 @@ import type { JSX, ReactNode } from 'react';
 import {
   BarChartIcon,
   CalendarCheckIcon,
-  Card,
-  MapPinIcon,
   MyrteLogoMark,
-  StatusBadge,
   TargetIcon,
   UserIcon,
   UsersIcon,
@@ -59,21 +56,19 @@ function getTabIcon(tabId: AppTabId): ReactNode {
   }
 }
 
-function renderPersonaBanner(persona: PersonaId): JSX.Element {
-  const info = getPersonaInfo(persona);
-  return (
-    <Card padding="sm" variant="subtle" className="proto-persona-banner">
-      <div className="proto-persona-banner__row">
-        <div>
-          <div className="proto-persona-banner__name">{info.shortLabel}</div>
-          <div className="proto-persona-banner__meta">{info.rhythmSummary}</div>
-        </div>
-        <StatusBadge tone="brand" icon={<MapPinIcon size={12} />}>
-          {info.locationLabel}
-        </StatusBadge>
-      </div>
-    </Card>
-  );
+function getMobileTabLabel(tabId: AppTabId): string {
+  switch (tabId) {
+    case 'today':
+      return "Aujourd'hui";
+    case 'circle':
+      return 'Cercle';
+    case 'goals':
+      return 'Routine';
+    case 'summary':
+      return 'Bilan';
+    case 'profile':
+      return 'Profil';
+  }
 }
 
 function renderTabPreviewContent(
@@ -105,6 +100,7 @@ function renderTabPreviewContent(
       return (
         <TodayTab
           personaId={activePersona}
+          viewportMode={viewportMode}
           store={store}
           onUpdateStore={onUpdateStore}
           onChangeTab={onChangeTab}
@@ -161,6 +157,7 @@ export function AppShell({
 }: AppShellProps): JSX.Element {
   const isSimulatedPhone = viewportMode === 'mobile';
   const activeTabInfo = getAppTabInfo(activeTab);
+  const personaInfo = getPersonaInfo(persona);
 
   const shellContent = (
     <div
@@ -168,15 +165,16 @@ export function AppShell({
     >
       {!isSimulatedPhone ? (
         <aside className="proto-sidebar" aria-label="Navigation principale">
-          <div className="proto-sidebar__brand">
-            <MyrteLogoMark size={28} />
-            <div>
-              <div className="proto-sidebar__brand-name">Myrte</div>
-              <div className="proto-sidebar__brand-sub">Bouger à son rythme</div>
+          <div className="proto-sidebar__head">
+            <div className="proto-sidebar__brand">
+              <MyrteLogoMark size={24} />
+              <span className="proto-sidebar__brand-name">Mon espace</span>
+            </div>
+            <div className="proto-sidebar__persona">
+              <div className="proto-sidebar__persona-name">{personaInfo.shortLabel}</div>
+              <div className="proto-sidebar__persona-meta">{personaInfo.locationLabel}</div>
             </div>
           </div>
-
-          {renderPersonaBanner(persona)}
 
           <nav className="proto-sidebar__nav" aria-label="Onglets de l'application">
             {APP_TABS.map((tab) => {
@@ -185,6 +183,7 @@ export function AppShell({
                 <button
                   key={tab.id}
                   type="button"
+                  title={tab.intent}
                   className={`proto-nav-item ${isActive ? 'proto-nav-item--active' : ''}`.trim()}
                   aria-current={isActive ? 'page' : undefined}
                   data-myrte-screen="Navigation"
@@ -193,31 +192,24 @@ export function AppShell({
                   onClick={() => onChangeTab(tab.id)}
                 >
                   {getTabIcon(tab.id)}
-                  <span className="proto-nav-item__text">
-                    <span className="proto-nav-item__label">{tab.label}</span>
-                    <span className="proto-nav-item__intent">{tab.intent}</span>
-                  </span>
+                  <span className="proto-nav-item__label">{tab.label}</span>
                 </button>
               );
             })}
           </nav>
 
           <div className="proto-sidebar__foot">
-            <span className="proto-sidebar__foot-text">
-              Données fictives de démonstration · Prototype V2 interactif
-            </span>
+            <span>Données fictives · Le Cercle d’Axel</span>
           </div>
         </aside>
       ) : (
-        <div className="proto-phone-status" aria-hidden="true">
-          <span className="myrte-tabular">09:41</span>
-          <span className="proto-phone-status__title">Myrte · {activeTabInfo.label}</span>
-          <span>PWA</span>
+        <div className="proto-mobile-topbar">
+          <span className="proto-mobile-topbar__title">{activeTabInfo.label}</span>
+          <span className="proto-mobile-topbar__meta">{personaInfo.shortLabel}</span>
         </div>
       )}
 
-      <main className="proto-app-main">
-        {isSimulatedPhone ? renderPersonaBanner(persona) : null}
+      <main id="main-content" className="proto-app-main">
         {renderTabPreviewContent(
           activeTab,
           persona,
@@ -252,7 +244,7 @@ export function AppShell({
               onClick={() => onChangeTab(tab.id)}
             >
               {getTabIcon(tab.id)}
-              <span className="proto-bottom-nav__label">{tab.label}</span>
+              <span className="proto-bottom-nav__label">{getMobileTabLabel(tab.id)}</span>
             </button>
           );
         })}
@@ -263,7 +255,12 @@ export function AppShell({
   if (isSimulatedPhone) {
     return (
       <div className="proto-phone-stage">
-        <div className="proto-phone-frame">{shellContent}</div>
+        <div className="proto-phone-frame">
+          <div className="proto-phone-notch" aria-hidden="true">
+            <span className="proto-phone-pill" />
+          </div>
+          {shellContent}
+        </div>
       </div>
     );
   }

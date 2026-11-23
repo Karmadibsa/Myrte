@@ -1,17 +1,19 @@
-/* Myrte V2 Design Tokens — Light & Dark modes, 4/8px spacing, semantic status colors */
+/* Myrte V3 Design Tokens — « Myrte Organique & Sport Calme » (Light & Dark, WCAG 2.2 AA) */
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
 
-  /* Typography scale (Rule 1) */
-  --text-title: 1.75rem; /* 28px */
-  --text-section: 1.25rem; /* 20px */
+  /* Tighter Operate typography scale + Editorial display voice */
+  --text-display: clamp(2.35rem, 4.1vw, 3.5rem);
+  --text-title: 1.5rem; /* 24px */
+  --text-section: 1.125rem; /* 18px */
   --text-body: 0.9375rem; /* 15px */
   --text-sm: 0.8125rem; /* 13px */
   --text-xs: 0.75rem; /* 12px */
 
-  /* Spacing scale 4/8px (Rule 6) */
+  /* Spacing scale (4/8px grid) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -21,99 +23,100 @@
   --space-8: 32px;
   --space-10: 40px;
 
-  /* Radii & Touch target */
+  /* Radii & Touch target (WCAG 2.2 2.5.5 Enhanced 44px) */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-xl: 18px;
   --radius-pill: 9999px;
   --tap-min: 44px;
 
-  /* Motion (Rule 9) */
+  /* Purposeful Motion */
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 150ms;
   --dur-base: 220ms;
 
-  /* Light Surfaces & Text */
-  --color-bg-canvas: #f7f6fa;
+  /* Light Surfaces & Forest-Carbon Inks (60% warm stone / 30% ink / 10% forest & copper) */
+  --color-bg-canvas: #f3f4f1;
   --color-bg-surface: #ffffff;
-  --color-bg-subtle: #efecf7;
-  --color-bg-elevated: #ffffff;
-  --color-border-subtle: #e4e0ee;
-  --color-border-strong: #c9c1dc;
-  --color-text-primary: #1b1826;
-  --color-text-secondary: #56506b;
-  --color-text-muted: #6c6682;
-  --color-focus-ring: #6f4ee8;
+  --color-bg-subtle: #eaece6;
+  --color-bg-elevated: #fafbf9;
+  --color-border-subtle: rgba(17, 25, 22, 0.09);
+  --color-border-strong: rgba(17, 25, 22, 0.18);
+  --color-text-primary: #111916;
+  --color-text-secondary: #424f49;
+  --color-text-muted: #55635c;
+  --color-focus-ring: #14533e;
 
-  /* Brand & Semantic Status Colors (Rule 2 — WCAG AA >= 4.5:1) */
-  --color-brand: #4727a8;
-  --color-brand-hover: #3b1f8f;
-  --color-brand-soft: #f0ecfc;
+  /* Primary Identity: Deep Myrte Forest */
+  --color-brand: #14533e;
+  --color-brand-hover: #0e3f2f;
+  --color-brand-soft: rgba(20, 83, 62, 0.085);
   --color-brand-on: #ffffff;
 
-  --color-accent: #b85305;
-  --color-accent-soft: #fef3e7;
+  /* Mineral Copper Accent & Semantic States (Règle 2 CDC) */
+  --color-accent: #9c4807;
+  --color-accent-soft: #fdf3e7;
 
-  --color-success: #047857;
-  --color-success-soft: #ecfdf5;
+  --color-success: #0d6945;
+  --color-success-soft: #e6f4ee;
 
-  --color-warning: #b45309;
-  --color-warning-soft: #fffbeb;
+  --color-warning: #9c4807;
+  --color-warning-soft: #fdf3e7;
 
-  --color-info: #3730a3;
-  --color-info-soft: #eef2ff;
+  --color-info: #224a6b;
+  --color-info-soft: #eaf1f7;
 
-  --color-danger: #be123c;
-  --color-danger-soft: #fff1f2;
+  --color-danger: #b01e36;
+  --color-danger-soft: #fdecef;
 
-  --color-neutral-soft: #f1f0f5;
+  --color-neutral-soft: rgba(17, 25, 22, 0.055);
 
-  /* Elevation */
-  --shadow-sm: 0 1px 2px rgba(27, 24, 38, 0.05);
-  --shadow-md: 0 8px 24px rgba(27, 24, 38, 0.08);
-  --shadow-phone: 0 24px 64px rgba(27, 24, 38, 0.16), 0 0 0 1px rgba(27, 24, 38, 0.08);
+  /* Tinted Offset Shadows (soft & grounded) */
+  --shadow-sm: 0 1px 2px rgba(17, 25, 22, 0.05), 0 4px 12px rgba(17, 25, 22, 0.03);
+  --shadow-md: 0 10px 28px -6px rgba(17, 25, 22, 0.1), 0 2px 6px rgba(17, 25, 22, 0.04);
+  --shadow-phone: 0 24px 60px -12px rgba(17, 25, 22, 0.22), 0 2px 10px rgba(17, 25, 22, 0.08);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --color-bg-canvas: #0e1016;
-  --color-bg-surface: #171a23;
-  --color-bg-subtle: #202433;
-  --color-bg-elevated: #1e222e;
-  --color-border-subtle: #2a2f40;
-  --color-border-strong: #3e455c;
-  --color-text-primary: #f3f2f8;
-  --color-text-secondary: #c3bfd4;
-  --color-text-muted: #9b95b0;
-  --color-focus-ring: #a188f8;
+  --color-bg-canvas: #0c100f;
+  --color-bg-surface: #131917;
+  --color-bg-subtle: #1a2320;
+  --color-bg-elevated: #1e2824;
+  --color-border-subtle: rgba(232, 240, 236, 0.09);
+  --color-border-strong: rgba(232, 240, 236, 0.18);
+  --color-text-primary: #eef2ef;
+  --color-text-secondary: #b4c2bb;
+  --color-text-muted: #8fa198;
+  --color-focus-ring: #66d1a8;
 
-  --color-brand: #8b6df5;
-  --color-brand-hover: #a188f8;
-  --color-brand-soft: rgba(139, 109, 245, 0.18);
-  --color-brand-on: #0e1016;
+  --color-brand: #4cc396;
+  --color-brand-hover: #66d1a8;
+  --color-brand-soft: rgba(76, 195, 150, 0.14);
+  --color-brand-on: #071510;
 
-  --color-accent: #f59e3f;
-  --color-accent-soft: rgba(245, 158, 63, 0.16);
+  --color-accent: #f0a156;
+  --color-accent-soft: rgba(240, 161, 86, 0.14);
 
   --color-success: #34d399;
-  --color-success-soft: rgba(16, 185, 129, 0.16);
+  --color-success-soft: rgba(52, 211, 153, 0.14);
 
-  --color-warning: #fbbf24;
-  --color-warning-soft: rgba(245, 158, 11, 0.16);
+  --color-warning: #f0a156;
+  --color-warning-soft: rgba(240, 161, 86, 0.14);
 
-  --color-info: #93a2fc;
-  --color-info-soft: rgba(99, 102, 241, 0.18);
+  --color-info: #7cb2e0;
+  --color-info-soft: rgba(124, 178, 224, 0.14);
 
-  --color-danger: #fb7185;
-  --color-danger-soft: rgba(244, 63, 94, 0.16);
+  --color-danger: #f87185;
+  --color-danger-soft: rgba(248, 113, 133, 0.14);
 
-  --color-neutral-soft: rgba(255, 255, 255, 0.07);
+  --color-neutral-soft: rgba(238, 242, 239, 0.07);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
-  --shadow-phone: 0 28px 72px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-phone: 0 28px 68px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(238, 242, 239, 0.1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -123,6 +126,24 @@
     --dur-fast: 0ms;
     --dur-base: 0ms;
   }
+}
+
+/* Browser Surface Craft */
+::selection {
+  background: var(--color-brand-soft);
+  color: var(--color-text-primary);
+}
+
+input,
+textarea,
+select {
+  caret-color: var(--color-brand);
+}
+
+:focus-visible,
+:target {
+  scroll-margin-top: 72px;
+  scroll-margin-bottom: 72px;
 }
 
 .myrte-tabular {

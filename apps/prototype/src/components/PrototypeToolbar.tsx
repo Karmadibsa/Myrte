@@ -51,9 +51,8 @@ export function PrototypeToolbar({
       <div className="proto-toolbar__inner">
         <div className="proto-toolbar__group">
           <div className="proto-toolbar__brand">
-            <MyrteLogoMark size={26} />
+            <MyrteLogoMark size={22} />
             <span className="proto-toolbar__title">Myrte</span>
-            <span className="proto-toolbar__tag">Prototype V2</span>
           </div>
 
           <div className="proto-segment" role="group" aria-label="Mode de présentation">
@@ -63,7 +62,7 @@ export function PrototypeToolbar({
               aria-pressed={viewMode === 'landing'}
               onClick={() => onChangeViewMode('landing')}
             >
-              Site Vitrine
+              Vitrine
             </button>
             <button
               type="button"
@@ -76,83 +75,80 @@ export function PrototypeToolbar({
           </div>
         </div>
 
-        <div className="proto-toolbar__group proto-toolbar__group--controls">
-          {viewMode === 'app' ? (
-            <>
-              <div
-                className="proto-segment proto-desktop-only"
-                role="group"
-                aria-label="Simulateur d'écran"
+        {viewMode === 'app' ? (
+          <div className="proto-toolbar__group proto-toolbar__group--center">
+            <div
+              className="proto-segment proto-desktop-only"
+              role="group"
+              aria-label="Simulateur d'écran"
+            >
+              <button
+                type="button"
+                className={`proto-segment__btn ${viewportMode === 'desktop' ? 'proto-segment__btn--active' : ''}`.trim()}
+                aria-pressed={viewportMode === 'desktop'}
+                onClick={() => onChangeViewportMode('desktop')}
               >
-                <button
-                  type="button"
-                  className={`proto-segment__btn ${viewportMode === 'desktop' ? 'proto-segment__btn--active' : ''}`.trim()}
-                  aria-pressed={viewportMode === 'desktop'}
-                  onClick={() => onChangeViewportMode('desktop')}
-                >
-                  <MonitorIcon size={15} />
-                  <span>Vue PC</span>
-                </button>
-                <button
-                  type="button"
-                  className={`proto-segment__btn ${viewportMode === 'mobile' ? 'proto-segment__btn--active' : ''}`.trim()}
-                  aria-pressed={viewportMode === 'mobile'}
-                  onClick={() => onChangeViewportMode('mobile')}
-                >
-                  <SmartphoneIcon size={15} />
-                  <span>Vue Mobile</span>
-                </button>
-              </div>
+                <MonitorIcon size={14} />
+                <span>PC</span>
+              </button>
+              <button
+                type="button"
+                className={`proto-segment__btn ${viewportMode === 'mobile' ? 'proto-segment__btn--active' : ''}`.trim()}
+                aria-pressed={viewportMode === 'mobile'}
+                onClick={() => onChangeViewportMode('mobile')}
+              >
+                <SmartphoneIcon size={14} />
+                <span>Mobile</span>
+              </button>
+            </div>
 
-              <div className="proto-persona-wrap">
-                <label htmlFor="proto-persona-select" className="proto-persona-label">
-                  Profil :
-                </label>
-                <select
-                  id="proto-persona-select"
-                  className="proto-select"
-                  value={persona}
-                  onChange={(e) => onChangePersona(e.target.value as PersonaId)}
-                >
-                  {PERSONAS.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </>
-          ) : null}
+            <select
+              id="proto-persona-select"
+              aria-label="Choisir un profil de démonstration"
+              className="proto-select"
+              value={persona}
+              onChange={(e) => onChangePersona(e.target.value as PersonaId)}
+            >
+              {PERSONAS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.shortLabel}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
 
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={theme === 'light' ? <MoonIcon size={15} /> : <SunIcon size={15} />}
+        <div className="proto-toolbar__group proto-toolbar__group--controls">
+          <button
+            type="button"
+            className="proto-icon-btn"
             aria-label={theme === 'light' ? 'Activer le thème sombre' : 'Activer le thème clair'}
+            title={theme === 'light' ? 'Thème sombre' : 'Thème clair'}
             onClick={onToggleTheme}
           >
-            {theme === 'light' ? 'Sombre' : 'Clair'}
-          </Button>
+            {theme === 'light' ? <MoonIcon size={16} /> : <SunIcon size={16} />}
+          </button>
 
           <Button
             variant={feedbackActive ? 'primary' : 'secondary'}
             size="sm"
-            icon={<CrosshairIcon size={15} />}
+            icon={<CrosshairIcon size={14} />}
             aria-pressed={feedbackActive}
             data-myrte-feedback-ui="true"
             onClick={onStartFeedback}
           >
-            Bug ou idée ?
+            Bug / Idée
           </Button>
           <Button
             variant={surveyOpen ? 'primary' : 'secondary'}
             size="sm"
-            icon={<MessageSquareIcon size={15} />}
+            icon={<MessageSquareIcon size={14} />}
             aria-pressed={surveyOpen}
+            aria-label="Donner mon avis (3 min)"
             data-myrte-feedback-ui="true"
             onClick={onOpenSurvey}
           >
-            Donner mon avis
+            Avis
           </Button>
         </div>
       </div>

@@ -146,6 +146,9 @@ export function App(): JSX.Element {
       className={`proto-root ${feedbackMode === 'selecting' ? 'proto-root--selecting' : ''}`.trim()}
       data-theme={prefs.theme}
     >
+      <a href="#main-content" className="proto-skip-link">
+        Aller au contenu principal
+      </a>
       <PrototypeToolbar
         viewMode={prefs.viewMode}
         viewportMode={prefs.viewportMode}
