@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FEEDBACK_APP_VERSION,
   FEEDBACK_STORAGE_KEY,
+  TESTER_NAME_STORAGE_KEY,
   buildNetlifyPayloadFields,
   clearFeedbackHistory,
   createEmptyDraft,
@@ -9,7 +10,9 @@ import {
   exportFeedbackHistoryJson,
   extractSafeTargetFromElement,
   loadFeedbackHistory,
+  loadTesterName,
   saveFeedbackRecord,
+  saveTesterName,
   type FeedbackStorageLike,
   type QueryableElement,
   type SubmittedFeedbackRecord,
@@ -102,9 +105,9 @@ describe('feedback-types', () => {
     expect(extractSafeTargetFromElement(cancelBtn, 'Site Vitrine')).toBeNull();
   });
 
-  it('encodes all 13 Netlify Forms fields cleanly with form-name=myrte-feedback', () => {
+  it('encodes all 14 Netlify Forms fields cleanly with form-name=myrte-feedback', () => {
     const draft = {
-      ...createEmptyDraft('bug'),
+      ...createEmptyDraft('bug', 'Prisca'),
       title: 'Le bouton ne décale pas au mardi',
       description: 'Sur mobile, rien ne se passe au clic.',
       details: 'Ouvrir Onglet 1 puis cliquer Plan de secours',
@@ -133,6 +136,7 @@ describe('feedback-types', () => {
     expect(decoded.get('bot-field')).toBe('');
     expect(decoded.get('feedback_type')).toBe('bug');
     expect(decoded.get('severity')).toBe('Bloquant');
+    expect(decoded.get('tester_name')).toBe('Prisca');
     expect(decoded.get('target_screen')).toBe("Onglet 1 : Aujourd'hui");
     expect(decoded.get('target_type')).toBe('button');
     expect(decoded.get('target_label')).toBe('Activer mon plan de secours');
@@ -179,5 +183,17 @@ describe('feedback-types', () => {
 
     clearFeedbackHistory(store);
     expect(loadFeedbackHistory(store)).toEqual([]);
+  });
+
+  it('persists and clears optional tester name in localStorage safely', () => {
+    const store = createMemoryStorage();
+    expect(loadTesterName(store)).toBe('');
+
+    saveTesterName('  Stéphane  ', store);
+    expect(store.getItem(TESTER_NAME_STORAGE_KEY)).toBe('Stéphane');
+    expect(loadTesterName(store)).toBe('Stéphane');
+
+    saveTesterName('   ', store);
+    expect(loadTesterName(store)).toBe('');
   });
 });

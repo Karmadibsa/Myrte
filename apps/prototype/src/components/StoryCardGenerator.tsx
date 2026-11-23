@@ -9,6 +9,7 @@ export interface StoryCardGeneratorProps {
   metricsLine: string;
   highlightNote: string;
   onClose?: () => void;
+  onShareToCircle?: () => void;
 }
 
 function escapeXml(value: string): string {
@@ -120,10 +121,15 @@ export function StoryCardGenerator(props: StoryCardGeneratorProps): JSX.Element 
         <Button
           variant="secondary"
           size="sm"
+          disabled={sharedToCircle}
           icon={sharedToCircle ? <CheckCircleIcon size={15} /> : <ShareIcon size={15} />}
-          onClick={() => setSharedToCircle(true)}
+          onClick={() => {
+            if (sharedToCircle) return;
+            props.onShareToCircle?.();
+            setSharedToCircle(true);
+          }}
         >
-          {sharedToCircle ? 'Partagée dans le Cercle' : 'Partager dans mon Cercle'}
+          {sharedToCircle ? 'Publiée dans le Cercle' : 'Partager dans mon Cercle'}
         </Button>
       </div>
     </Card>

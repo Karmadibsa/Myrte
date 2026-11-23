@@ -1340,3 +1340,20 @@ body {
   color: var(--color-text-muted);
   font-weight: 600;
 }
+
+/* Session 6 Styles — Guided Survey Modal */
+.proto-modal-card--wide {
+  width: min(740px, 100%);
+}
+
+.proto-survey-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.proto-survey-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

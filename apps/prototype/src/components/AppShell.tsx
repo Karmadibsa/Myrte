@@ -34,11 +34,13 @@ export interface AppShellProps {
   persona: PersonaId;
   activeTab: AppTabId;
   feedbackCount: number;
+  surveyCount: number;
   store: PrototypeStoreState;
   onUpdateStore: (next: PrototypeStoreState) => void;
   onChangeTab: (tab: AppTabId) => void;
   onSwitchPersona: (persona: PersonaId) => void;
   onOpenFeedback: (mode: FeedbackWidgetMode) => void;
+  onOpenSurvey: () => void;
   onResetDemo: () => void;
 }
 
@@ -79,11 +81,13 @@ function renderTabPreviewContent(
   persona: PersonaId,
   viewportMode: ViewportMode,
   feedbackCount: number,
+  surveyCount: number,
   store: PrototypeStoreState,
   onUpdateStore: (next: PrototypeStoreState) => void,
   onChangeTab: (tab: AppTabId) => void,
   onSwitchPersona: (persona: PersonaId) => void,
   onOpenFeedback: (mode: FeedbackWidgetMode) => void,
+  onOpenSurvey: () => void,
   onResetDemo: () => void,
 ): JSX.Element {
   if (persona === 'new_user') {
@@ -130,9 +134,11 @@ function renderTabPreviewContent(
         <ProfileTab
           personaId={activePersona}
           feedbackCount={feedbackCount}
+          surveyCount={surveyCount}
           store={store}
           onUpdateStore={onUpdateStore}
           onOpenFeedback={onOpenFeedback}
+          onOpenSurvey={onOpenSurvey}
           onResetDemo={onResetDemo}
         />
       );
@@ -144,11 +150,13 @@ export function AppShell({
   persona,
   activeTab,
   feedbackCount,
+  surveyCount,
   store,
   onUpdateStore,
   onChangeTab,
   onSwitchPersona,
   onOpenFeedback,
+  onOpenSurvey,
   onResetDemo,
 }: AppShellProps): JSX.Element {
   const isSimulatedPhone = viewportMode === 'mobile';
@@ -215,11 +223,13 @@ export function AppShell({
           persona,
           viewportMode,
           feedbackCount,
+          surveyCount,
           store,
           onUpdateStore,
           onChangeTab,
           onSwitchPersona,
           onOpenFeedback,
+          onOpenSurvey,
           onResetDemo,
         )}
       </main>

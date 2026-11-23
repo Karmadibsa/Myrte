@@ -17,6 +17,7 @@ export interface FeedbackDraft {
   description: string;
   details: string;
   severity: BugSeverity;
+  testerName: string;
 }
 
 export interface FeedbackContextMeta {
@@ -36,6 +37,7 @@ export interface SubmittedFeedbackRecord {
   description: string;
   details: string;
   severity: string;
+  tester_name?: string;
   target_screen: string;
   target_type: string;
   target_label: string;
@@ -57,6 +59,7 @@ export interface FeedbackStorageLike extends StorageLike {
 
 export const FEEDBACK_APP_VERSION = 'prototype-v2.0';
 export const FEEDBACK_STORAGE_KEY = 'myrte.prototype.v2.feedback';
+export const TESTER_NAME_STORAGE_KEY = 'myrte.prototype.v2.testerName';
 
 export const BUG_SEVERITY_OPTIONS: readonly { id: BugSeverity; label: string }[] = [
   { id: 'visual', label: 'Visuel' },
@@ -79,13 +82,17 @@ const TYPE_LABELS: Record<string, string> = {
   zone: 'Zone',
 };
 
-export function createEmptyDraft(kind: FeedbackKind = 'bug'): FeedbackDraft {
+export function createEmptyDraft(
+  kind: FeedbackKind = 'bug',
+  initialTesterName = '',
+): FeedbackDraft {
   return {
     kind,
     title: '',
     description: '',
     details: '',
     severity: 'annoying',
+    testerName: initialTesterName,
   };
 }
 
@@ -165,6 +172,7 @@ export function buildNetlifyPayloadFields(
     description: draft.description.trim(),
     details: draft.details.trim(),
     severity: severityLabel,
+    tester_name: draft.testerName.trim(),
     target_screen: target?.screen ?? meta.fallbackScreen,
     target_type: target?.type ?? 'general',
     target_label: target?.label ?? 'Retour général (aucun élément précis)',
@@ -173,6 +181,35 @@ export function buildNetlifyPayloadFields(
     persona: meta.persona,
     app_version: meta.appVersion,
   };
+}
+
+export function loadTesterName(storage?: FeedbackStorageLike | null): string {
+  const store = getDefaultStorage(storage);
+  if (!store) return '';
+  try {
+    return store.getItem(TESTER_NAME_STORAGE_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveTesterName(name: string, storage?: FeedbackStorageLike | null): void {
+  const store = getDefaultStorage(storage);
+  if (!store) return;
+  try {
+    const cleaned = name.trim();
+    if (!cleaned) {
+      if (store.removeItem) {
+        store.removeItem(TESTER_NAME_STORAGE_KEY);
+      } else {
+        store.setItem(TESTER_NAME_STORAGE_KEY, '');
+      }
+      return;
+    }
+    store.setItem(TESTER_NAME_STORAGE_KEY, cleaned);
+  } catch {
+    // Ignore storage errors in prototype preview
+  }
 }
 
 export function encodeNetlifyFormBody(fields: Record<string, string>): string {

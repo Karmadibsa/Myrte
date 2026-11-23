@@ -5,6 +5,7 @@ import {
   CrosshairIcon,
   DownloadIcon,
   LockIcon,
+  MessageSquareIcon,
   RotateCcwIcon,
   ShieldCheckIcon,
   StatusBadge,
@@ -16,9 +17,11 @@ import type { CommentPrivacyMode, PrototypeStoreState } from '../state/prototype
 export interface ProfileTabProps {
   personaId: ActivePersonaId;
   feedbackCount: number;
+  surveyCount: number;
   store: PrototypeStoreState;
   onUpdateStore: (next: PrototypeStoreState) => void;
   onOpenFeedback: (mode: FeedbackWidgetMode) => void;
+  onOpenSurvey: () => void;
   onResetDemo: () => void;
 }
 
@@ -49,9 +52,11 @@ function downloadPersonalExportJson(personaId: ActivePersonaId, store: Prototype
 export function ProfileTab({
   personaId,
   feedbackCount,
+  surveyCount,
   store,
   onUpdateStore,
   onOpenFeedback,
+  onOpenSurvey,
   onResetDemo,
 }: ProfileTabProps): JSX.Element {
   const personaDisplay =
@@ -192,6 +197,15 @@ export function ProfileTab({
             onClick={() => onOpenFeedback('history')}
           >
             Mes retours envoyés ({feedbackCount})
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<MessageSquareIcon size={15} />}
+            data-myrte-feedback-ui="true"
+            onClick={onOpenSurvey}
+          >
+            Donner mon avis (3 min){surveyCount > 0 ? ` (${surveyCount})` : ''}
           </Button>
           <Button
             variant="ghost"

@@ -1,5 +1,6 @@
 import {
   CIRCLE_MEMBERS,
+  SPORTS_CATALOG,
   createInitialBodyMetrics,
   createInitialGoals,
   createInitialRoutineSlots,
@@ -17,6 +18,13 @@ import {
   type SosAlertItem,
   type SportId,
 } from '../data/cercle-axel-seed';
+import {
+  INITIAL_BINGO_CELLS,
+  INITIAL_FEED_POSTS,
+  type FeedPost,
+  type ReactionKind,
+} from '../data/social-seed';
+import type { BingoCell } from '../social/challenge-scoring';
 import type { StorageLike } from './prototype-state';
 
 export type WeekMode = 'normal' | 'light' | 'pause';
@@ -57,6 +65,13 @@ export interface OnboardingDemoState {
   t0Completed: boolean;
 }
 
+export interface ChallengeCountersState {
+  axelEffortKm: number;
+  priscaEffortKm: number;
+  williamKm: number;
+  extraCoopByPersona: Record<ActivePersonaId, number>;
+}
+
 export interface PrototypeStoreState {
   sessions: SessionRecord[];
   goals: GoalRecord[];
@@ -64,6 +79,9 @@ export interface PrototypeStoreState {
   weekModes: Record<ActivePersonaId, WeekMode>;
   bodyMetrics: Record<ActivePersonaId, BodyMetricsTrack>;
   sosAlerts: SosAlertItem[];
+  feedPosts: FeedPost[];
+  bingoCells: BingoCell[];
+  challengeCounters: ChallengeCountersState;
   customTags: string[];
   closeFriendIds: string[];
   joinedOutingIds: string[];
@@ -75,8 +93,40 @@ export interface PrototypeStoreState {
 
 export const STORE_STORAGE_KEY = 'myrte.prototype.v2.store';
 
-export function createInitialPrototypeStore(): PrototypeStoreState {
+export function syncDerivedGoals(state: PrototypeStoreState): PrototypeStoreState {
+  const doneByPersona: Record<ActivePersonaId, number> = {
+    axel: 0,
+    prisca: 0,
+    stephane: 0,
+  };
+  const doneStatuses = new Set<SessionStatus>([
+    'completed_as_planned',
+    'completed_plus',
+    'completed_adapted',
+  ]);
+  for (const s of state.sessions) {
+    if (s.inInitialContract && doneStatuses.has(s.status)) {
+      doneByPersona[s.personaId] += 1;
+    }
+  }
   return {
+    ...state,
+    goals: state.goals.map((g) => {
+      if (g.category !== 'regularity') return g;
+      const syncedVal = doneByPersona[g.personaId];
+      return {
+        ...g,
+        currentValue: syncedVal,
+        historyPoints: g.historyPoints.map((pt, idx) =>
+          idx === g.historyPoints.length - 1 ? { ...pt, value: syncedVal } : pt,
+        ),
+      };
+    }),
+  };
+}
+
+export function createInitialPrototypeStore(): PrototypeStoreState {
+  return syncDerivedGoals({
     sessions: createInitialSessions(),
     goals: createInitialGoals(),
     routineSlots: createInitialRoutineSlots(),
@@ -87,6 +137,14 @@ export function createInitialPrototypeStore(): PrototypeStoreState {
     },
     bodyMetrics: createInitialBodyMetrics(),
     sosAlerts: createInitialSosAlerts(),
+    feedPosts: INITIAL_FEED_POSTS,
+    bingoCells: INITIAL_BINGO_CELLS,
+    challengeCounters: {
+      axelEffortKm: 21,
+      priscaEffortKm: 44,
+      williamKm: 8,
+      extraCoopByPersona: { axel: 0, prisca: 0, stephane: 0 },
+    },
     customTags: ['Sortie récup matin', 'Renfo bureau 15 min'],
     closeFriendIds: CIRCLE_MEMBERS.filter((m) => m.relation === 'close_friend').map((m) => m.id),
     joinedOutingIds: ['out-blablarun-luneville'],
@@ -102,7 +160,7 @@ export function createInitialPrototypeStore(): PrototypeStoreState {
       radiusKm: 15,
       t0Completed: false,
     },
-  };
+  });
 }
 
 export function computeWeeklyKpis(
@@ -206,7 +264,7 @@ export function validateSessionAsPlanned(
   sessionId: string,
   feelingScale?: number,
 ): PrototypeStoreState {
-  return {
+  return syncDerivedGoals({
     ...state,
     sessions: state.sessions.map((s) =>
       s.id === sessionId
@@ -221,7 +279,7 @@ export function validateSessionAsPlanned(
           }
         : s,
     ),
-  };
+  });
 }
 
 export function validateSessionPlus(
@@ -263,11 +321,11 @@ export function validateSessionPlus(
         )
       : state.routineSlots;
 
-  return {
+  return syncDerivedGoals({
     ...state,
     sessions: nextSessions,
     routineSlots: nextSlots,
-  };
+  });
 }
 
 export function adaptSession(
@@ -282,7 +340,7 @@ export function adaptSession(
     feelingScale?: number;
   },
 ): PrototypeStoreState {
-  return {
+  return syncDerivedGoals({
     ...state,
     sessions: state.sessions.map((s) =>
       s.id === sessionId
@@ -298,7 +356,7 @@ export function adaptSession(
           }
         : s,
     ),
-  };
+  });
 }
 
 export function activatePlanB(
@@ -308,7 +366,7 @@ export function activatePlanB(
   obstacle: Exclude<ObstacleKind, 'none'> = 'work_time',
 ): PrototypeStoreState {
   const timestamp = new Date().toISOString();
-  return {
+  return syncDerivedGoals({
     ...state,
     sessions: state.sessions.map((s) => {
       if (s.id !== sessionId) return s;
@@ -328,7 +386,7 @@ export function activatePlanB(
         actualKm: markDoneNow ? reducedKm : 0,
       };
     }),
-  };
+  });
 }
 
 export function rescheduleSession(
@@ -359,7 +417,7 @@ export function markSessionRestOrCancel(
   status: 'rest_decision' | 'cancelled',
   obstacle: ObstacleKind,
 ): PrototypeStoreState {
-  return {
+  return syncDerivedGoals({
     ...state,
     sessions: state.sessions.map((s) =>
       s.id === sessionId
@@ -373,7 +431,7 @@ export function markSessionRestOrCancel(
           }
         : s,
     ),
-  };
+  });
 }
 
 export function updateSessionFeeling(
@@ -402,7 +460,7 @@ export function addSundaySession(
   },
 ): PrototypeStoreState {
   if (mode === 'replace' && input.targetSessionIdToReplace) {
-    return {
+    return syncDerivedGoals({
       ...state,
       sessions: state.sessions.map((s) =>
         s.id === input.targetSessionIdToReplace
@@ -420,7 +478,7 @@ export function addSundaySession(
             }
           : s,
       ),
-    };
+    });
   }
 
   const bonusSession: SessionRecord = {
@@ -566,14 +624,54 @@ export function deleteGoal(state: PrototypeStoreState, goalId: string): Prototyp
 export function addRoutineSlot(
   state: PrototypeStoreState,
   slot: Omit<RoutineSlot, 'id'>,
+  alsoAddToWeek4 = true,
 ): PrototypeStoreState {
+  const id = `rt-${Date.now().toString(36)}`;
   const next: RoutineSlot = {
     ...slot,
-    id: `rt-${Date.now().toString(36)}`,
+    id,
   };
+
+  const nextSessions = alsoAddToWeek4
+    ? [
+        ...state.sessions,
+        {
+          id: `sess-${id}`,
+          personaId: slot.personaId,
+          weekIndex: 4 as const,
+          dayLabel: slot.dayLabel,
+          timeCueLabel:
+            slot.timeCue === 'fixed_time' && slot.fixedTime
+              ? `${slot.fixedTime} · Heure fixe`
+              : slot.timeCue === 'noon'
+                ? 'Pause midi'
+                : slot.timeCue === 'morning'
+                  ? 'Matin'
+                  : 'Après le travail',
+          sportId: slot.sportId,
+          sportLabel: slot.sportLabel,
+          title: slot.title,
+          tag: slot.tag,
+          socialContext: slot.socialContext,
+          plannedMinutes: slot.plannedMinutes,
+          plannedKm: slot.plannedKm,
+          plannedElevationM: slot.plannedElevationM,
+          planBDescription: slot.planBDescription,
+          guideId: SPORTS_CATALOG.find((sp) => sp.id === slot.sportId)?.guideId ?? 'progressivity',
+          status: 'planned' as const,
+          inInitialContract: true,
+          obstacle: 'none' as const,
+          actualMinutes: 0,
+          actualKm: 0,
+          actualElevationM: 0,
+        },
+      ]
+    : state.sessions;
+
   return {
     ...state,
     routineSlots: [...state.routineSlots, next],
+    sessions: nextSessions,
   };
 }
 
@@ -689,6 +787,168 @@ export function joinOutingInRoutine(
   };
 }
 
+export function publishStoryCardToFeed(
+  state: PrototypeStoreState,
+  personaId: ActivePersonaId,
+  input: {
+    title: string;
+    summary: string;
+    badge: string;
+    visibility?: 'friends' | 'close_friends';
+  },
+): PrototypeStoreState {
+  const authorName =
+    personaId === 'prisca' ? 'Prisca B.' : personaId === 'stephane' ? 'Stéphane G.' : 'Axel M.';
+  const post: FeedPost = {
+    id: `story-${Date.now().toString(36)}`,
+    authorId: personaId,
+    authorName,
+    authorBadge: input.badge,
+    visibility: input.visibility ?? 'friends',
+    postKind: 'session',
+    title: input.title,
+    summary: input.summary,
+    timeLabel: 'À l’instant · Carte partagée',
+    reactions: { motivate: 0, solid: 0, adapted: 0, cap: 0 },
+    comments: [],
+  };
+  return {
+    ...state,
+    feedPosts: [post, ...state.feedPosts],
+    socialInteractionsCount: state.socialInteractionsCount + 1,
+  };
+}
+
+export function addFeedPost(state: PrototypeStoreState, post: FeedPost): PrototypeStoreState {
+  return {
+    ...state,
+    feedPosts: [post, ...state.feedPosts],
+    socialInteractionsCount: state.socialInteractionsCount + 1,
+  };
+}
+
+export function toggleFeedReaction(
+  state: PrototypeStoreState,
+  postId: string,
+  kind: ReactionKind,
+): PrototypeStoreState {
+  return {
+    ...state,
+    feedPosts: state.feedPosts.map((post) => {
+      if (post.id !== postId) return post;
+      const alreadySame = post.myReaction === kind;
+      const nextReactions = { ...post.reactions };
+      if (post.myReaction) {
+        nextReactions[post.myReaction] = Math.max(0, nextReactions[post.myReaction] - 1);
+      }
+      if (!alreadySame) {
+        nextReactions[kind] += 1;
+      }
+      const { myReaction: _removed, ...withoutReaction } = post;
+      return {
+        ...withoutReaction,
+        reactions: nextReactions,
+        ...(alreadySame ? {} : { myReaction: kind }),
+      };
+    }),
+    socialInteractionsCount: state.socialInteractionsCount + 1,
+  };
+}
+
+export function addFeedComment(
+  state: PrototypeStoreState,
+  postId: string,
+  comment: { authorId: string; authorName: string; text: string; isPrivateForAuthor: boolean },
+): PrototypeStoreState {
+  return {
+    ...state,
+    feedPosts: state.feedPosts.map((p) =>
+      p.id === postId
+        ? {
+            ...p,
+            comments: [
+              ...p.comments,
+              {
+                id: `com-${Date.now().toString(36)}`,
+                ...comment,
+              },
+            ],
+          }
+        : p,
+    ),
+    socialInteractionsCount: state.socialInteractionsCount + 1,
+  };
+}
+
+export function toggleBingoCell(state: PrototypeStoreState, cellId: string): PrototypeStoreState {
+  return {
+    ...state,
+    bingoCells: state.bingoCells.map((c) =>
+      c.id === cellId ? { ...c, completed: !c.completed } : c,
+    ),
+  };
+}
+
+export function incrementRelativeEffort(
+  state: PrototypeStoreState,
+  who: 'axel' | 'prisca',
+  deltaKm: number,
+): PrototypeStoreState {
+  return {
+    ...state,
+    challengeCounters: {
+      ...state.challengeCounters,
+      ...(who === 'axel'
+        ? { axelEffortKm: state.challengeCounters.axelEffortKm + deltaKm }
+        : { priscaEffortKm: state.challengeCounters.priscaEffortKm + deltaKm }),
+    },
+  };
+}
+
+export function incrementAxelPullups(state: PrototypeStoreState): PrototypeStoreState {
+  return {
+    ...state,
+    goals: state.goals.map((g) => {
+      if (g.id !== 'goal-axel-pullups') return g;
+      const nextVal = Math.min(g.targetValue, g.currentValue + 1);
+      return {
+        ...g,
+        currentValue: nextVal,
+        historyPoints: g.historyPoints.map((pt, idx) =>
+          idx === g.historyPoints.length - 1 ? { ...pt, value: nextVal } : pt,
+        ),
+      };
+    }),
+  };
+}
+
+export function incrementWilliamCap(state: PrototypeStoreState): PrototypeStoreState {
+  return {
+    ...state,
+    challengeCounters: {
+      ...state.challengeCounters,
+      williamKm: Math.min(10, state.challengeCounters.williamKm + 1),
+    },
+  };
+}
+
+export function addCoopStone(
+  state: PrototypeStoreState,
+  personaId: ActivePersonaId,
+): PrototypeStoreState {
+  return {
+    ...state,
+    challengeCounters: {
+      ...state.challengeCounters,
+      extraCoopByPersona: {
+        ...state.challengeCounters.extraCoopByPersona,
+        [personaId]: (state.challengeCounters.extraCoopByPersona[personaId] ?? 0) + 1,
+      },
+    },
+    socialInteractionsCount: state.socialInteractionsCount + 1,
+  };
+}
+
 function getDefaultStoreStorage(override?: StorageLike | null): StorageLike | null {
   if (override !== undefined) return override;
   if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis) {
@@ -709,10 +969,24 @@ export function loadPrototypeStore(storage?: StorageLike | null): PrototypeStore
     if (!Array.isArray(parsed.sessions) || !Array.isArray(parsed.goals)) {
       return defaults;
     }
-    return {
+    const merged: PrototypeStoreState = {
       ...defaults,
       ...parsed,
+      feedPosts: Array.isArray(parsed.feedPosts) ? parsed.feedPosts : defaults.feedPosts,
+      bingoCells: Array.isArray(parsed.bingoCells) ? parsed.bingoCells : defaults.bingoCells,
+      challengeCounters:
+        parsed.challengeCounters && typeof parsed.challengeCounters === 'object'
+          ? {
+              ...defaults.challengeCounters,
+              ...parsed.challengeCounters,
+              extraCoopByPersona: {
+                ...defaults.challengeCounters.extraCoopByPersona,
+                ...(parsed.challengeCounters.extraCoopByPersona ?? {}),
+              },
+            }
+          : defaults.challengeCounters,
     };
+    return syncDerivedGoals(merged);
   } catch {
     return defaults;
   }

@@ -2,16 +2,20 @@ import { describe, expect, it } from 'vitest';
 import {
   activatePlanB,
   adaptSession,
+  addFeedComment,
   addGoal,
   addRoutineSlot,
   addSundaySession,
   computeWeeklyKpis,
   createInitialPrototypeStore,
   deleteGoal,
+  incrementAxelPullups,
   loadPrototypeStore,
   markSessionRestOrCancel,
+  publishStoryCardToFeed,
   savePrototypeStore,
   setWeekMode,
+  toggleFeedReaction,
   validateSessionAsPlanned,
   STORE_STORAGE_KEY,
 } from './prototype-store';
@@ -183,5 +187,110 @@ describe('prototype-store', () => {
 
     savePrototypeStore(store, storage);
     expect(loadPrototypeStore(storage).routineSlots).toHaveLength(prevSlots + 1);
+  });
+
+  it('syncs regularity goal progress across tabs, supports pullups + Week 4 routine mirroring, and backfills legacy snapshots', () => {
+    const base = createInitialPrototypeStore();
+    const regBefore = base.goals.find((g) => g.id === 'goal-axel-reg')!;
+    const validated = validateSessionAsPlanned(base, 'ax-s4-3', 4);
+    const regAfter = validated.goals.find((g) => g.id === 'goal-axel-reg')!;
+
+    expect(regAfter.currentValue).toBe(regBefore.currentValue + 1);
+    expect(regAfter.historyPoints.at(-1)?.value).toBe(regAfter.currentValue);
+
+    const pullupsBefore = validated.goals.find((g) => g.id === 'goal-axel-pullups')!;
+    const afterPullup = incrementAxelPullups(validated);
+    const pullupsAfter = afterPullup.goals.find((g) => g.id === 'goal-axel-pullups')!;
+    expect(pullupsAfter.currentValue).toBe(pullupsBefore.currentValue + 1);
+    expect(pullupsAfter.historyPoints.at(-1)?.value).toBe(pullupsAfter.currentValue);
+
+    const slotCount = afterPullup.routineSlots.length;
+    const sessionCount = afterPullup.sessions.length;
+    const withWeek4 = addRoutineSlot(
+      afterPullup,
+      {
+        personaId: 'axel',
+        planningMode: 'fixed_day',
+        dayLabel: 'Vendredi',
+        timeCue: 'morning',
+        sportId: 'walking',
+        sportLabel: 'Marche active / Rando',
+        title: 'Marche réveil 30 min',
+        tag: 'Marche active',
+        plannedMinutes: 30,
+        plannedKm: 3.2,
+        plannedElevationM: 0,
+        socialContext: 'solo',
+        planBDescription: '15 min étirements',
+      },
+      true,
+    );
+    expect(withWeek4.routineSlots).toHaveLength(slotCount + 1);
+    expect(withWeek4.sessions).toHaveLength(sessionCount + 1);
+
+    const withoutWeek4 = addRoutineSlot(
+      withWeek4,
+      {
+        personaId: 'axel',
+        planningMode: 'floating_bank',
+        dayLabel: 'Samedi (souple)',
+        timeCue: 'flexible',
+        sportId: 'other',
+        sportLabel: 'Autre / Sport personnalisé',
+        title: 'Mobilité douce',
+        tag: 'Mobilité / Détente',
+        plannedMinutes: 20,
+        plannedKm: 0,
+        plannedElevationM: 0,
+        socialContext: 'solo',
+        planBDescription: '10 min respiration',
+      },
+      false,
+    );
+    expect(withoutWeek4.routineSlots).toHaveLength(slotCount + 2);
+    expect(withoutWeek4.sessions).toHaveLength(sessionCount + 1);
+
+    const storage = createMemoryStorage();
+    storage.setItem(
+      STORE_STORAGE_KEY,
+      JSON.stringify({
+        sessions: base.sessions,
+        goals: base.goals,
+        routineSlots: base.routineSlots,
+      }),
+    );
+    const hydrated = loadPrototypeStore(storage);
+    expect(hydrated.feedPosts.length).toBeGreaterThan(0);
+    expect(hydrated.bingoCells.length).toBeGreaterThan(0);
+    expect(hydrated.challengeCounters.axelEffortKm).toBe(21);
+  });
+
+  it('publishes Story Cards to Circle feed and updates reactions and comments', () => {
+    let store = createInitialPrototypeStore();
+    const initialPosts = store.feedPosts.length;
+    store = publishStoryCardToFeed(store, 'prisca', {
+      title: 'Séance maintenue grâce au Plan B',
+      summary: '25 min EF au sec malgré la pluie.',
+      badge: 'Plan B',
+    });
+    expect(store.feedPosts).toHaveLength(initialPosts + 1);
+    const createdPost = store.feedPosts[0]!;
+    expect(createdPost.authorName).toBe('Prisca B.');
+
+    store = toggleFeedReaction(store, createdPost.id, 'solid');
+    expect(store.feedPosts[0]?.reactions.solid).toBe(1);
+    expect(store.feedPosts[0]?.myReaction).toBe('solid');
+
+    store = toggleFeedReaction(store, createdPost.id, 'solid');
+    expect(store.feedPosts[0]?.reactions.solid).toBe(0);
+    expect(store.feedPosts[0]?.myReaction).toBeUndefined();
+
+    store = addFeedComment(store, createdPost.id, {
+      authorId: 'axel',
+      authorName: 'Axel M.',
+      text: 'Bravo pour l’adaptation !',
+      isPrivateForAuthor: false,
+    });
+    expect(store.feedPosts[0]?.comments).toHaveLength(1);
   });
 });

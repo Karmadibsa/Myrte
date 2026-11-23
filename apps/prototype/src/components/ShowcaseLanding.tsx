@@ -12,6 +12,7 @@ import {
   HeartHandshakeIcon,
   LightbulbIcon,
   MapPinIcon,
+  MessageSquareIcon,
   MyrteLogoMark,
   RefreshCwIcon,
   ShieldCheckIcon,
@@ -24,9 +25,10 @@ import type { ViewportMode } from '../state/prototype-state';
 
 export interface ShowcaseLandingProps {
   onOpenApp: (viewport?: ViewportMode) => void;
+  onOpenSurvey: () => void;
 }
 
-export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Element {
+export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProps): JSX.Element {
   return (
     <main className="proto-landing" data-myrte-screen="Site Vitrine">
       <section className="proto-hero">
@@ -69,6 +71,17 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
             onClick={() => onOpenApp('mobile')}
           >
             Tester en Vue Smartphone (390×844)
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            icon={<MessageSquareIcon size={18} />}
+            data-myrte-screen="Site Vitrine"
+            data-myrte-type="button"
+            data-myrte-label="Donner mon avis (3 min)"
+            onClick={onOpenSurvey}
+          >
+            Donner mon avis (3 min)
           </Button>
         </div>
       </section>
