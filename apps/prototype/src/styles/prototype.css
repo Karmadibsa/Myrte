@@ -1246,3 +1246,97 @@ body {
   border-radius: var(--radius-md);
   background: var(--color-bg-subtle);
 }
+
+/* Session 5 Styles — Sankey, Bilan charts, Admin tables */
+.proto-sankey-lead {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.proto-sankey-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.proto-sankey-svg {
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+  display: block;
+}
+
+.proto-sankey-node {
+  cursor: pointer;
+}
+
+.proto-sankey-node:focus-visible rect {
+  outline: 2px solid var(--color-focus-ring);
+}
+
+.proto-sankey-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.proto-sankey-mobile__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  font-size: var(--text-sm);
+}
+
+.proto-sankey-mobile__outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.proto-sankey-pill {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-surface);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  color: var(--color-text-primary);
+}
+
+.proto-sankey-pill--active {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.proto-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.proto-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+}
+
+.proto-table th,
+.proto-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-subtle);
+  white-space: nowrap;
+}
+
+.proto-table th {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
