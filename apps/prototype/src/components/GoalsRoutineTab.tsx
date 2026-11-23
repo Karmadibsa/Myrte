@@ -75,6 +75,7 @@ export function GoalsRoutineTab({
   const [slotKm, setSlotKm] = useState(7);
   const [slotContext, setSlotContext] = useState<SocialContextMode>('solo');
   const [slotPlanB, setSlotPlanB] = useState('25 min EF ou gainage maison');
+  const [alsoAddToWeek4, setAlsoAddToWeek4] = useState(true);
 
   const [guideFilter, setGuideFilter] = useState<string>('all');
 
@@ -115,22 +116,26 @@ export function GoalsRoutineTab({
         : selectedSport.label;
 
     onUpdateStore(
-      addRoutineSlot(store, {
-        personaId,
-        planningMode: slotMode,
-        dayLabel: slotMode === 'floating_bank' ? 'Banque de la semaine' : slotDay,
-        timeCue: slotCue,
-        ...(slotCue === 'fixed_time' ? { fixedTime: slotFixedTime } : {}),
-        sportId: slotSportId,
-        sportLabel,
-        title: `${sportLabel} · ${slotTag}`,
-        tag: slotTag,
-        plannedMinutes: Math.max(10, slotMinutes),
-        plannedKm: selectedSport.usesDistanceKm ? Math.max(0, slotKm) : 0,
-        plannedElevationM: 0,
-        socialContext: slotContext,
-        planBDescription: slotPlanB.trim() || '20 min souple à la maison',
-      }),
+      addRoutineSlot(
+        store,
+        {
+          personaId,
+          planningMode: slotMode,
+          dayLabel: slotMode === 'floating_bank' ? 'Banque de la semaine' : slotDay,
+          timeCue: slotCue,
+          ...(slotCue === 'fixed_time' ? { fixedTime: slotFixedTime } : {}),
+          sportId: slotSportId,
+          sportLabel,
+          title: `${sportLabel} · ${slotTag}`,
+          tag: slotTag,
+          plannedMinutes: Math.max(10, slotMinutes),
+          plannedKm: selectedSport.usesDistanceKm ? Math.max(0, slotKm) : 0,
+          plannedElevationM: 0,
+          socialContext: slotContext,
+          planBDescription: slotPlanB.trim() || '20 min souple à la maison',
+        },
+        alsoAddToWeek4,
+      ),
     );
     setSlotFormOpen(false);
   };
@@ -622,6 +627,18 @@ export function GoalsRoutineTab({
                 onChange={(e) => setSlotPlanB(e.target.value)}
               />
             </div>
+
+            <label className="proto-checkbox-row proto-mt-2">
+              <input
+                type="checkbox"
+                checked={alsoAddToWeek4}
+                onChange={(e) => setAlsoAddToWeek4(e.target.checked)}
+              />
+              <span>
+                Planifier aussi cette nouvelle séance dès cette semaine S4 (visible dans
+                Aujourd’hui)
+              </span>
+            </label>
 
             <div className="proto-actions-row proto-mt-3">
               <Button variant="primary" size="sm" onClick={handleAddSlot}>

@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import {
   Button,
   CrosshairIcon,
+  MessageSquareIcon,
   MonitorIcon,
   MoonIcon,
   MyrteLogoMark,
@@ -22,11 +23,13 @@ export interface PrototypeToolbarProps {
   theme: ThemeMode;
   persona: PersonaId;
   feedbackActive: boolean;
+  surveyOpen: boolean;
   onChangeViewMode: (next: ViewMode) => void;
   onChangeViewportMode: (next: ViewportMode) => void;
   onToggleTheme: () => void;
   onChangePersona: (next: PersonaId) => void;
   onStartFeedback: () => void;
+  onOpenSurvey: () => void;
 }
 
 export function PrototypeToolbar({
@@ -35,11 +38,13 @@ export function PrototypeToolbar({
   theme,
   persona,
   feedbackActive,
+  surveyOpen,
   onChangeViewMode,
   onChangeViewportMode,
   onToggleTheme,
   onChangePersona,
   onStartFeedback,
+  onOpenSurvey,
 }: PrototypeToolbarProps): JSX.Element {
   return (
     <header className="proto-toolbar" aria-label="Barre de contrôle du prototype Myrte">
@@ -138,6 +143,16 @@ export function PrototypeToolbar({
             onClick={onStartFeedback}
           >
             Bug ou idée ?
+          </Button>
+          <Button
+            variant={surveyOpen ? 'primary' : 'secondary'}
+            size="sm"
+            icon={<MessageSquareIcon size={15} />}
+            aria-pressed={surveyOpen}
+            data-myrte-feedback-ui="true"
+            onClick={onOpenSurvey}
+          >
+            Donner mon avis
           </Button>
         </div>
       </div>

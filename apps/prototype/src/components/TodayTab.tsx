@@ -39,6 +39,7 @@ import {
   addSundaySession,
   computeWeeklyKpis,
   markSessionRestOrCancel,
+  publishStoryCardToFeed,
   rescheduleSession,
   sendSosBoostToMember,
   setWeekMode,
@@ -773,10 +774,24 @@ export function TodayTab({
 
           {drawer === 'story' ? (
             <div className="proto-mt-3">
-              <StoryCardGenerator
-                {...buildSessionStorySummary(featuredSession)}
-                onClose={closeDrawer}
-              />
+              {(() => {
+                const storyData = buildSessionStorySummary(featuredSession);
+                return (
+                  <StoryCardGenerator
+                    {...storyData}
+                    onClose={closeDrawer}
+                    onShareToCircle={() =>
+                      onUpdateStore(
+                        publishStoryCardToFeed(store, personaId, {
+                          title: storyData.title,
+                          summary: `${storyData.subtitle} — ${storyData.metricsLine} (${storyData.highlightNote})`,
+                          badge: storyData.badgeText,
+                        }),
+                      )
+                    }
+                  />
+                );
+              })()}
             </div>
           ) : null}
 

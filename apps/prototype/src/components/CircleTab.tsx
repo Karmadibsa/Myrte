@@ -22,9 +22,7 @@ import {
 } from '@myrte/ui';
 import { CIRCLE_MEMBERS, type ActivePersonaId } from '../data/cercle-axel-seed';
 import {
-  INITIAL_BINGO_CELLS,
   INITIAL_COOP_CONTRIBUTIONS,
-  INITIAL_FEED_POSTS,
   INITIAL_TEAM_PARTICIPANTS,
   LOCAL_OUTINGS_SEED,
   SOS_QUICK_BOOSTS,
@@ -42,8 +40,16 @@ import {
   type LorraineCity,
 } from '../social/challenge-scoring';
 import {
+  addCoopStone,
+  addFeedComment,
+  addFeedPost,
+  incrementAxelPullups,
+  incrementRelativeEffort,
+  incrementWilliamCap,
   joinOutingInRoutine,
   sendSosBoostToMember,
+  toggleBingoCell,
+  toggleFeedReaction,
   type CommentPrivacyMode,
   type PrototypeStoreState,
 } from '../state/prototype-store';
@@ -99,8 +105,7 @@ function renderStaticInviteQrSvg(): JSX.Element {
 export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): JSX.Element {
   const [subTab, setSubTab] = useState<CircleSubTab>('feed');
 
-  // Sub-tab 1 state: Feed, reactions & §10.3 comments visibility demo
-  const [posts, setPosts] = useState<FeedPost[]>(INITIAL_FEED_POSTS);
+  // Sub-tab 1 state: local composer inputs only (posts live in unified store)
   const [newPostOpen, setNewPostOpen] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState('');
   const [newPostText, setNewPostText] = useState('');
@@ -109,15 +114,9 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
   const [privateCommentFlags, setPrivateCommentFlags] = useState<Record<string, boolean>>({});
   const [commentViewer, setCommentViewer] = useState<'axel' | 'thomas'>('axel');
 
-  // Sub-tab 2 state: 6 balanced challenges
+  // Sub-tab 2 display switches
   const [effortMode, setEffortMode] = useState<'coop' | 'duel'>('coop');
-  const [axelEffortKm, setAxelEffortKm] = useState(21);
-  const [priscaEffortKm, setPriscaEffortKm] = useState(44);
-  const [bingoCells, setBingoCells] = useState(INITIAL_BINGO_CELLS);
-  const [axelPullups, setAxelPullups] = useState(2);
-  const [williamKm, setWilliamKm] = useState(8);
   const [teamFormat, setTeamFormat] = useState<'2v2' | '3v3'>('2v2');
-  const [myCoopSessions, setMyCoopSessions] = useState(13);
 
   // Sub-tab 3 state: Outings + Friends
   const [selectedCity, setSelectedCity] = useState<LorraineCity>('Lunéville');
@@ -131,52 +130,22 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
   const mutualFriendIds = CIRCLE_MEMBERS.filter((m) => m.relation !== 'self').map((m) => m.id);
 
   const handleToggleReaction = (postId: string, kind: ReactionKind): void => {
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId) return post;
-        const alreadySame = post.myReaction === kind;
-        const nextReactions = { ...post.reactions };
-        if (post.myReaction) {
-          nextReactions[post.myReaction] = Math.max(0, nextReactions[post.myReaction] - 1);
-        }
-        if (!alreadySame) {
-          nextReactions[kind] += 1;
-        }
-        return {
-          ...post,
-          reactions: nextReactions,
-          ...(alreadySame ? {} : { myReaction: kind }),
-        };
-      }),
-    );
-    onUpdateStore({ ...store, socialInteractionsCount: store.socialInteractionsCount + 1 });
+    onUpdateStore(toggleFeedReaction(store, postId, kind));
   };
 
   const handleAddComment = (postId: string): void => {
     const raw = commentInputs[postId]?.trim();
     if (!raw) return;
     const isPrivate = privateCommentFlags[postId] ?? false;
-    setPosts((prev) =>
-      prev.map((p) =>
-        p.id === postId
-          ? {
-              ...p,
-              comments: [
-                ...p.comments,
-                {
-                  id: `com-${Date.now().toString(36)}`,
-                  authorId: personaId,
-                  authorName: activeName,
-                  text: raw,
-                  isPrivateForAuthor: isPrivate,
-                },
-              ],
-            }
-          : p,
-      ),
+    onUpdateStore(
+      addFeedComment(store, postId, {
+        authorId: personaId,
+        authorName: activeName,
+        text: raw,
+        isPrivateForAuthor: isPrivate,
+      }),
     );
     setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
-    onUpdateStore({ ...store, socialInteractionsCount: store.socialInteractionsCount + 1 });
   };
 
   const handleCreatePost = (): void => {
@@ -194,12 +163,23 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
       reactions: { motivate: 0, solid: 0, adapted: 0, cap: 0 },
       comments: [],
     };
-    setPosts((prev) => [created, ...prev]);
+    onUpdateStore(addFeedPost(store, created));
     setNewPostTitle('');
     setNewPostText('');
     setNewPostOpen(false);
-    onUpdateStore({ ...store, socialInteractionsCount: store.socialInteractionsCount + 1 });
   };
+
+  const { axelEffortKm, priscaEffortKm, williamKm, extraCoopByPersona } = store.challengeCounters;
+  const axelPullups = store.goals.find((g) => g.id === 'goal-axel-pullups')?.currentValue ?? 2;
+
+  const doneCountForPersona = store.sessions.filter(
+    (s) =>
+      s.personaId === personaId &&
+      (s.status === 'completed_as_planned' ||
+        s.status === 'completed_plus' ||
+        s.status === 'completed_adapted'),
+  ).length;
+  const myCoopSessions = doneCountForPersona + (extraCoopByPersona[personaId] ?? 0);
 
   const axelRel = computeRelativeEffortPct(axelEffortKm, 25, effortMode);
   const priscaRel = computeRelativeEffortPct(priscaEffortKm, 50, effortMode);
@@ -208,12 +188,12 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
     { id: 'prisca', name: 'Prisca B. (3/sem.)', completedTokens: 2, totalTokens: 3 },
     { id: 'stephane', name: 'Stéphane G. (2/sem.)', completedTokens: 2, totalTokens: 2 },
   ]);
-  const bingoSummary = computeBingoProgress(bingoCells);
+  const bingoSummary = computeBingoProgress(store.bingoCells);
   const poolSize = teamFormat === '2v2' ? 4 : 6;
   const balancedTeams = dispatchBalancedTeams(INITIAL_TEAM_PARTICIPANTS.slice(0, poolSize), 2);
   const coopFiltered = filterCoopGlobalVisibility(
     INITIAL_COOP_CONTRIBUTIONS.map((c) =>
-      c.memberId === 'axel'
+      c.memberId === personaId
         ? {
             ...c,
             sessionsCount: myCoopSessions,
@@ -423,7 +403,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
           </Card>
 
           {/* Fil des publications */}
-          {posts.map((post) => {
+          {store.feedPosts.map((post) => {
             const visibleComments = post.comments.filter((c) => {
               if (
                 c.isPrivateForAuthor &&
@@ -612,13 +592,17 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
               </div>
 
               <div className="proto-actions-row">
-                <Button variant="secondary" size="sm" onClick={() => setAxelEffortKm((k) => k + 4)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onUpdateStore(incrementRelativeEffort(store, 'axel', 4))}
+                >
                   +4 km Axel
                 </Button>
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => setPriscaEffortKm((k) => k + 8)}
+                  onClick={() => onUpdateStore(incrementRelativeEffort(store, 'prisca', 8))}
                 >
                   +8 km Prisca
                 </Button>
@@ -671,7 +655,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setAxelPullups((v) => Math.min(3, v + 1))}
+                    onClick={() => onUpdateStore(incrementAxelPullups(store))}
                   >
                     +1 traction
                   </Button>
@@ -686,7 +670,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setWilliamKm((v) => Math.min(10, v + 1))}
+                    onClick={() => onUpdateStore(incrementWilliamCap(store))}
                   >
                     +1 km William
                   </Button>
@@ -714,16 +698,12 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
               atteignable sans imposer de fractionné.
             </p>
             <div className="proto-stack proto-mt-2">
-              {bingoCells.map((cell) => (
+              {store.bingoCells.map((cell) => (
                 <button
                   key={cell.id}
                   type="button"
                   className={`proto-goal-pick ${cell.completed ? 'proto-goal-pick--active' : ''}`.trim()}
-                  onClick={() =>
-                    setBingoCells((prev) =>
-                      prev.map((c) => (c.id === cell.id ? { ...c, completed: !c.completed } : c)),
-                    )
-                  }
+                  onClick={() => onUpdateStore(toggleBingoCell(store, cell.id))}
                 >
                   <div>
                     <strong>{cell.label}</strong>
@@ -816,7 +796,11 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                 ))}
               </ul>
               <div className="proto-actions-row proto-mt-2">
-                <Button variant="primary" size="sm" onClick={() => setMyCoopSessions((s) => s + 1)}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => onUpdateStore(addCoopStone(store, personaId))}
+                >
                   Ajouter ma pierre (+1 séance)
                 </Button>
               </div>
@@ -960,7 +944,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                       onClick={() => {
                         if (typeof navigator !== 'undefined' && 'clipboard' in navigator) {
                           void navigator.clipboard.writeText(
-                            'https://myrte.app/invite/axel-cercle',
+                            `https://myrte.app/invite/${personaId}-cercle`,
                           );
                         }
                         setInviteCopied(true);

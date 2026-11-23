@@ -24,6 +24,8 @@ import {
   extractSafeTargetFromElement,
   findSafeTargetElement,
   formatViewportLabel,
+  loadTesterName,
+  saveTesterName,
   type FeedbackContextMeta,
   type FeedbackDraft,
   type FeedbackTarget,
@@ -46,6 +48,11 @@ interface HighlightBox {
   width: number;
   height: number;
   breadcrumb: string;
+}
+
+interface PendingTouchTarget {
+  element: Element | null;
+  target: FeedbackTarget;
 }
 
 function isLocalHostname(): boolean {
@@ -74,22 +81,44 @@ export function FeedbackWidget({
   onRecordSubmitted,
   onClearHistory,
 }: FeedbackWidgetProps): JSX.Element | null {
-  const [draft, setDraft] = useState<FeedbackDraft>(() => createEmptyDraft('bug'));
+  const [draft, setDraft] = useState<FeedbackDraft>(() =>
+    createEmptyDraft('bug', loadTesterName()),
+  );
   const [selectedTarget, setSelectedTarget] = useState<FeedbackTarget | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [lastSubmitted, setLastSubmitted] = useState<SubmittedFeedbackRecord | null>(null);
   const [highlight, setHighlight] = useState<HighlightBox | null>(null);
+  const [pendingTouchTarget, setPendingTouchTarget] = useState<PendingTouchTarget | null>(null);
 
   const hoveredElRef = useRef<Element | null>(null);
+  const wasTouchRef = useRef(false);
+  const lastTouchTimeRef = useRef(0);
+  const pendingTouchRef = useRef<PendingTouchTarget | null>(null);
+  const prevModeRef = useRef<FeedbackWidgetMode>(mode);
+  const testerInputId = useId();
   const titleInputId = useId();
   const descInputId = useId();
   const detailsInputId = useId();
 
   useEffect(() => {
+    const prevMode = prevModeRef.current;
+    prevModeRef.current = mode;
+    if (prevMode === 'idle' && (mode === 'selecting' || mode === 'form')) {
+      const remembered = loadTesterName();
+      if (remembered) {
+        setDraft((prev) => (prev.testerName.trim() ? prev : { ...prev, testerName: remembered }));
+      }
+    }
+  }, [mode]);
+
+  useEffect(() => {
     if (mode !== 'selecting') {
       hoveredElRef.current = null;
+      wasTouchRef.current = false;
+      pendingTouchRef.current = null;
+      setPendingTouchTarget(null);
       setHighlight(null);
       return;
     }
@@ -142,6 +171,9 @@ export function FeedbackWidget({
     };
 
     const handleMouseMove = (event: MouseEvent): void => {
+      if (Date.now() - lastTouchTimeRef.current > 800) {
+        wasTouchRef.current = false;
+      }
       updateHighlightFromElement(event.target);
     };
 
@@ -150,6 +182,8 @@ export function FeedbackWidget({
     };
 
     const handleTouchStart = (event: TouchEvent): void => {
+      wasTouchRef.current = true;
+      lastTouchTimeRef.current = Date.now();
       updateHighlightFromElement(event.target);
     };
 
@@ -162,7 +196,44 @@ export function FeedbackWidget({
       }
       event.preventDefault();
       event.stopPropagation();
-      pickTargetFromEvent(event.target);
+
+      const el = event.target instanceof Element ? event.target : null;
+      const rawMatch = el ? findSafeTargetElement(el) : null;
+      const matchedEl = rawMatch instanceof Element ? rawMatch : null;
+      const resolvedTarget = extractSafeTargetFromElement(el, contextMeta.fallbackScreen) ?? {
+        screen: contextMeta.fallbackScreen,
+        type: 'zone',
+        label: 'Zone générale de l’écran',
+        breadcrumb: `${contextMeta.fallbackScreen} → Zone générale de l’écran`,
+      };
+
+      const isTouchFlow = wasTouchRef.current || Date.now() - lastTouchTimeRef.current < 800;
+      if (isTouchFlow) {
+        const currentPending = pendingTouchRef.current;
+        const isSameTarget =
+          currentPending !== null &&
+          ((matchedEl !== null && currentPending.element === matchedEl) ||
+            (matchedEl === null &&
+              currentPending.element === null &&
+              currentPending.target.breadcrumb === resolvedTarget.breadcrumb));
+
+        if (!isSameTarget) {
+          const nextPending: PendingTouchTarget = {
+            element: matchedEl,
+            target: resolvedTarget,
+          };
+          pendingTouchRef.current = nextPending;
+          setPendingTouchTarget(nextPending);
+          updateHighlightFromElement(event.target);
+          return;
+        }
+      }
+
+      pendingTouchRef.current = null;
+      setPendingTouchTarget(null);
+      setSelectedTarget(resolvedTarget);
+      setValidationError(null);
+      onChangeMode('form');
     };
 
     const handleKeyDownCapture = (event: KeyboardEvent): void => {
@@ -232,7 +303,7 @@ export function FeedbackWidget({
       if (event.key === 'Escape') {
         event.preventDefault();
         if (mode === 'sent') {
-          setDraft(createEmptyDraft('bug'));
+          setDraft(createEmptyDraft('bug', loadTesterName()));
           setSelectedTarget(null);
         }
         onChangeMode('idle');
@@ -249,8 +320,10 @@ export function FeedbackWidget({
   }
 
   const resetAndClose = (): void => {
-    setDraft(createEmptyDraft('bug'));
+    setDraft(createEmptyDraft('bug', loadTesterName()));
     setSelectedTarget(null);
+    pendingTouchRef.current = null;
+    setPendingTouchTarget(null);
     setShowDetails(false);
     setValidationError(null);
     onChangeMode('idle');
@@ -258,6 +331,17 @@ export function FeedbackWidget({
 
   const handleChooseNoSpecificElement = (): void => {
     setSelectedTarget(null);
+    pendingTouchRef.current = null;
+    setPendingTouchTarget(null);
+    setValidationError(null);
+    onChangeMode('form');
+  };
+
+  const handleConfirmTouchTarget = (): void => {
+    if (!pendingTouchTarget) return;
+    setSelectedTarget(pendingTouchTarget.target);
+    pendingTouchRef.current = null;
+    setPendingTouchTarget(null);
     setValidationError(null);
     onChangeMode('form');
   };
@@ -307,6 +391,7 @@ export function FeedbackWidget({
       description: fields.description ?? '',
       details: fields.details ?? '',
       severity: fields.severity ?? '',
+      tester_name: fields.tester_name ?? '',
       target_screen: fields.target_screen ?? contextMeta.fallbackScreen,
       target_type: fields.target_type ?? 'general',
       target_label: fields.target_label ?? 'Retour général',
@@ -322,7 +407,7 @@ export function FeedbackWidget({
     onRecordSubmitted(record);
     setLastSubmitted(record);
     setSubmitting(false);
-    setDraft(createEmptyDraft('bug'));
+    setDraft(createEmptyDraft('bug', loadTesterName()));
     setSelectedTarget(null);
     setShowDetails(false);
     onChangeMode('sent');
@@ -355,13 +440,24 @@ export function FeedbackWidget({
           <div className="proto-picker-banner__text">
             <CrosshairIcon size={18} />
             <div>
-              <strong>Cliquez ou touchez ce que vous voulez signaler</strong>
+              <strong>
+                {pendingTouchTarget
+                  ? `Élément pointé : ${pendingTouchTarget.target.breadcrumb}`
+                  : 'Cliquez ou touchez ce que vous voulez signaler'}
+              </strong>
               <span className="proto-picker-banner__sub">
-                Le clic habituel est temporairement désactivé pour pointer l’élément exact.
+                {pendingTouchTarget
+                  ? 'Touchez « Choisir cet élément » (ou touchez une 2ᵉ fois l’élément) pour ouvrir le formulaire.'
+                  : 'Le clic habituel est temporairement désactivé pour pointer l’élément exact.'}
               </span>
             </div>
           </div>
           <div className="proto-picker-banner__actions">
+            {pendingTouchTarget ? (
+              <Button variant="primary" size="sm" onClick={handleConfirmTouchTarget}>
+                Choisir cet élément
+              </Button>
+            ) : null}
             <Button variant="secondary" size="sm" onClick={handleChooseNoSpecificElement}>
               Pas d’élément précis
             </Button>
@@ -487,6 +583,25 @@ export function FeedbackWidget({
                   }
                   value={draft.title}
                   onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
+                />
+              </div>
+
+              <div className="proto-field">
+                <label htmlFor={testerInputId} className="proto-field__label">
+                  Votre prénom (facultatif — mémorisé localement)
+                </label>
+                <input
+                  id={testerInputId}
+                  type="text"
+                  className="proto-input"
+                  maxLength={60}
+                  placeholder="Ex. : Prisca, Stéphane, Thomas… (laisser vide pour anonymat)"
+                  value={draft.testerName}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    saveTesterName(value);
+                    setDraft((prev) => ({ ...prev, testerName: value }));
+                  }}
                 />
               </div>
 
@@ -644,6 +759,10 @@ export function FeedbackWidget({
                       {previewFields.persona} · {previewFields.app_version}
                     </dd>
                   </div>
+                  <div>
+                    <dt>Testeur (facultatif)</dt>
+                    <dd>{previewFields.tester_name || 'Anonyme'}</dd>
+                  </div>
                 </dl>
               </div>
 
@@ -719,7 +838,10 @@ export function FeedbackWidget({
                           {item.deliveryStatus === 'netlify' ? 'Netlify Forms' : 'Local'}
                         </StatusBadge>
                       </div>
-                      <div className="proto-history-meta">{item.target_breadcrumb}</div>
+                      <div className="proto-history-meta">
+                        {item.target_breadcrumb}
+                        {item.tester_name ? ` · Par ${item.tester_name}` : ''}
+                      </div>
                       <p className="proto-card-text">{item.description}</p>
                     </Card>
                   ))}
@@ -757,7 +879,7 @@ export function FeedbackWidget({
                   size="sm"
                   icon={<CrosshairIcon size={15} />}
                   onClick={() => {
-                    setDraft(createEmptyDraft('bug'));
+                    setDraft(createEmptyDraft('bug', loadTesterName()));
                     setSelectedTarget(null);
                     setValidationError(null);
                     onChangeMode('selecting');

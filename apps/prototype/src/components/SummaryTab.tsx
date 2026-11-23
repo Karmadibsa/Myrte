@@ -23,6 +23,7 @@ import {
 import type { ActivePersonaId, SportId } from '../data/cercle-axel-seed';
 import {
   computeWeeklyKpis,
+  publishStoryCardToFeed,
   togglePrivateBodyMetrics,
   type PrototypeStoreState,
 } from '../state/prototype-store';
@@ -108,6 +109,15 @@ export function SummaryTab({
           metricsLine={`${overallKpi.totalMinutes} min · ${overallKpi.totalKm} km · ${overallKpi.adaptedCount} adaptées`}
           highlightNote={adaptWording}
           onClose={() => setStoryOpen(false)}
+          onShareToCircle={() =>
+            onUpdateStore(
+              publishStoryCardToFeed(store, personaId, {
+                title: 'Bilan du mois · S1 à S4',
+                summary: `Régularité active ${overallKpi.regularityActivePct ?? 0} % · ${overallKpi.totalMinutes} min · ${overallKpi.totalKm} km · ${adaptWording}`,
+                badge: 'Carte Bilan Mensuel',
+              }),
+            )
+          }
         />
       ) : null}
 

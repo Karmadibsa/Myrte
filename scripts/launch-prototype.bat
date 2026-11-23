@@ -8,9 +8,8 @@ if not exist "node_modules\.bin\vite.cmd" (
   goto :error
 )
 echo === MYRTE : LANCEMENT PROTOTYPE V2 ===
-echo Ouverture de http://localhost:5175 dans votre navigateur...
-start "" "http://localhost:5175"
-call "%CD%\node_modules\.bin\vite.cmd" apps\prototype --port 5175
+echo Ouverture automatique de http://localhost:5175 des que Vite est pret...
+call "%CD%\node_modules\.bin\vite.cmd" apps\prototype --port 5175 --open
 exit /b %ERRORLEVEL%
 :error
 pause

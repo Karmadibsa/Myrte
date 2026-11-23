@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell';
 import { PrototypeToolbar } from './components/PrototypeToolbar';
 import { ShowcaseLanding } from './components/ShowcaseLanding';
 import { FeedbackWidget } from './feedback/FeedbackWidget';
+import { PrototypeSurveyModal } from './feedback/PrototypeSurveyModal';
 import {
   FEEDBACK_APP_VERSION,
   clearFeedbackHistory,
@@ -11,6 +12,11 @@ import {
   type FeedbackWidgetMode,
   type SubmittedFeedbackRecord,
 } from './feedback/feedback-types';
+import {
+  loadSurveyHistory,
+  saveSurveyRecord,
+  type SubmittedSurveyRecord,
+} from './feedback/survey-types';
 import {
   getAppTabInfo,
   loadPrototypePrefs,
@@ -53,6 +59,10 @@ export function App(): JSX.Element {
   const [feedbackMode, setFeedbackMode] = useState<FeedbackWidgetMode>('idle');
   const [feedbackHistory, setFeedbackHistory] = useState<SubmittedFeedbackRecord[]>(() =>
     loadFeedbackHistory(),
+  );
+  const [surveyOpen, setSurveyOpen] = useState(false);
+  const [surveyHistory, setSurveyHistory] = useState<SubmittedSurveyRecord[]>(() =>
+    loadSurveyHistory(),
   );
   const [store, setStore] = useState<PrototypeStoreState>(() => loadPrototypeStore());
 
@@ -104,7 +114,22 @@ export function App(): JSX.Element {
   };
 
   const handleStartFeedback = (): void => {
+    setSurveyOpen(false);
     setFeedbackMode((prev) => (prev === 'selecting' ? 'idle' : 'selecting'));
+  };
+
+  const handleOpenFeedbackMode = (mode: FeedbackWidgetMode): void => {
+    setSurveyOpen(false);
+    setFeedbackMode(mode);
+  };
+
+  const handleOpenSurvey = (): void => {
+    setFeedbackMode('idle');
+    setSurveyOpen(true);
+  };
+
+  const handleSurveySubmitted = (record: SubmittedSurveyRecord): void => {
+    setSurveyHistory(saveSurveyRecord(record));
   };
 
   const handleRecordSubmitted = (record: SubmittedFeedbackRecord): void => {
@@ -127,11 +152,13 @@ export function App(): JSX.Element {
         theme={prefs.theme}
         persona={prefs.persona}
         feedbackActive={feedbackMode !== 'idle'}
+        surveyOpen={surveyOpen}
         onChangeViewMode={handleChangeViewMode}
         onChangeViewportMode={handleChangeViewportMode}
         onToggleTheme={handleToggleTheme}
         onChangePersona={handleChangePersona}
         onStartFeedback={handleStartFeedback}
+        onOpenSurvey={handleOpenSurvey}
       />
 
       <FeedbackWidget
@@ -149,19 +176,29 @@ export function App(): JSX.Element {
         onClearHistory={handleClearFeedbackHistory}
       />
 
+      <PrototypeSurveyModal
+        open={surveyOpen}
+        defaultDevice={prefs.viewportMode === 'mobile' ? 'smartphone' : 'desktop'}
+        history={surveyHistory}
+        onClose={() => setSurveyOpen(false)}
+        onRecordSubmitted={handleSurveySubmitted}
+      />
+
       {prefs.viewMode === 'landing' ? (
-        <ShowcaseLanding onOpenApp={handleOpenApp} />
+        <ShowcaseLanding onOpenApp={handleOpenApp} onOpenSurvey={handleOpenSurvey} />
       ) : (
         <AppShell
           viewportMode={prefs.viewportMode}
           persona={prefs.persona}
           activeTab={prefs.activeTab}
           feedbackCount={feedbackHistory.length}
+          surveyCount={surveyHistory.length}
           store={store}
           onUpdateStore={handleUpdateStore}
           onChangeTab={handleChangeTab}
           onSwitchPersona={handleChangePersona}
-          onOpenFeedback={setFeedbackMode}
+          onOpenFeedback={handleOpenFeedbackMode}
+          onOpenSurvey={handleOpenSurvey}
           onResetDemo={handleResetDemo}
         />
       )}
