@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#4727a8" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Myrte — Prototype interactif V2</title>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- Formulaire statique Netlify Forms pour le module « Bug ou idée ? » -->
+    <form name="myrte-feedback" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="text" name="bot-field" />
+      <input type="text" name="feedback_type" />
+      <input type="text" name="title" />
+      <textarea name="description"></textarea>
+      <textarea name="details"></textarea>
+      <input type="text" name="severity" />
+      <input type="text" name="tester_name" />
+      <input type="text" name="target_screen" />
+      <input type="text" name="target_type" />
+      <input type="text" name="target_label" />
+      <input type="text" name="viewport_mode" />
+      <input type="text" name="theme" />
+      <input type="text" name="persona" />
+      <input type="text" name="app_version" />
+    </form>
+
+    <!-- Formulaire statique Netlify Forms pour le questionnaire guidé « Donner mon avis (3 min) » -->
+    <form name="myrte-prototype-avis" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="text" name="bot-field" />
+      <input type="text" name="tester_name" />
+      <input type="text" name="tester_circle" />
+      <input type="text" name="device_used" />
+      <input type="text" name="clarity_score" />
+      <input type="text" name="plan_b_score" />
+      <input type="text" name="sankey_readability" />
+      <input type="text" name="disclosure_useful" />
+      <input type="text" name="social_preferences" />
+      <textarea name="must_keep_p0"></textarea>
+      <textarea name="to_simplify_p1"></textarea>
+      <input type="text" name="beta_interest" />
+      <textarea name="free_comment"></textarea>
+      <input type="text" name="app_version" />
+    </form>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

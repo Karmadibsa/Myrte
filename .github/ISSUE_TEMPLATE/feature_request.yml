@@ -1,14 +1,14 @@
-name: "Feature / UX Task — Fonctionnalité ou amélioration V2"
-description: "Proposer ou découper une brique fonctionnelle, un écran en divulgation progressive ou une évolution V2"
-title: "[FEAT] "
-labels: ["enhancement"]
+name: 'Feature / UX Task — Fonctionnalité ou amélioration V2'
+description: 'Proposer ou découper une brique fonctionnelle, un écran en divulgation progressive ou une évolution V2'
+title: '[FEAT] '
+labels: ['enhancement']
 body:
   - type: input
     id: cdc_section
     attributes:
-      label: "Section(s) du Cahier des Charges V2 / Élément ciblé"
-      description: "Ex. : §12 Divulgation progressive & §13 Diagramme de Sankey (Onglet 4 : Bilan)"
-      placeholder: "§... du CAHIER-DES-CHARGES-FONCTIONNEL-V2.md"
+      label: 'Section(s) du Cahier des Charges V2 / Élément ciblé'
+      description: 'Ex. : §12 Divulgation progressive & §13 Diagramme de Sankey (Onglet 4 : Bilan)'
+      placeholder: '§... du CAHIER-DES-CHARGES-FONCTIONNEL-V2.md'
     validations:
       required: true
   - type: textarea
@@ -26,15 +26,15 @@ body:
       value: |
         - **Niveau 1 (Comprendre & Agir en 3 s) :** 
         - **Niveau 2 (Identifier & Ajuster en tiroir) :** 
-        - **Niveau 3 (Approfondir à la demande / « Comprendre ») :** 
+        - **Niveau 3 (Approfondir à la demande / « Comprendre ») :**
     validations:
       required: false
   - type: checkboxes
     id: by_design_checks
     attributes:
-      label: "Exigences des 10 Règles UX/UI & des 5 Principes By Design"
+      label: 'Exigences des 10 Règles UX/UI & des 5 Principes By Design'
       options:
-        - label: "10 Règles UX/UI respectées (grille typo 28/20/15/13px, couleurs sémantiques + icônes SVG Lucide + libellés, zéro émoji Unicode)"
-        - label: "Accessibilité (WCAG 2.1/2.2 AA >= 4,5:1, cibles >= 44x44 px, navigation clavier & focus visible, 0 violation axe-core)"
-        - label: "Privacy & Security by Design (minimisation RGPD, zéro donnée personnelle capturée par erreur, RLS pgTAP si DB touchée)"
-        - label: "Compatibilité double affichage (Mobile-first 390×844 & Ordinateur Desktop + Thème Clair/Sombre)"
+        - label: '10 Règles UX/UI respectées (grille typo 28/20/15/13px, couleurs sémantiques + icônes SVG Lucide + libellés, zéro émoji Unicode)'
+        - label: 'Accessibilité (WCAG 2.1/2.2 AA >= 4,5:1, cibles >= 44x44 px, navigation clavier & focus visible, 0 violation axe-core)'
+        - label: 'Privacy & Security by Design (minimisation RGPD, zéro donnée personnelle capturée par erreur, RLS pgTAP si DB touchée)'
+        - label: 'Compatibilité double affichage (Mobile-first 390×844 & Ordinateur Desktop + Thème Clair/Sombre)'

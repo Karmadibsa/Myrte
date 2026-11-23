@@ -1,0 +1,279 @@
+/* Reusable UI primitives for Myrte V2 (@myrte/ui) */
+
+.myrte-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-smooth),
+    border-color var(--dur-fast) var(--ease-smooth),
+    color var(--dur-fast) var(--ease-smooth),
+    transform var(--dur-fast) var(--ease-smooth);
+}
+
+.myrte-btn:active {
+  transform: translateY(1px);
+}
+
+.myrte-btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.myrte-btn--sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: var(--text-sm);
+}
+
+.myrte-btn--md {
+  min-height: var(--tap-min);
+  padding: 10px 16px;
+  font-size: var(--text-body);
+}
+
+.myrte-btn--lg {
+  min-height: 48px;
+  padding: 12px 22px;
+  font-size: var(--text-body);
+}
+
+.myrte-btn--full {
+  width: 100%;
+}
+
+.myrte-btn--primary {
+  background: var(--color-brand);
+  color: var(--color-brand-on);
+}
+
+.myrte-btn--primary:hover {
+  background: var(--color-brand-hover);
+}
+
+.myrte-btn--secondary {
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+.myrte-btn--secondary:hover {
+  background: var(--color-bg-subtle);
+}
+
+.myrte-btn--ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.myrte-btn--ghost:hover {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+
+.myrte-btn--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: transparent;
+}
+
+.myrte-card {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--dur-base) var(--ease-smooth),
+    border-color var(--dur-base) var(--ease-smooth);
+}
+
+.myrte-card--subtle {
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.myrte-card--highlight {
+  border-color: var(--color-brand);
+  box-shadow: var(--shadow-md);
+}
+
+.myrte-card--pad-sm {
+  padding: var(--space-3);
+}
+
+.myrte-card--pad-md {
+  padding: var(--space-4);
+}
+
+.myrte-card--pad-lg {
+  padding: var(--space-6);
+}
+
+.myrte-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.myrte-badge--brand {
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
+}
+
+.myrte-badge--success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.myrte-badge--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.myrte-badge--info {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.myrte-badge--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.myrte-badge--neutral {
+  background: var(--color-neutral-soft);
+  color: var(--color-text-secondary);
+}
+
+.myrte-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-4);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.myrte-stat__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.myrte-stat__value {
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.myrte-stat__value--success {
+  color: var(--color-success);
+}
+
+.myrte-stat__value--brand {
+  color: var(--color-brand);
+}
+
+.myrte-stat__value--warning {
+  color: var(--color-warning);
+}
+
+.myrte-stat__value--info {
+  color: var(--color-info);
+}
+
+.myrte-stat__meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.myrte-disclosure {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  overflow: hidden;
+}
+
+.myrte-disclosure__trigger {
+  width: 100%;
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.myrte-disclosure__trigger:hover {
+  background: var(--color-brand-soft);
+}
+
+.myrte-disclosure__trigger:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.myrte-disclosure__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.myrte-disclosure__chevron {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  transition: transform var(--dur-base) var(--ease-smooth);
+}
+
+.myrte-disclosure__chevron--open {
+  transform: rotate(180deg);
+}
+
+.myrte-disclosure__body {
+  padding: 0 14px 14px;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  animation: myrteFadeSlide var(--dur-base) var(--ease-smooth);
+}
+
+@keyframes myrteFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
