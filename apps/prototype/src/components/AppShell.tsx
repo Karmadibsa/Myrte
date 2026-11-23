@@ -6,7 +6,6 @@ import {
   CalendarCheckIcon,
   Card,
   CrosshairIcon,
-  FlameIcon,
   MapPinIcon,
   MyrteLogoMark,
   ShieldCheckIcon,
@@ -27,6 +26,7 @@ import {
   type ViewportMode,
 } from '../state/prototype-state';
 import type { PrototypeStoreState } from '../state/prototype-store';
+import { CircleTab } from './CircleTab';
 import { GoalsRoutineTab } from './GoalsRoutineTab';
 import { OnboardingJ0 } from './OnboardingJ0';
 import { TodayTab } from './TodayTab';
@@ -133,40 +133,7 @@ function renderTabPreviewContent(
       );
 
     case 'circle':
-      return (
-        <div className="proto-stack" data-myrte-screen="Onglet 2 : Cercle & Défis">
-          <div className="proto-page-head">
-            <h1 className="proto-page-title">Mon Cercle &amp; Défis</h1>
-            <p className="proto-page-subtitle">
-              Soutien choisi entre proches (Prisca, Marie, William, Samuel, Stéphane, Thomas…) et
-              défis équilibrés.
-            </p>
-          </div>
-          <div className="proto-grid proto-grid--2">
-            <Card padding="md">
-              <StatusBadge tone="brand" icon={<FlameIcon size={14} />}>
-                Défi Coopératif · Pierre à l’édifice (110 % max)
-              </StatusBadge>
-              <h2 className="proto-card-title">Jauge collective du mois</h2>
-              <p className="proto-card-text">
-                Le fil social complet, les boosts SOS « Coup de mou », les sorties locales
-                (Lunéville / Nancy + rayon km) et les 6 défis équilibrés seront interactifs en
-                Session 4 (Issue #29).
-              </p>
-            </Card>
-            <Card padding="md">
-              <StatusBadge tone="info" icon={<MapPinIcon size={14} />}>
-                Sorties locales sans GPS
-              </StatusBadge>
-              <h2 className="proto-card-title">Blablarun Lunéville · Mercredi 18h30</h2>
-              <p className="proto-card-text">
-                Filtrage manuel par ville et rayon en km autour, avec inscription en 1 clic dans la
-                Semaine-Type.
-              </p>
-            </Card>
-          </div>
-        </div>
-      );
+      return <CircleTab personaId={activePersona} store={store} onUpdateStore={onUpdateStore} />;
 
     case 'goals':
       return (
