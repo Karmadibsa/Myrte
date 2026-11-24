@@ -375,9 +375,14 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
                 <div className="proto-demo-circle__head">
                   <div className="proto-inline-label">
                     <MemberAvatar memberId="prisca" name="Prisca M." />
-                    <strong>Prisca · Amis proches</strong>
+                    <div>
+                      <strong>Prisca M.</strong>
+                      <div className="proto-history-meta">Course EF · 30 min · Il y a 18 min</div>
+                    </div>
                   </div>
-                  <span className="proto-text-muted">Il y a 18 min</span>
+                  <StatusBadge tone="danger" icon={<ZapIcon size={12} />}>
+                    Coup de mou
+                  </StatusBadge>
                 </div>
                 <p>
                   « Fin de journée chargée, j’hésite à sortir pour mes 30 min souples ce soir… »

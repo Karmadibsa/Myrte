@@ -441,6 +441,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   key={sos.id}
                   padding="md"
                   variant="highlight"
+                  className="proto-sos-card"
                   data-myrte-screen="Onglet 2 : Cercle & Défis"
                   data-myrte-type="card"
                   data-myrte-label={`SOS ${sos.senderName}`}

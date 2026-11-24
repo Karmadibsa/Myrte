@@ -6,12 +6,14 @@ import {
   Card,
   CheckCircleIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   ClockIcon,
   HeartHandshakeIcon,
   MapPinIcon,
   MountainIcon,
   PauseCircleIcon,
   PlusIcon,
+  RotateCcwIcon,
   SendIcon,
   ShareIcon,
   SlidersIcon,
@@ -42,6 +44,7 @@ import {
   markSessionRestOrCancel,
   publishStoryCardToFeed,
   rescheduleSession,
+  revertSessionToPlanned,
   sendSosBoostToMember,
   setWeekMode,
   triggerUserSos,
@@ -76,6 +79,14 @@ const WEEK_MODES: readonly { id: WeekMode; label: string }[] = [
   { id: 'light', label: 'Allégée' },
   { id: 'pause', label: 'Pause' },
 ];
+
+const FEELING_LABELS: Record<number, string> = {
+  1: 'Costaud',
+  2: 'Exigeant',
+  3: 'Équilibré',
+  4: 'Fluide',
+  5: 'Porté',
+};
 
 const RESCHEDULE_DAY_OPTIONS: readonly string[] = [
   'Demain · Matin',
@@ -441,7 +452,13 @@ export function TodayTab({
               <span className="proto-hero-session__sport">{featuredSession.sportLabel}</span>
             </div>
             {completedBadge ? (
-              <StatusBadge tone={completedBadge.tone}>{completedBadge.label}</StatusBadge>
+              <StatusBadge
+                key={`${featuredSession.id}-${featuredSession.status}`}
+                tone={completedBadge.tone}
+                className="proto-pop-in"
+              >
+                {completedBadge.label}
+              </StatusBadge>
             ) : (
               <span className="proto-time-pill">
                 {getShortDayCode(featuredSession.dayLabel)} ·{' '}
@@ -514,38 +531,54 @@ export function TodayTab({
                 data-myrte-type="bouton"
                 data-myrte-label="Activer mon plan de secours"
               >
-                <span className="proto-planb-btn__lead">
+                <span className="proto-planb-btn__icon" aria-hidden="true">
                   <ZapIcon size={16} />
-                  <strong>Plan B</strong>
                 </span>
-                <span className="proto-planb-btn__desc">{featuredSession.planBDescription}</span>
+                <span className="proto-planb-btn__body">
+                  <strong className="proto-planb-btn__lead">Plan B</strong>
+                  <span className="proto-planb-btn__desc">{featuredSession.planBDescription}</span>
+                </span>
+                <ChevronRightIcon size={15} className="proto-planb-btn__arrow" />
               </button>
             </div>
           ) : (
             <div className="proto-hero-session__completed">
               {featuredSession.status !== 'rest_decision' &&
               featuredSession.status !== 'cancelled' ? (
-                <div className="proto-scale-row">
-                  <span className="proto-field__label">Ressenti :</span>
+                <div className="proto-scale-block">
+                  <div className="proto-inline-between">
+                    <span className="proto-field__label">Ressenti</span>
+                    {featuredSession.feelingScale &&
+                    FEELING_LABELS[featuredSession.feelingScale] ? (
+                      <span className="proto-scale-label">
+                        {FEELING_LABELS[featuredSession.feelingScale]}
+                      </span>
+                    ) : null}
+                  </div>
                   <div className="proto-scale-pills" role="group" aria-label="Échelle de ressenti">
-                    <span className="proto-scale-anchor" aria-hidden="true">
-                      Dur
-                    </span>
-                    {[1, 2, 3, 4, 5].map((score) => (
-                      <button
-                        key={score}
-                        type="button"
-                        className={`proto-scale-btn ${featuredSession.feelingScale === score ? 'proto-scale-btn--active' : ''}`.trim()}
-                        onClick={() =>
-                          onUpdateStore(updateSessionFeeling(store, featuredSession.id, score))
-                        }
-                      >
-                        {score}
-                      </button>
-                    ))}
-                    <span className="proto-scale-anchor" aria-hidden="true">
-                      Fluide
-                    </span>
+                    {[1, 2, 3, 4, 5].map((score) => {
+                      const isSelected = featuredSession.feelingScale === score;
+                      const toneClass =
+                        score <= 2
+                          ? 'proto-scale-btn--warm'
+                          : score === 3
+                            ? 'proto-scale-btn--brand'
+                            : 'proto-scale-btn--good';
+                      return (
+                        <button
+                          key={score}
+                          type="button"
+                          aria-label={`${score} — ${FEELING_LABELS[score]}`}
+                          aria-pressed={isSelected}
+                          className={`proto-scale-btn ${isSelected ? `proto-scale-btn--active ${toneClass}` : ''}`.trim()}
+                          onClick={() =>
+                            onUpdateStore(updateSessionFeeling(store, featuredSession.id, score))
+                          }
+                        >
+                          {score}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               ) : null}
@@ -571,6 +604,18 @@ export function TodayTab({
                   onClick={() => setStoryOpen((prev) => !prev)}
                 >
                   {storyOpen ? 'Masquer' : 'Partager'}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<RotateCcwIcon size={14} />}
+                  onClick={() => {
+                    onUpdateStore(revertSessionToPlanned(store, featuredSession.id));
+                    setStoryOpen(false);
+                    setAdjustOpen(false);
+                  }}
+                >
+                  Annuler
                 </Button>
               </div>
             </div>
@@ -1114,42 +1159,6 @@ export function TodayTab({
         </div>
 
         <div className="proto-today-head__pills">
-          {viewportMode === 'mobile' && mobileSubView === 'focus' ? (
-            <span className="proto-meter-pill">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 18 18"
-                aria-hidden="true"
-                className="proto-ring-svg"
-              >
-                <circle
-                  cx="9"
-                  cy="9"
-                  r="6.5"
-                  fill="none"
-                  stroke="var(--color-border-subtle)"
-                  strokeWidth="2.4"
-                />
-                <circle
-                  cx="9"
-                  cy="9"
-                  r="6.5"
-                  fill="none"
-                  stroke="var(--color-brand)"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeDasharray="40.84"
-                  strokeDashoffset={40.84 * (1 - Math.min(1, Math.max(0, progressBarPct / 100)))}
-                  className="proto-ring-svg__progress"
-                />
-              </svg>
-              <span>
-                {kpis.completedCount}/{kpis.activeDenominator} · S4
-              </span>
-            </span>
-          ) : null}
-
           {pendingSosAlerts.length > 0 || sosOpen ? (
             <button
               type="button"

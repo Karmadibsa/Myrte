@@ -282,6 +282,36 @@ export function validateSessionAsPlanned(
   });
 }
 
+export function revertSessionToPlanned(
+  state: PrototypeStoreState,
+  sessionId: string,
+): PrototypeStoreState {
+  const seedById = new Map(createInitialSessions().map((item) => [item.id, item]));
+  return syncDerivedGoals({
+    ...state,
+    sessions: state.sessions.map((s) => {
+      if (s.id !== sessionId) return s;
+      const seed = seedById.get(s.id);
+      const next: SessionRecord = {
+        ...s,
+        title: seed ? seed.title : s.title,
+        dayLabel: seed ? seed.dayLabel : s.dayLabel.replace(' (Plan B)', ''),
+        status: 'planned',
+        obstacle: 'none',
+        actualMinutes: 0,
+        actualKm: 0,
+        actualElevationM: 0,
+      };
+      delete next.usedPlanB;
+      delete next.adaptationType;
+      delete next.counterfactualChecked;
+      delete next.feelingScale;
+      delete next.rescheduledAt;
+      return next;
+    }),
+  });
+}
+
 export function validateSessionPlus(
   state: PrototypeStoreState,
   sessionId: string,

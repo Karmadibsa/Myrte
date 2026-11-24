@@ -13,6 +13,7 @@ import {
   loadPrototypeStore,
   markSessionRestOrCancel,
   publishStoryCardToFeed,
+  revertSessionToPlanned,
   savePrototypeStore,
   setWeekMode,
   toggleFeedReaction,
@@ -51,6 +52,18 @@ describe('prototype-store', () => {
     );
     expect(after.completedCount).toBe(3);
     expect(after.regularityActivePct).toBe(75);
+
+    const regAfterValidate = next.goals.find((g) => g.id === 'goal-axel-reg')!;
+    const reverted = revertSessionToPlanned(next, 'ax-s4-3');
+    const revertedSession = reverted.sessions.find((s) => s.id === 'ax-s4-3')!;
+    const regAfterRevert = reverted.goals.find((g) => g.id === 'goal-axel-reg')!;
+
+    expect(revertedSession.status).toBe('planned');
+    expect(revertedSession.actualMinutes).toBe(0);
+    expect(revertedSession.actualKm).toBe(0);
+    expect(revertedSession.feelingScale).toBeUndefined();
+    expect(revertedSession.usedPlanB).toBeUndefined();
+    expect(regAfterRevert.currentValue).toBe(regAfterValidate.currentValue - 1);
   });
 
   it('activates Plan B in 1 click and records adapted + counterfactual metrics', () => {
