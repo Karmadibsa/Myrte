@@ -19,7 +19,13 @@
     <div id="root"></div>
 
     <!-- Formulaire statique Netlify Forms pour le module « Bug ou idée ? » -->
-    <form name="myrte-feedback" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <form
+      name="myrte-feedback"
+      data-netlify="true"
+      enctype="multipart/form-data"
+      netlify-honeypot="bot-field"
+      hidden
+    >
       <input type="text" name="bot-field" />
       <input type="text" name="feedback_type" />
       <input type="text" name="title" />
@@ -30,6 +36,11 @@
       <input type="text" name="target_screen" />
       <input type="text" name="target_type" />
       <input type="text" name="target_label" />
+      <input type="text" name="target_selector" />
+      <input type="text" name="target_rect" />
+      <input type="text" name="click_point" />
+      <input type="text" name="screenshot_included" />
+      <input type="file" name="screenshot" />
       <input type="text" name="viewport_mode" />
       <input type="text" name="theme" />
       <input type="text" name="persona" />
