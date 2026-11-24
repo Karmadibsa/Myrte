@@ -7,7 +7,6 @@ import {
   ChevronDownIcon,
   HeartHandshakeIcon,
   LockIcon,
-  MessageSquareIcon,
   RotateCcwIcon,
   ShieldCheckIcon,
   SmartphoneIcon,
@@ -20,7 +19,6 @@ import type { ViewportMode } from '../state/prototype-state';
 
 export interface ShowcaseLandingProps {
   onOpenApp: (viewport?: ViewportMode) => void;
-  onOpenSurvey: () => void;
 }
 
 type StageTabId = 'planb' | 'sankey' | 'circle';
@@ -90,7 +88,7 @@ const SANKEY_PREVIEW_BRANCHES: readonly SankeyPreviewBranch[] = [
   },
 ];
 
-export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProps): JSX.Element {
+export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Element {
   const [stageTab, setStageTab] = useState<StageTabId>('planb');
   const [demoOutcome, setDemoOutcome] = useState<DemoSessionOutcome>('planned');
   const [activeFlow, setActiveFlow] = useState<SankeyPreviewId | null>('adapted');
@@ -117,8 +115,7 @@ export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProp
           Gardez le rythme, même quand la semaine déraille.
         </h1>
         <p className="proto-hero__subtitle">
-          L’application sportive pensée autour des imprévus du quotidien : Plan de secours en un
-          geste, lecture honnête de vos séances adaptées et soutien discret d’un cercle proche.
+          Adaptez votre séance en un geste au lieu d’abandonner la semaine.
         </p>
 
         <div className="proto-hero__cta">
@@ -194,7 +191,6 @@ export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProp
               <span>Cercle proche</span>
             </button>
           </div>
-          <span className="proto-stage__hint">Aperçu interactif · Données fictives</span>
         </div>
 
         <div key={stageTab} className="proto-stage__panel">
@@ -320,14 +316,25 @@ export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProp
                   </text>
 
                   {SANKEY_PREVIEW_BRANCHES.map((branch) => {
-                    const dimmed = activeFlow !== null && activeFlow !== branch.id;
+                    const isSelected = activeFlow === branch.id;
+                    const dimmed = activeFlow !== null && !isSelected;
                     return (
                       <g
                         key={branch.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        aria-label={`${branch.label} : ${branch.count} séances`}
                         className="proto-demo-sankey__branch"
                         style={{ opacity: dimmed ? 0.28 : 1 }}
                         onMouseEnter={() => setActiveFlow(branch.id)}
                         onClick={() => setActiveFlow(branch.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setActiveFlow(branch.id);
+                          }
+                        }}
                       >
                         <path
                           d={branch.pathD}
@@ -352,29 +359,11 @@ export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProp
                 </svg>
               </div>
 
-              <div className="proto-demo-sankey__controls">
-                <div
-                  className="proto-chip-row"
-                  role="group"
-                  aria-label="Filtrer une branche du bilan"
-                >
-                  {SANKEY_PREVIEW_BRANCHES.map((branch) => (
-                    <button
-                      key={branch.id}
-                      type="button"
-                      className={`proto-chip ${activeFlow === branch.id ? 'proto-chip--active' : ''}`.trim()}
-                      onClick={() => setActiveFlow(branch.id)}
-                    >
-                      {branch.label} ({branch.count})
-                    </button>
-                  ))}
-                </div>
-                <p className="proto-demo-sankey__insight">
-                  {selectedBranch
-                    ? selectedBranch.insight
-                    : 'Cliquez sur une branche pour lire comment Myrte distingue adaptation utile et abandon.'}
-                </p>
-              </div>
+              <p className="proto-demo-sankey__insight">
+                {selectedBranch
+                  ? selectedBranch.insight
+                  : 'Cliquez sur une branche pour lire comment Myrte distingue adaptation utile et abandon.'}
+              </p>
             </div>
           ) : null}
 
@@ -420,9 +409,6 @@ export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProp
                     Envoyer un boost : « 20 min en EF comptent autant »
                   </Button>
                 )}
-                <p className="proto-demo-circle__note">
-                  Sorties locales filtrées par ville + rayon km, sans suivi GPS continu.
-                </p>
               </div>
             </div>
           ) : null}
@@ -470,20 +456,6 @@ export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProp
           </ol>
         </div>
       </details>
-
-      <footer className="proto-landing__footer">
-        <span>Testez l’application complète puis partagez votre retour en 3 minutes.</span>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<MessageSquareIcon size={15} />}
-          onClick={onOpenSurvey}
-          data-myrte-type="bouton"
-          data-myrte-label="Vitrine : Donner mon avis (3 min)"
-        >
-          Donner mon avis (3 min)
-        </Button>
-      </footer>
     </main>
   );
 }

@@ -20,13 +20,13 @@ interface OutcomeVisualMeta {
 const OUTCOME_VISUALS: readonly OutcomeVisualMeta[] = [
   {
     id: 'maintained',
-    shortLabel: 'Maintenues (Fait / Fait+)',
+    shortLabel: 'Maintenues',
     colorVar: 'var(--color-success)',
     badgeTone: 'success',
   },
   {
     id: 'plan_b_rescheduled',
-    shortLabel: 'Sauvées · Plan B / Décalées',
+    shortLabel: 'Plan B / Décalées',
     colorVar: 'var(--color-info)',
     badgeTone: 'info',
   },
@@ -50,6 +50,13 @@ const OUTCOME_VISUALS: readonly OutcomeVisualMeta[] = [
   },
 ];
 
+function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h <= 0) return `${m} min`;
+  return `${h}h${m.toString().padStart(2, '0')}`;
+}
+
 export function SankeyChart({
   summary,
   viewportMode,
@@ -62,12 +69,17 @@ export function SankeyChart({
     onSelectOutcome(selectedOutcome === id ? null : id);
   };
 
+  const leadText =
+    summary.obstacleSlotCount > 0
+      ? `${summary.savedFromObstacleCount} / ${summary.obstacleSlotCount} imprévus préservés (${summary.savedFromObstaclePct} %) · ${formatDuration(summary.adaptedTotalMinutes)} maintenues`
+      : 'Aucun imprévu sur la période';
+
   const normalNodeCenterY = 78;
   const obstacleNodeCenterY = 178;
 
   return (
     <div className="proto-stack">
-      <p className="proto-sankey-lead">{summary.summarySentence}</p>
+      <p className="proto-sankey-lead">{leadText}</p>
 
       {viewportMode === 'mobile' ? (
         <div
@@ -155,7 +167,7 @@ export function SankeyChart({
               fontSize="11"
               fontWeight="600"
             >
-              3. Issue finale (cliquer pour filtrer)
+              3. Issue
             </text>
 
             {/* Col 1 -> Col 2 continuous ribbons anchored cleanly to Col 2 card left edge x=234 */}

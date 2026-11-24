@@ -401,40 +401,6 @@ export function TodayTab({
             </div>
           ) : (
             <div className="proto-hero-session__completed">
-              <div
-                className={`proto-completion-banner proto-completion-banner--${
-                  featuredSession.status === 'completed_adapted'
-                    ? 'warning'
-                    : featuredSession.status === 'rest_decision'
-                      ? 'info'
-                      : featuredSession.status === 'cancelled'
-                        ? 'danger'
-                        : 'success'
-                }`.trim()}
-                role="status"
-              >
-                {featuredSession.status === 'completed_adapted' ? (
-                  <ZapIcon size={17} />
-                ) : featuredSession.status === 'rest_decision' ? (
-                  <PauseCircleIcon size={17} />
-                ) : featuredSession.status === 'cancelled' ? (
-                  <CalendarClockIcon size={17} />
-                ) : (
-                  <CheckCircleIcon size={17} />
-                )}
-                <span>
-                  {featuredSession.status === 'completed_adapted'
-                    ? featuredSession.usedPlanB
-                      ? `Plan B validé · ${featuredSession.actualMinutes || featuredSession.plannedMinutes} min préservées au lieu d’annuler.`
-                      : `Séance adaptée · ${featuredSession.actualMinutes || featuredSession.plannedMinutes} min maintenues sans pression.`
-                    : featuredSession.status === 'rest_decision'
-                      ? 'Repos choisi assumé · neutralisé sans pénalité sur votre bilan.'
-                      : featuredSession.status === 'cancelled'
-                        ? 'Séance notée annulée · vous pourrez rééquilibrer d’ici dimanche si besoin.'
-                        : `Séance tenue · ${featuredSession.actualMinutes || featuredSession.plannedMinutes} min enregistrées pour votre régularité S4.`}
-                </span>
-              </div>
-
               {featuredSession.status !== 'rest_decision' &&
               featuredSession.status !== 'cancelled' ? (
                 <div className="proto-scale-row">
@@ -830,8 +796,7 @@ export function TodayTab({
 
         <div className="proto-inline-between">
           <p className="proto-today-week__summary">
-            {kpis.completedCount} / {kpis.activeDenominator} réalisées · {kpis.adaptRatePct} %
-            adaptées
+            {kpis.completedCount} / {kpis.activeDenominator} réalisées
           </p>
           <button
             type="button"
@@ -881,7 +846,13 @@ export function TodayTab({
         <ul className="proto-week-list" aria-label="Séances de la semaine S4">
           {s4Sessions.map((session) => {
             const isSelected = featuredSession?.id === session.id;
-            const badge = getCompletedStatusBadge(session.status, session.usedPlanB);
+            const isException =
+              session.status === 'completed_adapted' ||
+              session.status === 'rest_decision' ||
+              session.status === 'cancelled';
+            const badge = isException
+              ? getCompletedStatusBadge(session.status, session.usedPlanB)
+              : null;
             return (
               <li key={session.id}>
                 <button
@@ -1010,39 +981,41 @@ export function TodayTab({
         </div>
 
         <div className="proto-today-head__pills">
-          <span className="proto-meter-pill">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 18 18"
-              aria-hidden="true"
-              className="proto-ring-svg"
-            >
-              <circle
-                cx="9"
-                cy="9"
-                r="6.5"
-                fill="none"
-                stroke="var(--color-border-subtle)"
-                strokeWidth="2.4"
-              />
-              <circle
-                cx="9"
-                cy="9"
-                r="6.5"
-                fill="none"
-                stroke="var(--color-brand)"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeDasharray="40.84"
-                strokeDashoffset={40.84 * (1 - Math.min(1, Math.max(0, progressBarPct / 100)))}
-                className="proto-ring-svg__progress"
-              />
-            </svg>
-            <span>
-              {kpis.completedCount}/{kpis.activeDenominator} · S4
+          {viewportMode === 'mobile' && mobileSubView === 'focus' ? (
+            <span className="proto-meter-pill">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 18 18"
+                aria-hidden="true"
+                className="proto-ring-svg"
+              >
+                <circle
+                  cx="9"
+                  cy="9"
+                  r="6.5"
+                  fill="none"
+                  stroke="var(--color-border-subtle)"
+                  strokeWidth="2.4"
+                />
+                <circle
+                  cx="9"
+                  cy="9"
+                  r="6.5"
+                  fill="none"
+                  stroke="var(--color-brand)"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeDasharray="40.84"
+                  strokeDashoffset={40.84 * (1 - Math.min(1, Math.max(0, progressBarPct / 100)))}
+                  className="proto-ring-svg__progress"
+                />
+              </svg>
+              <span>
+                {kpis.completedCount}/{kpis.activeDenominator} · S4
+              </span>
             </span>
-          </span>
+          ) : null}
 
           {pendingSosAlerts.length > 0 || sosOpen ? (
             <button

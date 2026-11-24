@@ -17,11 +17,11 @@ const D2_OPTIONS: readonly string[] = [
 ];
 
 const H2_SOCIAL_MECHANISMS: readonly { id: string; label: string }[] = [
-  { id: 'circle', label: '1. Cercle d’amis & encouragements' },
-  { id: 'sos', label: '2. Bouton SOS « Coup de mou »' },
-  { id: 'outings', label: '3. Sorties collectives locales (ville + rayon)' },
-  { id: 'challenges', label: '4. Défis en binôme ou Équipe vs Équipe' },
-  { id: 'coop', label: '5. Défi coopératif global' },
+  { id: 'circle', label: 'Cercle d’amis & encouragements' },
+  { id: 'sos', label: 'Bouton SOS « Coup de mou »' },
+  { id: 'outings', label: 'Sorties collectives locales' },
+  { id: 'challenges', label: 'Défis en binôme ou en équipe' },
+  { id: 'coop', label: 'Défi coopératif global' },
 ];
 
 const VOLET_E_OPTIONS: readonly string[] = [
@@ -109,14 +109,7 @@ export function QuestionnairesDemo({
       data-myrte-label="Questionnaires J14 J28 Volet E"
     >
       <div className="proto-inline-between">
-        <div>
-          <StatusBadge tone={studyOptIn ? 'brand' : 'info'}>
-            {studyOptIn
-              ? 'Suivi d’étude actif · Questionnaires intégrés'
-              : 'Aperçu démo (suivi désactivé dans le Profil)'}
-          </StatusBadge>
-          <h2 className="proto-card-title proto-mt-2">Points d’étape intégrés (J14 · J28)</h2>
-        </div>
+        <h2 className="proto-card-title">Points d’étape (J14 · J28)</h2>
         <div className="proto-actions-row">
           {!studyOptIn ? (
             <Button variant="ghost" size="sm" onClick={() => setDemoOverrideOpen(false)}>
@@ -129,11 +122,6 @@ export function QuestionnairesDemo({
         </div>
       </div>
 
-      <p className="proto-card-text">
-        Il n’y a ni bonne ni mauvaise réponse : ces retours évaluent l’application, sans jamais
-        bloquer vos séances ou votre bilan.
-      </p>
-
       {deferredMessage ? (
         <div className="proto-mt-2">
           <StatusBadge tone="info">
@@ -145,9 +133,9 @@ export function QuestionnairesDemo({
       <div className="proto-segment proto-mt-3" role="tablist" aria-label="Jalons d'étude">
         {(
           [
-            ['j14', 'Point J14–J18 (A, B, C)'],
-            ['j28', 'Bilan J28–J32 (Volet D)'],
-            ['volet_e', 'Volet E · Pause 14 j'],
+            ['j14', 'Point J14'],
+            ['j28', 'Bilan J28'],
+            ['volet_e', 'En cas de pause'],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -170,10 +158,9 @@ export function QuestionnairesDemo({
         {jalon === 'j14' ? (
           <div className="proto-stack proto-mt-3">
             <div className="proto-drawer">
-              <strong>Volet B · Rappel dynamique personnalisé (fenêtre de 2 semaines)</strong>
               <div className="proto-field">
                 <label htmlFor="j14-b1" className="proto-field__label">
-                  B1 · Tenue de votre Semaine-Type sur les 2 dernières semaines ({b1Score}/10)
+                  Tenue de votre Semaine-Type sur les 2 dernières semaines ({b1Score}/10)
                 </label>
                 <input
                   id="j14-b1"
@@ -200,7 +187,7 @@ export function QuestionnairesDemo({
             <div className="proto-grid proto-grid--3" style={{ alignItems: 'end' }}>
               <div className="proto-field">
                 <label htmlFor="j14-c1" className="proto-field__label">
-                  C1 · Charge de saisie ({c1Load}/5)
+                  Charge de saisie ({c1Load}/5)
                 </label>
                 <input
                   id="j14-c1"
@@ -213,7 +200,7 @@ export function QuestionnairesDemo({
               </div>
               <div className="proto-field">
                 <label htmlFor="j14-c2a" className="proto-field__label">
-                  C2a · Utilité Adaptation &amp; Plan B
+                  Utilité Adaptation &amp; Plan B
                 </label>
                 <select
                   id="j14-c2a"
@@ -229,7 +216,7 @@ export function QuestionnairesDemo({
               </div>
               <div className="proto-field">
                 <label htmlFor="j14-c4" className="proto-field__label">
-                  C4 · Pression ressentie ({c4Pressure}/5)
+                  Pression ressentie ({c4Pressure}/5)
                 </label>
                 <input
                   id="j14-c4"
@@ -256,7 +243,7 @@ export function QuestionnairesDemo({
           <div className="proto-stack proto-mt-3">
             <div className="proto-field">
               <label htmlFor="j28-d1" className="proto-field__label">
-                D1 · Aide globale apportée par Myrte ({d1Global} / 10)
+                Aide globale apportée par Myrte ({d1Global} / 10)
               </label>
               <input
                 id="j28-d1"
@@ -270,7 +257,7 @@ export function QuestionnairesDemo({
 
             <div className="proto-field">
               <span className="proto-field__label">
-                D2 · Situation face à un imprévu sur ces 4 semaines (H1) :
+                Situation face à un imprévu sur ces 4 semaines :
               </span>
               <div className="proto-stack">
                 {D2_OPTIONS.map((opt) => (
@@ -288,7 +275,7 @@ export function QuestionnairesDemo({
 
             <div className="proto-field">
               <span className="proto-field__label">
-                D4 · Effet différencié par mécanisme social (D4a Motivation / D4b Maintien) :
+                Effet par mécanisme social (Motivation / Maintien) :
               </span>
               <div className="proto-stack">
                 {H2_SOCIAL_MECHANISMS.map((mech) => (
@@ -296,7 +283,7 @@ export function QuestionnairesDemo({
                     <strong>{mech.label}</strong>
                     <div className="proto-actions-row">
                       <select
-                        aria-label={`D4a Motivation ${mech.label}`}
+                        aria-label={`Motivation ${mech.label}`}
                         className="proto-select"
                         value={d4aMap[mech.id] ?? 'Non utilisé'}
                         onChange={(e) =>
@@ -306,13 +293,13 @@ export function QuestionnairesDemo({
                         {(['Favorable', 'Neutre', 'Défavorable', 'Non utilisé'] as const).map(
                           (r) => (
                             <option key={r} value={r}>
-                              D4a: {r}
+                              Motivation : {r}
                             </option>
                           ),
                         )}
                       </select>
                       <select
-                        aria-label={`D4b Maintien ${mech.label}`}
+                        aria-label={`Maintien ${mech.label}`}
                         className="proto-select"
                         value={d4bMap[mech.id] ?? 'Non utilisé'}
                         onChange={(e) =>
@@ -322,7 +309,7 @@ export function QuestionnairesDemo({
                         {(['Favorable', 'Neutre', 'Défavorable', 'Non utilisé'] as const).map(
                           (r) => (
                             <option key={r} value={r}>
-                              D4b: {r}
+                              Maintien : {r}
                             </option>
                           ),
                         )}
@@ -337,22 +324,17 @@ export function QuestionnairesDemo({
               variant="primary"
               size="sm"
               onClick={() =>
-                setSubmittedNotice(
-                  'Bilan J28 (Volet D complet) simulé sans bloquer vos statistiques.',
-                )
+                setSubmittedNotice('Bilan J28 enregistré sans bloquer vos statistiques.')
               }
             >
-              Simuler validation Bilan J28
+              Valider le bilan J28
             </Button>
           </div>
         ) : null}
 
         {jalon === 'volet_e' ? (
           <div className="proto-stack proto-mt-3">
-            <p className="proto-card-text">
-              Déclenché en priorité (30 secondes) uniquement après 14 jours consécutifs sans
-              connexion, sans aucun terme médical :
-            </p>
+            <p className="proto-card-text">Déclenché uniquement après 14 jours sans connexion :</p>
             <div className="proto-stack">
               {VOLET_E_OPTIONS.map((opt) => (
                 <button
@@ -369,10 +351,10 @@ export function QuestionnairesDemo({
               variant="primary"
               size="sm"
               onClick={() =>
-                setSubmittedNotice(`Volet E enregistré (« ${voletEChoice} »). Merci !`)
+                setSubmittedNotice(`Retour pause enregistré (« ${voletEChoice} »). Merci !`)
               }
             >
-              Envoyer ce retour 30 s
+              Envoyer ce retour
             </Button>
           </div>
         ) : null}

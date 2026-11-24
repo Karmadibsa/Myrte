@@ -199,20 +199,18 @@ export function App(): JSX.Element {
       />
 
       {prefs.viewMode === 'landing' ? (
-        <ShowcaseLanding onOpenApp={handleOpenApp} onOpenSurvey={handleOpenSurvey} />
+        <ShowcaseLanding onOpenApp={handleOpenApp} />
       ) : (
         <AppShell
           viewportMode={prefs.viewportMode}
           persona={prefs.persona}
           activeTab={prefs.activeTab}
           feedbackCount={feedbackHistory.length}
-          surveyCount={surveyHistory.length}
           store={store}
           onUpdateStore={handleUpdateStore}
           onChangeTab={handleChangeTab}
           onSwitchPersona={handleChangePersona}
           onOpenFeedback={handleOpenFeedbackMode}
-          onOpenSurvey={handleOpenSurvey}
           onResetDemo={handleResetDemo}
         />
       )}

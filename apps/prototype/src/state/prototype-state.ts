@@ -64,8 +64,8 @@ export interface AppTabInfo {
 
 export const APP_TABS: readonly AppTabInfo[] = [
   { id: 'today', label: "Aujourd'hui", intent: 'Agir sur ma semaine' },
-  { id: 'circle', label: 'Cercle & Défis', intent: 'Soutenir et partager' },
-  { id: 'goals', label: 'Objectifs & Routine', intent: 'Préparer mes repères' },
+  { id: 'circle', label: 'Cercle', intent: 'Soutenir et partager' },
+  { id: 'goals', label: 'Objectifs', intent: 'Préparer mes repères' },
   { id: 'summary', label: 'Bilan', intent: 'Comprendre mes flux' },
   { id: 'profile', label: 'Profil', intent: 'Gérer confidentialité & données' },
 ];

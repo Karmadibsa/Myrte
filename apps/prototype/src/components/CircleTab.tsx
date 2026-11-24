@@ -61,7 +61,19 @@ export interface CircleTabProps {
 }
 
 type CircleSubTab = 'feed' | 'challenges' | 'outings';
+type ChallengeId = 'effort' | 'relay' | 'bingo' | 'caps' | 'teams' | 'coop';
 type AvatarTone = 'violet' | 'sage' | 'amber' | 'slate';
+
+const REACTION_DEFS: readonly {
+  kind: ReactionKind;
+  label: string;
+  renderIcon: () => JSX.Element;
+}[] = [
+  { kind: 'motivate', label: 'Encourageant', renderIcon: () => <FlameIcon size={13} /> },
+  { kind: 'solid', label: 'Régulier', renderIcon: () => <ShieldCheckIcon size={13} /> },
+  { kind: 'adapted', label: 'Bien adapté', renderIcon: () => <ThumbsUpIcon size={13} /> },
+  { kind: 'cap', label: 'Cap franchi', renderIcon: () => <AwardIcon size={13} /> },
+];
 
 const QR_MATRIX: readonly string[] = [
   '1111101011111',
@@ -132,6 +144,13 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
 
   const [newPostOpen, setNewPostOpen] = useState(false);
   const [privacyPanelOpen, setPrivacyPanelOpen] = useState(false);
+  const [sosBoostOpenId, setSosBoostOpenId] = useState<string | null>(null);
+  const [showAllSos, setShowAllSos] = useState(false);
+  const [openReactionPickerByPost, setOpenReactionPickerByPost] = useState<Record<string, boolean>>(
+    {},
+  );
+  const [activeChallenge, setActiveChallenge] = useState<ChallengeId>('effort');
+  const [ruleOpen, setRuleOpen] = useState(false);
   const [challengeSimOpen, setChallengeSimOpen] = useState(false);
   const [capSimOpen, setCapSimOpen] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState('');
@@ -250,13 +269,46 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
   const pendingSos = store.sosAlerts.filter((sos) => !sos.boostedByMe);
   const boostedSos = store.sosAlerts.filter((sos) => sos.boostedByMe);
 
+  const visiblePendingSos = showAllSos ? pendingSos : pendingSos.slice(0, 1);
+
   return (
     <div className="proto-stack" data-myrte-screen="Onglet 2 : Cercle & Défis">
       <div className="proto-page-head">
-        <h1 className="proto-page-title">Cercle &amp; Défis</h1>
-        <p className="proto-page-subtitle">
-          Soutien bienveillant entre proches et défis calibrés à votre propre rythme.
-        </p>
+        <div className="proto-inline-between">
+          <h1 className="proto-page-title">Cercle</h1>
+          {subTab === 'feed' ? (
+            <div className="proto-actions-row">
+              <button
+                type="button"
+                className={`proto-icon-btn proto-icon-btn--quiet ${privacyPanelOpen ? 'proto-link-action--active' : ''}`.trim()}
+                aria-expanded={privacyPanelOpen}
+                aria-label="Confidentialité des échanges"
+                title="Confidentialité des échanges"
+                onClick={() => {
+                  setNewPostOpen(false);
+                  setPrivacyPanelOpen((p) => !p);
+                }}
+              >
+                <LockIcon size={15} />
+              </button>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<PlusIcon size={15} />}
+                aria-expanded={newPostOpen}
+                data-myrte-screen="Onglet 2 : Cercle & Défis"
+                data-myrte-type="button"
+                data-myrte-label="Publier dans mon Cercle"
+                onClick={() => {
+                  setPrivacyPanelOpen(false);
+                  setNewPostOpen((p) => !p);
+                }}
+              >
+                Partager un mot
+              </Button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <div className="proto-segment" role="tablist" aria-label="Sous-sections Cercle et Défis">
@@ -286,54 +338,186 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
       <div key={subTab} className="proto-view-pane">
         {subTab === 'feed' ? (
           <div className="proto-stack">
-            {pendingSos.map((sos) => (
-              <Card
-                key={sos.id}
-                padding="md"
-                variant="highlight"
-                data-myrte-screen="Onglet 2 : Cercle & Défis"
-                data-myrte-type="card"
-                data-myrte-label={`SOS ${sos.senderName}`}
-              >
-                <div className="proto-inline-between">
-                  <div className="proto-inline-label">
-                    <span
-                      className={`proto-avatar proto-avatar--${getAvatarTone(sos.senderName)}`}
-                      aria-hidden="true"
-                    >
-                      {getInitials(sos.senderName)}
-                    </span>
-                    <div>
-                      <strong>{sos.senderName}</strong>
-                      <div className="proto-history-meta">{sos.timeLabel}</div>
-                    </div>
-                  </div>
-                  <StatusBadge tone="danger" icon={<ZapIcon size={13} />}>
-                    Coup de mou
-                  </StatusBadge>
-                </div>
-
-                <p className="proto-card-title proto-mt-2">{sos.sessionTitle}</p>
-                <p className="proto-card-text">« {sos.message} »</p>
-
-                <div className="proto-actions-stack proto-mt-3">
-                  <span className="proto-field__label">Envoyer un mot d’élan :</span>
+            <div
+              className={`proto-collapse ${privacyPanelOpen ? 'proto-collapse--open' : ''}`.trim()}
+              aria-hidden={!privacyPanelOpen}
+            >
+              <div className="proto-collapse__inner">
+                <div className="proto-drawer">
+                  <span className="proto-field__label">
+                    Visibilité des réponses entre personnes ne se connaissant pas :
+                  </span>
                   <div className="proto-chip-row">
-                    {SOS_QUICK_BOOSTS.map((boost) => (
+                    {(
+                      [
+                        ['salon_convivial', 'Salon convivial'],
+                        ['cloisonne', 'Cloisonné entre non-amis'],
+                      ] as [CommentPrivacyMode, string][]
+                    ).map(([modeId, label]) => (
                       <button
-                        key={boost}
+                        key={modeId}
                         type="button"
-                        className="proto-chip"
-                        onClick={() => onUpdateStore(sendSosBoostToMember(store, sos.id, boost))}
+                        className={`proto-chip ${store.commentPrivacy === modeId ? 'proto-chip--active' : ''}`.trim()}
+                        onClick={() => onUpdateStore({ ...store, commentPrivacy: modeId })}
                       >
-                        <HeartHandshakeIcon size={14} />
-                        <span>{boost}</span>
+                        {label}
                       </button>
                     ))}
                   </div>
+
+                  {store.commentPrivacy === 'cloisonne' ? (
+                    <div className="proto-inline-between">
+                      <span className="proto-card-text">
+                        Aperçu en tant que :{' '}
+                        <strong>
+                          {commentViewer === 'axel'
+                            ? 'Axel (auteur)'
+                            : 'Thomas P. (collègue, non-ami de Prisca)'}
+                        </strong>
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setCommentViewer((v) => (v === 'axel' ? 'thomas' : 'axel'))}
+                      >
+                        Changer l’aperçu
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
-              </Card>
-            ))}
+              </div>
+            </div>
+
+            <div
+              className={`proto-collapse ${newPostOpen ? 'proto-collapse--open' : ''}`.trim()}
+              aria-hidden={!newPostOpen}
+            >
+              <div className="proto-collapse__inner">
+                <div className="proto-drawer">
+                  <input
+                    type="text"
+                    className="proto-input"
+                    placeholder="Titre court (ex. Nouveau parcours autour du château)"
+                    value={newPostTitle}
+                    onChange={(e) => setNewPostTitle(e.target.value)}
+                  />
+                  <textarea
+                    rows={2}
+                    className="proto-textarea"
+                    placeholder="Partagez un repère, une photo ou proposez une sortie..."
+                    value={newPostText}
+                    onChange={(e) => setNewPostText(e.target.value)}
+                  />
+                  <div className="proto-inline-between">
+                    <select
+                      aria-label="Visibilité de la publication"
+                      className="proto-select"
+                      value={newPostVis}
+                      onChange={(e) => setNewPostVis(e.target.value as 'friends' | 'close_friends')}
+                    >
+                      <option value="friends">Tous mes Amis</option>
+                      <option value="close_friends">Amis proches uniquement</option>
+                    </select>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      icon={<SendIcon size={14} />}
+                      onClick={handleCreatePost}
+                    >
+                      Publier
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {visiblePendingSos.map((sos) => {
+              const boostOpen = sosBoostOpenId === sos.id;
+              return (
+                <Card
+                  key={sos.id}
+                  padding="md"
+                  variant="highlight"
+                  data-myrte-screen="Onglet 2 : Cercle & Défis"
+                  data-myrte-type="card"
+                  data-myrte-label={`SOS ${sos.senderName}`}
+                >
+                  <div className="proto-inline-between">
+                    <div className="proto-inline-label">
+                      <span
+                        className={`proto-avatar proto-avatar--${getAvatarTone(sos.senderName)}`}
+                        aria-hidden="true"
+                      >
+                        {getInitials(sos.senderName)}
+                      </span>
+                      <div>
+                        <strong>{sos.senderName}</strong>
+                        <div className="proto-history-meta">{sos.timeLabel}</div>
+                      </div>
+                    </div>
+                    <StatusBadge tone="danger" icon={<ZapIcon size={13} />}>
+                      Coup de mou
+                    </StatusBadge>
+                  </div>
+
+                  <p className="proto-card-title proto-mt-2">{sos.sessionTitle}</p>
+                  <p className="proto-card-text">« {sos.message} »</p>
+
+                  <div className="proto-mt-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<HeartHandshakeIcon size={14} />}
+                      aria-expanded={boostOpen}
+                      onClick={() => setSosBoostOpenId((prev) => (prev === sos.id ? null : sos.id))}
+                    >
+                      Encourager
+                    </Button>
+                  </div>
+
+                  <div
+                    className={`proto-collapse ${boostOpen ? 'proto-collapse--open' : ''}`.trim()}
+                    aria-hidden={!boostOpen}
+                  >
+                    <div className="proto-collapse__inner">
+                      <div className="proto-chip-row proto-mt-3">
+                        {SOS_QUICK_BOOSTS.map((boost) => (
+                          <button
+                            key={boost}
+                            type="button"
+                            className="proto-chip"
+                            onClick={() => {
+                              onUpdateStore(sendSosBoostToMember(store, sos.id, boost));
+                              setSosBoostOpenId(null);
+                            }}
+                          >
+                            <HeartHandshakeIcon size={14} />
+                            <span>{boost}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+
+            {pendingSos.length > 1 ? (
+              <div>
+                <button
+                  type="button"
+                  className="proto-link-action"
+                  aria-expanded={showAllSos}
+                  onClick={() => setShowAllSos((prev) => !prev)}
+                >
+                  <span>
+                    {showAllSos
+                      ? 'Masquer les autres demandes'
+                      : `+ ${pendingSos.length - 1} autre coup de mou`}
+                  </span>
+                </button>
+              </div>
+            ) : null}
 
             {boostedSos.length > 0 ? (
               <div className="proto-list-group" aria-label="Soutiens envoyés">
@@ -350,131 +534,6 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                 ))}
               </div>
             ) : null}
-
-            <Card padding="sm" variant="subtle">
-              <div className="proto-inline-between">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  icon={<PlusIcon size={15} />}
-                  aria-expanded={newPostOpen}
-                  data-myrte-screen="Onglet 2 : Cercle & Défis"
-                  data-myrte-type="button"
-                  data-myrte-label="Publier dans mon Cercle"
-                  onClick={() => setNewPostOpen((p) => !p)}
-                >
-                  Partager un mot
-                </Button>
-
-                <button
-                  type="button"
-                  className={`proto-icon-btn proto-icon-btn--quiet ${privacyPanelOpen ? 'proto-link-action--active' : ''}`.trim()}
-                  aria-expanded={privacyPanelOpen}
-                  aria-label="Confidentialité des échanges"
-                  title="Confidentialité des échanges"
-                  onClick={() => setPrivacyPanelOpen((p) => !p)}
-                >
-                  <LockIcon size={15} />
-                </button>
-              </div>
-
-              <div
-                className={`proto-collapse ${privacyPanelOpen ? 'proto-collapse--open' : ''}`.trim()}
-                aria-hidden={!privacyPanelOpen}
-              >
-                <div className="proto-collapse__inner">
-                  <div className="proto-drawer proto-mt-3">
-                    <span className="proto-field__label">
-                      Visibilité des réponses entre personnes ne se connaissant pas :
-                    </span>
-                    <div className="proto-chip-row">
-                      {(
-                        [
-                          ['salon_convivial', 'Salon convivial'],
-                          ['cloisonne', 'Cloisonné entre non-amis'],
-                        ] as [CommentPrivacyMode, string][]
-                      ).map(([modeId, label]) => (
-                        <button
-                          key={modeId}
-                          type="button"
-                          className={`proto-chip ${store.commentPrivacy === modeId ? 'proto-chip--active' : ''}`.trim()}
-                          onClick={() => onUpdateStore({ ...store, commentPrivacy: modeId })}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {store.commentPrivacy === 'cloisonne' ? (
-                      <div className="proto-inline-between">
-                        <span className="proto-card-text">
-                          Aperçu en tant que :{' '}
-                          <strong>
-                            {commentViewer === 'axel'
-                              ? 'Axel (auteur)'
-                              : 'Thomas P. (collègue, non-ami de Prisca)'}
-                          </strong>
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() =>
-                            setCommentViewer((v) => (v === 'axel' ? 'thomas' : 'axel'))
-                          }
-                        >
-                          Changer l’aperçu
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-
-              <div
-                className={`proto-collapse ${newPostOpen ? 'proto-collapse--open' : ''}`.trim()}
-                aria-hidden={!newPostOpen}
-              >
-                <div className="proto-collapse__inner">
-                  <div className="proto-stack proto-mt-3">
-                    <input
-                      type="text"
-                      className="proto-input"
-                      placeholder="Titre court (ex. Nouveau parcours autour du château)"
-                      value={newPostTitle}
-                      onChange={(e) => setNewPostTitle(e.target.value)}
-                    />
-                    <textarea
-                      rows={2}
-                      className="proto-textarea"
-                      placeholder="Partagez un repère, une photo ou proposez une sortie..."
-                      value={newPostText}
-                      onChange={(e) => setNewPostText(e.target.value)}
-                    />
-                    <div className="proto-inline-between">
-                      <select
-                        aria-label="Visibilité de la publication"
-                        className="proto-select"
-                        value={newPostVis}
-                        onChange={(e) =>
-                          setNewPostVis(e.target.value as 'friends' | 'close_friends')
-                        }
-                      >
-                        <option value="friends">Tous mes Amis</option>
-                        <option value="close_friends">Amis proches uniquement</option>
-                      </select>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        icon={<SendIcon size={14} />}
-                        onClick={handleCreatePost}
-                      >
-                        Publier
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Card>
 
             {store.feedPosts.map((post) => {
               const visibleComments = post.comments.filter((c) => {
@@ -495,6 +554,8 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                 return true;
               });
               const commentOpen = openCommentBoxes[post.id] ?? false;
+              const pickerOpen = openReactionPickerByPost[post.id] ?? false;
+              const activeReactions = REACTION_DEFS.filter((def) => post.reactions[def.kind] > 0);
 
               return (
                 <Card
@@ -504,20 +565,19 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   data-myrte-type="card"
                   data-myrte-label={`Post ${post.authorName}`}
                 >
-                  <div className="proto-inline-between">
-                    <div className="proto-inline-label">
-                      <span
-                        className={`proto-avatar proto-avatar--${getAvatarTone(post.authorName)}`}
-                        aria-hidden="true"
-                      >
-                        {getInitials(post.authorName)}
-                      </span>
-                      <div>
-                        <strong>{post.authorName}</strong>
-                        <div className="proto-history-meta">{post.timeLabel}</div>
+                  <div className="proto-inline-label">
+                    <span
+                      className={`proto-avatar proto-avatar--${getAvatarTone(post.authorName)}`}
+                      aria-hidden="true"
+                    >
+                      {getInitials(post.authorName)}
+                    </span>
+                    <div>
+                      <strong>{post.authorName}</strong>
+                      <div className="proto-history-meta">
+                        {post.timeLabel} · {cleanBadgeText(post.authorBadge)}
                       </div>
                     </div>
-                    <StatusBadge tone="neutral">{cleanBadgeText(post.authorBadge)}</StatusBadge>
                   </div>
 
                   <h2 className="proto-card-title proto-mt-3">{post.title}</h2>
@@ -525,26 +585,35 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
 
                   <div className="proto-post-footer">
                     <div className="proto-chip-row">
-                      {(
-                        [
-                          ['motivate', 'Encourageant', <FlameIcon key="f" size={14} />],
-                          ['solid', 'Régulier', <ShieldCheckIcon key="s" size={14} />],
-                          ['adapted', 'Bien adapté', <ThumbsUpIcon key="t" size={14} />],
-                          ['cap', 'Cap franchi', <AwardIcon key="a" size={14} />],
-                        ] as const
-                      ).map(([kind, label, icon]) => (
+                      {activeReactions.map((def) => (
                         <button
-                          key={kind}
+                          key={def.kind}
                           type="button"
-                          className={`proto-chip proto-chip--compact ${post.myReaction === kind ? 'proto-chip--active' : ''}`.trim()}
-                          onClick={() => handleToggleReaction(post.id, kind)}
+                          className={`proto-react-pill ${post.myReaction === def.kind ? 'proto-react-pill--active' : ''}`.trim()}
+                          aria-pressed={post.myReaction === def.kind}
+                          aria-label={`${def.label} (${post.reactions[def.kind]})`}
+                          title={def.label}
+                          onClick={() => handleToggleReaction(post.id, def.kind)}
                         >
-                          {icon}
-                          <span>
-                            {label} ({post.reactions[kind]})
-                          </span>
+                          {def.renderIcon()}
+                          <span>{post.reactions[def.kind]}</span>
                         </button>
                       ))}
+                      <button
+                        type="button"
+                        className={`proto-react-add ${pickerOpen ? 'proto-react-pill--active' : ''}`.trim()}
+                        aria-expanded={pickerOpen}
+                        aria-label={`Réagir à ${post.title}`}
+                        title="Ajouter une réaction"
+                        onClick={() =>
+                          setOpenReactionPickerByPost((prev) => ({
+                            ...prev,
+                            [post.id]: !pickerOpen,
+                          }))
+                        }
+                      >
+                        <PlusIcon size={13} />
+                      </button>
                     </div>
 
                     <button
@@ -560,6 +629,33 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                         Commenter{visibleComments.length > 0 ? ` (${visibleComments.length})` : ''}
                       </span>
                     </button>
+                  </div>
+
+                  <div
+                    className={`proto-collapse ${pickerOpen ? 'proto-collapse--open' : ''}`.trim()}
+                    aria-hidden={!pickerOpen}
+                  >
+                    <div className="proto-collapse__inner">
+                      <div className="proto-chip-row proto-mt-2">
+                        {REACTION_DEFS.map((def) => (
+                          <button
+                            key={def.kind}
+                            type="button"
+                            className={`proto-chip proto-chip--compact ${post.myReaction === def.kind ? 'proto-chip--active' : ''}`.trim()}
+                            onClick={() => {
+                              handleToggleReaction(post.id, def.kind);
+                              setOpenReactionPickerByPost((prev) => ({
+                                ...prev,
+                                [post.id]: false,
+                              }));
+                            }}
+                          >
+                            {def.renderIcon()}
+                            <span>{def.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
                   {visibleComments.length > 0 ? (
@@ -633,129 +729,197 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
 
         {subTab === 'challenges' ? (
           <div className="proto-stack">
-            <Card
-              padding="md"
-              data-myrte-screen="Onglet 2 : Cercle & Défis"
-              data-myrte-type="challenge"
-              data-myrte-label="Défi 1 Effort Relatif Pondéré"
-            >
-              <div className="proto-inline-between">
-                <StatusBadge tone="brand">Effort relatif pondéré</StatusBadge>
-                <div className="proto-chip-row">
+            <div className="proto-chip-row" role="tablist" aria-label="Choisir un défi">
+              {(
+                [
+                  ['effort', 'Effort relatif'],
+                  ['relay', `Relais · ${relayScore.averagePct} %`],
+                  ['bingo', `Bingo · ${bingoSummary.completedCount}/5`],
+                  ['caps', 'Caps croisés'],
+                  ['teams', 'Équipes'],
+                  [
+                    'coop',
+                    `Collectif · ${coopFiltered.totalSessions}/${coopFiltered.targetSessions}`,
+                  ],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeChallenge === id}
+                  className={`proto-chip ${activeChallenge === id ? 'proto-chip--active' : ''}`.trim()}
+                  onClick={() => {
+                    setActiveChallenge(id);
+                    setRuleOpen(false);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {activeChallenge === 'effort' ? (
+              <Card
+                padding="lg"
+                data-myrte-screen="Onglet 2 : Cercle & Défis"
+                data-myrte-type="challenge"
+                data-myrte-label="Défi 1 Effort Relatif Pondéré"
+              >
+                <div className="proto-inline-between">
+                  <h2 className="proto-card-title">Effort relatif pondéré</h2>
+                  <div className="proto-chip-row">
+                    <button
+                      type="button"
+                      className={`proto-chip ${effortMode === 'coop' ? 'proto-chip--active' : ''}`.trim()}
+                      onClick={() => setEffortMode('coop')}
+                    >
+                      Cagnotte 110 %
+                    </button>
+                    <button
+                      type="button"
+                      className={`proto-chip ${effortMode === 'duel' ? 'proto-chip--active' : ''}`.trim()}
+                      onClick={() => setEffortMode('duel')}
+                    >
+                      Duel 115 %
+                    </button>
+                  </div>
+                </div>
+
+                <div className="proto-stack proto-mt-3">
+                  <div>
+                    <div className="proto-inline-between proto-card-text myrte-tabular">
+                      <span className="proto-inline-label">
+                        <span className="proto-avatar proto-avatar--violet" aria-hidden="true">
+                          AM
+                        </span>
+                        <span>Axel · {axelEffortKm} / 25 km</span>
+                      </span>
+                      <strong>
+                        {axelRel.cappedPct} %
+                        {axelRel.rawPct > axelRel.cappedPct ? ' · plafonné' : ''}
+                      </strong>
+                    </div>
+                    <div className="proto-progress-track proto-mt-2">
+                      <div
+                        className="proto-progress-fill"
+                        style={{ width: `${Math.min(100, axelRel.cappedPct)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="proto-inline-between proto-card-text myrte-tabular">
+                      <span className="proto-inline-label">
+                        <span className="proto-avatar proto-avatar--sage" aria-hidden="true">
+                          PB
+                        </span>
+                        <span>Prisca · {priscaEffortKm} / 50 km</span>
+                      </span>
+                      <strong>
+                        {priscaRel.cappedPct} %
+                        {priscaRel.rawPct > priscaRel.cappedPct ? ' · plafonné' : ''}
+                      </strong>
+                    </div>
+                    <div className="proto-progress-track proto-mt-2">
+                      <div
+                        className="proto-progress-fill"
+                        style={{ width: `${Math.min(100, priscaRel.cappedPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="proto-post-footer">
                   <button
                     type="button"
-                    className={`proto-chip ${effortMode === 'coop' ? 'proto-chip--active' : ''}`.trim()}
-                    onClick={() => setEffortMode('coop')}
+                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
+                    aria-expanded={ruleOpen}
+                    onClick={() => setRuleOpen((prev) => !prev)}
                   >
-                    Cagnotte (110 %)
+                    <span>Règle</span>
                   </button>
-                  <button
-                    type="button"
-                    className={`proto-chip ${effortMode === 'duel' ? 'proto-chip--active' : ''}`.trim()}
-                    onClick={() => setEffortMode('duel')}
-                  >
-                    Duel relatif (115 %)
-                  </button>
-                </div>
-              </div>
-              <h2 className="proto-card-title proto-mt-2">Chacun rapporté à son contrat</h2>
-              <p className="proto-card-text">
-                1 km pour un objectif de 25 km pèse autant que 2 km pour un objectif de 50 km, avec
-                plafond à {effortMode === 'coop' ? '110 %' : '115 %'} pour éviter toute surenchère.
-              </p>
-
-              <div className="proto-stack proto-mt-3">
-                <div>
-                  <div className="proto-inline-between proto-card-text myrte-tabular">
-                    <span className="proto-inline-label">
-                      <span className="proto-avatar proto-avatar--violet" aria-hidden="true">
-                        AM
-                      </span>
-                      <span>
-                        Axel : {axelEffortKm} / 25 km (brut {axelRel.rawPct} %)
-                      </span>
-                    </span>
-                    <strong>Retenu : {axelRel.cappedPct} %</strong>
-                  </div>
-                  <div className="proto-progress-track proto-mt-2">
-                    <div
-                      className="proto-progress-fill"
-                      style={{ width: `${Math.min(100, axelRel.cappedPct)}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="proto-inline-between proto-card-text myrte-tabular">
-                    <span className="proto-inline-label">
-                      <span className="proto-avatar proto-avatar--sage" aria-hidden="true">
-                        PB
-                      </span>
-                      <span>
-                        Prisca : {priscaEffortKm} / 50 km (brut {priscaRel.rawPct} %)
-                      </span>
-                    </span>
-                    <strong>Retenu : {priscaRel.cappedPct} %</strong>
-                  </div>
-                  <div className="proto-progress-track proto-mt-2">
-                    <div
-                      className="proto-progress-fill"
-                      style={{ width: `${Math.min(100, priscaRel.cappedPct)}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div>
                   <button
                     type="button"
                     className={`proto-link-action ${challengeSimOpen ? 'proto-link-action--active' : ''}`.trim()}
                     aria-expanded={challengeSimOpen}
                     onClick={() => setChallengeSimOpen((prev) => !prev)}
                   >
-                    <span>Simuler une avancée (démo)</span>
+                    <span>Simuler (démo)</span>
                   </button>
-                  <div
-                    className={`proto-collapse ${challengeSimOpen ? 'proto-collapse--open' : ''}`.trim()}
-                    aria-hidden={!challengeSimOpen}
-                  >
-                    <div className="proto-collapse__inner">
-                      <div className="proto-actions-row proto-mt-2">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => onUpdateStore(incrementRelativeEffort(store, 'axel', 4))}
-                        >
-                          +4 km Axel
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => onUpdateStore(incrementRelativeEffort(store, 'prisca', 8))}
-                        >
-                          +8 km Prisca
-                        </Button>
-                      </div>
+                </div>
+
+                <div
+                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!ruleOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <p className="proto-card-text proto-mt-2">
+                      1 km sur un contrat de 25 km pèse autant que 2 km sur 50 km, plafonné à{' '}
+                      {effortMode === 'coop' ? '110 %' : '115 %'} pour éviter toute surenchère.
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className={`proto-collapse ${challengeSimOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!challengeSimOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <div className="proto-actions-row proto-mt-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onUpdateStore(incrementRelativeEffort(store, 'axel', 4))}
+                      >
+                        +4 km Axel
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onUpdateStore(incrementRelativeEffort(store, 'prisca', 8))}
+                      >
+                        +8 km Prisca
+                      </Button>
                     </div>
                   </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
+            ) : null}
 
-            <div className="proto-grid proto-grid--2">
+            {activeChallenge === 'relay' ? (
               <Card
-                padding="md"
+                padding="lg"
                 data-myrte-screen="Onglet 2 : Cercle & Défis"
                 data-myrte-type="challenge"
                 data-myrte-label="Défi 2 Relais de Constance"
               >
-                <StatusBadge tone="success">Relais de constance</StatusBadge>
-                <h2 className="proto-card-title proto-mt-2">
-                  Équipe à {relayScore.averagePct} % des séances prévues
-                </h2>
-                <p className="proto-card-text">
-                  2 séances tenues sur un objectif de 2 valent autant que 4 sur 4.
-                </p>
-                <ul className="proto-clean-list proto-mt-2 myrte-tabular">
+                <div className="proto-inline-between">
+                  <h2 className="proto-card-title">
+                    Relais de constance · {relayScore.averagePct} %
+                  </h2>
+                  <button
+                    type="button"
+                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
+                    aria-expanded={ruleOpen}
+                    onClick={() => setRuleOpen((prev) => !prev)}
+                  >
+                    <span>Règle</span>
+                  </button>
+                </div>
+
+                <div
+                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!ruleOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <p className="proto-card-text proto-mt-2">
+                      2 séances tenues sur un contrat de 2 valent autant que 4 sur 4.
+                    </p>
+                  </div>
+                </div>
+
+                <ul className="proto-clean-list proto-mt-3 myrte-tabular">
                   {relayScore.memberPcts.map((m) => (
                     <li key={m.id} className="proto-inline-between">
                       <span>{m.name}</span>
@@ -764,111 +928,152 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   ))}
                 </ul>
               </Card>
+            ) : null}
 
+            {activeChallenge === 'bingo' ? (
               <Card
-                padding="md"
+                padding="lg"
+                data-myrte-screen="Onglet 2 : Cercle & Défis"
+                data-myrte-type="challenge"
+                data-myrte-label="Défi 3 Bingo 5 cases"
+              >
+                <div className="proto-inline-between">
+                  <h2 className="proto-card-title">
+                    Bingo d’équilibre · {bingoSummary.completedCount}/{bingoSummary.totalCount}
+                  </h2>
+                  <button
+                    type="button"
+                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
+                    aria-expanded={ruleOpen}
+                    onClick={() => setRuleOpen((prev) => !prev)}
+                  >
+                    <span>Règle</span>
+                  </button>
+                </div>
+
+                <div
+                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!ruleOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <p className="proto-card-text proto-mt-2">
+                      5 dimensions cumulables (max 2 cases par séance) : atteignable dès 2 séances
+                      par semaine.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="proto-checklist proto-mt-3">
+                  {store.bingoCells.map((cell) => (
+                    <button
+                      key={cell.id}
+                      type="button"
+                      aria-pressed={cell.completed}
+                      className={`proto-checklist-row ${cell.completed ? 'proto-checklist-row--done' : ''}`.trim()}
+                      onClick={() => onUpdateStore(toggleBingoCell(store, cell.id))}
+                    >
+                      <CheckCircleIcon size={17} />
+                      <div className="proto-checklist-row__text">
+                        <strong>{cell.label}</strong>
+                        <div className="proto-history-meta">{cell.hint}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </Card>
+            ) : null}
+
+            {activeChallenge === 'caps' ? (
+              <Card
+                padding="lg"
                 data-myrte-screen="Onglet 2 : Cercle & Défis"
                 data-myrte-type="challenge"
                 data-myrte-label="Défi 4 Caps Croisés"
               >
-                <StatusBadge tone="warning">Caps croisés</StatusBadge>
-                <h2 className="proto-card-title proto-mt-2">Chacun son cap, même échéance</h2>
-                <div className="proto-stack proto-mt-2 myrte-tabular">
+                <div className="proto-inline-between">
+                  <h2 className="proto-card-title">Caps croisés</h2>
+                  <button
+                    type="button"
+                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
+                    aria-expanded={ruleOpen}
+                    onClick={() => setRuleOpen((prev) => !prev)}
+                  >
+                    <span>Règle</span>
+                  </button>
+                </div>
+
+                <div
+                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!ruleOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <p className="proto-card-text proto-mt-2">
+                      Chacun progresse vers son propre cap à la même échéance, sans comparaison
+                      directe.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="proto-stack proto-mt-3 myrte-tabular">
                   <div className="proto-inline-between proto-card-text">
-                    <span>
-                      Axel · {axelPullups} / 3 tractions (
-                      {Math.min(100, Math.round((axelPullups / 3) * 100))} %)
-                    </span>
-                    {personaId === 'axel' ? (
+                    <span>Axel · {axelPullups} / 3 tractions</span>
+                    <strong>{Math.min(100, Math.round((axelPullups / 3) * 100))} %</strong>
+                  </div>
+                  <div className="proto-inline-between proto-card-text">
+                    <span>William · {williamKm} / 10 km</span>
+                    <strong>{Math.min(100, williamKm * 10)} %</strong>
+                  </div>
+                </div>
+
+                <div className="proto-post-footer">
+                  <span />
+                  <button
+                    type="button"
+                    className={`proto-link-action ${capSimOpen ? 'proto-link-action--active' : ''}`.trim()}
+                    aria-expanded={capSimOpen}
+                    onClick={() => setCapSimOpen((prev) => !prev)}
+                  >
+                    <span>Simuler (démo)</span>
+                  </button>
+                </div>
+
+                <div
+                  className={`proto-collapse ${capSimOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!capSimOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <div className="proto-actions-row proto-mt-2">
+                      {personaId === 'axel' ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => onUpdateStore(incrementAxelPullups(store))}
+                        >
+                          +1 traction Axel
+                        </Button>
+                      ) : null}
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => onUpdateStore(incrementAxelPullups(store))}
+                        onClick={() => onUpdateStore(incrementWilliamCap(store))}
                       >
-                        +1 traction
+                        +1 km William
                       </Button>
-                    ) : null}
-                  </div>
-                  <div className="proto-inline-between proto-card-text">
-                    <span>
-                      William · {williamKm} / 10 km ({Math.min(100, williamKm * 10)} %)
-                    </span>
-                  </div>
-                  <div>
-                    <button
-                      type="button"
-                      className={`proto-link-action ${capSimOpen ? 'proto-link-action--active' : ''}`.trim()}
-                      aria-expanded={capSimOpen}
-                      onClick={() => setCapSimOpen((prev) => !prev)}
-                    >
-                      <span>Simuler l’avancée de William</span>
-                    </button>
-                    <div
-                      className={`proto-collapse ${capSimOpen ? 'proto-collapse--open' : ''}`.trim()}
-                      aria-hidden={!capSimOpen}
-                    >
-                      <div className="proto-collapse__inner">
-                        <div className="proto-actions-row proto-mt-2">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => onUpdateStore(incrementWilliamCap(store))}
-                          >
-                            +1 km William
-                          </Button>
-                        </div>
-                      </div>
                     </div>
                   </div>
                 </div>
               </Card>
-            </div>
+            ) : null}
 
-            <Card
-              padding="md"
-              data-myrte-screen="Onglet 2 : Cercle & Défis"
-              data-myrte-type="challenge"
-              data-myrte-label="Défi 3 Bingo 5 cases"
-            >
-              <div className="proto-inline-between">
-                <StatusBadge tone="brand">
-                  Bingo d’équilibre ({bingoSummary.completedCount}/{bingoSummary.totalCount})
-                </StatusBadge>
-                <strong className="myrte-tabular">{bingoSummary.pct} %</strong>
-              </div>
-              <p className="proto-card-text proto-mt-2">
-                5 dimensions cumulables (max 2 cases par séance) : atteignable même à 2 séances par
-                semaine.
-              </p>
-              <div className="proto-stack proto-mt-2">
-                {store.bingoCells.map((cell) => (
-                  <button
-                    key={cell.id}
-                    type="button"
-                    className={`proto-goal-pick ${cell.completed ? 'proto-goal-pick--active' : ''}`.trim()}
-                    onClick={() => onUpdateStore(toggleBingoCell(store, cell.id))}
-                  >
-                    <div className="proto-inline-between">
-                      <strong>{cell.label}</strong>
-                      <StatusBadge tone={cell.completed ? 'success' : 'neutral'}>
-                        {cell.completed ? 'Validée' : 'À cocher'}
-                      </StatusBadge>
-                    </div>
-                    <div className="proto-history-meta">{cell.hint}</div>
-                  </button>
-                ))}
-              </div>
-            </Card>
-
-            <div className="proto-grid proto-grid--2">
+            {activeChallenge === 'teams' ? (
               <Card
-                padding="md"
+                padding="lg"
                 data-myrte-screen="Onglet 2 : Cercle & Défis"
                 data-myrte-type="challenge"
                 data-myrte-label="Défi 5 Équipe vs Équipe"
               >
                 <div className="proto-inline-between">
-                  <StatusBadge tone="info">Équipes équilibrées</StatusBadge>
+                  <h2 className="proto-card-title">Équipes équilibrées</h2>
                   <div className="proto-chip-row">
                     <button
                       type="button"
@@ -886,15 +1091,13 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                     </button>
                   </div>
                 </div>
-                <p className="proto-card-text proto-mt-2">
-                  Répartition automatique par affinités et régularité (plafond 115 %).
-                </p>
-                <div className="proto-stack proto-mt-2">
+
+                <div className="proto-stack proto-mt-3">
                   {balancedTeams.map((team) => (
                     <div key={team.teamId} className="proto-team-box">
                       <div className="proto-inline-between">
                         <strong>{team.teamName}</strong>
-                        <StatusBadge tone="brand">{team.meanCappedPct} %</StatusBadge>
+                        <strong className="myrte-tabular">{team.meanCappedPct} %</strong>
                       </div>
                       <div className="proto-history-meta">
                         {team.members
@@ -904,16 +1107,41 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                     </div>
                   ))}
                 </div>
-              </Card>
 
+                <div className="proto-post-footer">
+                  <button
+                    type="button"
+                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
+                    aria-expanded={ruleOpen}
+                    onClick={() => setRuleOpen((prev) => !prev)}
+                  >
+                    <span>Règle</span>
+                  </button>
+                  <span />
+                </div>
+
+                <div
+                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!ruleOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <p className="proto-card-text proto-mt-2">
+                      Répartition automatique par affinités et régularité (plafond 115 %).
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            ) : null}
+
+            {activeChallenge === 'coop' ? (
               <Card
-                padding="md"
+                padding="lg"
                 data-myrte-screen="Onglet 2 : Cercle & Défis"
                 data-myrte-type="challenge"
                 data-myrte-label="Défi 6 Pierre à l'édifice"
               >
                 <div className="proto-inline-between">
-                  <StatusBadge tone="brand">Pierre à l’édifice</StatusBadge>
+                  <h2 className="proto-card-title">Pierre à l’édifice</h2>
                   <strong className="myrte-tabular">
                     {coopFiltered.totalSessions} / {coopFiltered.targetSessions} séances
                   </strong>
@@ -924,11 +1152,8 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                     style={{ width: `${Math.min(100, coopFiltered.collectivePct)}%` }}
                   />
                 </div>
-                <p className="proto-card-text proto-mt-2">
-                  Prénoms limités à vos Amis, jauge agrégée anonyme pour la communauté (
-                  {coopFiltered.otherUsersSessions} séances).
-                </p>
-                <ul className="proto-clean-list proto-mt-2 myrte-tabular">
+
+                <ul className="proto-clean-list proto-mt-3 myrte-tabular">
                   {coopFiltered.mutualFriendsBreakdown.map((f) => (
                     <li key={f.memberId} className="proto-inline-between">
                       <span>{f.name}</span>
@@ -938,17 +1163,56 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                     </li>
                   ))}
                 </ul>
-                <div className="proto-actions-row proto-mt-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => onUpdateStore(addCoopStone(store, personaId))}
+
+                <div className="proto-post-footer">
+                  <button
+                    type="button"
+                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
+                    aria-expanded={ruleOpen}
+                    onClick={() => setRuleOpen((prev) => !prev)}
                   >
-                    +1 séance démo
-                  </Button>
+                    <span>Règle</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`proto-link-action ${challengeSimOpen ? 'proto-link-action--active' : ''}`.trim()}
+                    aria-expanded={challengeSimOpen}
+                    onClick={() => setChallengeSimOpen((prev) => !prev)}
+                  >
+                    <span>Simuler (démo)</span>
+                  </button>
+                </div>
+
+                <div
+                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!ruleOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <p className="proto-card-text proto-mt-2">
+                      Prénoms limités à vos Amis, jauge agrégée anonyme pour la communauté (
+                      {coopFiltered.otherUsersSessions} séances).
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className={`proto-collapse ${challengeSimOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!challengeSimOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <div className="proto-actions-row proto-mt-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onUpdateStore(addCoopStone(store, personaId))}
+                      >
+                        +1 séance démo
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </Card>
-            </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -965,9 +1229,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   <MapPinIcon size={18} />
                   <h2 className="proto-card-title">Sorties locales par ville</h2>
                 </div>
-                <StatusBadge tone="success" icon={<ShieldCheckIcon size={13} />}>
-                  Sans suivi GPS
-                </StatusBadge>
+                <span className="proto-history-meta">Ville + rayon · sans GPS</span>
               </div>
 
               <div className="proto-grid proto-grid--2 proto-mt-3">
@@ -1073,10 +1335,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                 <div className="proto-qr-row proto-mt-3">
                   <div className="proto-qr-box">{renderStaticInviteQrSvg()}</div>
                   <div style={{ flex: '1 1 180px', minWidth: 0 }}>
-                    <p className="proto-card-text">
-                      Lien d’invitation direct : la relation est activée uniquement après
-                      acceptation mutuelle.
-                    </p>
+                    <p className="proto-card-text">Invitation directe · acceptation mutuelle.</p>
                     <div className="proto-actions-row proto-mt-2">
                       <Button
                         variant="secondary"
@@ -1118,11 +1377,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   value={friendSearch}
                   onChange={(e) => setFriendSearch(e.target.value)}
                 />
-                <p className="proto-history-meta proto-mt-2">
-                  Statut symétrique : retirer le statut « Ami proche » repasse discrètement la
-                  relation en simple Ami.
-                </p>
-                <div className="proto-friends-scroll proto-mt-2">
+                <div className="proto-friends-scroll proto-mt-3">
                   {visibleMembers.map((member) => {
                     const isClose = store.closeFriendIds.includes(member.id);
                     return (
@@ -1138,7 +1393,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                             <strong>{member.name}</strong>
                             <div className="proto-history-meta">
                               {member.city} ·{' '}
-                              {member.group === 'collegues' ? 'Collègue' : 'Famille / Proche'}
+                              {member.group === 'collegues' ? 'Collègue' : 'Famille'}
                             </div>
                           </div>
                         </div>

@@ -55,36 +55,36 @@ export function PrototypeToolbar({
             <span className="proto-toolbar__title">Myrte</span>
           </div>
 
-          <div className="proto-segment" role="group" aria-label="Mode de présentation">
+          <nav className="proto-nav-links" aria-label="Mode de présentation">
             <button
               type="button"
-              className={`proto-segment__btn ${viewMode === 'landing' ? 'proto-segment__btn--active' : ''}`.trim()}
-              aria-pressed={viewMode === 'landing'}
+              className={`proto-nav-link ${viewMode === 'landing' ? 'proto-nav-link--active' : ''}`.trim()}
+              aria-current={viewMode === 'landing' ? 'page' : undefined}
               onClick={() => onChangeViewMode('landing')}
             >
               Vitrine
             </button>
             <button
               type="button"
-              className={`proto-segment__btn ${viewMode === 'app' ? 'proto-segment__btn--active' : ''}`.trim()}
-              aria-pressed={viewMode === 'app'}
+              className={`proto-nav-link ${viewMode === 'app' ? 'proto-nav-link--active' : ''}`.trim()}
+              aria-current={viewMode === 'app' ? 'page' : undefined}
               onClick={() => onChangeViewMode('app')}
             >
               Application
             </button>
-          </div>
+          </nav>
         </div>
 
         {viewMode === 'app' ? (
           <div className="proto-toolbar__group proto-toolbar__group--center">
             <div
-              className="proto-segment proto-desktop-only"
+              className="proto-toolbar-toggle proto-desktop-only"
               role="group"
               aria-label="Simulateur d'écran"
             >
               <button
                 type="button"
-                className={`proto-segment__btn ${viewportMode === 'desktop' ? 'proto-segment__btn--active' : ''}`.trim()}
+                className={`proto-toolbar-toggle__btn ${viewportMode === 'desktop' ? 'proto-toolbar-toggle__btn--active' : ''}`.trim()}
                 aria-pressed={viewportMode === 'desktop'}
                 onClick={() => onChangeViewportMode('desktop')}
               >
@@ -93,7 +93,7 @@ export function PrototypeToolbar({
               </button>
               <button
                 type="button"
-                className={`proto-segment__btn ${viewportMode === 'mobile' ? 'proto-segment__btn--active' : ''}`.trim()}
+                className={`proto-toolbar-toggle__btn ${viewportMode === 'mobile' ? 'proto-toolbar-toggle__btn--active' : ''}`.trim()}
                 aria-pressed={viewportMode === 'mobile'}
                 onClick={() => onChangeViewportMode('mobile')}
               >
@@ -121,7 +121,7 @@ export function PrototypeToolbar({
         <div className="proto-toolbar__group proto-toolbar__group--controls">
           <button
             type="button"
-            className="proto-icon-btn"
+            className="proto-icon-btn proto-icon-btn--quiet"
             aria-label={theme === 'light' ? 'Activer le thème sombre' : 'Activer le thème clair'}
             title={theme === 'light' ? 'Thème sombre' : 'Thème clair'}
             onClick={onToggleTheme}
@@ -130,7 +130,7 @@ export function PrototypeToolbar({
           </button>
 
           <Button
-            variant={feedbackActive ? 'primary' : 'secondary'}
+            variant={feedbackActive ? 'primary' : 'ghost'}
             size="sm"
             icon={<CrosshairIcon size={14} />}
             aria-pressed={feedbackActive}
@@ -140,7 +140,7 @@ export function PrototypeToolbar({
             Bug / Idée
           </Button>
           <Button
-            variant={surveyOpen ? 'primary' : 'secondary'}
+            variant={surveyOpen ? 'primary' : 'ghost'}
             size="sm"
             icon={<MessageSquareIcon size={14} />}
             aria-pressed={surveyOpen}

@@ -1702,10 +1702,14 @@
 }
 
 .proto-comment-item {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-subtle);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
   font-size: var(--text-xs);
+}
+
+.proto-comment-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .proto-comment-form {
@@ -2537,4 +2541,247 @@
 .proto-planb-demo-btn:not(:disabled):hover {
   background: var(--color-warning-soft);
   border-color: var(--color-warning);
+}
+
+/* Phase 4 — Recessive Global Chrome & Evidence-Based Low-Congestion Controls */
+
+.proto-nav-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.proto-nav-link {
+  min-height: 32px;
+  padding: 5px 11px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.proto-nav-link:hover {
+  background: var(--color-neutral-soft);
+  color: var(--color-text-primary);
+}
+
+.proto-nav-link--active {
+  background: var(--color-neutral-soft);
+  color: var(--color-text-primary);
+}
+
+.proto-toolbar-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-subtle);
+  background: transparent;
+}
+
+.proto-toolbar-toggle__btn {
+  min-height: 28px;
+  padding: 4px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.proto-toolbar-toggle__btn:hover {
+  color: var(--color-text-primary);
+}
+
+.proto-toolbar-toggle__btn--active {
+  background: var(--color-neutral-soft);
+  color: var(--color-text-primary);
+}
+
+.proto-eyebrow {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+.proto-quiet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 4px 2px;
+  border-top: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+}
+
+.proto-react-pill,
+.proto-react-add {
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.proto-react-add {
+  width: 28px;
+  padding: 0;
+  color: var(--color-text-muted);
+}
+
+.proto-react-pill:hover,
+.proto-react-add:hover {
+  background: var(--color-neutral-soft);
+  color: var(--color-text-primary);
+}
+
+.proto-react-pill--active {
+  background: var(--color-brand-soft);
+  border-color: color-mix(in srgb, var(--color-brand) 36%, transparent);
+  color: var(--color-brand);
+}
+
+[data-theme='dark'] .proto-react-pill--active {
+  color: #ddd2ff;
+}
+
+.proto-checklist {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.proto-checklist-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 6px;
+  border: none;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.proto-checklist-row:hover {
+  background: var(--color-neutral-soft);
+}
+
+.proto-checklist-row svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+}
+
+.proto-checklist-row--done svg {
+  color: var(--color-success);
+}
+
+.proto-checklist-row__text {
+  min-width: 0;
+  flex: 1;
+}
+
+.proto-checklist-row__text strong {
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.proto-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.proto-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.proto-settings-row:first-child {
+  padding-top: 2px;
+}
+
+.proto-settings-row:last-child {
+  padding-bottom: 2px;
+  border-bottom: none;
+}
+
+.proto-settings-row__info {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.proto-settings-row__info strong {
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--color-text-primary);
+}
+
+.proto-settings-row__info .proto-history-meta {
+  margin: 0;
+}
+
+.proto-settings-row--disclosure {
+  display: block;
+  padding-top: 12px;
+}
+
+.proto-settings-row--disclosure .myrte-disclosure {
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+
+.proto-settings-row--disclosure .myrte-disclosure__trigger {
+  padding: 4px 0;
+  min-height: 40px;
+}
+
+.proto-demo-sankey__branch:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 4px;
+  border-radius: 6px;
 }

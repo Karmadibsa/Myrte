@@ -2,13 +2,10 @@ import { useState, type JSX } from 'react';
 import {
   BarChartIcon,
   Button,
-  CalendarCheckIcon,
   Card,
-  CheckCircleIcon,
   EyeIcon,
   HeartHandshakeIcon,
   LockIcon,
-  RefreshCwIcon,
   ShareIcon,
   StatTile,
   TrendingUpIcon,
@@ -106,10 +103,6 @@ export function SummaryTab({
             {storyOpen ? 'Masquer carte' : 'Carte du mois'}
           </Button>
         </div>
-        <p className="proto-page-subtitle">
-          Lecture honnête de votre régularité et de ce qui a été maintenu face aux imprévus sur
-          S1–S4.
-        </p>
       </div>
 
       <div
@@ -190,9 +183,9 @@ export function SummaryTab({
               ))}
             </div>
 
-            <div className="proto-grid proto-grid--4">
+            <div className="proto-grid proto-grid--3">
               <StatTile
-                label="Régularité active"
+                label="Régularité"
                 value={
                   scopedKpi.regularityActivePct === null
                     ? weekMode === 'pause'
@@ -205,8 +198,7 @@ export function SummaryTab({
                     ? `Contrat initial : ${scopedKpi.regularityInitialPct ?? 0} %`
                     : 'Aucune séance pour ce sport'
                 }
-                tone="success"
-                icon={<CheckCircleIcon size={16} />}
+                tone="brand"
                 data-myrte-screen="Onglet 4 : Bilan"
                 data-myrte-type="card"
                 data-myrte-label="KPI Régularité A_actif"
@@ -215,25 +207,16 @@ export function SummaryTab({
                 label="Temps adapté"
                 value={`${scopedKpi.adaptedMinutes} min`}
                 meta={`${scopedKpi.adaptRatePct} % · ${scopedAdaptWording}`}
-                tone="warning"
-                icon={<RefreshCwIcon size={16} />}
+                tone="neutral"
                 data-myrte-screen="Onglet 4 : Bilan"
                 data-myrte-type="card"
                 data-myrte-label="KPI Volume adapté M_adapt"
               />
               <StatTile
-                label="Volume cumulé"
+                label="Volume"
                 value={`${filteredMinutes} min`}
                 meta={`${filteredKm} km · ${doneSessions.length} séances`}
-                tone="brand"
-                icon={<CalendarCheckIcon size={16} />}
-              />
-              <StatTile
-                label="Entraide Cercle"
-                value={`${store.socialInteractionsCount}`}
-                meta="Boosts, réactions & sorties"
-                tone="info"
-                icon={<HeartHandshakeIcon size={16} />}
+                tone="neutral"
               />
             </div>
 
@@ -426,6 +409,15 @@ export function SummaryTab({
                       </div>
                     </div>
                   ))}
+                </div>
+                <div className="proto-post-footer">
+                  <span className="proto-inline-label proto-history-meta">
+                    <HeartHandshakeIcon size={14} />
+                    <span>Entraide Cercle</span>
+                  </span>
+                  <strong className="proto-card-text myrte-tabular">
+                    {store.socialInteractionsCount} interactions
+                  </strong>
                 </div>
               </Card>
             </div>

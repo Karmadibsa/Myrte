@@ -1,19 +1,15 @@
 import { useState, type JSX } from 'react';
 import {
-  BookOpenIcon,
   Button,
   Card,
   ChevronDownIcon,
   DisclosurePanel,
-  DumbbellIcon,
-  EyeIcon,
   LightbulbIcon,
   LockIcon,
   PlusIcon,
   RefreshCwIcon,
   StarIcon,
   StatusBadge,
-  TargetIcon,
   TrashIcon,
   UsersIcon,
   ZapIcon,
@@ -178,10 +174,37 @@ export function GoalsRoutineTab({
   return (
     <div className="proto-stack" data-myrte-screen="Onglet 3 : Objectifs & Routine">
       <div className="proto-page-head">
-        <h1 className="proto-page-title">Objectifs &amp; Routine</h1>
-        <p className="proto-page-subtitle">
-          Vos repères personnels, créneaux hebdomadaires avec Plan de secours et guides pratiques.
-        </p>
+        <div className="proto-inline-between">
+          <h1 className="proto-page-title">Objectifs</h1>
+          {subTab === 'goals' ? (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<PlusIcon size={15} />}
+              aria-expanded={goalFormOpen}
+              data-myrte-screen="Onglet 3 : Objectifs & Routine"
+              data-myrte-type="button"
+              data-myrte-label="Ajouter un objectif"
+              onClick={() => setGoalFormOpen((p) => !p)}
+            >
+              Nouvel objectif
+            </Button>
+          ) : null}
+          {subTab === 'routine' ? (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<PlusIcon size={15} />}
+              aria-expanded={slotFormOpen}
+              data-myrte-screen="Onglet 3 : Objectifs & Routine"
+              data-myrte-type="button"
+              data-myrte-label="Ajouter un créneau Semaine-Type"
+              onClick={() => setSlotFormOpen((p) => !p)}
+            >
+              Créneau
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <div className="proto-segment" role="tablist" aria-label="Sous-sections Objectifs et Routine">
@@ -211,22 +234,6 @@ export function GoalsRoutineTab({
       <div key={subTab} className="proto-view-pane">
         {subTab === 'goals' ? (
           <section className="proto-section">
-            <div className="proto-inline-between">
-              <h2 className="proto-section__title">Mes objectifs ({goals.length})</h2>
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<PlusIcon size={15} />}
-                aria-expanded={goalFormOpen}
-                data-myrte-screen="Onglet 3 : Objectifs & Routine"
-                data-myrte-type="button"
-                data-myrte-label="Ajouter un objectif"
-                onClick={() => setGoalFormOpen((p) => !p)}
-              >
-                Nouvel objectif
-              </Button>
-            </div>
-
             <div
               className={`proto-collapse ${goalFormOpen ? 'proto-collapse--open' : ''}`.trim()}
               aria-hidden={!goalFormOpen}
@@ -347,9 +354,7 @@ export function GoalsRoutineTab({
                     data-myrte-label={`Objectif ${goal.title}`}
                   >
                     <div className="proto-inline-nowrap">
-                      <StatusBadge tone="brand" icon={<TargetIcon size={13} />}>
-                        {CATEGORY_LABELS[goal.category]}
-                      </StatusBadge>
+                      <span className="proto-eyebrow">{CATEGORY_LABELS[goal.category]}</span>
                       <button
                         type="button"
                         className="proto-icon-btn proto-icon-btn--quiet proto-icon-btn--danger"
@@ -462,28 +467,24 @@ export function GoalsRoutineTab({
             </div>
 
             {bodyTrack.weightKg.length > 0 ? (
-              <Card
-                padding="md"
-                variant="subtle"
+              <div
+                className="proto-stack"
                 data-myrte-screen="Onglet 3 : Objectifs & Routine"
                 data-myrte-type="card"
                 data-myrte-label="Suivi privé poids et mensurations"
               >
-                <div className="proto-inline-between">
+                <div className="proto-quiet-row">
                   <div className="proto-inline-label">
-                    <LockIcon size={16} />
-                    <strong>Suivi corporel privé (hors partage social)</strong>
+                    <LockIcon size={14} />
+                    <span className="proto-history-meta">Suivi corporel privé</span>
                   </div>
                   <Button
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
-                    icon={<EyeIcon size={15} />}
                     aria-expanded={bodyTrack.showPrivateMetrics}
                     onClick={() => onUpdateStore(togglePrivateBodyMetrics(store, personaId))}
                   >
-                    {bodyTrack.showPrivateMetrics
-                      ? 'Masquer mes chiffres'
-                      : 'Afficher mes chiffres'}
+                    {bodyTrack.showPrivateMetrics ? 'Masquer' : 'Afficher'}
                   </Button>
                 </div>
 
@@ -492,7 +493,7 @@ export function GoalsRoutineTab({
                   aria-hidden={!bodyTrack.showPrivateMetrics}
                 >
                   <div className="proto-collapse__inner">
-                    <div className="proto-grid proto-grid--2 proto-mt-3">
+                    <div className="proto-grid proto-grid--2 proto-mt-2">
                       <div>
                         <div className="proto-field__label">Poids (kg) · J0 → J14 → J28</div>
                         <div className="proto-card-text myrte-tabular">
@@ -512,35 +513,13 @@ export function GoalsRoutineTab({
                     </div>
                   </div>
                 </div>
-
-                {!bodyTrack.showPrivateMetrics ? (
-                  <p className="proto-card-text proto-mt-2">
-                    Masqué par défaut pour préserver votre intimité (jamais visible par le Cercle).
-                  </p>
-                ) : null}
-              </Card>
+              </div>
             ) : null}
           </section>
         ) : null}
 
         {subTab === 'routine' ? (
           <section className="proto-section">
-            <div className="proto-inline-between">
-              <h2 className="proto-section__title">Ma Semaine-Type ({slots.length} créneaux)</h2>
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<PlusIcon size={15} />}
-                aria-expanded={slotFormOpen}
-                data-myrte-screen="Onglet 3 : Objectifs & Routine"
-                data-myrte-type="button"
-                data-myrte-label="Ajouter un créneau Semaine-Type"
-                onClick={() => setSlotFormOpen((p) => !p)}
-              >
-                Ajouter un créneau
-              </Button>
-            </div>
-
             <div
               className={`proto-collapse ${slotFormOpen ? 'proto-collapse--open' : ''}`.trim()}
               aria-hidden={!slotFormOpen}
@@ -790,12 +769,12 @@ export function GoalsRoutineTab({
               {slots.map((slot) => (
                 <Card key={slot.id} padding="md">
                   <div className="proto-inline-nowrap">
-                    <StatusBadge tone="info" icon={<DumbbellIcon size={13} />}>
+                    <span className="proto-eyebrow">
                       {slot.dayLabel} ·{' '}
                       {slot.timeCue === 'fixed_time'
                         ? slot.fixedTime
                         : (TIME_CUE_OPTIONS.find((t) => t.id === slot.timeCue)?.label ?? '')}
-                    </StatusBadge>
+                    </span>
                     <button
                       type="button"
                       className="proto-icon-btn proto-icon-btn--quiet proto-icon-btn--danger"
@@ -818,9 +797,9 @@ export function GoalsRoutineTab({
                   </p>
                   <div
                     className="proto-inline-label proto-mt-2"
-                    style={{ color: 'var(--color-warning)' }}
+                    style={{ color: 'var(--color-text-secondary)' }}
                   >
-                    <ZapIcon size={14} />
+                    <ZapIcon size={13} />
                     <span className="proto-history-meta" style={{ color: 'inherit' }}>
                       Plan B : {slot.planBDescription}
                     </span>
@@ -833,30 +812,24 @@ export function GoalsRoutineTab({
 
         {subTab === 'guides' ? (
           <section className="proto-section">
-            <div className="proto-inline-between">
-              <div className="proto-inline-label">
-                <BookOpenIcon size={18} />
-                <h2 className="proto-section__title">Fiches repères pratiques</h2>
-              </div>
-              <div className="proto-chip-row">
-                {(
-                  [
-                    ['all', 'Toutes'],
-                    ['course', 'Course / Trail'],
-                    ['renforcement', 'Renforcement'],
-                    ['tous sports', 'Tous sports'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`proto-chip ${guideFilter === id ? 'proto-chip--active' : ''}`.trim()}
-                    onClick={() => setGuideFilter(id)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+            <div className="proto-chip-row">
+              {(
+                [
+                  ['all', 'Toutes'],
+                  ['course', 'Course / Trail'],
+                  ['renforcement', 'Renforcement'],
+                  ['tous sports', 'Tous sports'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`proto-chip ${guideFilter === id ? 'proto-chip--active' : ''}`.trim()}
+                  onClick={() => setGuideFilter(id)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             <div className="proto-stack">

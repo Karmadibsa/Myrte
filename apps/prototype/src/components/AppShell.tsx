@@ -11,7 +11,6 @@ import type { FeedbackWidgetMode } from '../feedback/feedback-types';
 import {
   APP_TABS,
   getAppTabInfo,
-  getPersonaInfo,
   type AppTabId,
   type PersonaId,
   type ViewportMode,
@@ -31,13 +30,11 @@ export interface AppShellProps {
   persona: PersonaId;
   activeTab: AppTabId;
   feedbackCount: number;
-  surveyCount: number;
   store: PrototypeStoreState;
   onUpdateStore: (next: PrototypeStoreState) => void;
   onChangeTab: (tab: AppTabId) => void;
   onSwitchPersona: (persona: PersonaId) => void;
   onOpenFeedback: (mode: FeedbackWidgetMode) => void;
-  onOpenSurvey: () => void;
   onResetDemo: () => void;
 }
 
@@ -69,16 +66,13 @@ export function AppShell({
   persona,
   activeTab,
   feedbackCount,
-  surveyCount,
   store,
   onUpdateStore,
   onChangeTab,
   onSwitchPersona,
   onOpenFeedback,
-  onOpenSurvey,
   onResetDemo,
 }: AppShellProps): JSX.Element {
-  const personaInfo = getPersonaInfo(persona);
   const currentTabInfo = getAppTabInfo(activeTab);
   const isSpecialView = persona === 'new_user' || persona === 'admin';
   const activePersonaId: ActivePersonaId =
@@ -147,11 +141,9 @@ export function AppShell({
         <ProfileTab
           personaId={activePersonaId}
           feedbackCount={feedbackCount}
-          surveyCount={surveyCount}
           store={store}
           onUpdateStore={onUpdateStore}
           onOpenFeedback={onOpenFeedback}
-          onOpenSurvey={onOpenSurvey}
           onResetDemo={onResetDemo}
         />
       ) : null}
@@ -194,12 +186,7 @@ export function AppShell({
 
   return (
     <div className="proto-shell-desktop" data-myrte-screen={screenAttr}>
-      <aside className="proto-sidebar" aria-label="Navigation et profil actif">
-        <div className="proto-sidebar__identity">
-          <span className="proto-sidebar__name">{personaInfo.shortLabel}</span>
-          <span className="proto-sidebar__meta">{personaInfo.rhythmSummary}</span>
-        </div>
-
+      <aside className="proto-sidebar" aria-label="Navigation principale">
         {!isSpecialView ? (
           <nav className="proto-sidebar__nav" aria-label="Navigation principale">
             {APP_TABS.map((tab) => {
