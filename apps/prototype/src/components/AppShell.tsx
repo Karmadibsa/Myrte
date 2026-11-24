@@ -1,25 +1,34 @@
-import type { JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import {
   BarChartIcon,
   Button,
   CalendarCheckIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  LockIcon,
+  MessageSquareIcon,
+  MoreHorizontalIcon,
+  RotateCcwIcon,
+  ShieldCheckIcon,
+  SlidersIcon,
   TargetIcon,
-  UserIcon,
   UsersIcon,
 } from '@myrte/ui';
 import type { FeedbackWidgetMode } from '../feedback/feedback-types';
 import {
-  APP_TABS,
   getAppTabInfo,
+  getPersonaInfo,
   type AppTabId,
   type PersonaId,
   type ViewportMode,
 } from '../state/prototype-state';
 import type { ActivePersonaId } from '../data/cercle-axel-seed';
 import type { PrototypeStoreState } from '../state/prototype-store';
+import { downloadPersonalExportJson, PERSONA_FULL_NAME } from '../utils/personal-export';
 import { AdminDashboard } from './AdminDashboard';
 import { CircleTab } from './CircleTab';
 import { GoalsRoutineTab } from './GoalsRoutineTab';
+import { MemberAvatar } from './MemberAvatar';
 import { OnboardingJ0 } from './OnboardingJ0';
 import { ProfileTab } from './ProfileTab';
 import { SummaryTab } from './SummaryTab';
@@ -38,15 +47,18 @@ export interface AppShellProps {
   onResetDemo: () => void;
 }
 
-const MOBILE_SHORT_LABELS: Record<AppTabId, string> = {
+type PrimaryTabId = Exclude<AppTabId, 'profile'>;
+
+const PRIMARY_TAB_IDS: readonly PrimaryTabId[] = ['today', 'goals', 'circle', 'summary'];
+
+const MOBILE_SHORT_LABELS: Record<PrimaryTabId, string> = {
   today: "Aujourd'hui",
-  circle: 'Cercle',
   goals: 'Objectifs',
+  circle: 'Cercle',
   summary: 'Bilan',
-  profile: 'Profil',
 };
 
-function TabIcon({ id, size = 18 }: { id: AppTabId; size?: number }): JSX.Element {
+function TabIcon({ id, size = 18 }: { id: PrimaryTabId; size?: number }): JSX.Element {
   switch (id) {
     case 'today':
       return <CalendarCheckIcon size={size} />;
@@ -56,8 +68,6 @@ function TabIcon({ id, size = 18 }: { id: AppTabId; size?: number }): JSX.Elemen
       return <TargetIcon size={size} />;
     case 'summary':
       return <BarChartIcon size={size} />;
-    case 'profile':
-      return <UserIcon size={size} />;
   }
 }
 
@@ -73,10 +83,47 @@ export function AppShell({
   onOpenFeedback,
   onResetDemo,
 }: AppShellProps): JSX.Element {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const morePanelRef = useRef<HTMLDivElement>(null);
+
   const currentTabInfo = getAppTabInfo(activeTab);
   const isSpecialView = persona === 'new_user' || persona === 'admin';
   const activePersonaId: ActivePersonaId =
     persona === 'axel' || persona === 'prisca' || persona === 'stephane' ? persona : 'axel';
+  const personaInfo = getPersonaInfo(activePersonaId);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [persona, viewportMode, activeTab]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMoreOpen(false);
+        moreTriggerRef.current?.focus();
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent): void => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (morePanelRef.current?.contains(target) || moreTriggerRef.current?.contains(target)) {
+        return;
+      }
+      setMoreOpen(false);
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [moreOpen]);
 
   const screenAttr =
     persona === 'admin'
@@ -86,6 +133,143 @@ export function AppShell({
         : `Onglet : ${currentTabInfo.label}`;
 
   const contentKey = isSpecialView ? persona : `${activePersonaId}-${activeTab}`;
+  const isCloisonne = store.commentPrivacy === 'cloisonne';
+  const isMoreHighlighted = moreOpen || activeTab === 'profile';
+
+  const moreMenuContent = (
+    <div id="proto-more-menu" ref={morePanelRef} role="menu" aria-label="Menu Plus">
+      <button
+        type="button"
+        role="menuitem"
+        className="proto-more-item proto-more-item--identity"
+        onClick={() => {
+          setMoreOpen(false);
+          onChangeTab('profile');
+        }}
+      >
+        <MemberAvatar
+          memberId={activePersonaId}
+          name={PERSONA_FULL_NAME[activePersonaId]}
+          size="md"
+        />
+        <span className="proto-more-identity-text">
+          <strong>{PERSONA_FULL_NAME[activePersonaId]}</strong>
+          <span className="proto-more-sub">{personaInfo.rhythmSummary.split('·')[0]?.trim()}</span>
+        </span>
+        <ChevronRightIcon size={15} className="proto-more-trail" />
+      </button>
+
+      <hr className="proto-more-sep" />
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={isCloisonne}
+        className="proto-more-item proto-more-item--switch"
+        onClick={() =>
+          onUpdateStore({
+            ...store,
+            commentPrivacy: isCloisonne ? 'salon_convivial' : 'cloisonne',
+          })
+        }
+      >
+        <span className="proto-more-icon">
+          <LockIcon size={16} />
+        </span>
+        <span>Cloisonné</span>
+        <span
+          className={`proto-switch ${isCloisonne ? 'proto-switch--on' : ''}`.trim()}
+          aria-hidden="true"
+        >
+          <span className="proto-switch__thumb" />
+        </span>
+      </button>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={store.studyOptIn}
+        className="proto-more-item proto-more-item--switch"
+        onClick={() => onUpdateStore({ ...store, studyOptIn: !store.studyOptIn })}
+      >
+        <span className="proto-more-icon">
+          <ShieldCheckIcon size={16} />
+        </span>
+        <span>Participation étude</span>
+        <span
+          className={`proto-switch ${store.studyOptIn ? 'proto-switch--on' : ''}`.trim()}
+          aria-hidden="true"
+        >
+          <span className="proto-switch__thumb" />
+        </span>
+      </button>
+
+      <hr className="proto-more-sep" />
+
+      <button
+        type="button"
+        role="menuitem"
+        className="proto-more-item"
+        onClick={() => {
+          downloadPersonalExportJson(activePersonaId, store);
+          setMoreOpen(false);
+        }}
+      >
+        <span className="proto-more-icon">
+          <DownloadIcon size={16} />
+        </span>
+        <span>Exporter (.json)</span>
+      </button>
+
+      <button
+        type="button"
+        role="menuitem"
+        className="proto-more-item"
+        data-myrte-feedback-ui="true"
+        onClick={() => {
+          setMoreOpen(false);
+          onOpenFeedback('history');
+        }}
+      >
+        <span className="proto-more-icon">
+          <MessageSquareIcon size={16} />
+        </span>
+        <span>Mes retours</span>
+        <span className="proto-more-badge myrte-tabular">{feedbackCount}</span>
+      </button>
+
+      <button
+        type="button"
+        role="menuitem"
+        className="proto-more-item"
+        onClick={() => {
+          setMoreOpen(false);
+          onChangeTab('profile');
+        }}
+      >
+        <span className="proto-more-icon">
+          <SlidersIcon size={16} />
+        </span>
+        <span>Profil &amp; réglages</span>
+        <ChevronRightIcon size={15} className="proto-more-trail" />
+      </button>
+
+      <button
+        type="button"
+        role="menuitem"
+        className="proto-more-item proto-more-item--danger"
+        onClick={() => {
+          setMoreOpen(false);
+          onResetDemo();
+        }}
+      >
+        <span className="proto-more-icon">
+          <RotateCcwIcon size={16} />
+        </span>
+        <span>Réinitialiser démo</span>
+      </button>
+    </div>
+  );
 
   const renderedContent = (
     <div key={contentKey} className="proto-view-pane">
@@ -158,25 +342,54 @@ export function AppShell({
             {renderedContent}
           </main>
 
+          {!isSpecialView && moreOpen ? (
+            <>
+              <div
+                className="proto-more-scrim"
+                aria-hidden="true"
+                onClick={() => setMoreOpen(false)}
+              />
+              <div className="proto-more-sheet">{moreMenuContent}</div>
+            </>
+          ) : null}
+
           {!isSpecialView ? (
             <nav className="proto-bottom-tabs" aria-label="Navigation principale mobile">
-              {APP_TABS.map((tab) => {
-                const isActive = tab.id === activeTab;
+              {PRIMARY_TAB_IDS.map((tabId) => {
+                const tab = getAppTabInfo(tabId);
+                const isActive = tabId === activeTab && !moreOpen;
                 return (
                   <button
-                    key={tab.id}
+                    key={tabId}
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
                     className={`proto-bottom-tab ${isActive ? 'proto-bottom-tab--active' : ''}`.trim()}
-                    onClick={() => onChangeTab(tab.id)}
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onChangeTab(tabId);
+                    }}
                     data-myrte-type="navigation"
                     data-myrte-label={`Mobile nav : ${tab.label}`}
                   >
-                    <TabIcon id={tab.id} size={19} />
-                    <span>{MOBILE_SHORT_LABELS[tab.id]}</span>
+                    <TabIcon id={tabId} size={19} />
+                    <span>{MOBILE_SHORT_LABELS[tabId]}</span>
                   </button>
                 );
               })}
+              <button
+                ref={moreTriggerRef}
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                aria-controls="proto-more-menu"
+                className={`proto-bottom-tab ${isMoreHighlighted ? 'proto-bottom-tab--active' : ''}`.trim()}
+                onClick={() => setMoreOpen((prev) => !prev)}
+                data-myrte-type="navigation"
+                data-myrte-label="Menu Plus"
+              >
+                <MoreHorizontalIcon size={19} />
+                <span>Plus</span>
+              </button>
             </nav>
           ) : null}
         </div>
@@ -189,23 +402,46 @@ export function AppShell({
       <aside className="proto-sidebar" aria-label="Navigation principale">
         {!isSpecialView ? (
           <nav className="proto-sidebar__nav" aria-label="Navigation principale">
-            {APP_TABS.map((tab) => {
-              const isActive = tab.id === activeTab;
+            {PRIMARY_TAB_IDS.map((tabId) => {
+              const tab = getAppTabInfo(tabId);
+              const isActive = tabId === activeTab && !moreOpen;
               return (
                 <button
-                  key={tab.id}
+                  key={tabId}
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
                   className={`proto-sidebar__item ${isActive ? 'proto-sidebar__item--active' : ''}`.trim()}
-                  onClick={() => onChangeTab(tab.id)}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onChangeTab(tabId);
+                  }}
                   data-myrte-type="navigation"
                   data-myrte-label={`Sidebar : ${tab.label}`}
                 >
-                  <TabIcon id={tab.id} size={18} />
+                  <TabIcon id={tabId} size={18} />
                   <span>{tab.label}</span>
                 </button>
               );
             })}
+
+            <div className="proto-more-wrap">
+              <button
+                ref={moreTriggerRef}
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={moreOpen}
+                aria-controls="proto-more-menu"
+                className={`proto-sidebar__item ${isMoreHighlighted ? 'proto-sidebar__item--active' : ''}`.trim()}
+                onClick={() => setMoreOpen((prev) => !prev)}
+                data-myrte-type="navigation"
+                data-myrte-label="Menu Plus"
+              >
+                <MoreHorizontalIcon size={18} />
+                <span>Plus</span>
+              </button>
+
+              {moreOpen ? <div className="proto-more-popover">{moreMenuContent}</div> : null}
+            </div>
           </nav>
         ) : null}
       </aside>

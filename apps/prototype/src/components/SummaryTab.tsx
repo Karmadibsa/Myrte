@@ -3,9 +3,11 @@ import {
   BarChartIcon,
   Button,
   Card,
-  EyeIcon,
+  DumbbellIcon,
+  FootprintsIcon,
   HeartHandshakeIcon,
   LockIcon,
+  MountainIcon,
   ShareIcon,
   StatTile,
   TrendingUpIcon,
@@ -84,10 +86,10 @@ export function SummaryTab({
     overallKpi.counterfactualCount > 0
       ? `${overallKpi.counterfactualSavedMinutes} min maintenues grâce au Plan B`
       : `${overallKpi.adaptedKm} km réalisés en format adapté`;
-  const scopedAdaptWording =
+  const scopedAdaptShort =
     scopedKpi.counterfactualCount > 0
-      ? `${scopedKpi.counterfactualSavedMinutes} min maintenues grâce au Plan B`
-      : `${scopedKpi.adaptedKm} km réalisés en format adapté`;
+      ? `${scopedKpi.counterfactualSavedMinutes} min Plan B`
+      : `${scopedKpi.adaptedKm} km`;
 
   return (
     <div className="proto-stack" data-myrte-screen="Onglet 4 : Bilan">
@@ -100,7 +102,7 @@ export function SummaryTab({
             icon={<ShareIcon size={15} />}
             onClick={() => setStoryOpen((prev) => !prev)}
           >
-            {storyOpen ? 'Masquer carte' : 'Carte du mois'}
+            {storyOpen ? 'Fermer' : 'Partager'}
           </Button>
         </div>
       </div>
@@ -166,23 +168,24 @@ export function SummaryTab({
             >
               {(
                 [
-                  ['all', 'Tous sports'],
-                  ['running', 'Course'],
-                  ['trail', 'Trail'],
-                  ['strength', 'Renforcement'],
-                  ['walking', 'Marche'],
+                  { id: 'all', label: 'Tous', icon: null },
+                  { id: 'running', label: 'Course', icon: <FootprintsIcon size={13} /> },
+                  { id: 'trail', label: 'Trail', icon: <MountainIcon size={13} /> },
+                  { id: 'strength', label: 'Renforcement', icon: <DumbbellIcon size={13} /> },
+                  { id: 'walking', label: 'Marche', icon: <FootprintsIcon size={13} /> },
                 ] as const
-              ).map(([id, label]) => (
+              ).map((item) => (
                 <button
-                  key={id}
+                  key={item.id}
                   type="button"
-                  className={`proto-chip ${sportFilter === id ? 'proto-chip--active' : ''}`.trim()}
+                  className={`proto-chip ${sportFilter === item.id ? 'proto-chip--active' : ''}`.trim()}
                   onClick={() => {
-                    setSportFilter(id);
+                    setSportFilter(item.id);
                     setSelectedOutcome(null);
                   }}
                 >
-                  {label}
+                  {item.icon}
+                  <span>{item.label}</span>
                 </button>
               ))}
             </div>
@@ -199,8 +202,8 @@ export function SummaryTab({
                 }
                 meta={
                   scopedSessions.length > 0
-                    ? `Contrat initial : ${scopedKpi.regularityInitialPct ?? 0} %`
-                    : 'Aucune séance pour ce sport'
+                    ? `Cible ${scopedKpi.regularityInitialPct ?? 0} %`
+                    : 'Aucune séance'
                 }
                 tone="brand"
                 data-myrte-screen="Onglet 4 : Bilan"
@@ -210,7 +213,7 @@ export function SummaryTab({
               <StatTile
                 label="Temps adapté"
                 value={`${scopedKpi.adaptedMinutes} min`}
-                meta={`${scopedKpi.adaptRatePct} % · ${scopedAdaptWording}`}
+                meta={`${scopedKpi.adaptRatePct} % · ${scopedAdaptShort}`}
                 tone="neutral"
                 data-myrte-screen="Onglet 4 : Bilan"
                 data-myrte-type="card"
@@ -263,8 +266,8 @@ export function SummaryTab({
                 data-myrte-type="chart"
                 data-myrte-label="Barres S1 à S4"
               >
-                <h2 className="proto-card-title">Constance hebdomadaire (S1 → S4)</h2>
-                <p className="proto-card-text">Cible routine : {routineCount} séances/sem.</p>
+                <h2 className="proto-card-title">Constance (S1–S4)</h2>
+                <p className="proto-eyebrow">Cible · {routineCount}/sem.</p>
 
                 <svg
                   viewBox="0 0 340 160"
@@ -384,10 +387,7 @@ export function SummaryTab({
                 data-myrte-type="chart"
                 data-myrte-label="Comparaison Solo Duo Groupe"
               >
-                <h2 className="proto-card-title">Maintien selon le contexte</h2>
-                <p className="proto-card-text">
-                  En groupe, à deux ou en solo sur les 4 dernières semaines.
-                </p>
+                <h2 className="proto-card-title">Par contexte</h2>
                 <div className="proto-stack proto-mt-3">
                   {socialRetention.map((row) => (
                     <div key={row.context}>
@@ -435,19 +435,17 @@ export function SummaryTab({
               <div className="proto-inline-between">
                 <div className="proto-inline-label">
                   <TrendingUpIcon size={18} />
-                  <h2 className="proto-card-title">Évolution par jalon (J0 → J14 → J28)</h2>
+                  <h2 className="proto-card-title">Jalons (J0–J28)</h2>
                 </div>
                 {bodyTrack.weightKg.length > 0 ? (
                   <Button
-                    variant="secondary"
+                    variant={bodyTrack.showPrivateMetrics ? 'primary' : 'secondary'}
                     size="sm"
-                    icon={<EyeIcon size={14} />}
+                    icon={<LockIcon size={14} />}
                     aria-expanded={bodyTrack.showPrivateMetrics}
                     onClick={() => onUpdateStore(togglePrivateBodyMetrics(store, personaId))}
                   >
-                    {bodyTrack.showPrivateMetrics
-                      ? 'Masquer suivi corporel'
-                      : 'Afficher suivi corporel privé'}
+                    Corporel
                   </Button>
                 ) : null}
               </div>

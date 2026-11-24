@@ -6,6 +6,7 @@ import { getPersonaInfo } from '../state/prototype-state';
 import type { CommentPrivacyMode, PrototypeStoreState } from '../state/prototype-store';
 
 import { MemberAvatar } from './MemberAvatar';
+import { downloadPersonalExportJson, PERSONA_FULL_NAME } from '../utils/personal-export';
 
 export interface ProfileTabProps {
   personaId: ActivePersonaId;
@@ -14,36 +15,6 @@ export interface ProfileTabProps {
   onUpdateStore: (next: PrototypeStoreState) => void;
   onOpenFeedback: (mode: FeedbackWidgetMode) => void;
   onResetDemo: () => void;
-}
-
-const PERSONA_FULL_NAME: Record<ActivePersonaId, string> = {
-  axel: 'Axel Momper',
-  prisca: 'Prisca Meliere',
-  stephane: 'Stéphane Santos',
-};
-
-function downloadPersonalExportJson(personaId: ActivePersonaId, store: PrototypeStoreState): void {
-  const payload = {
-    exportedAt: new Date().toISOString(),
-    rgpdRight: 'Article 20 RGPD - Portabilité des données personnelles',
-    personaId,
-    studyOptIn: store.studyOptIn,
-    commentPrivacy: store.commentPrivacy,
-    goals: store.goals.filter((g) => g.personaId === personaId),
-    routineSlots: store.routineSlots.filter((r) => r.personaId === personaId),
-    sessions: store.sessions.filter((s) => s.personaId === personaId),
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], {
-    type: 'application/json;charset=utf-8',
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `myrte-export-personnel-${personaId}.json`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }
 
 export function ProfileTab({
@@ -85,9 +56,7 @@ export function ProfileTab({
         >
           <div className="proto-settings-row__info">
             <strong>Confidentialité du Cercle</strong>
-            <p className="proto-history-meta">
-              Salon convivial ou commentaires cloisonnés entre non-amis.
-            </p>
+            <p className="proto-history-meta">Salon convivial ou cloisonné entre non-amis.</p>
           </div>
           <div className="proto-segment" role="group" aria-label="Confidentialité du Cercle">
             {(
@@ -119,8 +88,8 @@ export function ProfileTab({
             <strong>Participation à l’étude</strong>
             <p className="proto-history-meta">
               {store.studyOptIn
-                ? 'Active · questionnaires J14 et J28 activés sans bloquer l’application.'
-                : 'Usage seul · vos séances et votre Bilan restent complets.'}
+                ? 'Active · jalons J14 et J28 activés.'
+                : 'Usage seul · bilan personnel complet.'}
             </p>
           </div>
           <Button
@@ -135,9 +104,7 @@ export function ProfileTab({
         <div className="proto-settings-row">
           <div className="proto-settings-row__info">
             <strong>Export personnel (.json)</strong>
-            <p className="proto-history-meta">
-              Télécharger vos objectifs, créneaux et séances (article 20 RGPD).
-            </p>
+            <p className="proto-history-meta">Portabilité RGPD (article 20).</p>
           </div>
           <Button
             variant="secondary"

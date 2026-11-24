@@ -4,23 +4,31 @@ import {
   Button,
   Card,
   CheckCircleIcon,
+  CheckSquareIcon,
+  ClockIcon,
   CopyIcon,
   FlameIcon,
   HeartHandshakeIcon,
+  HelpCircleIcon,
   LockIcon,
   MapPinIcon,
   MessageSquareIcon,
   PlusIcon,
   QrCodeIcon,
+  RefreshCwIcon,
   SendIcon,
   ShieldCheckIcon,
+  SlidersIcon,
   StarIcon,
   StatusBadge,
+  TargetIcon,
   ThumbsUpIcon,
+  TrendingUpIcon,
   UsersIcon,
   ZapIcon,
 } from '@myrte/ui';
 import { CIRCLE_MEMBERS, type ActivePersonaId } from '../data/cercle-axel-seed';
+import { getShortDayCode } from './SportIcon';
 import {
   INITIAL_COOP_CONTRIBUTIONS,
   INITIAL_TEAM_PARTICIPANTS,
@@ -255,6 +263,19 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
 
   const visiblePendingSos = showAllSos ? pendingSos : pendingSos.slice(0, 1);
 
+  const renderRuleToggle = (): JSX.Element => (
+    <button
+      type="button"
+      className={`proto-icon-btn proto-icon-btn--quiet ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
+      aria-expanded={ruleOpen}
+      aria-label="Règle du défi"
+      title="Règle du défi"
+      onClick={() => setRuleOpen((prev) => !prev)}
+    >
+      <HelpCircleIcon size={16} />
+    </button>
+  );
+
   return (
     <div className="proto-stack" data-myrte-screen="Onglet 2 : Cercle & Défis">
       <div className="proto-page-head">
@@ -288,7 +309,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   setNewPostOpen((p) => !p);
                 }}
               >
-                Partager un mot
+                Publier
               </Button>
             </div>
           ) : null}
@@ -549,7 +570,16 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                     <div>
                       <strong>{post.authorName}</strong>
                       <div className="proto-history-meta">
-                        {post.timeLabel} · {cleanBadgeText(post.authorBadge)}
+                        {post.timeLabel}
+                        {post.visibility === 'close_friends' ? (
+                          <span className="proto-close-inline">
+                            {' '}
+                            · <StarIcon size={11} /> Proches
+                          </span>
+                        ) : cleanBadgeText(post.authorBadge) &&
+                          cleanBadgeText(post.authorBadge) !== 'Tous mes Amis' ? (
+                          ` · ${cleanBadgeText(post.authorBadge)}`
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -592,16 +622,16 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
 
                     <button
                       type="button"
-                      className={`proto-link-action ${commentOpen ? 'proto-link-action--active' : ''}`.trim()}
+                      className={`proto-react-pill ${commentOpen ? 'proto-react-pill--active' : ''}`.trim()}
                       aria-expanded={commentOpen}
+                      aria-label={`Commenter ${post.title}${visibleComments.length > 0 ? ` (${visibleComments.length})` : ''}`}
+                      title="Commenter"
                       onClick={() =>
                         setOpenCommentBoxes((prev) => ({ ...prev, [post.id]: !commentOpen }))
                       }
                     >
-                      <MessageSquareIcon size={14} />
-                      <span>
-                        Commenter{visibleComments.length > 0 ? ` (${visibleComments.length})` : ''}
-                      </span>
+                      <MessageSquareIcon size={13} />
+                      {visibleComments.length > 0 ? <span>{visibleComments.length}</span> : null}
                     </button>
                   </div>
 
@@ -703,32 +733,42 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
 
         {subTab === 'challenges' ? (
           <div className="proto-stack">
-            <div className="proto-chip-row" role="tablist" aria-label="Choisir un défi">
+            <div
+              className="proto-chip-row proto-chip-row--scroll"
+              role="tablist"
+              aria-label="Choisir un défi"
+            >
               {(
                 [
-                  ['effort', 'Effort relatif'],
-                  ['relay', `Relais · ${relayScore.averagePct} %`],
-                  ['bingo', `Bingo · ${bingoSummary.completedCount}/5`],
-                  ['caps', 'Caps croisés'],
-                  ['teams', 'Équipes'],
-                  [
-                    'coop',
-                    `Collectif · ${coopFiltered.totalSessions}/${coopFiltered.targetSessions}`,
-                  ],
+                  { id: 'effort', label: 'Effort', icon: <TrendingUpIcon size={13} /> },
+                  {
+                    id: 'relay',
+                    label: `Relais · ${relayScore.averagePct} %`,
+                    icon: <RefreshCwIcon size={13} />,
+                  },
+                  {
+                    id: 'bingo',
+                    label: `Bingo · ${bingoSummary.completedCount}/5`,
+                    icon: <CheckSquareIcon size={13} />,
+                  },
+                  { id: 'caps', label: 'Caps', icon: <TargetIcon size={13} /> },
+                  { id: 'teams', label: 'Équipes', icon: <UsersIcon size={13} /> },
+                  { id: 'coop', label: 'Collectif', icon: <AwardIcon size={13} /> },
                 ] as const
-              ).map(([id, label]) => (
+              ).map((item) => (
                 <button
-                  key={id}
+                  key={item.id}
                   type="button"
                   role="tab"
-                  aria-selected={activeChallenge === id}
-                  className={`proto-chip ${activeChallenge === id ? 'proto-chip--active' : ''}`.trim()}
+                  aria-selected={activeChallenge === item.id}
+                  className={`proto-chip ${activeChallenge === item.id ? 'proto-chip--active' : ''}`.trim()}
                   onClick={() => {
-                    setActiveChallenge(id);
+                    setActiveChallenge(item.id);
                     setRuleOpen(false);
                   }}
                 >
-                  {label}
+                  {item.icon}
+                  <span>{item.label}</span>
                 </button>
               ))}
             </div>
@@ -742,21 +782,36 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
               >
                 <div className="proto-inline-between">
                   <h2 className="proto-card-title">Effort relatif pondéré</h2>
-                  <div className="proto-chip-row">
-                    <button
-                      type="button"
-                      className={`proto-chip ${effortMode === 'coop' ? 'proto-chip--active' : ''}`.trim()}
-                      onClick={() => setEffortMode('coop')}
-                    >
-                      Cagnotte 110 %
-                    </button>
-                    <button
-                      type="button"
-                      className={`proto-chip ${effortMode === 'duel' ? 'proto-chip--active' : ''}`.trim()}
-                      onClick={() => setEffortMode('duel')}
-                    >
-                      Duel 115 %
-                    </button>
+                  <div className="proto-actions-row">
+                    <div className="proto-chip-row">
+                      <button
+                        type="button"
+                        className={`proto-chip ${effortMode === 'coop' ? 'proto-chip--active' : ''}`.trim()}
+                        onClick={() => setEffortMode('coop')}
+                      >
+                        Cagnotte 110 %
+                      </button>
+                      <button
+                        type="button"
+                        className={`proto-chip ${effortMode === 'duel' ? 'proto-chip--active' : ''}`.trim()}
+                        onClick={() => setEffortMode('duel')}
+                      >
+                        Duel 115 %
+                      </button>
+                    </div>
+                    {renderRuleToggle()}
+                  </div>
+                </div>
+
+                <div
+                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!ruleOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <p className="proto-card-text proto-mt-2">
+                      1 km sur un contrat de 25 km pèse autant que 2 km sur 50 km, plafonné à{' '}
+                      {effortMode === 'coop' ? '110 %' : '115 %'} pour éviter toute surenchère.
+                    </p>
                   </div>
                 </div>
 
@@ -800,35 +855,16 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   </div>
                 </div>
 
-                <div className="proto-post-footer">
-                  <button
-                    type="button"
-                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
-                    aria-expanded={ruleOpen}
-                    onClick={() => setRuleOpen((prev) => !prev)}
-                  >
-                    <span>Règle</span>
-                  </button>
+                <div className="proto-post-footer proto-post-footer--end">
                   <button
                     type="button"
                     className={`proto-link-action ${challengeSimOpen ? 'proto-link-action--active' : ''}`.trim()}
                     aria-expanded={challengeSimOpen}
                     onClick={() => setChallengeSimOpen((prev) => !prev)}
                   >
-                    <span>Simuler (démo)</span>
+                    <SlidersIcon size={13} />
+                    <span>Démo</span>
                   </button>
-                </div>
-
-                <div
-                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
-                  aria-hidden={!ruleOpen}
-                >
-                  <div className="proto-collapse__inner">
-                    <p className="proto-card-text proto-mt-2">
-                      1 km sur un contrat de 25 km pèse autant que 2 km sur 50 km, plafonné à{' '}
-                      {effortMode === 'coop' ? '110 %' : '115 %'} pour éviter toute surenchère.
-                    </p>
-                  </div>
                 </div>
 
                 <div
@@ -868,14 +904,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   <h2 className="proto-card-title">
                     Relais de constance · {relayScore.averagePct} %
                   </h2>
-                  <button
-                    type="button"
-                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
-                    aria-expanded={ruleOpen}
-                    onClick={() => setRuleOpen((prev) => !prev)}
-                  >
-                    <span>Règle</span>
-                  </button>
+                  {renderRuleToggle()}
                 </div>
 
                 <div
@@ -911,14 +940,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   <h2 className="proto-card-title">
                     Bingo d’équilibre · {bingoSummary.completedCount}/{bingoSummary.totalCount}
                   </h2>
-                  <button
-                    type="button"
-                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
-                    aria-expanded={ruleOpen}
-                    onClick={() => setRuleOpen((prev) => !prev)}
-                  >
-                    <span>Règle</span>
-                  </button>
+                  {renderRuleToggle()}
                 </div>
 
                 <div
@@ -962,14 +984,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
               >
                 <div className="proto-inline-between">
                   <h2 className="proto-card-title">Caps croisés</h2>
-                  <button
-                    type="button"
-                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
-                    aria-expanded={ruleOpen}
-                    onClick={() => setRuleOpen((prev) => !prev)}
-                  >
-                    <span>Règle</span>
-                  </button>
+                  {renderRuleToggle()}
                 </div>
 
                 <div
@@ -995,15 +1010,15 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   </div>
                 </div>
 
-                <div className="proto-post-footer">
-                  <span />
+                <div className="proto-post-footer proto-post-footer--end">
                   <button
                     type="button"
                     className={`proto-link-action ${capSimOpen ? 'proto-link-action--active' : ''}`.trim()}
                     aria-expanded={capSimOpen}
                     onClick={() => setCapSimOpen((prev) => !prev)}
                   >
-                    <span>Simuler (démo)</span>
+                    <SlidersIcon size={13} />
+                    <span>Démo</span>
                   </button>
                 </div>
 
@@ -1044,21 +1059,35 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
               >
                 <div className="proto-inline-between">
                   <h2 className="proto-card-title">Équipes équilibrées</h2>
-                  <div className="proto-chip-row">
-                    <button
-                      type="button"
-                      className={`proto-chip ${teamFormat === '2v2' ? 'proto-chip--active' : ''}`.trim()}
-                      onClick={() => setTeamFormat('2v2')}
-                    >
-                      2v2
-                    </button>
-                    <button
-                      type="button"
-                      className={`proto-chip ${teamFormat === '3v3' ? 'proto-chip--active' : ''}`.trim()}
-                      onClick={() => setTeamFormat('3v3')}
-                    >
-                      3v3
-                    </button>
+                  <div className="proto-actions-row">
+                    <div className="proto-chip-row">
+                      <button
+                        type="button"
+                        className={`proto-chip ${teamFormat === '2v2' ? 'proto-chip--active' : ''}`.trim()}
+                        onClick={() => setTeamFormat('2v2')}
+                      >
+                        2v2
+                      </button>
+                      <button
+                        type="button"
+                        className={`proto-chip ${teamFormat === '3v3' ? 'proto-chip--active' : ''}`.trim()}
+                        onClick={() => setTeamFormat('3v3')}
+                      >
+                        3v3
+                      </button>
+                    </div>
+                    {renderRuleToggle()}
+                  </div>
+                </div>
+
+                <div
+                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!ruleOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <p className="proto-card-text proto-mt-2">
+                      Répartition automatique par affinités et régularité (plafond 115 %).
+                    </p>
                   </div>
                 </div>
 
@@ -1077,29 +1106,6 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                     </div>
                   ))}
                 </div>
-
-                <div className="proto-post-footer">
-                  <button
-                    type="button"
-                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
-                    aria-expanded={ruleOpen}
-                    onClick={() => setRuleOpen((prev) => !prev)}
-                  >
-                    <span>Règle</span>
-                  </button>
-                  <span />
-                </div>
-
-                <div
-                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
-                  aria-hidden={!ruleOpen}
-                >
-                  <div className="proto-collapse__inner">
-                    <p className="proto-card-text proto-mt-2">
-                      Répartition automatique par affinités et régularité (plafond 115 %).
-                    </p>
-                  </div>
-                </div>
               </Card>
             ) : null}
 
@@ -1112,10 +1118,26 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
               >
                 <div className="proto-inline-between">
                   <h2 className="proto-card-title">Pierre à l’édifice</h2>
-                  <strong className="myrte-tabular">
-                    {coopFiltered.totalSessions} / {coopFiltered.targetSessions} séances
-                  </strong>
+                  <div className="proto-actions-row">
+                    <strong className="myrte-tabular">
+                      {coopFiltered.totalSessions} / {coopFiltered.targetSessions}
+                    </strong>
+                    {renderRuleToggle()}
+                  </div>
                 </div>
+
+                <div
+                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
+                  aria-hidden={!ruleOpen}
+                >
+                  <div className="proto-collapse__inner">
+                    <p className="proto-card-text proto-mt-2">
+                      Prénoms limités à vos Amis, jauge agrégée anonyme pour la communauté (
+                      {coopFiltered.otherUsersSessions} séances).
+                    </p>
+                  </div>
+                </div>
+
                 <div className="proto-progress-track proto-mt-2">
                   <div
                     className="proto-progress-fill"
@@ -1134,35 +1156,16 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   ))}
                 </ul>
 
-                <div className="proto-post-footer">
-                  <button
-                    type="button"
-                    className={`proto-link-action ${ruleOpen ? 'proto-link-action--active' : ''}`.trim()}
-                    aria-expanded={ruleOpen}
-                    onClick={() => setRuleOpen((prev) => !prev)}
-                  >
-                    <span>Règle</span>
-                  </button>
+                <div className="proto-post-footer proto-post-footer--end">
                   <button
                     type="button"
                     className={`proto-link-action ${challengeSimOpen ? 'proto-link-action--active' : ''}`.trim()}
                     aria-expanded={challengeSimOpen}
                     onClick={() => setChallengeSimOpen((prev) => !prev)}
                   >
-                    <span>Simuler (démo)</span>
+                    <SlidersIcon size={13} />
+                    <span>Démo</span>
                   </button>
-                </div>
-
-                <div
-                  className={`proto-collapse ${ruleOpen ? 'proto-collapse--open' : ''}`.trim()}
-                  aria-hidden={!ruleOpen}
-                >
-                  <div className="proto-collapse__inner">
-                    <p className="proto-card-text proto-mt-2">
-                      Prénoms limités à vos Amis, jauge agrégée anonyme pour la communauté (
-                      {coopFiltered.otherUsersSessions} séances).
-                    </p>
-                  </div>
                 </div>
 
                 <div
@@ -1194,70 +1197,70 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
               data-myrte-type="card"
               data-myrte-label="Sorties locales sans GPS"
             >
-              <div className="proto-inline-between">
-                <div className="proto-inline-label">
-                  <MapPinIcon size={18} />
-                  <h2 className="proto-card-title">Sorties locales par ville</h2>
-                </div>
-                <span className="proto-history-meta">Ville + rayon · sans GPS</span>
+              <div className="proto-inline-label">
+                <MapPinIcon size={18} />
+                <h2 className="proto-card-title">Sorties locales</h2>
               </div>
 
-              <div className="proto-grid proto-grid--2 proto-mt-3">
-                <div className="proto-field">
-                  <label htmlFor="outing-city" className="proto-field__label">
-                    Ville repère
-                  </label>
-                  <select
-                    id="outing-city"
-                    className="proto-input"
-                    value={selectedCity}
-                    onChange={(e) => setSelectedCity(e.target.value as LorraineCity)}
-                  >
-                    {LORRAINE_CITIES.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="proto-field">
-                  <label htmlFor="outing-radius" className="proto-field__label">
-                    Rayon autour de {selectedCity} : {radiusKm} km
-                  </label>
-                  <input
-                    id="outing-radius"
-                    type="range"
-                    min={5}
-                    max={50}
-                    step={5}
-                    value={radiusKm}
-                    onChange={(e) => setRadiusKm(Number(e.target.value))}
-                  />
-                </div>
+              <div className="proto-filter-bar proto-mt-3">
+                <MapPinIcon size={15} className="proto-filter-bar__icon" />
+                <select
+                  id="outing-city"
+                  aria-label="Ville repère"
+                  className="proto-select proto-filter-bar__city"
+                  value={selectedCity}
+                  onChange={(e) => setSelectedCity(e.target.value as LorraineCity)}
+                >
+                  {LORRAINE_CITIES.map((city) => (
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  id="outing-radius"
+                  aria-label={`Rayon autour de ${selectedCity} : ${radiusKm} km`}
+                  type="range"
+                  min={5}
+                  max={50}
+                  step={5}
+                  className="proto-filter-bar__range"
+                  value={radiusKm}
+                  onChange={(e) => setRadiusKm(Number(e.target.value))}
+                />
+                <span className="proto-filter-bar__km myrte-tabular">{radiusKm} km</span>
               </div>
 
               <div className="proto-mt-3">
                 {visibleOutings.length === 0 ? (
                   <p className="proto-card-text">
-                    Aucune sortie dans ce rayon. Élargissez à 25–35 km pour voir plus de créneaux.
+                    Aucune sortie dans ce rayon. Élargissez le curseur pour en afficher davantage.
                   </p>
                 ) : (
                   <div className="proto-list-group">
                     {visibleOutings.map((outing) => {
                       const joined = store.joinedOutingIds.includes(outing.id);
                       return (
-                        <div key={outing.id} className="proto-list-row">
-                          <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-                            <div className="proto-inline-label">
-                              <strong>{outing.title}</strong>
-                              <StatusBadge tone="info">
-                                {outing.city} ({outing.distanceFromCityKm} km)
-                              </StatusBadge>
-                            </div>
-                            <div className="proto-history-meta proto-mt-2">
-                              {outing.dayLabel} · {outing.fixedTime} · {outing.minutes} min (
-                              {outing.km} km) · {outing.organizer} · {outing.participantsCount}{' '}
-                              inscrits
+                        <div key={outing.id} className="proto-list-row proto-outing-row">
+                          <div className="proto-day-chip" aria-hidden="true">
+                            <strong>{getShortDayCode(outing.dayLabel)}</strong>
+                            <span>{outing.fixedTime}</span>
+                          </div>
+                          <div style={{ flex: '1 1 180px', minWidth: 0 }}>
+                            <strong>{outing.title}</strong>
+                            <div className="proto-meta-icons proto-meta-icons--tight">
+                              <span className="proto-meta-icon">
+                                <MapPinIcon size={12} />
+                                <span>{outing.city}</span>
+                              </span>
+                              <span className="proto-meta-icon">
+                                <ClockIcon size={12} />
+                                <span>{outing.minutes} min</span>
+                              </span>
+                              <span className="proto-meta-icon">
+                                <UsersIcon size={12} />
+                                <span>{outing.participantsCount}</span>
+                              </span>
                             </div>
                           </div>
                           <Button
@@ -1281,7 +1284,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                               )
                             }
                           >
-                            {joined ? 'Ajoutée à ma semaine' : 'Je participe'}
+                            {joined ? 'Inscrit' : 'Rejoindre'}
                           </Button>
                         </div>
                       );
@@ -1304,25 +1307,22 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                 </div>
                 <div className="proto-qr-row proto-mt-3">
                   <div className="proto-qr-box">{renderStaticInviteQrSvg()}</div>
-                  <div style={{ flex: '1 1 180px', minWidth: 0 }}>
-                    <p className="proto-card-text">Invitation directe · acceptation mutuelle.</p>
-                    <div className="proto-actions-row proto-mt-2">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        icon={inviteCopied ? <CheckCircleIcon size={14} /> : <CopyIcon size={14} />}
-                        onClick={() => {
-                          if (typeof navigator !== 'undefined' && 'clipboard' in navigator) {
-                            void navigator.clipboard.writeText(
-                              `https://myrte.app/invite/${personaId}-cercle`,
-                            );
-                          }
-                          setInviteCopied(true);
-                        }}
-                      >
-                        {inviteCopied ? 'Lien copié' : 'Copier le lien'}
-                      </Button>
-                    </div>
+                  <div style={{ flex: '1 1 150px', minWidth: 0 }}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={inviteCopied ? <CheckCircleIcon size={14} /> : <CopyIcon size={14} />}
+                      onClick={() => {
+                        if (typeof navigator !== 'undefined' && 'clipboard' in navigator) {
+                          void navigator.clipboard.writeText(
+                            `https://myrte.app/invite/${personaId}-cercle`,
+                          );
+                        }
+                        setInviteCopied(true);
+                      }}
+                    >
+                      {inviteCopied ? 'Lien copié' : 'Copier le lien'}
+                    </Button>
                   </div>
                 </div>
               </Card>
@@ -1335,15 +1335,13 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
               >
                 <div className="proto-inline-label">
                   <UsersIcon size={18} />
-                  <h2 className="proto-card-title">
-                    Amis &amp; Cercle rapproché ({visibleMembers.length})
-                  </h2>
+                  <h2 className="proto-card-title">Amis ({visibleMembers.length})</h2>
                 </div>
                 <input
                   type="search"
                   className="proto-input proto-mt-2"
-                  placeholder="Rechercher par prénom ou ville..."
-                  aria-label="Rechercher un ami par prénom ou ville"
+                  placeholder="Filtrer…"
+                  aria-label="Filtrer un ami par prénom ou ville"
                   value={friendSearch}
                   onChange={(e) => setFriendSearch(e.target.value)}
                 />

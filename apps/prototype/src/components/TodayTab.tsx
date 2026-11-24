@@ -6,12 +6,18 @@ import {
   Card,
   CheckCircleIcon,
   ChevronDownIcon,
+  ClockIcon,
   HeartHandshakeIcon,
+  MapPinIcon,
+  MountainIcon,
   PauseCircleIcon,
   PlusIcon,
   ShareIcon,
   SlidersIcon,
   StatusBadge,
+  UserIcon,
+  UsersIcon,
+  XIcon,
   ZapIcon,
   type ToneVariant,
 } from '@myrte/ui';
@@ -23,7 +29,6 @@ import {
   type ActivePersonaId,
   type AdaptationType,
   type ObstacleKind,
-  type SessionRecord,
   type SessionStatus,
   type SportId,
 } from '../data/cercle-axel-seed';
@@ -47,6 +52,7 @@ import {
   type WeekMode,
 } from '../state/prototype-store';
 import { MemberAvatar } from './MemberAvatar';
+import { cleanDayLabel, cleanTimeCueLabel, getShortDayCode, SportIcon } from './SportIcon';
 import { StoryCardGenerator, buildSessionStorySummary } from './StoryCardGenerator';
 
 export interface TodayTabProps {
@@ -98,6 +104,22 @@ function getCompletedStatusBadge(
   }
 }
 
+function getDayNodeStatusModifier(status: SessionStatus): string {
+  switch (status) {
+    case 'completed_as_planned':
+    case 'completed_plus':
+      return 'proto-day-node--done';
+    case 'completed_adapted':
+      return 'proto-day-node--adapted';
+    case 'rest_decision':
+      return 'proto-day-node--rest';
+    case 'cancelled':
+      return 'proto-day-node--cancelled';
+    case 'planned':
+      return 'proto-day-node--planned';
+  }
+}
+
 function getRowStatusDotClass(status: SessionStatus): string {
   switch (status) {
     case 'completed_as_planned':
@@ -112,21 +134,6 @@ function getRowStatusDotClass(status: SessionStatus): string {
     case 'planned':
       return 'proto-status-dot proto-status-dot--planned';
   }
-}
-
-function formatSessionMetadata(session: SessionRecord): string {
-  const isPlanned = session.status === 'planned';
-  const minutes = isPlanned
-    ? session.plannedMinutes
-    : session.actualMinutes > 0
-      ? session.actualMinutes
-      : session.plannedMinutes;
-  const km = isPlanned ? session.plannedKm : session.actualKm;
-  const parts = [session.sportLabel, session.dayLabel, session.timeCueLabel, `${minutes} min`];
-  if (km > 0) {
-    parts.push(`${km} km`);
-  }
-  return parts.join(' · ');
 }
 
 export function TodayTab({
@@ -335,8 +342,69 @@ export function TodayTab({
   const showFocusColumn = viewportMode === 'desktop' || mobileSubView === 'focus';
   const showWeekColumn = viewportMode === 'desktop' || mobileSubView === 'week';
 
+  const displayMinutes = featuredSession
+    ? featuredSession.status === 'planned'
+      ? featuredSession.plannedMinutes
+      : featuredSession.actualMinutes > 0
+        ? featuredSession.actualMinutes
+        : featuredSession.plannedMinutes
+    : 0;
+  const displayKm = featuredSession
+    ? featuredSession.status === 'planned'
+      ? featuredSession.plannedKm
+      : featuredSession.actualKm
+    : 0;
+  const displayElev = featuredSession
+    ? featuredSession.status === 'planned'
+      ? featuredSession.plannedElevationM
+      : featuredSession.actualElevationM
+    : 0;
+
+  const weekStrip = (
+    <div className="proto-week-strip" role="group" aria-label="Accès rapide aux séances de S4">
+      {s4Sessions.map((session) => {
+        const isSelected = featuredSession?.id === session.id;
+        const statusModifier = getDayNodeStatusModifier(session.status);
+        const dotIcon =
+          session.status === 'completed_as_planned' || session.status === 'completed_plus' ? (
+            <CheckCircleIcon size={15} />
+          ) : session.status === 'completed_adapted' ? (
+            <ZapIcon size={14} />
+          ) : session.status === 'rest_decision' ? (
+            <PauseCircleIcon size={14} />
+          ) : session.status === 'cancelled' ? (
+            <XIcon size={14} />
+          ) : (
+            <SportIcon sportId={session.sportId} size={14} />
+          );
+
+        return (
+          <button
+            key={session.id}
+            type="button"
+            className={`proto-day-node ${statusModifier} ${isSelected ? 'proto-day-node--selected' : ''}`.trim()}
+            aria-label={`${cleanDayLabel(session.dayLabel)} : ${session.title}`}
+            aria-pressed={isSelected}
+            onClick={() => {
+              setFocusedSessionId(session.id);
+              setStoryOpen(false);
+              setAdjustOpen(false);
+            }}
+          >
+            <span className="proto-day-node__day">{getShortDayCode(session.dayLabel)}</span>
+            <span className="proto-day-node__dot" aria-hidden="true">
+              {dotIcon}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const heroSection = (
     <div className="proto-today-focus">
+      {viewportMode === 'mobile' && s4Sessions.length > 0 ? weekStrip : null}
+
       {bannerNote ? (
         <div className="proto-inline-notice" role="status" aria-live="polite">
           <span>{bannerNote}</span>
@@ -362,15 +430,64 @@ export function TodayTab({
           data-myrte-label="Aujourd'hui : Séance prioritaire"
         >
           <div className="proto-hero-session__head">
-            <h2 id="hero-session-title" className="proto-hero-session__title">
-              {featuredSession.title}
-            </h2>
+            <div className="proto-hero-session__lead">
+              <span className="proto-sport-badge">
+                <SportIcon sportId={featuredSession.sportId} size={17} />
+              </span>
+              <span className="proto-hero-session__sport">{featuredSession.sportLabel}</span>
+            </div>
             {completedBadge ? (
               <StatusBadge tone={completedBadge.tone}>{completedBadge.label}</StatusBadge>
-            ) : null}
+            ) : (
+              <span className="proto-time-pill">
+                {getShortDayCode(featuredSession.dayLabel)} ·{' '}
+                {cleanTimeCueLabel(featuredSession.timeCueLabel)}
+              </span>
+            )}
           </div>
 
-          <p className="proto-hero-session__meta">{formatSessionMetadata(featuredSession)}</p>
+          <h2 id="hero-session-title" className="proto-hero-session__title proto-mt-2">
+            {featuredSession.title}
+          </h2>
+
+          <div className="proto-meta-icons">
+            <span className="proto-meta-icon">
+              <ClockIcon size={14} />
+              <span>{displayMinutes} min</span>
+            </span>
+            {displayKm > 0 ? (
+              <span className="proto-meta-icon">
+                <MapPinIcon size={14} />
+                <span>{String(displayKm).replace('.', ',')} km</span>
+              </span>
+            ) : null}
+            {displayElev > 0 ? (
+              <span className="proto-meta-icon">
+                <MountainIcon size={14} />
+                <span>{displayElev} m D+</span>
+              </span>
+            ) : null}
+            <span className="proto-meta-icon">
+              {featuredSession.socialContext === 'solo' ? (
+                <UserIcon size={14} />
+              ) : (
+                <UsersIcon size={14} />
+              )}
+              <span>
+                {featuredSession.socialContext === 'group'
+                  ? 'Groupe'
+                  : featuredSession.socialContext === 'duo'
+                    ? 'Duo'
+                    : 'Solo'}
+              </span>
+            </span>
+            {completedBadge ? (
+              <span className="proto-meta-icon">
+                <CalendarClockIcon size={14} />
+                <span>{cleanDayLabel(featuredSession.dayLabel)}</span>
+              </span>
+            ) : null}
+          </div>
 
           {featuredSession.status === 'planned' ? (
             <div className="proto-hero-session__actions">
@@ -383,7 +500,7 @@ export function TodayTab({
                 data-myrte-type="bouton"
                 data-myrte-label="Valider la séance comme prévu"
               >
-                Valider la séance
+                Valider
               </Button>
 
               <button
@@ -395,7 +512,7 @@ export function TodayTab({
               >
                 <span className="proto-planb-btn__lead">
                   <ZapIcon size={16} />
-                  <strong>Activer le Plan B</strong>
+                  <strong>Plan B</strong>
                 </span>
                 <span className="proto-planb-btn__desc">{featuredSession.planBDescription}</span>
               </button>
@@ -440,7 +557,7 @@ export function TodayTab({
                       setAdjustOpen(false);
                     }}
                   >
-                    Séance suivante ({nextRemainingPlanned.dayLabel})
+                    Suivante ({cleanDayLabel(nextRemainingPlanned.dayLabel)})
                   </Button>
                 ) : null}
                 <Button
@@ -449,7 +566,7 @@ export function TodayTab({
                   icon={<ShareIcon size={15} />}
                   onClick={() => setStoryOpen((prev) => !prev)}
                 >
-                  {storyOpen ? 'Masquer la carte' : 'Carte visuelle'}
+                  {storyOpen ? 'Masquer' : 'Partager'}
                 </Button>
               </div>
             </div>
@@ -465,7 +582,7 @@ export function TodayTab({
               data-myrte-label="Ouvrir les options d'ajustement"
             >
               <SlidersIcon size={15} />
-              <span>Ajuster…</span>
+              <span>Ajuster</span>
             </button>
 
             {guide ? (
@@ -478,7 +595,7 @@ export function TodayTab({
                 data-myrte-label="Comprendre la séance"
               >
                 <BookOpenIcon size={15} />
-                <span>Comprendre</span>
+                <span>Repère</span>
               </button>
             ) : null}
           </div>
@@ -801,6 +918,8 @@ export function TodayTab({
           <div className="proto-progress-fill" style={{ width: `${progressBarPct}%` }} />
         </div>
 
+        {s4Sessions.length > 0 ? weekStrip : null}
+
         <div className="proto-inline-between">
           <p className="proto-today-week__summary">
             {kpis.completedCount} / {kpis.activeDenominator} réalisées
@@ -878,7 +997,10 @@ export function TodayTab({
                     <span className="proto-week-row__text">
                       <strong>{session.title}</strong>
                       <span>
-                        {session.dayLabel} · {session.plannedMinutes} min
+                        {cleanDayLabel(session.dayLabel)} · {session.plannedMinutes} min
+                        {session.plannedKm > 0
+                          ? ` · ${String(session.plannedKm).replace('.', ',')} km`
+                          : ''}
                       </span>
                     </span>
                   </span>
@@ -897,7 +1019,7 @@ export function TodayTab({
             icon={<PlusIcon size={15} />}
             onClick={() => setSundayOpen((prev) => !prev)}
           >
-            Sortie libre dimanche
+            Sortie libre
           </Button>
         </div>
 

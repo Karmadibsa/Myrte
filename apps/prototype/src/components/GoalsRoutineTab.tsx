@@ -3,14 +3,17 @@ import {
   Button,
   Card,
   ChevronDownIcon,
+  ClockIcon,
   DisclosurePanel,
   LightbulbIcon,
   LockIcon,
+  MapPinIcon,
   PlusIcon,
   RefreshCwIcon,
   StarIcon,
   StatusBadge,
   TrashIcon,
+  UserIcon,
   UsersIcon,
   ZapIcon,
 } from '@myrte/ui';
@@ -37,6 +40,7 @@ import {
   updateGoalVisibility,
   type PrototypeStoreState,
 } from '../state/prototype-store';
+import { getShortDayCode, SportIcon } from './SportIcon';
 
 export interface GoalsRoutineTabProps {
   personaId: ActivePersonaId;
@@ -187,7 +191,7 @@ export function GoalsRoutineTab({
               data-myrte-label="Ajouter un objectif"
               onClick={() => setGoalFormOpen((p) => !p)}
             >
-              Nouvel objectif
+              Objectif
             </Button>
           ) : null}
           {subTab === 'routine' ? (
@@ -210,9 +214,9 @@ export function GoalsRoutineTab({
       <div className="proto-segment" role="tablist" aria-label="Sous-sections Objectifs et Routine">
         {(
           [
-            ['goals', `Mes objectifs (${goals.length})`],
-            ['routine', `Semaine-Type (${slots.length})`],
-            ['guides', 'Comprendre'],
+            ['goals', 'Objectifs'],
+            ['routine', 'Semaine-Type'],
+            ['guides', 'Repères'],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -343,6 +347,7 @@ export function GoalsRoutineTab({
                 const isRegularity = goal.category === 'regularity';
                 const visOpen = openVisibilityGoalId === goal.id;
                 const visBadge = renderVisibilityPillContent(goal.visibility);
+                const circumference = 138.23;
 
                 return (
                   <Card
@@ -366,29 +371,58 @@ export function GoalsRoutineTab({
                       </button>
                     </div>
 
-                    <h3 className="proto-card-title proto-mt-2">{goal.title}</h3>
+                    <div className="proto-goal-main">
+                      <div className="proto-goal-ring" aria-hidden="true">
+                        <svg
+                          width="54"
+                          height="54"
+                          viewBox="0 0 54 54"
+                          className="proto-goal-ring__svg"
+                        >
+                          <circle
+                            cx="27"
+                            cy="27"
+                            r="22"
+                            fill="none"
+                            stroke="var(--color-border-subtle)"
+                            strokeWidth="4.5"
+                          />
+                          <circle
+                            cx="27"
+                            cy="27"
+                            r="22"
+                            fill="none"
+                            stroke={pct >= 100 ? 'var(--color-success)' : 'var(--color-brand)'}
+                            strokeWidth="4.5"
+                            strokeLinecap="round"
+                            strokeDasharray={circumference}
+                            strokeDashoffset={circumference * (1 - pct / 100)}
+                          />
+                        </svg>
+                        <span className="proto-goal-ring__val">{pct}%</span>
+                      </div>
 
-                    <div className="proto-metric-line proto-card-text">
-                      <span>
-                        <strong>
-                          {goal.currentValue} / {goal.targetValue}
-                          {goal.unit.trim().startsWith('/') ? '' : ` ${goal.unit}`}
-                        </strong>{' '}
-                        <span className="proto-metric-line__horizon">· {goal.deadlineLabel}</span>
-                      </span>
-                      <span className="proto-metric-line__pct">{pct} %</span>
+                      <div className="proto-goal-info">
+                        <h3 className="proto-card-title">{goal.title}</h3>
+                        <div className="proto-card-text myrte-tabular">
+                          <strong>
+                            {goal.currentValue} / {goal.targetValue}
+                            {goal.unit.trim().startsWith('/') ? '' : ` ${goal.unit}`}
+                          </strong>{' '}
+                          <span className="proto-metric-line__horizon">· {goal.deadlineLabel}</span>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="proto-goal-card__bottom">
-                      <div className="proto-progress-track" aria-hidden="true">
-                        <div className="proto-progress-fill" style={{ width: `${pct}%` }} />
-                      </div>
-
-                      <div className="proto-inline-between proto-mt-3">
+                      <div className="proto-inline-between">
                         {isRegularity ? (
-                          <span className="proto-auto-hint">
+                          <span
+                            className="proto-auto-hint"
+                            title="Calculé automatiquement selon vos séances"
+                          >
                             <RefreshCwIcon size={13} />
-                            <span>Synchronisé avec vos séances</span>
+                            <span>Auto</span>
                           </span>
                         ) : (
                           <div
@@ -425,16 +459,16 @@ export function GoalsRoutineTab({
 
                         <button
                           type="button"
-                          className={`proto-visibility-trigger ${visOpen ? 'proto-visibility-trigger--open' : ''}`.trim()}
+                          className={`proto-visibility-trigger proto-visibility-trigger--icon ${visOpen ? 'proto-visibility-trigger--open' : ''}`.trim()}
                           aria-expanded={visOpen}
                           aria-label={`Confidentialité de ${goal.title} : ${visBadge.label}`}
+                          title={`Visible par : ${visBadge.label}`}
                           onClick={() =>
                             setOpenVisibilityGoalId((prev) => (prev === goal.id ? null : goal.id))
                           }
                         >
                           {visBadge.icon}
-                          <span>{visBadge.label}</span>
-                          <ChevronDownIcon size={12} />
+                          <ChevronDownIcon size={11} />
                         </button>
                       </div>
 
@@ -444,19 +478,23 @@ export function GoalsRoutineTab({
                       >
                         <div className="proto-collapse__inner">
                           <div className="proto-chip-row proto-mt-3">
-                            {VISIBILITY_OPTIONS.map((opt) => (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                className={`proto-chip proto-chip--compact ${goal.visibility === opt.id ? 'proto-chip--active' : ''}`.trim()}
-                                onClick={() => {
-                                  onUpdateStore(updateGoalVisibility(store, goal.id, opt.id));
-                                  setOpenVisibilityGoalId(null);
-                                }}
-                              >
-                                {opt.label}
-                              </button>
-                            ))}
+                            {VISIBILITY_OPTIONS.map((opt) => {
+                              const optBadge = renderVisibilityPillContent(opt.id);
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  className={`proto-chip proto-chip--compact ${goal.visibility === opt.id ? 'proto-chip--active' : ''}`.trim()}
+                                  onClick={() => {
+                                    onUpdateStore(updateGoalVisibility(store, goal.id, opt.id));
+                                    setOpenVisibilityGoalId(null);
+                                  }}
+                                >
+                                  {optBadge.icon}
+                                  <span>{opt.label}</span>
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
@@ -769,11 +807,13 @@ export function GoalsRoutineTab({
               {slots.map((slot) => (
                 <Card key={slot.id} padding="md">
                   <div className="proto-inline-nowrap">
-                    <span className="proto-eyebrow">
-                      {slot.dayLabel} ·{' '}
-                      {slot.timeCue === 'fixed_time'
-                        ? slot.fixedTime
-                        : (TIME_CUE_OPTIONS.find((t) => t.id === slot.timeCue)?.label ?? '')}
+                    <span className="proto-inline-label">
+                      <span className="proto-day-badge">{getShortDayCode(slot.dayLabel)}</span>
+                      <span className="proto-eyebrow">
+                        {slot.timeCue === 'fixed_time'
+                          ? slot.fixedTime
+                          : (TIME_CUE_OPTIONS.find((t) => t.id === slot.timeCue)?.label ?? '')}
+                      </span>
                     </span>
                     <button
                       type="button"
@@ -785,24 +825,47 @@ export function GoalsRoutineTab({
                       <TrashIcon size={15} />
                     </button>
                   </div>
-                  <h3 className="proto-card-title proto-mt-2">{slot.title}</h3>
-                  <p className="proto-card-text">
-                    {slot.plannedMinutes} min
-                    {slot.plannedKm > 0 ? ` · ${slot.plannedKm} km` : ''} ·{' '}
-                    {slot.socialContext === 'group'
-                      ? 'En groupe'
-                      : slot.socialContext === 'duo'
-                        ? 'À deux'
-                        : 'En solo'}
-                  </p>
-                  <div
-                    className="proto-inline-label proto-mt-2"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    <ZapIcon size={13} />
-                    <span className="proto-history-meta" style={{ color: 'inherit' }}>
-                      Plan B : {slot.planBDescription}
+
+                  <div className="proto-slot-head proto-mt-2">
+                    <span
+                      className="proto-sport-badge proto-sport-badge--sm"
+                      title={slot.sportLabel}
+                    >
+                      <SportIcon sportId={slot.sportId} size={15} />
                     </span>
+                    <h3 className="proto-card-title">{slot.title}</h3>
+                  </div>
+
+                  <div className="proto-meta-icons">
+                    <span className="proto-meta-icon">
+                      <ClockIcon size={13} />
+                      <span>{slot.plannedMinutes} min</span>
+                    </span>
+                    {slot.plannedKm > 0 ? (
+                      <span className="proto-meta-icon">
+                        <MapPinIcon size={13} />
+                        <span>{String(slot.plannedKm).replace('.', ',')} km</span>
+                      </span>
+                    ) : null}
+                    <span className="proto-meta-icon">
+                      {slot.socialContext === 'solo' ? (
+                        <UserIcon size={13} />
+                      ) : (
+                        <UsersIcon size={13} />
+                      )}
+                      <span>
+                        {slot.socialContext === 'group'
+                          ? 'Groupe'
+                          : slot.socialContext === 'duo'
+                            ? 'Duo'
+                            : 'Solo'}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="proto-planb-line proto-mt-2">
+                    <ZapIcon size={13} />
+                    <span>{slot.planBDescription}</span>
                   </div>
                 </Card>
               ))}
