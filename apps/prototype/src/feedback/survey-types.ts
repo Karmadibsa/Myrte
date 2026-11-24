@@ -8,6 +8,63 @@ export type DeviceUsedId = 'smartphone' | 'desktop' | 'both';
 export type SankeyReadabilityId = 'tres_clair' | 'moyen_aide' | 'trop_complexe';
 export type DisclosureUsefulId = 'tres_utile' | 'utile_partiel' | 'pas_necessaire';
 export type BetaInterestId = 'oui_volontiers' | 'peut_etre_selon_temps' | 'non_juste_maquette';
+export type SurveyStepId = 'impressions' | 'clarity' | 'circle' | 'words' | 'profile';
+
+export interface SurveyStepMeta {
+  id: SurveyStepId;
+  shortLabel: string;
+  title: string;
+  subtitle: string;
+}
+
+export const SURVEY_STEPS: readonly SurveyStepMeta[] = [
+  {
+    id: 'impressions',
+    shortLabel: 'Ressenti',
+    title: 'Première impression',
+    subtitle: 'Deux notes rapides sur l’écran principal.',
+  },
+  {
+    id: 'clarity',
+    shortLabel: 'Lisibilité',
+    title: 'Bilan & simplicité',
+    subtitle: 'Ce qui vous aide à comprendre sans surcharge.',
+  },
+  {
+    id: 'circle',
+    shortLabel: 'Cercle',
+    title: 'Motivation sans pression',
+    subtitle: 'Sélectionnez tout ce qui vous parle dans Cercle.',
+  },
+  {
+    id: 'words',
+    shortLabel: 'En 2 mots',
+    title: 'À garder ou alléger',
+    subtitle: 'Facultatif — un mot suffit pour guider la suite.',
+  },
+  {
+    id: 'profile',
+    shortLabel: 'Suite',
+    title: 'Dernière étape',
+    subtitle: 'Votre intérêt pour la vraie version et votre lien.',
+  },
+];
+
+export const CLARITY_SCORE_LABELS: readonly string[] = [
+  'Confus',
+  'Hésitant',
+  'Correct',
+  'Clair',
+  'Évident',
+];
+
+export const PLAN_B_SCORE_LABELS: readonly string[] = [
+  'Inutile',
+  'Peu utile',
+  'Utile',
+  'Très utile',
+  'Indispensable',
+];
 
 export interface SurveyDraft {
   testerName: string;

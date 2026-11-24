@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { FEEDBACK_APP_VERSION, type FeedbackStorageLike } from './feedback-types';
 import {
+  CLARITY_SCORE_LABELS,
+  PLAN_B_SCORE_LABELS,
   SURVEY_FORM_NAME,
+  SURVEY_STEPS,
   SURVEY_STORAGE_KEY,
   buildSurveyNetlifyFields,
   createEmptySurveyDraft,
@@ -109,5 +112,14 @@ describe('survey-types', () => {
     expect(parsed.formName).toBe(SURVEY_FORM_NAME);
     expect(parsed.count).toBe(1);
     expect(parsed.items[0]?.tester_name).toBe('Stéphane');
+  });
+
+  it('defines 5 ordered wizard steps and 5 rating anchor labels', () => {
+    expect(SURVEY_STEPS).toHaveLength(5);
+    expect(new Set(SURVEY_STEPS.map((s) => s.id)).size).toBe(5);
+    expect(CLARITY_SCORE_LABELS).toHaveLength(5);
+    expect(PLAN_B_SCORE_LABELS).toHaveLength(5);
+    expect(CLARITY_SCORE_LABELS.every((label) => label.trim().length > 0)).toBe(true);
+    expect(PLAN_B_SCORE_LABELS.every((label) => label.trim().length > 0)).toBe(true);
   });
 });
