@@ -3,15 +3,19 @@ import {
   BookOpenIcon,
   Button,
   Card,
+  ChevronDownIcon,
   DisclosurePanel,
   DumbbellIcon,
   EyeIcon,
   LightbulbIcon,
   LockIcon,
   PlusIcon,
+  RefreshCwIcon,
+  StarIcon,
   StatusBadge,
   TargetIcon,
   TrashIcon,
+  UsersIcon,
   ZapIcon,
 } from '@myrte/ui';
 import {
@@ -52,12 +56,33 @@ const CATEGORY_LABELS: Record<GoalCategory, string> = {
   wellbeing: 'Bien-être /10',
 };
 
+const VISIBILITY_OPTIONS: readonly { id: VisibilityScope; label: string }[] = [
+  { id: 'private', label: 'Privé' },
+  { id: 'close_friends', label: 'Amis proches' },
+  { id: 'friends', label: 'Tous mes Amis' },
+];
+
+function renderVisibilityPillContent(visibility: VisibilityScope): {
+  icon: JSX.Element;
+  label: string;
+} {
+  switch (visibility) {
+    case 'private':
+      return { icon: <LockIcon size={12} />, label: 'Privé' };
+    case 'close_friends':
+      return { icon: <StarIcon size={12} />, label: 'Amis proches' };
+    case 'friends':
+      return { icon: <UsersIcon size={12} />, label: 'Amis' };
+  }
+}
+
 export function GoalsRoutineTab({
   personaId,
   store,
   onUpdateStore,
 }: GoalsRoutineTabProps): JSX.Element {
   const [subTab, setSubTab] = useState<GoalsSubTab>('goals');
+  const [openVisibilityGoalId, setOpenVisibilityGoalId] = useState<string | null>(null);
 
   const [goalFormOpen, setGoalFormOpen] = useState(false);
   const [newCategory, setNewCategory] = useState<GoalCategory>('sport_cap');
@@ -308,79 +333,128 @@ export function GoalsRoutineTab({
             <div className="proto-grid proto-grid--2">
               {goals.map((goal) => {
                 const pct = Math.min(100, Math.round((goal.currentValue / goal.targetValue) * 100));
+                const isRegularity = goal.category === 'regularity';
+                const visOpen = openVisibilityGoalId === goal.id;
+                const visBadge = renderVisibilityPillContent(goal.visibility);
+
                 return (
                   <Card
                     key={goal.id}
                     padding="md"
+                    className="proto-goal-card"
                     data-myrte-screen="Onglet 3 : Objectifs & Routine"
                     data-myrte-type="card"
                     data-myrte-label={`Objectif ${goal.title}`}
                   >
-                    <div className="proto-inline-between">
+                    <div className="proto-inline-nowrap">
                       <StatusBadge tone="brand" icon={<TargetIcon size={13} />}>
                         {CATEGORY_LABELS[goal.category]}
                       </StatusBadge>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={<TrashIcon size={14} />}
+                      <button
+                        type="button"
+                        className="proto-icon-btn proto-icon-btn--quiet proto-icon-btn--danger"
                         aria-label={`Supprimer ${goal.title}`}
+                        title="Supprimer cet objectif"
                         onClick={() => onUpdateStore(deleteGoal(store, goal.id))}
                       >
-                        Retirer
-                      </Button>
+                        <TrashIcon size={15} />
+                      </button>
                     </div>
 
                     <h3 className="proto-card-title proto-mt-2">{goal.title}</h3>
-                    <div className="proto-inline-between proto-card-text myrte-tabular">
+
+                    <div className="proto-metric-line proto-card-text">
                       <span>
                         <strong>
                           {goal.currentValue} / {goal.targetValue}
                           {goal.unit.trim().startsWith('/') ? '' : ` ${goal.unit}`}
                         </strong>{' '}
-                        · {goal.deadlineLabel}
+                        <span className="proto-metric-line__horizon">· {goal.deadlineLabel}</span>
                       </span>
-                      <span>{pct} %</span>
-                    </div>
-                    <div className="proto-progress-track proto-mt-2" aria-hidden="true">
-                      <div className="proto-progress-fill" style={{ width: `${pct}%` }} />
+                      <span className="proto-metric-line__pct">{pct} %</span>
                     </div>
 
-                    <div className="proto-inline-between proto-mt-3">
-                      <div className="proto-actions-row">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() =>
-                            onUpdateStore(updateGoalProgress(store, goal.id, goal.currentValue - 1))
-                          }
-                        >
-                          -1
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() =>
-                            onUpdateStore(updateGoalProgress(store, goal.id, goal.currentValue + 1))
-                          }
-                        >
-                          +1
-                        </Button>
+                    <div className="proto-goal-card__bottom">
+                      <div className="proto-progress-track" aria-hidden="true">
+                        <div className="proto-progress-fill" style={{ width: `${pct}%` }} />
                       </div>
-                      <select
-                        aria-label={`Visibilité pour ${goal.title}`}
-                        className="proto-select"
-                        value={goal.visibility}
-                        onChange={(e) =>
-                          onUpdateStore(
-                            updateGoalVisibility(store, goal.id, e.target.value as VisibilityScope),
-                          )
-                        }
+
+                      <div className="proto-inline-between proto-mt-3">
+                        {isRegularity ? (
+                          <span className="proto-auto-hint">
+                            <RefreshCwIcon size={13} />
+                            <span>Synchronisé avec vos séances</span>
+                          </span>
+                        ) : (
+                          <div
+                            className="proto-stepper-compact"
+                            role="group"
+                            aria-label={`Ajuster ${goal.title}`}
+                          >
+                            <button
+                              type="button"
+                              className="proto-stepper-compact__btn"
+                              aria-label={`Diminuer ${goal.title}`}
+                              onClick={() =>
+                                onUpdateStore(
+                                  updateGoalProgress(store, goal.id, goal.currentValue - 1),
+                                )
+                              }
+                            >
+                              −
+                            </button>
+                            <button
+                              type="button"
+                              className="proto-stepper-compact__btn"
+                              aria-label={`Augmenter ${goal.title}`}
+                              onClick={() =>
+                                onUpdateStore(
+                                  updateGoalProgress(store, goal.id, goal.currentValue + 1),
+                                )
+                              }
+                            >
+                              +
+                            </button>
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          className={`proto-visibility-trigger ${visOpen ? 'proto-visibility-trigger--open' : ''}`.trim()}
+                          aria-expanded={visOpen}
+                          aria-label={`Confidentialité de ${goal.title} : ${visBadge.label}`}
+                          onClick={() =>
+                            setOpenVisibilityGoalId((prev) => (prev === goal.id ? null : goal.id))
+                          }
+                        >
+                          {visBadge.icon}
+                          <span>{visBadge.label}</span>
+                          <ChevronDownIcon size={12} />
+                        </button>
+                      </div>
+
+                      <div
+                        className={`proto-collapse ${visOpen ? 'proto-collapse--open' : ''}`.trim()}
+                        aria-hidden={!visOpen}
                       >
-                        <option value="private">Privé</option>
-                        <option value="close_friends">Amis proches</option>
-                        <option value="friends">Tous mes Amis</option>
-                      </select>
+                        <div className="proto-collapse__inner">
+                          <div className="proto-chip-row proto-mt-3">
+                            {VISIBILITY_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                className={`proto-chip proto-chip--compact ${goal.visibility === opt.id ? 'proto-chip--active' : ''}`.trim()}
+                                onClick={() => {
+                                  onUpdateStore(updateGoalVisibility(store, goal.id, opt.id));
+                                  setOpenVisibilityGoalId(null);
+                                }}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </Card>
                 );
@@ -722,15 +796,15 @@ export function GoalsRoutineTab({
                         ? slot.fixedTime
                         : (TIME_CUE_OPTIONS.find((t) => t.id === slot.timeCue)?.label ?? '')}
                     </StatusBadge>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={<TrashIcon size={14} />}
+                    <button
+                      type="button"
+                      className="proto-icon-btn proto-icon-btn--quiet proto-icon-btn--danger"
                       aria-label={`Supprimer le créneau ${slot.title}`}
+                      title="Supprimer ce créneau"
                       onClick={() => onUpdateStore(deleteRoutineSlot(store, slot.id))}
                     >
-                      Retirer
-                    </Button>
+                      <TrashIcon size={15} />
+                    </button>
                   </div>
                   <h3 className="proto-card-title proto-mt-2">{slot.title}</h3>
                   <p className="proto-card-text">

@@ -259,6 +259,7 @@ export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProp
                 <Button
                   variant="secondary"
                   size="sm"
+                  className="proto-planb-demo-btn"
                   icon={<ZapIcon size={15} />}
                   disabled={demoOutcome === 'plan_b'}
                   onClick={() => setDemoOutcome('plan_b')}

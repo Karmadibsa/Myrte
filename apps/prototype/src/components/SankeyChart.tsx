@@ -199,16 +199,18 @@ export function SankeyChart({
               Contrat S1–S4
             </text>
 
-            <rect x="114" y="196" width="12" height="36" rx="5" fill="var(--color-info)" />
+            {summary.bonusCount > 0 ? (
+              <rect x="114" y="196" width="12" height="36" rx="5" fill="var(--color-info)" />
+            ) : null}
             <text
               x="104"
               y="219"
               textAnchor="end"
-              fill="var(--color-info)"
+              fill={summary.bonusCount > 0 ? 'var(--color-info)' : 'var(--color-text-muted)'}
               fontSize="12"
-              fontWeight="700"
+              fontWeight={summary.bonusCount > 0 ? '700' : '500'}
             >
-              +{summary.bonusCount} Bonus
+              {summary.bonusCount > 0 ? `+${summary.bonusCount} Bonus` : '0 Bonus'}
             </text>
 
             {/* Col 2 integrated cards (x=234..354): ribbons exit flush at x=354 */}

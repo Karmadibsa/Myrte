@@ -118,17 +118,22 @@ export function ProfileTab({
           Choisissez si deux proches qui ne se connaissent pas peuvent lire leurs encouragements
           réciproques sous vos séances (profil non cliquable) ou si tout reste cloisonné.
         </p>
-        <div className="proto-chip-row proto-mt-3">
+        <div
+          className="proto-segment proto-mt-3"
+          role="group"
+          aria-label="Confidentialité du Cercle"
+        >
           {(
             [
-              ['salon_convivial', 'Salon convivial (profils protégés)'],
-              ['cloisonne', 'Commentaires cloisonnés entre non-amis'],
+              ['salon_convivial', 'Salon convivial'],
+              ['cloisonne', 'Commentaires cloisonnés'],
             ] as [CommentPrivacyMode, string][]
           ).map(([modeId, label]) => (
             <button
               key={modeId}
               type="button"
-              className={`proto-chip ${store.commentPrivacy === modeId ? 'proto-chip--active' : ''}`.trim()}
+              className={`proto-segment__btn ${store.commentPrivacy === modeId ? 'proto-segment__btn--active' : ''}`.trim()}
+              aria-pressed={store.commentPrivacy === modeId}
               onClick={() => onUpdateStore({ ...store, commentPrivacy: modeId })}
             >
               {label}
@@ -192,15 +197,9 @@ export function ProfileTab({
         data-myrte-type="card"
         data-myrte-label="Signalements Bug ou idée"
       >
-        <div className="proto-inline-between">
-          <h2 className="proto-card-title">Pré-test &amp; retours</h2>
-          <StatusBadge tone="brand" icon={<CrosshairIcon size={13} />}>
-            Prototype v2
-          </StatusBadge>
-        </div>
-        <p className="proto-card-text proto-mt-2">
-          Pointez un élément à améliorer, répondez au questionnaire court ou réinitialisez les
-          données simulées dans ce navigateur.
+        <h2 className="proto-card-title">Pré-test &amp; retours</h2>
+        <p className="proto-card-text">
+          Pointez un élément à améliorer ou partagez votre avis sur l’application en 3 minutes.
         </p>
         <div className="proto-actions-row proto-mt-3">
           <Button
@@ -229,6 +228,10 @@ export function ProfileTab({
           >
             Donner mon avis (3 min){surveyCount > 0 ? ` (${surveyCount})` : ''}
           </Button>
+        </div>
+
+        <div className="proto-post-footer">
+          <span className="proto-history-meta">Données simulées dans ce navigateur</span>
           <Button
             variant="ghost"
             size="sm"

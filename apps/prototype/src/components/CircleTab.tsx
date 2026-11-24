@@ -132,6 +132,8 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
 
   const [newPostOpen, setNewPostOpen] = useState(false);
   const [privacyPanelOpen, setPrivacyPanelOpen] = useState(false);
+  const [challengeSimOpen, setChallengeSimOpen] = useState(false);
+  const [capSimOpen, setCapSimOpen] = useState(false);
   const [newPostTitle, setNewPostTitle] = useState('');
   const [newPostText, setNewPostText] = useState('');
   const [newPostVis, setNewPostVis] = useState<'friends' | 'close_friends'>('friends');
@@ -364,15 +366,16 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   Partager un mot
                 </Button>
 
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<LockIcon size={14} />}
+                <button
+                  type="button"
+                  className={`proto-icon-btn proto-icon-btn--quiet ${privacyPanelOpen ? 'proto-link-action--active' : ''}`.trim()}
                   aria-expanded={privacyPanelOpen}
+                  aria-label="Confidentialité des échanges"
+                  title="Confidentialité des échanges"
                   onClick={() => setPrivacyPanelOpen((p) => !p)}
                 >
-                  Confidentialité des échanges
-                </Button>
+                  <LockIcon size={15} />
+                </button>
               </div>
 
               <div
@@ -520,27 +523,29 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   <h2 className="proto-card-title proto-mt-3">{post.title}</h2>
                   <p className="proto-card-text">{post.summary}</p>
 
-                  <div className="proto-chip-row proto-mt-3">
-                    {(
-                      [
-                        ['motivate', 'Encourageant', <FlameIcon key="f" size={14} />],
-                        ['solid', 'Régulier', <ShieldCheckIcon key="s" size={14} />],
-                        ['adapted', 'Bien adapté', <ThumbsUpIcon key="t" size={14} />],
-                        ['cap', 'Cap franchi', <AwardIcon key="a" size={14} />],
-                      ] as const
-                    ).map(([kind, label, icon]) => (
-                      <button
-                        key={kind}
-                        type="button"
-                        className={`proto-chip ${post.myReaction === kind ? 'proto-chip--active' : ''}`.trim()}
-                        onClick={() => handleToggleReaction(post.id, kind)}
-                      >
-                        {icon}
-                        <span>
-                          {label} ({post.reactions[kind]})
-                        </span>
-                      </button>
-                    ))}
+                  <div className="proto-post-footer">
+                    <div className="proto-chip-row">
+                      {(
+                        [
+                          ['motivate', 'Encourageant', <FlameIcon key="f" size={14} />],
+                          ['solid', 'Régulier', <ShieldCheckIcon key="s" size={14} />],
+                          ['adapted', 'Bien adapté', <ThumbsUpIcon key="t" size={14} />],
+                          ['cap', 'Cap franchi', <AwardIcon key="a" size={14} />],
+                        ] as const
+                      ).map(([kind, label, icon]) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          className={`proto-chip proto-chip--compact ${post.myReaction === kind ? 'proto-chip--active' : ''}`.trim()}
+                          onClick={() => handleToggleReaction(post.id, kind)}
+                        >
+                          {icon}
+                          <span>
+                            {label} ({post.reactions[kind]})
+                          </span>
+                        </button>
+                      ))}
+                    </div>
 
                     <button
                       type="button"
@@ -662,8 +667,13 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
               <div className="proto-stack proto-mt-3">
                 <div>
                   <div className="proto-inline-between proto-card-text myrte-tabular">
-                    <span>
-                      Axel : {axelEffortKm} / 25 km (brut {axelRel.rawPct} %)
+                    <span className="proto-inline-label">
+                      <span className="proto-avatar proto-avatar--violet" aria-hidden="true">
+                        AM
+                      </span>
+                      <span>
+                        Axel : {axelEffortKm} / 25 km (brut {axelRel.rawPct} %)
+                      </span>
                     </span>
                     <strong>Retenu : {axelRel.cappedPct} %</strong>
                   </div>
@@ -677,8 +687,13 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
 
                 <div>
                   <div className="proto-inline-between proto-card-text myrte-tabular">
-                    <span>
-                      Prisca : {priscaEffortKm} / 50 km (brut {priscaRel.rawPct} %)
+                    <span className="proto-inline-label">
+                      <span className="proto-avatar proto-avatar--sage" aria-hidden="true">
+                        PB
+                      </span>
+                      <span>
+                        Prisca : {priscaEffortKm} / 50 km (brut {priscaRel.rawPct} %)
+                      </span>
                     </span>
                     <strong>Retenu : {priscaRel.cappedPct} %</strong>
                   </div>
@@ -690,21 +705,38 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   </div>
                 </div>
 
-                <div className="proto-actions-row">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => onUpdateStore(incrementRelativeEffort(store, 'axel', 4))}
+                <div>
+                  <button
+                    type="button"
+                    className={`proto-link-action ${challengeSimOpen ? 'proto-link-action--active' : ''}`.trim()}
+                    aria-expanded={challengeSimOpen}
+                    onClick={() => setChallengeSimOpen((prev) => !prev)}
                   >
-                    +4 km Axel
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => onUpdateStore(incrementRelativeEffort(store, 'prisca', 8))}
+                    <span>Simuler une avancée (démo)</span>
+                  </button>
+                  <div
+                    className={`proto-collapse ${challengeSimOpen ? 'proto-collapse--open' : ''}`.trim()}
+                    aria-hidden={!challengeSimOpen}
                   >
-                    +8 km Prisca
-                  </Button>
+                    <div className="proto-collapse__inner">
+                      <div className="proto-actions-row proto-mt-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => onUpdateStore(incrementRelativeEffort(store, 'axel', 4))}
+                        >
+                          +4 km Axel
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => onUpdateStore(incrementRelativeEffort(store, 'prisca', 8))}
+                        >
+                          +8 km Prisca
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </Card>
@@ -747,25 +779,46 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                       Axel · {axelPullups} / 3 tractions (
                       {Math.min(100, Math.round((axelPullups / 3) * 100))} %)
                     </span>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onUpdateStore(incrementAxelPullups(store))}
-                    >
-                      +1 traction
-                    </Button>
+                    {personaId === 'axel' ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onUpdateStore(incrementAxelPullups(store))}
+                      >
+                        +1 traction
+                      </Button>
+                    ) : null}
                   </div>
                   <div className="proto-inline-between proto-card-text">
                     <span>
                       William · {williamKm} / 10 km ({Math.min(100, williamKm * 10)} %)
                     </span>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onUpdateStore(incrementWilliamCap(store))}
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      className={`proto-link-action ${capSimOpen ? 'proto-link-action--active' : ''}`.trim()}
+                      aria-expanded={capSimOpen}
+                      onClick={() => setCapSimOpen((prev) => !prev)}
                     >
-                      +1 km
-                    </Button>
+                      <span>Simuler l’avancée de William</span>
+                    </button>
+                    <div
+                      className={`proto-collapse ${capSimOpen ? 'proto-collapse--open' : ''}`.trim()}
+                      aria-hidden={!capSimOpen}
+                    >
+                      <div className="proto-collapse__inner">
+                        <div className="proto-actions-row proto-mt-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => onUpdateStore(incrementWilliamCap(store))}
+                          >
+                            +1 km William
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </Card>
@@ -887,11 +940,11 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                 </ul>
                 <div className="proto-actions-row proto-mt-2">
                   <Button
-                    variant="primary"
+                    variant="secondary"
                     size="sm"
                     onClick={() => onUpdateStore(addCoopStone(store, personaId))}
                   >
-                    Ajouter ma pierre (+1 séance)
+                    +1 séance démo
                   </Button>
                 </div>
               </Card>
@@ -1089,14 +1142,24 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                             </div>
                           </div>
                         </div>
-                        <Button
-                          variant={isClose ? 'primary' : 'secondary'}
-                          size="sm"
-                          icon={<StarIcon size={13} />}
+                        <button
+                          type="button"
+                          className={`proto-star-btn ${isClose ? 'proto-star-btn--active' : ''}`.trim()}
+                          aria-pressed={isClose}
+                          aria-label={
+                            isClose
+                              ? `Retirer ${member.name} des Amis proches`
+                              : `Ajouter ${member.name} aux Amis proches`
+                          }
+                          title={
+                            isClose
+                              ? 'Ami proche (cliquer pour retirer)'
+                              : 'Ajouter aux Amis proches'
+                          }
                           onClick={() => handleToggleCloseFriend(member.id)}
                         >
-                          {isClose ? 'Ami proche' : 'Ami'}
-                        </Button>
+                          <StarIcon size={15} />
+                        </button>
                       </div>
                     );
                   })}

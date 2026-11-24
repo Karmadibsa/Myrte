@@ -60,30 +60,37 @@ export function SummaryTab({
   const weekMode = store.weekModes[personaId];
   const bodyTrack = store.bodyMetrics[personaId];
 
-  const sankey = computeSankeyFlows(personaSessions);
+  const scopedSessions =
+    sportFilter === 'all'
+      ? personaSessions
+      : personaSessions.filter((s) => s.sportId === sportFilter);
+
+  const sankey = computeSankeyFlows(scopedSessions);
   const overallKpi = computeWeeklyKpis(personaSessions, weekMode);
+  const scopedKpi = computeWeeklyKpis(scopedSessions, weekMode);
   const weeklySeries = computeWeeklySeries(personaSessions, routineCount);
   const socialRetention = computeSocialContextRetention(personaSessions);
 
-  const doneSessions = personaSessions.filter(
+  const doneSessions = scopedSessions.filter(
     (s) =>
       s.status === 'completed_as_planned' ||
       s.status === 'completed_plus' ||
       s.status === 'completed_adapted',
   );
-  const filteredSportSessions =
-    sportFilter === 'all' ? doneSessions : doneSessions.filter((s) => s.sportId === sportFilter);
-  const filteredMinutes = filteredSportSessions.reduce((sum, s) => sum + s.actualMinutes, 0);
-  const filteredKm =
-    Math.round(filteredSportSessions.reduce((sum, s) => sum + s.actualKm, 0) * 10) / 10;
+  const filteredMinutes = doneSessions.reduce((sum, s) => sum + s.actualMinutes, 0);
+  const filteredKm = Math.round(doneSessions.reduce((sum, s) => sum + s.actualKm, 0) * 10) / 10;
 
   const capGoal = personaGoals.find((g) => g.category === 'sport_cap') ?? personaGoals[0];
   const wellbeingGoal = personaGoals.find((g) => g.category === 'wellbeing');
 
-  const adaptWording =
+  const overallAdaptWording =
     overallKpi.counterfactualCount > 0
       ? `${overallKpi.counterfactualSavedMinutes} min maintenues grâce au Plan B`
       : `${overallKpi.adaptedKm} km réalisés en format adapté`;
+  const scopedAdaptWording =
+    scopedKpi.counterfactualCount > 0
+      ? `${scopedKpi.counterfactualSavedMinutes} min maintenues grâce au Plan B`
+      : `${scopedKpi.adaptedKm} km réalisés en format adapté`;
 
   return (
     <div className="proto-stack" data-myrte-screen="Onglet 4 : Bilan">
@@ -116,13 +123,13 @@ export function SummaryTab({
               subtitle={`Régularité ${overallKpi.regularityActivePct ?? 0} % · ${overallKpi.completedCount} séances bouclées`}
               badgeText="Carte Bilan Mensuel"
               metricsLine={`${overallKpi.totalMinutes} min · ${overallKpi.totalKm} km · ${overallKpi.adaptedCount} adaptées`}
-              highlightNote={adaptWording}
+              highlightNote={overallAdaptWording}
               onClose={() => setStoryOpen(false)}
               onShareToCircle={() =>
                 onUpdateStore(
                   publishStoryCardToFeed(store, personaId, {
                     title: 'Bilan du mois · S1 à S4',
-                    summary: `Régularité ${overallKpi.regularityActivePct ?? 0} % · ${overallKpi.totalMinutes} min · ${overallKpi.totalKm} km · ${adaptWording}`,
+                    summary: `Régularité ${overallKpi.regularityActivePct ?? 0} % · ${overallKpi.totalMinutes} min · ${overallKpi.totalKm} km · ${overallAdaptWording}`,
                     badge: 'Carte Bilan Mensuel',
                   }),
                 )
@@ -159,48 +166,7 @@ export function SummaryTab({
       <div key={subTab} className="proto-view-pane">
         {subTab === 'overview' ? (
           <div className="proto-stack">
-            <div className="proto-grid proto-grid--4">
-              <StatTile
-                label="Régularité active"
-                value={
-                  overallKpi.regularityActivePct === null
-                    ? 'Pause'
-                    : `${overallKpi.regularityActivePct} %`
-                }
-                meta={`Contrat initial : ${overallKpi.regularityInitialPct ?? 0} %`}
-                tone="success"
-                icon={<CheckCircleIcon size={16} />}
-                data-myrte-screen="Onglet 4 : Bilan"
-                data-myrte-type="card"
-                data-myrte-label="KPI Régularité A_actif"
-              />
-              <StatTile
-                label="Temps adapté"
-                value={`${overallKpi.adaptedMinutes} min`}
-                meta={`${overallKpi.adaptRatePct} % · ${adaptWording}`}
-                tone="warning"
-                icon={<RefreshCwIcon size={16} />}
-                data-myrte-screen="Onglet 4 : Bilan"
-                data-myrte-type="card"
-                data-myrte-label="KPI Volume adapté M_adapt"
-              />
-              <StatTile
-                label="Volume cumulé"
-                value={`${filteredMinutes} min`}
-                meta={`${filteredKm} km · ${filteredSportSessions.length} séances`}
-                tone="brand"
-                icon={<CalendarCheckIcon size={16} />}
-              />
-              <StatTile
-                label="Entraide Cercle"
-                value={`${store.socialInteractionsCount}`}
-                meta="Boosts, réactions & sorties"
-                tone="info"
-                icon={<HeartHandshakeIcon size={16} />}
-              />
-            </div>
-
-            <div className="proto-chip-row" role="group" aria-label="Filtrer le volume par sport">
+            <div className="proto-chip-row" role="group" aria-label="Filtrer le bilan par sport">
               {(
                 [
                   ['all', 'Tous sports'],
@@ -214,11 +180,61 @@ export function SummaryTab({
                   key={id}
                   type="button"
                   className={`proto-chip ${sportFilter === id ? 'proto-chip--active' : ''}`.trim()}
-                  onClick={() => setSportFilter(id)}
+                  onClick={() => {
+                    setSportFilter(id);
+                    setSelectedOutcome(null);
+                  }}
                 >
                   {label}
                 </button>
               ))}
+            </div>
+
+            <div className="proto-grid proto-grid--4">
+              <StatTile
+                label="Régularité active"
+                value={
+                  scopedKpi.regularityActivePct === null
+                    ? weekMode === 'pause'
+                      ? 'Pause'
+                      : '—'
+                    : `${scopedKpi.regularityActivePct} %`
+                }
+                meta={
+                  scopedSessions.length > 0
+                    ? `Contrat initial : ${scopedKpi.regularityInitialPct ?? 0} %`
+                    : 'Aucune séance pour ce sport'
+                }
+                tone="success"
+                icon={<CheckCircleIcon size={16} />}
+                data-myrte-screen="Onglet 4 : Bilan"
+                data-myrte-type="card"
+                data-myrte-label="KPI Régularité A_actif"
+              />
+              <StatTile
+                label="Temps adapté"
+                value={`${scopedKpi.adaptedMinutes} min`}
+                meta={`${scopedKpi.adaptRatePct} % · ${scopedAdaptWording}`}
+                tone="warning"
+                icon={<RefreshCwIcon size={16} />}
+                data-myrte-screen="Onglet 4 : Bilan"
+                data-myrte-type="card"
+                data-myrte-label="KPI Volume adapté M_adapt"
+              />
+              <StatTile
+                label="Volume cumulé"
+                value={`${filteredMinutes} min`}
+                meta={`${filteredKm} km · ${doneSessions.length} séances`}
+                tone="brand"
+                icon={<CalendarCheckIcon size={16} />}
+              />
+              <StatTile
+                label="Entraide Cercle"
+                value={`${store.socialInteractionsCount}`}
+                meta="Boosts, réactions & sorties"
+                tone="info"
+                icon={<HeartHandshakeIcon size={16} />}
+              />
             </div>
 
             <Card
@@ -234,12 +250,18 @@ export function SummaryTab({
               </div>
 
               <div className="proto-mt-2">
-                <SankeyChart
-                  summary={sankey}
-                  viewportMode={viewportMode}
-                  selectedOutcome={selectedOutcome}
-                  onSelectOutcome={setSelectedOutcome}
-                />
+                {scopedSessions.length === 0 ? (
+                  <p className="proto-card-text">
+                    Aucune séance enregistrée pour ce filtre sportif sur S1–S4.
+                  </p>
+                ) : (
+                  <SankeyChart
+                    summary={sankey}
+                    viewportMode={viewportMode}
+                    selectedOutcome={selectedOutcome}
+                    onSelectOutcome={setSelectedOutcome}
+                  />
+                )}
               </div>
             </Card>
           </div>

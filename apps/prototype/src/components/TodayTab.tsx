@@ -5,6 +5,7 @@ import {
   CalendarClockIcon,
   Card,
   CheckCircleIcon,
+  ChevronDownIcon,
   HeartHandshakeIcon,
   PauseCircleIcon,
   PlusIcon,
@@ -144,6 +145,7 @@ export function TodayTab({
   const [guideOpen, setGuideOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [sundayOpen, setSundayOpen] = useState(false);
+  const [weekModeOpen, setWeekModeOpen] = useState(false);
   const [adjustKind, setAdjustKind] = useState<AdjustKind>('adapt');
   const [bannerNote, setBannerNote] = useState<string | null>(null);
 
@@ -204,6 +206,9 @@ export function TodayTab({
       setPlusKm(String(Math.round((featuredSession.plannedKm * 1.2 + 0.5) * 10) / 10));
       setAdaptMinutes(String(Math.max(20, Math.round(featuredSession.plannedMinutes * 0.6))));
       setAdaptKm(String(Math.round(featuredSession.plannedKm * 0.6 * 10) / 10));
+      if (!preset && featuredSession.status !== 'planned' && adjustKind === 'sos') {
+        setAdjustKind('adapt');
+      }
     }
     if (preset) {
       setAdjustKind(preset);
@@ -548,15 +553,17 @@ export function TodayTab({
                   >
                     Repos / Annuler
                   </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={adjustKind === 'sos'}
-                    className={`proto-chip ${adjustKind === 'sos' ? 'proto-chip--active' : ''}`.trim()}
-                    onClick={() => setAdjustKind('sos')}
-                  >
-                    Coup de mou
-                  </button>
+                  {featuredSession.status === 'planned' ? (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={adjustKind === 'sos'}
+                      className={`proto-chip ${adjustKind === 'sos' ? 'proto-chip--active' : ''}`.trim()}
+                      onClick={() => setAdjustKind('sos')}
+                    >
+                      Coup de mou
+                    </button>
+                  ) : null}
                 </div>
 
                 {adjustKind === 'adapt' ? (
@@ -732,7 +739,7 @@ export function TodayTab({
                   </div>
                 ) : null}
 
-                {adjustKind === 'sos' ? (
+                {adjustKind === 'sos' && featuredSession.status === 'planned' ? (
                   <div className="proto-stack proto-mt-2">
                     <label className="proto-field">
                       <span className="proto-field__label">
@@ -821,22 +828,54 @@ export function TodayTab({
           <div className="proto-progress-fill" style={{ width: `${progressBarPct}%` }} />
         </div>
 
-        <p className="proto-today-week__summary">
-          {kpis.completedCount} / {kpis.activeDenominator} réalisées · {kpis.adaptRatePct} %
-          adaptées
-        </p>
+        <div className="proto-inline-between">
+          <p className="proto-today-week__summary">
+            {kpis.completedCount} / {kpis.activeDenominator} réalisées · {kpis.adaptRatePct} %
+            adaptées
+          </p>
+          <button
+            type="button"
+            className={`proto-visibility-trigger ${
+              weekMode === 'light'
+                ? 'proto-visibility-trigger--warning'
+                : weekMode === 'pause'
+                  ? 'proto-visibility-trigger--info'
+                  : weekModeOpen
+                    ? 'proto-visibility-trigger--open'
+                    : ''
+            }`.trim()}
+            aria-expanded={weekModeOpen}
+            aria-label="Changer le rythme de la semaine"
+            onClick={() => setWeekModeOpen((prev) => !prev)}
+          >
+            <span>
+              {weekMode === 'normal' ? 'Normale' : weekMode === 'light' ? 'Allégée' : 'Pause'}
+            </span>
+            <ChevronDownIcon size={12} />
+          </button>
+        </div>
 
-        <div className="proto-segment" role="group" aria-label="Rythme de la semaine">
-          {WEEK_MODES.map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              className={`proto-segment__btn ${weekMode === mode.id ? 'proto-segment__btn--active' : ''}`.trim()}
-              onClick={() => onUpdateStore(setWeekMode(store, personaId, mode.id))}
-            >
-              {mode.label}
-            </button>
-          ))}
+        <div
+          className={`proto-collapse ${weekModeOpen ? 'proto-collapse--open' : ''}`.trim()}
+          aria-hidden={!weekModeOpen}
+        >
+          <div className="proto-collapse__inner">
+            <div className="proto-segment" role="group" aria-label="Rythme de la semaine">
+              {WEEK_MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  className={`proto-segment__btn ${weekMode === mode.id ? 'proto-segment__btn--active' : ''}`.trim()}
+                  onClick={() => {
+                    onUpdateStore(setWeekMode(store, personaId, mode.id));
+                    setWeekModeOpen(false);
+                  }}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <ul className="proto-week-list" aria-label="Séances de la semaine S4">

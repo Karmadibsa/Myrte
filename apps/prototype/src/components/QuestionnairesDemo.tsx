@@ -40,6 +40,7 @@ export function QuestionnairesDemo({
   studyOptIn,
 }: QuestionnairesDemoProps): JSX.Element {
   const [jalon, setJalon] = useState<JalonTab>('j14');
+  const [demoOverrideOpen, setDemoOverrideOpen] = useState(false);
   const [deferredMessage, setDeferredMessage] = useState(false);
 
   // J14 state
@@ -73,6 +74,32 @@ export function QuestionnairesDemo({
   const capGoal = personaGoals.find((g) => g.category === 'sport_cap');
   const wbGoal = personaGoals.find((g) => g.category === 'wellbeing');
 
+  if (!studyOptIn && !demoOverrideOpen) {
+    return (
+      <Card
+        padding="md"
+        variant="subtle"
+        data-myrte-screen="Onglet 4 : Bilan"
+        data-myrte-type="form"
+        data-myrte-label="Questionnaires J14 J28 Volet E"
+      >
+        <div className="proto-inline-between">
+          <div>
+            <StatusBadge tone="info">Hors étude</StatusBadge>
+            <h2 className="proto-card-title proto-mt-2">Questionnaires désactivés</h2>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => setDemoOverrideOpen(true)}>
+            Afficher un aperçu démo
+          </Button>
+        </div>
+        <p className="proto-card-text proto-mt-2">
+          Participation à l’étude désactivée dans votre Profil. Votre Bilan et vos statistiques
+          restent accessibles à 100 %.
+        </p>
+      </Card>
+    );
+  }
+
   return (
     <Card
       padding="md"
@@ -86,13 +113,20 @@ export function QuestionnairesDemo({
           <StatusBadge tone={studyOptIn ? 'brand' : 'info'}>
             {studyOptIn
               ? 'Suivi d’étude actif · Questionnaires intégrés'
-              : 'Suivi d’étude désactivé dans votre profil'}
+              : 'Aperçu démo (suivi désactivé dans le Profil)'}
           </StatusBadge>
           <h2 className="proto-card-title proto-mt-2">Points d’étape intégrés (J14 · J28)</h2>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setDeferredMessage(true)}>
-          Me le rappeler demain
-        </Button>
+        <div className="proto-actions-row">
+          {!studyOptIn ? (
+            <Button variant="ghost" size="sm" onClick={() => setDemoOverrideOpen(false)}>
+              Masquer l’aperçu
+            </Button>
+          ) : null}
+          <Button variant="ghost" size="sm" onClick={() => setDeferredMessage(true)}>
+            Me le rappeler demain
+          </Button>
+        </div>
       </div>
 
       <p className="proto-card-text">
