@@ -536,9 +536,9 @@ export function triggerUserSos(
   const newAlert: SosAlertItem = {
     id: `sos-${Date.now().toString(36)}`,
     senderName,
-    senderRole: 'Moi → Amis proches ★',
+    senderRole: 'Moi → Amis proches',
     timeLabel: 'À l’instant',
-    message: message.trim() || 'Petit coup de mou aujourd’hui, un mot pour lancer la séance ?',
+    message: message.trim(),
     sessionTitle,
     boostedByMe: false,
   };
@@ -554,10 +554,12 @@ export function sendSosBoostToMember(
   sosId: string,
   replyText: string,
 ): PrototypeStoreState {
+  const trimmed = replyText.trim();
+  if (!trimmed) return state;
   return {
     ...state,
     sosAlerts: state.sosAlerts.map((item) =>
-      item.id === sosId ? { ...item, boostedByMe: true, boostReply: replyText } : item,
+      item.id === sosId ? { ...item, boostedByMe: true, boostReply: trimmed } : item,
     ),
     socialInteractionsCount: state.socialInteractionsCount + 1,
   };

@@ -5,9 +5,9 @@ import {
   Button,
   CheckCircleIcon,
   ChevronDownIcon,
-  HeartHandshakeIcon,
   LockIcon,
   RotateCcwIcon,
+  SendIcon,
   ShieldCheckIcon,
   SmartphoneIcon,
   SparklesIcon,
@@ -93,7 +93,8 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
   const [stageTab, setStageTab] = useState<StageTabId>('planb');
   const [demoOutcome, setDemoOutcome] = useState<DemoSessionOutcome>('planned');
   const [activeFlow, setActiveFlow] = useState<SankeyPreviewId | null>('adapted');
-  const [boostSent, setBoostSent] = useState(false);
+  const [demoReply, setDemoReply] = useState('');
+  const [sentDemoReply, setSentDemoReply] = useState<string | null>(null);
 
   const completedCount = demoOutcome === 'planned' ? 2 : 3;
   const pct = Math.round((completedCount / 4) * 100);
@@ -384,29 +385,49 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
               </div>
 
               <div className="proto-demo-circle__footer">
-                {boostSent ? (
+                {sentDemoReply !== null ? (
                   <div className="proto-inline-between">
-                    <StatusBadge tone="success">
-                      Boost envoyé · Réponse bienveillante sans classement
-                    </StatusBadge>
+                    <StatusBadge tone="success">Mot envoyé : « {sentDemoReply} »</StatusBadge>
                     <Button
                       variant="ghost"
                       size="sm"
                       icon={<RotateCcwIcon size={14} />}
-                      onClick={() => setBoostSent(false)}
+                      onClick={() => {
+                        setSentDemoReply(null);
+                        setDemoReply('');
+                      }}
                     >
                       Rejouer
                     </Button>
                   </div>
                 ) : (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    icon={<HeartHandshakeIcon size={15} />}
-                    onClick={() => setBoostSent(true)}
+                  <form
+                    className="proto-sos-reply-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const trimmed = demoReply.trim();
+                      if (!trimmed) return;
+                      setSentDemoReply(trimmed);
+                    }}
                   >
-                    Envoyer un boost : « 20 min en EF comptent autant »
-                  </Button>
+                    <input
+                      type="text"
+                      className="proto-input"
+                      aria-label="Écrire un mot à Prisca"
+                      placeholder="Écrire un mot à Prisca…"
+                      value={demoReply}
+                      onChange={(e) => setDemoReply(e.target.value)}
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      icon={<SendIcon size={14} />}
+                      disabled={!demoReply.trim()}
+                    >
+                      Envoyer
+                    </Button>
+                  </form>
                 )}
               </div>
             </div>

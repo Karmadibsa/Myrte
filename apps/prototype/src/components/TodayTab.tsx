@@ -12,6 +12,7 @@ import {
   MountainIcon,
   PauseCircleIcon,
   PlusIcon,
+  SendIcon,
   ShareIcon,
   SlidersIcon,
   StatusBadge,
@@ -32,7 +33,6 @@ import {
   type SessionStatus,
   type SportId,
 } from '../data/cercle-axel-seed';
-import { SOS_QUICK_BOOSTS } from '../data/social-seed';
 import type { ViewportMode } from '../state/prototype-state';
 import {
   activatePlanB,
@@ -170,6 +170,7 @@ export function TodayTab({
     RESCHEDULE_DAY_OPTIONS[0] ?? 'Demain · Matin',
   );
   const [sosNote, setSosNote] = useState('');
+  const [sosReplyDrafts, setSosReplyDrafts] = useState<Record<string, string>>({});
 
   // Sunday bonus/replacement form state
   const [sundayMode, setSundayMode] = useState<'replace' | 'spontaneous'>('spontaneous');
@@ -307,9 +308,12 @@ export function TodayTab({
     setBannerNote(null);
   };
 
-  const handleSendSosBoost = (sosId: string, text: string): void => {
-    onUpdateStore(sendSosBoostToMember(store, sosId, text));
-    showNotice('Soutien envoyé à votre proche.');
+  const handleSendSosBoost = (sosId: string): void => {
+    const trimmed = (sosReplyDrafts[sosId] ?? '').trim();
+    if (!trimmed) return;
+    onUpdateStore(sendSosBoostToMember(store, sosId, trimmed));
+    setSosReplyDrafts((prev) => ({ ...prev, [sosId]: '' }));
+    showNotice('Mot envoyé à votre proche.');
   };
 
   const handleSelectSundaySport = (sportId: SportId): void => {
@@ -838,7 +842,7 @@ export function TodayTab({
                       <input
                         type="text"
                         className="proto-input"
-                        placeholder="Ex. Petit coup de mou ce soir, un mot pour démarrer ?"
+                        placeholder="Écrire un mot à vos amis proches (facultatif)…"
                         value={sosNote}
                         onChange={(e) => setSosNote(e.target.value)}
                       />
@@ -849,7 +853,7 @@ export function TodayTab({
                       icon={<HeartHandshakeIcon size={15} />}
                       onClick={handleSubmitAdjust}
                     >
-                      Envoyer un SOS coup de mou
+                      Signaler à mes proches
                     </Button>
                   </div>
                 ) : null}
@@ -1179,24 +1183,41 @@ export function TodayTab({
                   </span>
                   <span className="proto-text-muted">{alert.timeLabel}</span>
                 </div>
-                <p className="proto-card-text">« {alert.message} »</p>
+                {alert.message.trim().length > 0 ? (
+                  <p className="proto-card-text">« {alert.message} »</p>
+                ) : null}
                 {alert.boostedByMe ? (
                   <StatusBadge tone="success">
-                    Soutien envoyé : {alert.boostReply ?? 'Bien joué !'}
+                    {alert.boostReply ? `Envoyé : « ${alert.boostReply} »` : 'Mot envoyé'}
                   </StatusBadge>
                 ) : (
-                  <div className="proto-chip-row">
-                    {SOS_QUICK_BOOSTS.map((text) => (
-                      <button
-                        key={text}
-                        type="button"
-                        className="proto-chip"
-                        onClick={() => handleSendSosBoost(alert.id, text)}
-                      >
-                        {text}
-                      </button>
-                    ))}
-                  </div>
+                  <form
+                    className="proto-sos-reply-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSendSosBoost(alert.id);
+                    }}
+                  >
+                    <input
+                      type="text"
+                      className="proto-input"
+                      aria-label={`Écrire un mot à ${alert.senderName}`}
+                      placeholder={`Écrire un mot à ${alert.senderName.split(' ')[0]}…`}
+                      value={sosReplyDrafts[alert.id] ?? ''}
+                      onChange={(e) =>
+                        setSosReplyDrafts((prev) => ({ ...prev, [alert.id]: e.target.value }))
+                      }
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      icon={<SendIcon size={14} />}
+                      disabled={!(sosReplyDrafts[alert.id] ?? '').trim()}
+                    >
+                      Envoyer
+                    </Button>
+                  </form>
                 )}
               </div>
             ))}

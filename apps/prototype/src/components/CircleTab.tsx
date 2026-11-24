@@ -8,7 +8,6 @@ import {
   ClockIcon,
   CopyIcon,
   FlameIcon,
-  HeartHandshakeIcon,
   HelpCircleIcon,
   LockIcon,
   MapPinIcon,
@@ -33,7 +32,6 @@ import {
   INITIAL_COOP_CONTRIBUTIONS,
   INITIAL_TEAM_PARTICIPANTS,
   LOCAL_OUTINGS_SEED,
-  SOS_QUICK_BOOSTS,
   type FeedPost,
   type ReactionKind,
 } from '../data/social-seed';
@@ -136,7 +134,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
 
   const [newPostOpen, setNewPostOpen] = useState(false);
   const [privacyPanelOpen, setPrivacyPanelOpen] = useState(false);
-  const [sosBoostOpenId, setSosBoostOpenId] = useState<string | null>(null);
+  const [sosReplyDrafts, setSosReplyDrafts] = useState<Record<string, string>>({});
   const [showAllSos, setShowAllSos] = useState(false);
   const [openReactionPickerByPost, setOpenReactionPickerByPost] = useState<Record<string, boolean>>(
     {},
@@ -437,7 +435,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
             </div>
 
             {visiblePendingSos.map((sos) => {
-              const boostOpen = sosBoostOpenId === sos.id;
+              const draft = sosReplyDrafts[sos.id] ?? '';
               return (
                 <Card
                   key={sos.id}
@@ -461,43 +459,40 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   </div>
 
                   <p className="proto-card-title proto-mt-2">{sos.sessionTitle}</p>
-                  <p className="proto-card-text">« {sos.message} »</p>
+                  {sos.message.trim().length > 0 ? (
+                    <p className="proto-card-text">« {sos.message} »</p>
+                  ) : null}
 
-                  <div className="proto-mt-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      icon={<HeartHandshakeIcon size={14} />}
-                      aria-expanded={boostOpen}
-                      onClick={() => setSosBoostOpenId((prev) => (prev === sos.id ? null : sos.id))}
-                    >
-                      Encourager
-                    </Button>
-                  </div>
-
-                  <div
-                    className={`proto-collapse ${boostOpen ? 'proto-collapse--open' : ''}`.trim()}
-                    aria-hidden={!boostOpen}
+                  <form
+                    className="proto-sos-reply-form proto-mt-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const text = draft.trim();
+                      if (!text) return;
+                      onUpdateStore(sendSosBoostToMember(store, sos.id, text));
+                      setSosReplyDrafts((prev) => ({ ...prev, [sos.id]: '' }));
+                    }}
                   >
-                    <div className="proto-collapse__inner">
-                      <div className="proto-chip-row proto-mt-3">
-                        {SOS_QUICK_BOOSTS.map((boost) => (
-                          <button
-                            key={boost}
-                            type="button"
-                            className="proto-chip"
-                            onClick={() => {
-                              onUpdateStore(sendSosBoostToMember(store, sos.id, boost));
-                              setSosBoostOpenId(null);
-                            }}
-                          >
-                            <HeartHandshakeIcon size={14} />
-                            <span>{boost}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                    <input
+                      type="text"
+                      className="proto-input"
+                      aria-label={`Écrire un mot à ${sos.senderName}`}
+                      placeholder={`Écrire un mot à ${sos.senderName.split(' ')[0]}…`}
+                      value={draft}
+                      onChange={(e) =>
+                        setSosReplyDrafts((prev) => ({ ...prev, [sos.id]: e.target.value }))
+                      }
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      icon={<SendIcon size={14} />}
+                      disabled={!draft.trim()}
+                    >
+                      Envoyer
+                    </Button>
+                  </form>
                 </Card>
               );
             })}
@@ -526,7 +521,8 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                     <div className="proto-inline-label">
                       <CheckCircleIcon size={16} />
                       <span className="proto-card-text">
-                        <strong>{sos.senderName}</strong> · « {sos.boostReply} »
+                        <strong>{sos.senderName}</strong>
+                        {sos.boostReply ? ` · « ${sos.boostReply} »` : ''}
                       </span>
                     </div>
                     <StatusBadge tone="success">Séance sauvée</StatusBadge>

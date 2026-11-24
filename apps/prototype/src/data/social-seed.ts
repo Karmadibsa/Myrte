@@ -238,9 +238,3 @@ export const LOCAL_OUTINGS_SEED: readonly LocalOuting[] = [
     participantsCount: 4,
   },
 ];
-
-export const SOS_QUICK_BOOSTS: readonly string[] = [
-  'Même 20 min en EF, ça compte !',
-  'Lance juste les 5 premières minutes, tu verras après.',
-  'Je suis avec toi : tu peux aussi adapter la séance ce soir.',
-];

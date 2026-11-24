@@ -1705,7 +1705,7 @@ export function createInitialSosAlerts(): SosAlertItem[] {
     {
       id: 'sos-prisca-1',
       senderName: 'Prisca M.',
-      senderRole: 'Ami proche ★',
+      senderRole: 'Ami proche',
       timeLabel: 'Il y a 18 min',
       message: 'Grosse journée, zéro énergie pour sortir faire 45 min ce soir…',
       sessionTitle: 'Course EF · 40 min',
@@ -1714,7 +1714,7 @@ export function createInitialSosAlerts(): SosAlertItem[] {
     {
       id: 'sos-stephane-1',
       senderName: 'Stéphane S.',
-      senderRole: 'Ami proche ★ · Collègue',
+      senderRole: 'Ami proche · Collègue',
       timeLabel: 'Hier soir',
       message: 'Réunion décalée à 18h30, j’hésite à tout annuler cette semaine.',
       sessionTitle: 'Footing décompression · 40 min',

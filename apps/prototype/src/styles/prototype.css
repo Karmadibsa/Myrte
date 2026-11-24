@@ -3476,3 +3476,18 @@ html {
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
 }
+
+.proto-sos-reply-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.proto-sos-reply-form .proto-input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 11px;
+  font-size: var(--text-sm);
+}
