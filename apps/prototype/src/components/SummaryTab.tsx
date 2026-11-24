@@ -135,7 +135,7 @@ export function SummaryTab({
       <div className="proto-segment" role="tablist" aria-label="Sous-sections du Bilan">
         {(
           [
-            ['overview', 'Synthèse & Flux'],
+            ['overview', 'Synthèse'],
             ['trends', 'Évolution'],
             ['study', 'Suivi étude'],
           ] as const
@@ -159,7 +159,11 @@ export function SummaryTab({
       <div key={subTab} className="proto-view-pane">
         {subTab === 'overview' ? (
           <div className="proto-stack">
-            <div className="proto-chip-row" role="group" aria-label="Filtrer le bilan par sport">
+            <div
+              className="proto-chip-row proto-chip-row--scroll"
+              role="group"
+              aria-label="Filtrer le bilan par sport"
+            >
               {(
                 [
                   ['all', 'Tous sports'],
@@ -215,7 +219,7 @@ export function SummaryTab({
               <StatTile
                 label="Volume"
                 value={`${filteredMinutes} min`}
-                meta={`${filteredKm} km · ${doneSessions.length} séances`}
+                meta={`${filteredKm.toString().replace('.', ',')} km · ${doneSessions.length} séances`}
                 tone="neutral"
               />
             </div>

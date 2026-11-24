@@ -16,6 +16,7 @@ import {
   ZapIcon,
 } from '@myrte/ui';
 import type { ViewportMode } from '../state/prototype-state';
+import { MemberAvatar } from './MemberAvatar';
 
 export interface ShowcaseLandingProps {
   onOpenApp: (viewport?: ViewportMode) => void;
@@ -372,9 +373,7 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
               <div className="proto-demo-circle__alert">
                 <div className="proto-demo-circle__head">
                   <div className="proto-inline-label">
-                    <span className="proto-avatar proto-avatar--sage" aria-hidden="true">
-                      PB
-                    </span>
+                    <MemberAvatar memberId="prisca" name="Prisca M." />
                     <strong>Prisca · Amis proches</strong>
                   </div>
                   <span className="proto-text-muted">Il y a 18 min</span>

@@ -184,19 +184,21 @@ export function QuestionnairesDemo({
               ) : null}
             </div>
 
-            <div className="proto-grid proto-grid--3" style={{ alignItems: 'end' }}>
+            <div className="proto-grid proto-grid--3">
               <div className="proto-field">
                 <label htmlFor="j14-c1" className="proto-field__label">
                   Charge de saisie ({c1Load}/5)
                 </label>
-                <input
-                  id="j14-c1"
-                  type="range"
-                  min={1}
-                  max={5}
-                  value={c1Load}
-                  onChange={(e) => setC1Load(Number(e.target.value))}
-                />
+                <div className="proto-range-wrap">
+                  <input
+                    id="j14-c1"
+                    type="range"
+                    min={1}
+                    max={5}
+                    value={c1Load}
+                    onChange={(e) => setC1Load(Number(e.target.value))}
+                  />
+                </div>
               </div>
               <div className="proto-field">
                 <label htmlFor="j14-c2a" className="proto-field__label">
@@ -218,14 +220,16 @@ export function QuestionnairesDemo({
                 <label htmlFor="j14-c4" className="proto-field__label">
                   Pression ressentie ({c4Pressure}/5)
                 </label>
-                <input
-                  id="j14-c4"
-                  type="range"
-                  min={1}
-                  max={5}
-                  value={c4Pressure}
-                  onChange={(e) => setC4Pressure(Number(e.target.value))}
-                />
+                <div className="proto-range-wrap">
+                  <input
+                    id="j14-c4"
+                    type="range"
+                    min={1}
+                    max={5}
+                    value={c4Pressure}
+                    onChange={(e) => setC4Pressure(Number(e.target.value))}
+                  />
+                </div>
               </div>
             </div>
 

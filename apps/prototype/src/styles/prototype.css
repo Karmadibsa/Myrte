@@ -44,8 +44,18 @@
   }
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-brand) 22%, transparent);
+  color: var(--color-text-primary);
+}
+
 .proto-root {
   min-height: 100dvh;
+  caret-color: var(--color-brand);
   background-color: var(--color-bg-canvas);
   background-image: radial-gradient(
     ellipse 85% 45% at 50% -8%,
@@ -54,6 +64,11 @@
   );
   background-repeat: no-repeat;
   color: var(--color-text-primary);
+}
+
+.proto-root input[type='range'],
+.proto-root input[type='checkbox'] {
+  accent-color: var(--color-brand);
 }
 
 [data-theme='dark'] .proto-root {
@@ -301,6 +316,12 @@
 
 .proto-stage__panel {
   padding: clamp(18px, 3vw, 28px);
+}
+
+@media (min-width: 721px) {
+  .proto-stage__panel {
+    min-height: 232px;
+  }
 }
 
 .proto-demo-planb {
@@ -568,6 +589,7 @@
 
 .proto-shell-desktop {
   max-width: 1260px;
+  min-height: calc(100dvh - 52px);
   margin: 0 auto;
   padding: 24px 20px 48px;
   display: grid;
@@ -656,7 +678,8 @@
 .proto-phone-frame {
   width: 100%;
   max-width: 390px;
-  min-height: 700px;
+  height: min(780px, calc(100dvh - 96px));
+  min-height: 620px;
   max-height: 820px;
   border-radius: 32px;
   border: 1px solid var(--color-border-strong);
@@ -672,6 +695,8 @@
   overflow-y: auto;
   overflow-x: clip;
   padding: 18px 16px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
 @media (max-width: 440px) {
@@ -681,6 +706,7 @@
 
   .proto-phone-frame {
     max-width: 100%;
+    height: auto;
     min-height: calc(100dvh - 54px);
     max-height: none;
     border-radius: 0;
@@ -1048,7 +1074,7 @@
 /* Week Rail */
 
 .proto-today-week__card {
-  padding: 18px;
+  padding: 22px 24px;
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
@@ -1671,6 +1697,8 @@
   gap: 8px;
   max-height: 280px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
 .proto-friend-row {
@@ -2784,4 +2812,75 @@
   outline: 2px solid var(--color-brand);
   outline-offset: 4px;
   border-radius: 6px;
+}
+
+/* Phase 5 — Avatar Photo Readiness, Constant Viewport Polish & Craft Details */
+
+.proto-avatar--sm {
+  width: 28px;
+  height: 28px;
+  font-size: 0.6875rem;
+}
+
+.proto-avatar--photo {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-border-strong) 75%, transparent);
+  background: var(--color-bg-subtle);
+}
+
+.proto-avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .proto-chip-row--scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .proto-chip-row--scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .proto-chip-row--scroll .proto-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.proto-phone-frame .proto-chip-row--scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.proto-phone-frame .proto-chip-row--scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.proto-phone-frame .proto-chip-row--scroll .proto-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.proto-range-wrap {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.proto-range-wrap input[type='range'] {
+  width: 100%;
+}
+
+.proto-scale-anchor {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }

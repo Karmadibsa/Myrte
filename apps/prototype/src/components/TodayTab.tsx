@@ -46,6 +46,7 @@ import {
   type PrototypeStoreState,
   type WeekMode,
 } from '../state/prototype-store';
+import { MemberAvatar } from './MemberAvatar';
 import { StoryCardGenerator, buildSessionStorySummary } from './StoryCardGenerator';
 
 export interface TodayTabProps {
@@ -406,6 +407,9 @@ export function TodayTab({
                 <div className="proto-scale-row">
                   <span className="proto-field__label">Ressenti :</span>
                   <div className="proto-scale-pills" role="group" aria-label="Échelle de ressenti">
+                    <span className="proto-scale-anchor" aria-hidden="true">
+                      Dur
+                    </span>
                     {[1, 2, 3, 4, 5].map((score) => (
                       <button
                         key={score}
@@ -418,6 +422,9 @@ export function TodayTab({
                         {score}
                       </button>
                     ))}
+                    <span className="proto-scale-anchor" aria-hidden="true">
+                      Fluide
+                    </span>
                   </div>
                 </div>
               ) : null}
@@ -1042,9 +1049,12 @@ export function TodayTab({
             {store.sosAlerts.slice(0, 2).map((alert) => (
               <div key={alert.id} className="proto-sos-panel__item">
                 <div className="proto-inline-between">
-                  <strong>
-                    {alert.senderName} · {alert.senderRole}
-                  </strong>
+                  <span className="proto-inline-label">
+                    <MemberAvatar name={alert.senderName} size="sm" />
+                    <strong>
+                      {alert.senderName} · {alert.senderRole}
+                    </strong>
+                  </span>
                   <span className="proto-text-muted">{alert.timeLabel}</span>
                 </div>
                 <p className="proto-card-text">« {alert.message} »</p>

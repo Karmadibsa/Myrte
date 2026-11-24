@@ -798,7 +798,7 @@ export function publishStoryCardToFeed(
   },
 ): PrototypeStoreState {
   const authorName =
-    personaId === 'prisca' ? 'Prisca B.' : personaId === 'stephane' ? 'Stéphane G.' : 'Axel M.';
+    personaId === 'prisca' ? 'Prisca M.' : personaId === 'stephane' ? 'Stéphane S.' : 'Axel M.';
   const post: FeedPost = {
     id: `story-${Date.now().toString(36)}`,
     authorId: personaId,

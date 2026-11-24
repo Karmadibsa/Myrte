@@ -54,6 +54,8 @@ import {
   type PrototypeStoreState,
 } from '../state/prototype-store';
 
+import { MemberAvatar } from './MemberAvatar';
+
 export interface CircleTabProps {
   personaId: ActivePersonaId;
   store: PrototypeStoreState;
@@ -62,7 +64,6 @@ export interface CircleTabProps {
 
 type CircleSubTab = 'feed' | 'challenges' | 'outings';
 type ChallengeId = 'effort' | 'relay' | 'bingo' | 'caps' | 'teams' | 'coop';
-type AvatarTone = 'violet' | 'sage' | 'amber' | 'slate';
 
 const REACTION_DEFS: readonly {
   kind: ReactionKind;
@@ -90,23 +91,6 @@ const QR_MATRIX: readonly string[] = [
   '1000100010110',
   '1111101101011',
 ];
-
-const AVATAR_TONES: readonly AvatarTone[] = ['violet', 'sage', 'amber', 'slate'];
-
-function getInitials(name: string): string {
-  const tokens = name.replaceAll('.', '').trim().split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) return 'MY';
-  if (tokens.length === 1) return tokens[0]!.slice(0, 2).toUpperCase();
-  return `${tokens[0]![0] ?? ''}${tokens[1]![0] ?? ''}`.toUpperCase();
-}
-
-function getAvatarTone(seed: string): AvatarTone {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) % 97;
-  }
-  return AVATAR_TONES[hash % AVATAR_TONES.length] ?? 'violet';
-}
 
 function cleanBadgeText(raw: string): string {
   return raw
@@ -170,7 +154,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
   const [inviteCopied, setInviteCopied] = useState(false);
 
   const activeName =
-    personaId === 'prisca' ? 'Prisca B.' : personaId === 'stephane' ? 'Stéphane G.' : 'Axel M.';
+    personaId === 'prisca' ? 'Prisca M.' : personaId === 'stephane' ? 'Stéphane S.' : 'Axel M.';
 
   const mutualFriendIds = CIRCLE_MEMBERS.filter((m) => m.relation !== 'self').map((m) => m.id);
 
@@ -231,8 +215,8 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
   const priscaRel = computeRelativeEffortPct(priscaEffortKm, 50, effortMode);
   const relayScore = computeConsistencyRelayScore([
     { id: 'axel', name: 'Axel M. (4/sem.)', completedTokens: 3, totalTokens: 4 },
-    { id: 'prisca', name: 'Prisca B. (3/sem.)', completedTokens: 2, totalTokens: 3 },
-    { id: 'stephane', name: 'Stéphane G. (2/sem.)', completedTokens: 2, totalTokens: 2 },
+    { id: 'prisca', name: 'Prisca M. (3/sem.)', completedTokens: 2, totalTokens: 3 },
+    { id: 'stephane', name: 'Stéphane S. (2/sem.)', completedTokens: 2, totalTokens: 2 },
   ]);
   const bingoSummary = computeBingoProgress(store.bingoCells);
   const poolSize = teamFormat === '2v2' ? 4 : 6;
@@ -372,7 +356,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                         <strong>
                           {commentViewer === 'axel'
                             ? 'Axel (auteur)'
-                            : 'Thomas P. (collègue, non-ami de Prisca)'}
+                            : 'Thomas M. (collègue, non-ami de Prisca)'}
                         </strong>
                       </span>
                       <Button
@@ -444,12 +428,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                 >
                   <div className="proto-inline-between">
                     <div className="proto-inline-label">
-                      <span
-                        className={`proto-avatar proto-avatar--${getAvatarTone(sos.senderName)}`}
-                        aria-hidden="true"
-                      >
-                        {getInitials(sos.senderName)}
-                      </span>
+                      <MemberAvatar name={sos.senderName} />
                       <div>
                         <strong>{sos.senderName}</strong>
                         <div className="proto-history-meta">{sos.timeLabel}</div>
@@ -566,12 +545,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   data-myrte-label={`Post ${post.authorName}`}
                 >
                   <div className="proto-inline-label">
-                    <span
-                      className={`proto-avatar proto-avatar--${getAvatarTone(post.authorName)}`}
-                      aria-hidden="true"
-                    >
-                      {getInitials(post.authorName)}
-                    </span>
+                    <MemberAvatar memberId={post.authorId} name={post.authorName} />
                     <div>
                       <strong>{post.authorName}</strong>
                       <div className="proto-history-meta">
@@ -790,9 +764,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   <div>
                     <div className="proto-inline-between proto-card-text myrte-tabular">
                       <span className="proto-inline-label">
-                        <span className="proto-avatar proto-avatar--violet" aria-hidden="true">
-                          AM
-                        </span>
+                        <MemberAvatar memberId="axel" name="Axel M." />
                         <span>Axel · {axelEffortKm} / 25 km</span>
                       </span>
                       <strong>
@@ -811,9 +783,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                   <div>
                     <div className="proto-inline-between proto-card-text myrte-tabular">
                       <span className="proto-inline-label">
-                        <span className="proto-avatar proto-avatar--sage" aria-hidden="true">
-                          PB
-                        </span>
+                        <MemberAvatar memberId="prisca" name="Prisca M." />
                         <span>Prisca · {priscaEffortKm} / 50 km</span>
                       </span>
                       <strong>
@@ -1383,12 +1353,7 @@ export function CircleTab({ personaId, store, onUpdateStore }: CircleTabProps): 
                     return (
                       <div key={member.id} className="proto-friend-row">
                         <div className="proto-inline-label">
-                          <span
-                            className={`proto-avatar proto-avatar--${getAvatarTone(member.id)}`}
-                            aria-hidden="true"
-                          >
-                            {getInitials(member.name)}
-                          </span>
+                          <MemberAvatar memberId={member.id} name={member.name} />
                           <div>
                             <strong>{member.name}</strong>
                             <div className="proto-history-meta">

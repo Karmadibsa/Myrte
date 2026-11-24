@@ -5,6 +5,8 @@ import type { ActivePersonaId } from '../data/cercle-axel-seed';
 import { getPersonaInfo } from '../state/prototype-state';
 import type { CommentPrivacyMode, PrototypeStoreState } from '../state/prototype-store';
 
+import { MemberAvatar } from './MemberAvatar';
+
 export interface ProfileTabProps {
   personaId: ActivePersonaId;
   feedbackCount: number;
@@ -14,16 +16,10 @@ export interface ProfileTabProps {
   onResetDemo: () => void;
 }
 
-const PERSONA_INITIALS: Record<ActivePersonaId, string> = {
-  axel: 'AM',
-  prisca: 'PB',
-  stephane: 'SG',
-};
-
 const PERSONA_FULL_NAME: Record<ActivePersonaId, string> = {
-  axel: 'Axel Martin',
-  prisca: 'Prisca Bernard',
-  stephane: 'Stéphane Gérard',
+  axel: 'Axel Momper',
+  prisca: 'Prisca Meliere',
+  stephane: 'Stéphane Santos',
 };
 
 function downloadPersonalExportJson(personaId: ActivePersonaId, store: PrototypeStoreState): void {
@@ -68,9 +64,7 @@ export function ProfileTab({
 
       <Card padding="md">
         <div className="proto-inline-label">
-          <span className="proto-avatar proto-avatar--lg proto-avatar--violet" aria-hidden="true">
-            {PERSONA_INITIALS[personaId]}
-          </span>
+          <MemberAvatar memberId={personaId} name={PERSONA_FULL_NAME[personaId]} size="lg" />
           <div>
             <strong style={{ fontSize: 'var(--text-title)' }}>
               {PERSONA_FULL_NAME[personaId]}

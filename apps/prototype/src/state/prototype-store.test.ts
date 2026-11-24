@@ -275,7 +275,7 @@ describe('prototype-store', () => {
     });
     expect(store.feedPosts).toHaveLength(initialPosts + 1);
     const createdPost = store.feedPosts[0]!;
-    expect(createdPost.authorName).toBe('Prisca B.');
+    expect(createdPost.authorName).toBe('Prisca M.');
 
     store = toggleFeedReaction(store, createdPost.id, 'solid');
     expect(store.feedPosts[0]?.reactions.solid).toBe(1);
