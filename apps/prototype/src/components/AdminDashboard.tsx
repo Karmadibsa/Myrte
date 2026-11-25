@@ -54,9 +54,17 @@ export function AdminDashboard({ viewportMode, store }: AdminDashboardProps): JS
 
   return (
     <div className="proto-stack" data-myrte-screen="Dashboard Chercheur (apps/admin)">
+      <div className="proto-admin-notice" role="note">
+        <strong>Maquette Chercheur dédiée (local uniquement)</strong>
+        <span>
+          Séparée de la maquette publique via <code>?admin=1</code> ou <code>#admin</code> · hors
+          questionnaire d’avis testeur.
+        </span>
+      </div>
+
       <div className="proto-page-head">
         <div className="proto-inline-between">
-          <h1 className="proto-page-title">Tableau de bord Chercheur (P01..P10)</h1>
+          <h1 className="proto-page-title">Tableau de bord Chercheur (P01 à P10)</h1>
           <Button
             variant="primary"
             size="sm"
@@ -78,8 +86,8 @@ export function AdminDashboard({ viewportMode, store }: AdminDashboardProps): JS
           </Button>
         </div>
         <p className="proto-page-subtitle">
-          Cohorte P01–P10 · MFA AAL2 · Compte créateur exclu · Entonnoir J0 → J42+, contrat initial
-          / actif et classement H1/H2.
+          Cohorte P01 à P10, MFA AAL2, compte créateur exclu. Entonnoir J0 à J42+, contrat initial /
+          actif et classement H1/H2.
         </p>
       </div>
 

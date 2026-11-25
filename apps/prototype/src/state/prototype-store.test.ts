@@ -276,6 +276,12 @@ describe('prototype-store', () => {
     expect(hydrated.feedPosts.length).toBeGreaterThan(0);
     expect(hydrated.bingoCells.length).toBeGreaterThan(0);
     expect(hydrated.challengeCounters.axelEffortKm).toBe(21);
+    expect(hydrated.notificationPrefs).toEqual({
+      sosCloseFriends: true,
+      sundayWrapUp: true,
+      gentleSlotReminder: false,
+      quietHours: '21:30 - 07:30',
+    });
   });
 
   it('publishes Story Cards to Circle feed and updates reactions and comments', () => {

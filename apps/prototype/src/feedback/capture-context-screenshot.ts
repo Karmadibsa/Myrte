@@ -65,6 +65,34 @@ function collectSafeDocumentCss(): string {
   return `${baseCss}\n*, *::before, *::after { animation: none !important; transition: none !important; }`;
 }
 
+function inlineSameOriginImage(srcEl: Element): string | null {
+  if (typeof HTMLImageElement === 'undefined' || !(srcEl instanceof HTMLImageElement)) {
+    return null;
+  }
+  if (!srcEl.complete || srcEl.naturalWidth <= 0 || srcEl.naturalHeight <= 0) {
+    return null;
+  }
+  try {
+    const resolved = new URL(srcEl.src, window.location.href);
+    if (resolved.origin !== window.location.origin && resolved.protocol !== 'data:') {
+      return null;
+    }
+    const size = 96;
+    const miniCanvas = document.createElement('canvas');
+    miniCanvas.width = size;
+    miniCanvas.height = size;
+    const ctx = miniCanvas.getContext('2d');
+    if (!ctx) return null;
+    const side = Math.min(srcEl.naturalWidth, srcEl.naturalHeight);
+    const sx = (srcEl.naturalWidth - side) / 2;
+    const sy = (srcEl.naturalHeight - side) / 2;
+    ctx.drawImage(srcEl, sx, sy, side, side, 0, 0, size, size);
+    return miniCanvas.toDataURL('image/jpeg', 0.84);
+  } catch {
+    return null;
+  }
+}
+
 function sanitizeAndMirrorClone(sourceRoot: Element, cloneRoot: Element): void {
   const srcElements = [sourceRoot, ...Array.from(sourceRoot.querySelectorAll('*'))];
   const dstElements = [cloneRoot, ...Array.from(cloneRoot.querySelectorAll('*'))];
@@ -104,8 +132,13 @@ function sanitizeAndMirrorClone(sourceRoot: Element, cloneRoot: Element): void {
     } else if (tag === 'img') {
       const srcAttr = dst.getAttribute('src') ?? '';
       if (srcAttr && !srcAttr.startsWith('data:')) {
-        dst.removeAttribute('src');
-        dst.setAttribute('alt', '');
+        const inlined = inlineSameOriginImage(src);
+        if (inlined) {
+          dst.setAttribute('src', inlined);
+        } else {
+          dst.removeAttribute('src');
+          dst.setAttribute('alt', '');
+        }
       }
     }
 
@@ -423,7 +456,7 @@ function drawContextAnnotations(
     drawRoundedRectPath(ctx, cutX, cutY, cutW, cutH, radius);
     ctx.stroke();
 
-    ctx.strokeStyle = '#6d4aff';
+    ctx.strokeStyle = '#4b2bb8';
     ctx.lineWidth = 2.5;
     drawRoundedRectPath(ctx, cutX, cutY, cutW, cutH, radius);
     ctx.stroke();
@@ -436,7 +469,7 @@ function drawContextAnnotations(
       ctx.save();
       ctx.beginPath();
       ctx.arc(pinX, pinY, 7, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(109, 74, 255, 0.35)';
+      ctx.fillStyle = 'rgba(75, 43, 184, 0.35)';
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#ffffff';
@@ -444,7 +477,7 @@ function drawContextAnnotations(
 
       ctx.beginPath();
       ctx.arc(pinX, pinY, 3, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff5a5f';
+      ctx.fillStyle = '#c0372b';
       ctx.fill();
       ctx.restore();
     }
@@ -462,7 +495,7 @@ function drawContextAnnotations(
     ctx.fillStyle = '#1b1630';
     drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 999);
     ctx.fill();
-    ctx.strokeStyle = '#a78bfa';
+    ctx.strokeStyle = '#8b76e2';
     ctx.lineWidth = 1;
     ctx.stroke();
 
@@ -476,12 +509,12 @@ function drawContextAnnotations(
   ctx.save();
   ctx.fillStyle = '#141122';
   ctx.fillRect(0, drawH, drawW, CONTEXT_FOOTER_HEIGHT);
-  ctx.fillStyle = 'rgba(167, 139, 250, 0.35)';
+  ctx.fillStyle = 'rgba(139, 118, 226, 0.32)';
   ctx.fillRect(0, drawH, drawW, 1);
 
   ctx.beginPath();
   ctx.arc(16, drawH + 17, 4, 0, Math.PI * 2);
-  ctx.fillStyle = '#8b6cff';
+  ctx.fillStyle = '#8b76e2';
   ctx.fill();
 
   ctx.font = '600 12px system-ui, -apple-system, sans-serif';

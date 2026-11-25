@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import {
   BarChartIcon,
-  Button,
   CalendarCheckIcon,
   ChevronRightIcon,
   DownloadIcon,
@@ -20,6 +19,7 @@ import {
   getPersonaInfo,
   type AppTabId,
   type PersonaId,
+  type UiCustomizationPrefs,
   type ViewportMode,
 } from '../state/prototype-state';
 import type { ActivePersonaId } from '../data/cercle-axel-seed';
@@ -40,6 +40,8 @@ export interface AppShellProps {
   activeTab: AppTabId;
   feedbackCount: number;
   store: PrototypeStoreState;
+  uiCustomization: UiCustomizationPrefs;
+  onChangeUiCustomization: (next: UiCustomizationPrefs) => void;
   onUpdateStore: (next: PrototypeStoreState) => void;
   onChangeTab: (tab: AppTabId) => void;
   onSwitchPersona: (persona: PersonaId) => void;
@@ -77,6 +79,8 @@ export function AppShell({
   activeTab,
   feedbackCount,
   store,
+  uiCustomization,
+  onChangeUiCustomization,
   onUpdateStore,
   onChangeTab,
   onSwitchPersona,
@@ -273,26 +277,14 @@ export function AppShell({
 
   const renderedContent = (
     <div key={contentKey} className="proto-view-pane">
-      {persona === 'admin' ? (
-        <div className="proto-stack">
-          <div className="proto-special-bar">
-            <span className="proto-text-muted">Espace chercheur pseudonymisé · P01–P10</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onSwitchPersona('axel')}
-              data-myrte-type="bouton"
-              data-myrte-label="Revenir à l'espace pratiquant"
-            >
-              Retour à l’app
-            </Button>
-          </div>
-          <AdminDashboard viewportMode={viewportMode} store={store} />
-        </div>
-      ) : null}
+      {persona === 'admin' ? <AdminDashboard viewportMode={viewportMode} store={store} /> : null}
 
       {persona === 'new_user' ? (
-        <OnboardingJ0 onOpenConfiguredSpace={() => onSwitchPersona('axel')} />
+        <OnboardingJ0
+          store={store}
+          onUpdateStore={onUpdateStore}
+          onOpenConfiguredSpace={() => onSwitchPersona('axel')}
+        />
       ) : null}
 
       {!isSpecialView && activeTab === 'today' ? (
@@ -326,6 +318,8 @@ export function AppShell({
           personaId={activePersonaId}
           feedbackCount={feedbackCount}
           store={store}
+          uiCustomization={uiCustomization}
+          onChangeUiCustomization={onChangeUiCustomization}
           onUpdateStore={onUpdateStore}
           onOpenFeedback={onOpenFeedback}
           onResetDemo={onResetDemo}

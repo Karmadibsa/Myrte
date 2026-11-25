@@ -65,6 +65,22 @@ export interface OnboardingDemoState {
   t0Completed: boolean;
 }
 
+export type QuietHoursWindow = '21:30 - 07:30' | '22:00 - 08:00' | 'off';
+
+export interface NotificationPrefs {
+  sosCloseFriends: boolean;
+  sundayWrapUp: boolean;
+  gentleSlotReminder: boolean;
+  quietHours: QuietHoursWindow;
+}
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  sosCloseFriends: true,
+  sundayWrapUp: true,
+  gentleSlotReminder: false,
+  quietHours: '21:30 - 07:30',
+};
+
 export interface ChallengeCountersState {
   axelEffortKm: number;
   priscaEffortKm: number;
@@ -89,6 +105,7 @@ export interface PrototypeStoreState {
   studyOptIn: boolean;
   socialInteractionsCount: number;
   onboardingDemo: OnboardingDemoState;
+  notificationPrefs: NotificationPrefs;
 }
 
 export const STORE_STORAGE_KEY = 'myrte.prototype.v2.store';
@@ -160,6 +177,7 @@ export function createInitialPrototypeStore(): PrototypeStoreState {
       radiusKm: 15,
       t0Completed: false,
     },
+    notificationPrefs: { ...DEFAULT_NOTIFICATION_PREFS },
   });
 }
 
@@ -1017,6 +1035,13 @@ export function loadPrototypeStore(storage?: StorageLike | null): PrototypeStore
               },
             }
           : defaults.challengeCounters,
+      notificationPrefs:
+        parsed.notificationPrefs && typeof parsed.notificationPrefs === 'object'
+          ? {
+              ...DEFAULT_NOTIFICATION_PREFS,
+              ...parsed.notificationPrefs,
+            }
+          : { ...DEFAULT_NOTIFICATION_PREFS },
     };
     return syncDerivedGoals(merged);
   } catch {

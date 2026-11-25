@@ -19,12 +19,17 @@ import {
   type SubmittedSurveyRecord,
 } from './feedback/survey-types';
 import {
+  DEFAULT_UI_CUSTOMIZATION,
   getAppTabInfo,
+  isStandaloneAdminLocation,
   loadPrototypePrefs,
+  loadUiCustomization,
   savePrototypePrefs,
+  saveUiCustomization,
   type AppTabId,
   type PersonaId,
   type PrototypePrefs,
+  type UiCustomizationPrefs,
   type ViewMode,
   type ViewportMode,
 } from './state/prototype-state';
@@ -53,9 +58,22 @@ function resolveFallbackScreen(prefs: PrototypePrefs): string {
   return `Onglet ${index} : ${tab.label}`;
 }
 
+function readStandaloneAdminFlag(): boolean {
+  if (typeof window === 'undefined') return false;
+  return isStandaloneAdminLocation(window.location.search, window.location.hash);
+}
+
 export function App(): JSX.Element {
-  const [prefs, setPrefs] = useState<PrototypePrefs>(() =>
-    loadPrototypePrefs(undefined, typeof window !== 'undefined' ? window.innerWidth : undefined),
+  const [prefs, setPrefs] = useState<PrototypePrefs>(() => {
+    const loaded = loadPrototypePrefs(
+      undefined,
+      typeof window !== 'undefined' ? window.innerWidth : undefined,
+    );
+    return loaded.persona === 'admin' ? { ...loaded, persona: 'axel' } : loaded;
+  });
+  const [standaloneAdmin, setStandaloneAdmin] = useState<boolean>(readStandaloneAdminFlag);
+  const [uiCustomization, setUiCustomization] = useState<UiCustomizationPrefs>(() =>
+    loadUiCustomization(),
   );
   const [feedbackMode, setFeedbackMode] = useState<FeedbackWidgetMode>('idle');
   const [feedbackHistory, setFeedbackHistory] = useState<SubmittedFeedbackRecord[]>(() =>
@@ -68,9 +86,39 @@ export function App(): JSX.Element {
   const [store, setStore] = useState<PrototypeStoreState>(() => loadPrototypeStore());
 
   useEffect(() => {
+    const syncAdminLocation = (): void => {
+      setStandaloneAdmin(readStandaloneAdminFlag());
+    };
+    window.addEventListener('popstate', syncAdminLocation);
+    window.addEventListener('hashchange', syncAdminLocation);
+    return () => {
+      window.removeEventListener('popstate', syncAdminLocation);
+      window.removeEventListener('hashchange', syncAdminLocation);
+    };
+  }, []);
+
+  useEffect(() => {
     document.documentElement.setAttribute('data-theme', prefs.theme);
     savePrototypePrefs(prefs);
   }, [prefs]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-accent', uiCustomization.accentTheme);
+    document.documentElement.setAttribute('data-density', uiCustomization.uiDensity);
+    saveUiCustomization(uiCustomization);
+  }, [uiCustomization]);
+
+  const effectivePersona: PersonaId = standaloneAdmin
+    ? 'admin'
+    : prefs.persona === 'admin'
+      ? 'axel'
+      : prefs.persona;
+  const effectiveViewMode: ViewMode = standaloneAdmin ? 'app' : prefs.viewMode;
+  const effectivePrefs: PrototypePrefs = {
+    ...prefs,
+    persona: effectivePersona,
+    viewMode: effectiveViewMode,
+  };
 
   const handleUpdateStore = (next: PrototypeStoreState): void => {
     setStore(next);
@@ -81,6 +129,23 @@ export function App(): JSX.Element {
     const fresh = createInitialPrototypeStore();
     setStore(fresh);
     savePrototypeStore(fresh);
+    setUiCustomization({ ...DEFAULT_UI_CUSTOMIZATION });
+  };
+
+  const handleExitStandaloneAdmin = (): void => {
+    if (typeof window !== 'undefined') {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.delete('admin');
+      if (nextUrl.hash.toLowerCase() === '#admin' || nextUrl.hash.toLowerCase() === '#/admin') {
+        nextUrl.hash = '';
+      }
+      window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+    }
+    setStandaloneAdmin(false);
+    setPrefs((prev) => ({
+      ...prev,
+      persona: prev.persona === 'admin' ? 'axel' : prev.persona,
+    }));
   };
 
   const updatePrefs = (patch: Partial<PrototypePrefs>): void => {
@@ -156,57 +221,67 @@ export function App(): JSX.Element {
     <div
       className={`proto-root ${feedbackMode === 'selecting' ? 'proto-root--selecting' : ''}`.trim()}
       data-theme={prefs.theme}
+      data-accent={uiCustomization.accentTheme}
+      data-density={uiCustomization.uiDensity}
     >
       <a href="#main-content" className="proto-skip-link">
         Aller au contenu principal
       </a>
       <PrototypeToolbar
-        viewMode={prefs.viewMode}
+        viewMode={effectiveViewMode}
         viewportMode={prefs.viewportMode}
         theme={prefs.theme}
-        persona={prefs.persona}
+        persona={effectivePersona}
         feedbackActive={feedbackMode !== 'idle'}
         surveyOpen={surveyOpen}
+        standaloneAdmin={standaloneAdmin}
         onChangeViewMode={handleChangeViewMode}
         onChangeViewportMode={handleChangeViewportMode}
         onToggleTheme={handleToggleTheme}
         onChangePersona={handleChangePersona}
         onStartFeedback={handleStartFeedback}
         onOpenSurvey={handleOpenSurvey}
+        onExitStandaloneAdmin={handleExitStandaloneAdmin}
       />
 
-      <FeedbackWidget
-        mode={feedbackMode}
-        onChangeMode={setFeedbackMode}
-        contextMeta={{
-          fallbackScreen: resolveFallbackScreen(prefs),
-          viewportMode: prefs.viewportMode,
-          theme: prefs.theme,
-          persona: prefs.persona,
-          appVersion: FEEDBACK_APP_VERSION,
-        }}
-        history={feedbackHistory}
-        onRecordSubmitted={handleRecordSubmitted}
-        onClearHistory={handleClearFeedbackHistory}
-      />
+      {!standaloneAdmin ? (
+        <>
+          <FeedbackWidget
+            mode={feedbackMode}
+            onChangeMode={setFeedbackMode}
+            contextMeta={{
+              fallbackScreen: resolveFallbackScreen(effectivePrefs),
+              viewportMode: prefs.viewportMode,
+              theme: prefs.theme,
+              persona: effectivePersona,
+              appVersion: FEEDBACK_APP_VERSION,
+            }}
+            history={feedbackHistory}
+            onRecordSubmitted={handleRecordSubmitted}
+            onClearHistory={handleClearFeedbackHistory}
+          />
 
-      <PrototypeSurveyModal
-        open={surveyOpen}
-        defaultDevice={prefs.viewportMode === 'mobile' ? 'smartphone' : 'desktop'}
-        history={surveyHistory}
-        onClose={() => setSurveyOpen(false)}
-        onRecordSubmitted={handleSurveySubmitted}
-      />
+          <PrototypeSurveyModal
+            open={surveyOpen}
+            defaultDevice={prefs.viewportMode === 'mobile' ? 'smartphone' : 'desktop'}
+            history={surveyHistory}
+            onClose={() => setSurveyOpen(false)}
+            onRecordSubmitted={handleSurveySubmitted}
+          />
+        </>
+      ) : null}
 
-      {prefs.viewMode === 'landing' ? (
+      {effectiveViewMode === 'landing' ? (
         <ShowcaseLanding onOpenApp={handleOpenApp} />
       ) : (
         <AppShell
-          viewportMode={prefs.viewportMode}
-          persona={prefs.persona}
+          viewportMode={standaloneAdmin ? 'desktop' : prefs.viewportMode}
+          persona={effectivePersona}
           activeTab={prefs.activeTab}
           feedbackCount={feedbackHistory.length}
           store={store}
+          uiCustomization={uiCustomization}
+          onChangeUiCustomization={setUiCustomization}
           onUpdateStore={handleUpdateStore}
           onChangeTab={handleChangeTab}
           onSwitchPersona={handleChangePersona}

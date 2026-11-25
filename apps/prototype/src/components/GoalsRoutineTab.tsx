@@ -1,10 +1,11 @@
-import { useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import {
   Button,
   Card,
   ChevronDownIcon,
   ClockIcon,
   DisclosurePanel,
+  ImageIcon,
   LightbulbIcon,
   LockIcon,
   MapPinIcon,
@@ -35,12 +36,14 @@ import {
   addRoutineSlot,
   deleteGoal,
   deleteRoutineSlot,
+  publishStoryCardToFeed,
   togglePrivateBodyMetrics,
   updateGoalProgress,
   updateGoalVisibility,
   type PrototypeStoreState,
 } from '../state/prototype-store';
 import { getShortDayCode, SportIcon } from './SportIcon';
+import { StoryCardGenerator, buildGoalStorySummary } from './StoryCardGenerator';
 
 export interface GoalsRoutineTabProps {
   personaId: ActivePersonaId;
@@ -83,6 +86,15 @@ export function GoalsRoutineTab({
 }: GoalsRoutineTabProps): JSX.Element {
   const [subTab, setSubTab] = useState<GoalsSubTab>('goals');
   const [openVisibilityGoalId, setOpenVisibilityGoalId] = useState<string | null>(null);
+  const [storyGoalId, setStoryGoalId] = useState<string | null>(null);
+  const storySectionRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!storyGoalId) return;
+    window.requestAnimationFrame(() => {
+      storySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [storyGoalId]);
 
   const [goalFormOpen, setGoalFormOpen] = useState(false);
   const [newCategory, setNewCategory] = useState<GoalCategory>('sport_cap');
@@ -360,15 +372,29 @@ export function GoalsRoutineTab({
                   >
                     <div className="proto-inline-nowrap">
                       <span className="proto-eyebrow">{CATEGORY_LABELS[goal.category]}</span>
-                      <button
-                        type="button"
-                        className="proto-icon-btn proto-icon-btn--quiet proto-icon-btn--danger"
-                        aria-label={`Supprimer ${goal.title}`}
-                        title="Supprimer cet objectif"
-                        onClick={() => onUpdateStore(deleteGoal(store, goal.id))}
-                      >
-                        <TrashIcon size={15} />
-                      </button>
+                      <div className="proto-inline-label">
+                        <button
+                          type="button"
+                          className={`proto-icon-btn proto-icon-btn--quiet ${storyGoalId === goal.id ? 'proto-link-action--active' : ''}`.trim()}
+                          aria-label={`Générer une image Story pour ${goal.title}`}
+                          aria-pressed={storyGoalId === goal.id}
+                          title="Créer une image Story Insta 9:16"
+                          onClick={() =>
+                            setStoryGoalId((prev) => (prev === goal.id ? null : goal.id))
+                          }
+                        >
+                          <ImageIcon size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="proto-icon-btn proto-icon-btn--quiet proto-icon-btn--danger"
+                          aria-label={`Supprimer ${goal.title}`}
+                          title="Supprimer cet objectif"
+                          onClick={() => onUpdateStore(deleteGoal(store, goal.id))}
+                        >
+                          <TrashIcon size={15} />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="proto-goal-main">
@@ -503,6 +529,29 @@ export function GoalsRoutineTab({
                 );
               })}
             </div>
+
+            {(() => {
+              const selectedStoryGoal = goals.find((g) => g.id === storyGoalId) ?? null;
+              if (!selectedStoryGoal) return null;
+              const summary = buildGoalStorySummary(selectedStoryGoal);
+              return (
+                <div ref={storySectionRef} className="proto-mt-2">
+                  <StoryCardGenerator
+                    {...summary}
+                    onClose={() => setStoryGoalId(null)}
+                    onShareToCircle={() =>
+                      onUpdateStore(
+                        publishStoryCardToFeed(store, personaId, {
+                          title: summary.title,
+                          summary: `${summary.metricsLine} · ${summary.subtitle}`,
+                          badge: summary.badgeText,
+                        }),
+                      )
+                    }
+                  />
+                </div>
+              );
+            })()}
 
             {bodyTrack.weightKg.length > 0 ? (
               <div

@@ -1,6 +1,16 @@
 export type AvatarTone = 'violet' | 'sage' | 'amber' | 'slate';
 
-export const MEMBER_AVATARS: Partial<Record<string, string>> = {};
+export const MEMBER_AVATARS: Partial<Record<string, string>> = {
+  axel: '/avatars/axel.jpg',
+  prisca: '/avatars/prisca.jpg',
+  stephane: '/avatars/stephane.jpg',
+  marie: '/avatars/marie.jpg',
+  florian: '/avatars/florian.png',
+  matis: '/avatars/matis.png',
+  thomas: '/avatars/thomas.png',
+  vincent: '/avatars/vincent.png',
+  william: '/avatars/william.jpg',
+};
 
 const AVATAR_TONES: readonly AvatarTone[] = ['violet', 'sage', 'amber', 'slate'];
 

@@ -1,7 +1,15 @@
-import type { JSX } from 'react';
+import { useId, useState, type JSX } from 'react';
 import { Button, StatusBadge } from '@myrte/ui';
 import type { SankeyFlowSummary, SankeyOutcomeId } from '../analytics/bilan-metrics';
 import type { ViewportMode } from '../state/prototype-state';
+import {
+  SANKEY_OUTCOME_META,
+  buildSessionSankeyLayout,
+  computeD3SankeyLayout,
+  type ComputedSankeyLayout,
+  type SankeyRawLink,
+  type SankeyRawNode,
+} from '../utils/sankey-layout';
 
 export interface SankeyChartProps {
   summary: SankeyFlowSummary;
@@ -10,51 +18,284 @@ export interface SankeyChartProps {
   onSelectOutcome: (id: SankeyOutcomeId | null) => void;
 }
 
-interface OutcomeVisualMeta {
-  id: SankeyOutcomeId;
-  shortLabel: string;
-  colorVar: string;
-  badgeTone: 'success' | 'info' | 'warning' | 'neutral' | 'danger';
-}
-
-const OUTCOME_VISUALS: readonly OutcomeVisualMeta[] = [
-  {
-    id: 'maintained',
-    shortLabel: 'Maintenues',
-    colorVar: 'var(--color-success)',
-    badgeTone: 'success',
-  },
-  {
-    id: 'plan_b_rescheduled',
-    shortLabel: 'Plan B / Décalées',
-    colorVar: 'var(--color-info)',
-    badgeTone: 'info',
-  },
-  {
-    id: 'adapted',
-    shortLabel: 'Adaptées',
-    colorVar: 'var(--color-warning)',
-    badgeTone: 'warning',
-  },
-  {
-    id: 'rest',
-    shortLabel: 'Repos choisi',
-    colorVar: 'var(--color-text-muted)',
-    badgeTone: 'neutral',
-  },
-  {
-    id: 'cancelled',
-    shortLabel: 'Annulées',
-    colorVar: 'var(--color-danger)',
-    badgeTone: 'danger',
-  },
-];
-
 function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   if (h <= 0) return `${m} min`;
   return `${h}h${m.toString().padStart(2, '0')}`;
+}
+
+const SVG_W = 700;
+const SVG_H = 290;
+
+interface D3SankeySvgCanvasProps {
+  layout: ComputedSankeyLayout;
+  selectedOutcome: SankeyOutcomeId | null;
+  onSelectOutcome: (id: SankeyOutcomeId | null) => void;
+  ariaLabel: string;
+}
+
+function D3SankeySvgCanvas({
+  layout,
+  selectedOutcome,
+  onSelectOutcome,
+  ariaLabel,
+}: D3SankeySvgCanvasProps): JSX.Element {
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null);
+  const gradPrefix = useId().replaceAll(':', '');
+
+  const col0Nodes = layout.nodes.filter((n) => n.column === 0);
+  const col1Nodes = [...layout.nodes.filter((n) => n.column === 1)].sort((a, b) => a.y0 - b.y0);
+  const col2Nodes = layout.nodes.filter((n) => n.column === 2);
+
+  const col0X = col0Nodes[0] ? (col0Nodes[0].x0 + col0Nodes[0].x1) / 2 : 131;
+  const col1X = col1Nodes[0] ? (col1Nodes[0].x0 + col1Nodes[0].x1) / 2 : 322;
+  const col2X = col2Nodes[0] ? (col2Nodes[0].x0 + col2Nodes[0].x1) / 2 : 517;
+
+  const toggleOutcome = (id: SankeyOutcomeId): void => {
+    onSelectOutcome(selectedOutcome === id ? null : id);
+  };
+
+  return (
+    <div className="proto-sankey-svg-wrap">
+      <svg
+        viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+        className="proto-sankey-svg"
+        role="img"
+        aria-label={ariaLabel}
+      >
+        <defs>
+          {layout.links.map((link) => (
+            <linearGradient
+              key={link.id}
+              id={`${gradPrefix}-${link.id}`}
+              gradientUnits="userSpaceOnUse"
+              x1={link.sourceX1}
+              x2={link.targetX0}
+            >
+              <stop offset="0%" stopColor={link.colorVar} />
+              <stop offset="100%" stopColor={link.targetColorVar} />
+            </linearGradient>
+          ))}
+        </defs>
+
+        <text
+          x={col0X}
+          y={18}
+          textAnchor="middle"
+          fill="var(--color-text-muted)"
+          fontSize="11"
+          fontWeight="600"
+        >
+          1. Programme ({layout.totalValue})
+        </text>
+        <text
+          x={col1X}
+          y={18}
+          textAnchor="middle"
+          fill="var(--color-text-muted)"
+          fontSize="11"
+          fontWeight="600"
+        >
+          2. Contexte
+        </text>
+        <text
+          x={col2X + 8}
+          y={18}
+          textAnchor="start"
+          fill="var(--color-text-muted)"
+          fontSize="11"
+          fontWeight="600"
+        >
+          3. Issue réelle
+        </text>
+
+        {/* Computed d3-sankey Bezier ribbons */}
+        <g aria-hidden="true">
+          {layout.links.map((link) => {
+            const isSelectedOutcome =
+              selectedOutcome !== null && link.outcomeId === selectedOutcome;
+            const anyFilterActive =
+              selectedOutcome !== null || hoveredNodeId !== null || hoveredLinkId !== null;
+            const matchesFilter =
+              (selectedOutcome !== null && isSelectedOutcome) ||
+              (hoveredNodeId !== null &&
+                (hoveredNodeId === link.sourceId || hoveredNodeId === link.targetId)) ||
+              hoveredLinkId === link.id;
+
+            const opacity = anyFilterActive ? (matchesFilter ? 0.62 : 0.14) : 0.34;
+
+            return (
+              <path
+                key={link.id}
+                d={link.pathD}
+                fill="none"
+                stroke={`url(#${gradPrefix}-${link.id})`}
+                strokeWidth={Math.max(2.5, link.width)}
+                strokeOpacity={opacity}
+                className="proto-sankey-ribbon"
+                onMouseEnter={() => setHoveredLinkId(link.id)}
+                onMouseLeave={() => setHoveredLinkId(null)}
+                onClick={link.outcomeId ? () => toggleOutcome(link.outcomeId!) : undefined}
+                style={{ cursor: link.outcomeId ? 'pointer' : 'default' }}
+              >
+                <title>
+                  {link.value} {link.value > 1 ? 'séances' : 'séance'}
+                </title>
+              </path>
+            );
+          })}
+        </g>
+
+        {/* Computed d3-sankey node rectangles & non-overlapping labels */}
+        {layout.nodes.map((node) => {
+          const midY = (node.y0 + node.y1) / 2;
+          const nodeH = Math.max(8, node.y1 - node.y0);
+          const isOutcome = node.column === 2 && Boolean(node.outcomeId);
+          const isSelected = isOutcome && selectedOutcome === node.outcomeId;
+          const isDimmed = isOutcome && selectedOutcome !== null && !isSelected;
+
+          if (node.column === 1) {
+            const isTop = col1Nodes[0]?.id === node.id;
+            const labelY = isTop ? Math.max(36, node.y0 - 8) : Math.min(SVG_H - 12, node.y1 + 15);
+            return (
+              <g
+                key={node.id}
+                onMouseEnter={() => setHoveredNodeId(node.id)}
+                onMouseLeave={() => setHoveredNodeId(null)}
+              >
+                <rect
+                  x={node.x0}
+                  y={node.y0}
+                  width={Math.max(10, node.x1 - node.x0)}
+                  height={nodeH}
+                  rx={5}
+                  fill={node.colorVar}
+                />
+                <text
+                  x={(node.x0 + node.x1) / 2}
+                  y={labelY}
+                  textAnchor="middle"
+                  fill="var(--color-text-primary)"
+                  fontSize="12"
+                  fontWeight="700"
+                  className="myrte-tabular"
+                >
+                  {node.label} ({node.value})
+                </text>
+              </g>
+            );
+          }
+
+          if (node.column === 0) {
+            return (
+              <g
+                key={node.id}
+                onMouseEnter={() => setHoveredNodeId(node.id)}
+                onMouseLeave={() => setHoveredNodeId(null)}
+              >
+                <rect
+                  x={node.x0}
+                  y={node.y0}
+                  width={Math.max(10, node.x1 - node.x0)}
+                  height={nodeH}
+                  rx={5}
+                  fill={node.colorVar}
+                />
+                <text
+                  x={node.x0 - 10}
+                  y={midY - 2}
+                  textAnchor="end"
+                  fill="var(--color-text-primary)"
+                  fontSize="12.5"
+                  fontWeight="700"
+                  className="myrte-tabular"
+                >
+                  {node.value} {node.label}
+                </text>
+                {node.sublabel ? (
+                  <text
+                    x={node.x0 - 10}
+                    y={midY + 13}
+                    textAnchor="end"
+                    fill="var(--color-text-muted)"
+                    fontSize="11"
+                  >
+                    {node.sublabel}
+                  </text>
+                ) : null}
+              </g>
+            );
+          }
+
+          return (
+            <g
+              key={node.id}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSelected}
+              aria-label={`Filtrer ${node.label} : ${node.value} séances`}
+              data-myrte-screen="Onglet 4 : Bilan"
+              data-myrte-type="sankey-ribbon"
+              data-myrte-label={`Ruban ${node.label}`}
+              className="proto-sankey-node"
+              style={{ opacity: isDimmed ? 0.38 : 1 }}
+              onMouseEnter={() => setHoveredNodeId(node.id)}
+              onMouseLeave={() => setHoveredNodeId(null)}
+              onClick={() => node.outcomeId && toggleOutcome(node.outcomeId)}
+              onKeyDown={(e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && node.outcomeId) {
+                  e.preventDefault();
+                  toggleOutcome(node.outcomeId);
+                }
+              }}
+            >
+              <rect
+                x={node.x0 - 2}
+                y={Math.min(node.y0 - 3, midY - 16)}
+                width={SVG_W - node.x0 - 4}
+                height={Math.max(32, nodeH + 6)}
+                rx={8}
+                fill={isSelected ? 'var(--color-brand-soft)' : 'transparent'}
+                stroke={isSelected ? node.colorVar : 'transparent'}
+                strokeWidth={1.2}
+              />
+              <rect
+                x={node.x0}
+                y={node.y0}
+                width={Math.max(10, node.x1 - node.x0)}
+                height={nodeH}
+                rx={5}
+                fill={node.colorVar}
+              />
+              <text
+                x={node.x1 + 10}
+                y={midY + 4}
+                textAnchor="start"
+                fill="var(--color-text-primary)"
+                fontSize="12"
+                fontWeight={isSelected ? '700' : '600'}
+              >
+                {node.label}
+              </text>
+              <text
+                x={SVG_W - 14}
+                y={midY + 4}
+                textAnchor="end"
+                fill={node.colorVar}
+                fontSize="12.5"
+                fontWeight="700"
+                className="myrte-tabular"
+              >
+                {node.value}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
 }
 
 export function SankeyChart({
@@ -64,6 +305,16 @@ export function SankeyChart({
   onSelectOutcome,
 }: SankeyChartProps): JSX.Element {
   const total = Math.max(1, summary.initialPlannedCount + summary.bonusCount);
+  const layout = buildSessionSankeyLayout(summary, {
+    width: SVG_W,
+    height: SVG_H,
+    extent: [
+      [124, 48],
+      [SVG_W - 180, SVG_H - 40],
+    ],
+    nodeWidth: 14,
+    nodePadding: 18,
+  });
 
   const toggleOutcome = (id: SankeyOutcomeId): void => {
     onSelectOutcome(selectedOutcome === id ? null : id);
@@ -73,9 +324,6 @@ export function SankeyChart({
     summary.obstacleSlotCount > 0
       ? `${summary.savedFromObstacleCount} / ${summary.obstacleSlotCount} imprévus préservés (${summary.savedFromObstaclePct} %) · ${formatDuration(summary.adaptedTotalMinutes)} maintenues`
       : 'Aucun imprévu sur la période';
-
-  const normalNodeCenterY = 78;
-  const obstacleNodeCenterY = 178;
 
   return (
     <div className="proto-stack">
@@ -101,7 +349,7 @@ export function SankeyChart({
             </span>
           </div>
           <div className="proto-sankey-mobile__outcomes">
-            {OUTCOME_VISUALS.map((meta) => {
+            {SANKEY_OUTCOME_META.map((meta) => {
               const bucket = summary.outcomes[meta.id];
               const pct = Math.round((bucket.count / total) * 100);
               return (
@@ -132,236 +380,12 @@ export function SankeyChart({
           </div>
         </div>
       ) : (
-        <div className="proto-sankey-svg-wrap">
-          <svg
-            viewBox="0 0 720 272"
-            className="proto-sankey-svg"
-            role="img"
-            aria-label="Diagramme de Sankey interactif : Origine vers Contexte vers État final des séances"
-          >
-            <text
-              x="120"
-              y="18"
-              textAnchor="middle"
-              fill="var(--color-text-muted)"
-              fontSize="11"
-              fontWeight="600"
-            >
-              1. Programme ({total})
-            </text>
-            <text
-              x="294"
-              y="18"
-              textAnchor="middle"
-              fill="var(--color-text-muted)"
-              fontSize="11"
-              fontWeight="600"
-            >
-              2. Conditions
-            </text>
-            <text
-              x="596"
-              y="18"
-              textAnchor="middle"
-              fill="var(--color-text-muted)"
-              fontSize="11"
-              fontWeight="600"
-            >
-              3. Issue
-            </text>
-
-            {/* Col 1 -> Col 2 continuous ribbons anchored cleanly to Col 2 card left edge x=234 */}
-            <path
-              d={`M 126 98 C 176 98, 186 ${normalNodeCenterY}, 234 ${normalNodeCenterY}`}
-              stroke="var(--color-success)"
-              strokeWidth={Math.max(6, Math.round((summary.normalSlotCount / total) * 34))}
-              strokeOpacity="0.24"
-              fill="none"
-            />
-            {summary.bonusCount > 0 ? (
-              <path
-                d={`M 126 214 C 176 214, 186 ${normalNodeCenterY + 14}, 234 ${normalNodeCenterY + 14}`}
-                stroke="var(--color-info)"
-                strokeWidth={Math.max(4, Math.round((summary.bonusCount / total) * 26))}
-                strokeOpacity="0.24"
-                fill="none"
-              />
-            ) : null}
-            <path
-              d={`M 126 150 C 176 150, 186 ${obstacleNodeCenterY}, 234 ${obstacleNodeCenterY}`}
-              stroke="var(--color-warning)"
-              strokeWidth={Math.max(6, Math.round((summary.obstacleSlotCount / total) * 34))}
-              strokeOpacity="0.26"
-              fill="none"
-            />
-
-            {/* Col 1 bars & left labels */}
-            <rect x="114" y="42" width="12" height="140" rx="5" fill="var(--color-brand)" />
-            <text
-              x="104"
-              y="106"
-              textAnchor="end"
-              fill="var(--color-text-primary)"
-              fontSize="13.5"
-              fontWeight="700"
-            >
-              {summary.initialPlannedCount} prévues
-            </text>
-            <text x="104" y="123" textAnchor="end" fill="var(--color-text-muted)" fontSize="11">
-              Contrat S1–S4
-            </text>
-
-            {summary.bonusCount > 0 ? (
-              <rect x="114" y="196" width="12" height="36" rx="5" fill="var(--color-info)" />
-            ) : null}
-            <text
-              x="104"
-              y="219"
-              textAnchor="end"
-              fill={summary.bonusCount > 0 ? 'var(--color-info)' : 'var(--color-text-muted)'}
-              fontSize="12"
-              fontWeight={summary.bonusCount > 0 ? '700' : '500'}
-            >
-              {summary.bonusCount > 0 ? `+${summary.bonusCount} Bonus` : '0 Bonus'}
-            </text>
-
-            {/* Col 2 integrated cards (x=234..354): ribbons exit flush at x=354 */}
-            <rect
-              x="234"
-              y={normalNodeCenterY - 30}
-              width="120"
-              height="60"
-              rx="10"
-              fill="var(--color-bg-surface)"
-              stroke="var(--color-border-strong)"
-              strokeWidth="1.2"
-            />
-            <rect
-              x="241"
-              y={normalNodeCenterY - 21}
-              width="3.5"
-              height="42"
-              rx="1.75"
-              fill="var(--color-success)"
-            />
-            <text
-              x="253"
-              y={normalNodeCenterY - 4}
-              fill="var(--color-text-primary)"
-              fontSize="13"
-              fontWeight="700"
-            >
-              {summary.normalSlotCount} Normal
-            </text>
-            <text x="253" y={normalNodeCenterY + 13} fill="var(--color-text-muted)" fontSize="11">
-              Sans obstacle
-            </text>
-
-            <rect
-              x="234"
-              y={obstacleNodeCenterY - 30}
-              width="120"
-              height="60"
-              rx="10"
-              fill="var(--color-bg-surface)"
-              stroke="var(--color-border-strong)"
-              strokeWidth="1.2"
-            />
-            <rect
-              x="241"
-              y={obstacleNodeCenterY - 21}
-              width="3.5"
-              height="42"
-              rx="1.75"
-              fill="var(--color-warning)"
-            />
-            <text
-              x="253"
-              y={obstacleNodeCenterY - 4}
-              fill="var(--color-text-primary)"
-              fontSize="13"
-              fontWeight="700"
-            >
-              {summary.obstacleSlotCount} Imprévus
-            </text>
-            <text x="253" y={obstacleNodeCenterY + 13} fill="var(--color-text-muted)" fontSize="11">
-              Aléas du quotidien
-            </text>
-
-            {/* Col 2 -> Col 3 interactive ribbons starting cleanly at x=354 */}
-            {OUTCOME_VISUALS.map((meta, idx) => {
-              const bucket = summary.outcomes[meta.id];
-              const yTop = 36 + idx * 46;
-              const midY = yTop + 18;
-              const isSelected = selectedOutcome === meta.id;
-              const isDimmed = selectedOutcome !== null && !isSelected;
-              const hasAny = bucket.count > 0;
-              const srcY = meta.id === 'maintained' ? normalNodeCenterY : obstacleNodeCenterY;
-              const strokeWidth = hasAny ? Math.max(3, Math.round((bucket.count / total) * 34)) : 2;
-
-              return (
-                <g
-                  key={meta.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isSelected}
-                  aria-label={`Filtrer le ruban ${meta.shortLabel} : ${bucket.count} séances`}
-                  data-myrte-screen="Onglet 4 : Bilan"
-                  data-myrte-type="sankey-ribbon"
-                  data-myrte-label={`Ruban ${meta.shortLabel}`}
-                  className="proto-sankey-node"
-                  style={{ opacity: isDimmed ? 0.34 : 1 }}
-                  onClick={() => toggleOutcome(meta.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleOutcome(meta.id);
-                    }
-                  }}
-                >
-                  <path
-                    d={`M 354 ${srcY} C 414 ${srcY}, 430 ${midY}, 486 ${midY}`}
-                    stroke={meta.colorVar}
-                    strokeWidth={strokeWidth}
-                    strokeOpacity={isSelected ? 0.72 : hasAny ? 0.3 : 0.12}
-                    fill="none"
-                  />
-                  <rect
-                    x="486"
-                    y={yTop}
-                    width="224"
-                    height="36"
-                    rx="9"
-                    fill={isSelected ? 'var(--color-brand-soft)' : 'var(--color-bg-surface)'}
-                    stroke={isSelected ? meta.colorVar : 'var(--color-border-strong)'}
-                    strokeWidth={isSelected ? 1.75 : 1}
-                  />
-                  <circle cx="503" cy={yTop + 18} r="4.5" fill={meta.colorVar} />
-                  <text
-                    x="516"
-                    y={yTop + 22}
-                    fill="var(--color-text-primary)"
-                    fontSize="11.5"
-                    fontWeight="600"
-                  >
-                    {meta.shortLabel}
-                  </text>
-                  <text
-                    x="696"
-                    y={yTop + 22}
-                    textAnchor="end"
-                    fill={meta.colorVar}
-                    fontSize="12.5"
-                    fontWeight="700"
-                    className="myrte-tabular"
-                  >
-                    {bucket.count}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+        <D3SankeySvgCanvas
+          layout={layout}
+          selectedOutcome={selectedOutcome}
+          onSelectOutcome={onSelectOutcome}
+          ariaLabel="Diagramme de Sankey interactif calculé par d3-sankey : Programme vers Contexte vers Issue réelle"
+        />
       )}
 
       <div
@@ -403,5 +427,161 @@ export function SankeyChart({
         </div>
       </div>
     </div>
+  );
+}
+
+const SHOWCASE_NODES: readonly SankeyRawNode[] = [
+  {
+    id: 'orig_planned',
+    label: 'Prévues',
+    sublabel: 'Contrat 4 sem.',
+    column: 0,
+    colorVar: 'var(--color-brand)',
+  },
+  {
+    id: 'orig_bonus',
+    label: 'Bonus',
+    sublabel: 'Spontanée',
+    column: 0,
+    colorVar: 'var(--color-info)',
+  },
+  { id: 'ctx_smooth', label: 'Sans obstacle', column: 1, colorVar: 'var(--color-success)' },
+  { id: 'ctx_obstacle', label: 'Imprévus', column: 1, colorVar: 'var(--color-warning)' },
+  {
+    id: 'out_maintained',
+    label: 'Maintenues',
+    column: 2,
+    colorVar: 'var(--color-success)',
+    outcomeId: 'maintained',
+  },
+  {
+    id: 'out_plan_b_rescheduled',
+    label: 'Plan B / Décalées',
+    column: 2,
+    colorVar: 'var(--color-info)',
+    outcomeId: 'plan_b_rescheduled',
+  },
+  {
+    id: 'out_adapted',
+    label: 'Adaptées',
+    column: 2,
+    colorVar: 'var(--color-warning)',
+    outcomeId: 'adapted',
+  },
+  {
+    id: 'out_rest',
+    label: 'Repos choisi',
+    column: 2,
+    colorVar: 'var(--color-text-muted)',
+    outcomeId: 'rest',
+  },
+  {
+    id: 'out_cancelled',
+    label: 'Annulées',
+    column: 2,
+    colorVar: 'var(--color-danger)',
+    outcomeId: 'cancelled',
+  },
+];
+
+const SHOWCASE_LINKS: readonly SankeyRawLink[] = [
+  {
+    id: 'sc-p-s',
+    source: 'orig_planned',
+    target: 'ctx_smooth',
+    value: 6,
+    colorVar: 'var(--color-brand)',
+    targetColorVar: 'var(--color-success)',
+  },
+  {
+    id: 'sc-b-s',
+    source: 'orig_bonus',
+    target: 'ctx_smooth',
+    value: 1,
+    colorVar: 'var(--color-info)',
+    targetColorVar: 'var(--color-success)',
+  },
+  {
+    id: 'sc-p-o',
+    source: 'orig_planned',
+    target: 'ctx_obstacle',
+    value: 5,
+    colorVar: 'var(--color-brand)',
+    targetColorVar: 'var(--color-warning)',
+  },
+  {
+    id: 'sc-s-m',
+    source: 'ctx_smooth',
+    target: 'out_maintained',
+    value: 7,
+    outcomeId: 'maintained',
+    colorVar: 'var(--color-success)',
+    targetColorVar: 'var(--color-success)',
+  },
+  {
+    id: 'sc-o-pb',
+    source: 'ctx_obstacle',
+    target: 'out_plan_b_rescheduled',
+    value: 2,
+    outcomeId: 'plan_b_rescheduled',
+    colorVar: 'var(--color-warning)',
+    targetColorVar: 'var(--color-info)',
+  },
+  {
+    id: 'sc-o-ad',
+    source: 'ctx_obstacle',
+    target: 'out_adapted',
+    value: 1,
+    outcomeId: 'adapted',
+    colorVar: 'var(--color-warning)',
+    targetColorVar: 'var(--color-warning)',
+  },
+  {
+    id: 'sc-o-re',
+    source: 'ctx_obstacle',
+    target: 'out_rest',
+    value: 1,
+    outcomeId: 'rest',
+    colorVar: 'var(--color-warning)',
+    targetColorVar: 'var(--color-text-muted)',
+  },
+  {
+    id: 'sc-o-ca',
+    source: 'ctx_obstacle',
+    target: 'out_cancelled',
+    value: 1,
+    outcomeId: 'cancelled',
+    colorVar: 'var(--color-warning)',
+    targetColorVar: 'var(--color-danger)',
+  },
+];
+
+export interface ShowcaseD3SankeyProps {
+  selectedOutcome: SankeyOutcomeId | null;
+  onSelectOutcome: (id: SankeyOutcomeId | null) => void;
+}
+
+export function ShowcaseD3Sankey({
+  selectedOutcome,
+  onSelectOutcome,
+}: ShowcaseD3SankeyProps): JSX.Element {
+  const layout = computeD3SankeyLayout(SHOWCASE_NODES, SHOWCASE_LINKS, {
+    width: SVG_W,
+    height: SVG_H,
+    extent: [
+      [124, 48],
+      [SVG_W - 180, SVG_H - 40],
+    ],
+    nodeWidth: 14,
+    nodePadding: 18,
+  });
+
+  return (
+    <D3SankeySvgCanvas
+      layout={layout}
+      selectedOutcome={selectedOutcome}
+      onSelectOutcome={onSelectOutcome}
+      ariaLabel="Aperçu interactif du diagramme de Sankey Myrte propulsé par d3-sankey"
+    />
   );
 }

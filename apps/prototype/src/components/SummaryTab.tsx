@@ -117,6 +117,10 @@ export function SummaryTab({
               title="Bilan du mois · S1 à S4"
               subtitle={`Régularité ${overallKpi.regularityActivePct ?? 0} % · ${overallKpi.completedCount} séances bouclées`}
               badgeText="Carte Bilan Mensuel"
+              kickerText="Bilan mensuel"
+              {...(overallKpi.regularityActivePct !== null
+                ? { progressPct: overallKpi.regularityActivePct }
+                : {})}
               metricsLine={`${overallKpi.totalMinutes} min · ${overallKpi.totalKm} km · ${overallKpi.adaptedCount} adaptées`}
               highlightNote={overallAdaptWording}
               onClose={() => setStoryOpen(false)}
