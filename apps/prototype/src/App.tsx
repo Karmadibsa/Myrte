@@ -157,6 +157,12 @@ export function App(): JSX.Element {
     setPrefs((prev) => ({ ...prev, ...patch }));
   };
 
+  const scrollToTop = (): void => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  };
+
   const handleOpenApp = (viewport?: ViewportMode): void => {
     runViewTransition(() => {
       updatePrefs({
@@ -164,12 +170,14 @@ export function App(): JSX.Element {
         ...(viewport ? { viewportMode: viewport } : {}),
       });
     }, 'main-content');
+    scrollToTop();
   };
 
   const handleChangeViewMode = (viewMode: ViewMode): void => {
     runViewTransition(() => {
       updatePrefs({ viewMode });
     }, 'main-content');
+    scrollToTop();
   };
 
   const handleChangeViewportMode = (viewportMode: ViewportMode): void => {
@@ -179,19 +187,25 @@ export function App(): JSX.Element {
   };
 
   const handleToggleTheme = (): void => {
-    updatePrefs({ theme: prefs.theme === 'light' ? 'dark' : 'light' });
+    const nextTheme = prefs.theme === 'light' ? 'dark' : 'light';
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', nextTheme);
+    }
+    updatePrefs({ theme: nextTheme });
   };
 
   const handleChangePersona = (persona: PersonaId): void => {
     runViewTransition(() => {
       updatePrefs({ persona });
     }, 'main-content');
+    scrollToTop();
   };
 
   const handleChangeTab = (activeTab: AppTabId): void => {
     runViewTransition(() => {
       updatePrefs({ activeTab });
     }, 'main-content');
+    scrollToTop();
   };
 
   const handleStartFeedback = (): void => {
@@ -225,7 +239,6 @@ export function App(): JSX.Element {
   return (
     <div
       className={`proto-root ${feedbackMode === 'selecting' ? 'proto-root--selecting' : ''}`.trim()}
-      data-theme={prefs.theme}
       data-accent={uiCustomization.accentTheme}
       data-density={uiCustomization.uiDensity}
     >

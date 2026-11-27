@@ -1019,10 +1019,35 @@ export function loadPrototypeStore(storage?: StorageLike | null): PrototypeStore
     if (!Array.isArray(parsed.sessions) || !Array.isArray(parsed.goals)) {
       return defaults;
     }
+    const sanitizeFeedPosts = (posts: FeedPost[]): FeedPost[] =>
+      posts.map((post) => ({
+        ...post,
+        comments: Array.isArray(post.comments)
+          ? post.comments.map((comment) => ({
+              ...comment,
+              text: comment.text.replace(/^Mot personnel \(cadenas\)\s*:\s*m/i, 'M'),
+            }))
+          : [],
+      }));
+
+    const sanitizeSosAlerts = (alerts: SosAlertItem[]): SosAlertItem[] =>
+      alerts.map((alert) => ({
+        ...alert,
+        message: alert.message.replace(
+          'sortir faire 45 min ce soir',
+          'sortir faire 40 min ce soir',
+        ),
+      }));
+
     const merged: PrototypeStoreState = {
       ...defaults,
       ...parsed,
-      feedPosts: Array.isArray(parsed.feedPosts) ? parsed.feedPosts : defaults.feedPosts,
+      sosAlerts: sanitizeSosAlerts(
+        Array.isArray(parsed.sosAlerts) ? parsed.sosAlerts : defaults.sosAlerts,
+      ),
+      feedPosts: sanitizeFeedPosts(
+        Array.isArray(parsed.feedPosts) ? parsed.feedPosts : defaults.feedPosts,
+      ),
       bingoCells: Array.isArray(parsed.bingoCells) ? parsed.bingoCells : defaults.bingoCells,
       challengeCounters:
         parsed.challengeCounters && typeof parsed.challengeCounters === 'object'
