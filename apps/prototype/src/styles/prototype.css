@@ -606,7 +606,7 @@ html {
 /* Application Shell: Desktop Sidebar & Mobile Frame */
 
 .proto-shell-desktop {
-  max-width: 1260px;
+  max-width: 1320px;
   min-height: calc(100dvh - 52px);
   margin: 0 auto;
   padding: 24px 20px 48px;
@@ -614,6 +614,15 @@ html {
   grid-template-columns: 230px minmax(0, 1fr);
   gap: 28px;
   align-items: start;
+}
+
+.proto-shell-desktop--solo {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 860px;
+}
+
+.proto-shell-desktop--wide {
+  max-width: 1360px;
 }
 
 .proto-sidebar {
@@ -736,6 +745,29 @@ html {
 
 .proto-app-main--mobile::-webkit-scrollbar {
   display: none;
+}
+
+.proto-phone-stage--native {
+  padding: 0;
+  display: block;
+}
+
+.proto-phone-frame--native {
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+  min-height: calc(100dvh - 52px);
+  max-height: none;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.proto-phone-frame--native .proto-bottom-tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 25;
 }
 
 @media (max-width: 440px) {
@@ -1758,9 +1790,12 @@ html {
 
 .proto-table-wrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
 }
 
 .proto-table {
@@ -1768,6 +1803,8 @@ html {
   border-collapse: collapse;
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
 }
 
 .proto-table th,

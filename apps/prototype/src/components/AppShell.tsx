@@ -73,6 +73,24 @@ function TabIcon({ id, size = 18 }: { id: PrimaryTabId; size?: number }): JSX.El
   }
 }
 
+function useIsNarrowViewport(): boolean {
+  const [isNarrow, setIsNarrow] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(max-width: 767px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(max-width: 767px)');
+    const onChange = (event: MediaQueryListEvent): void => setIsNarrow(event.matches);
+    setIsNarrow(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+
+  return isNarrow;
+}
+
 export function AppShell({
   viewportMode,
   persona,
@@ -87,6 +105,8 @@ export function AppShell({
   onOpenFeedback,
   onResetDemo,
 }: AppShellProps): JSX.Element {
+  const isNarrowViewport = useIsNarrowViewport();
+  const effectiveViewportMode: ViewportMode = isNarrowViewport ? 'mobile' : viewportMode;
   const [moreOpen, setMoreOpen] = useState(false);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
   const morePanelRef = useRef<HTMLDivElement>(null);
@@ -277,7 +297,9 @@ export function AppShell({
 
   const renderedContent = (
     <div key={contentKey} className="proto-view-pane">
-      {persona === 'admin' ? <AdminDashboard viewportMode={viewportMode} store={store} /> : null}
+      {persona === 'admin' ? (
+        <AdminDashboard viewportMode={effectiveViewportMode} store={store} />
+      ) : null}
 
       {persona === 'new_user' ? (
         <OnboardingJ0
@@ -290,7 +312,7 @@ export function AppShell({
       {!isSpecialView && activeTab === 'today' ? (
         <TodayTab
           personaId={activePersonaId}
-          viewportMode={viewportMode}
+          viewportMode={effectiveViewportMode}
           store={store}
           onUpdateStore={onUpdateStore}
         />
@@ -307,7 +329,7 @@ export function AppShell({
       {!isSpecialView && activeTab === 'summary' ? (
         <SummaryTab
           personaId={activePersonaId}
-          viewportMode={viewportMode}
+          viewportMode={effectiveViewportMode}
           store={store}
           onUpdateStore={onUpdateStore}
         />
@@ -328,10 +350,15 @@ export function AppShell({
     </div>
   );
 
-  if (viewportMode === 'mobile') {
+  if (effectiveViewportMode === 'mobile') {
     return (
-      <div className="proto-phone-stage" data-myrte-screen={screenAttr}>
-        <div className="proto-phone-frame">
+      <div
+        className={`proto-phone-stage ${isNarrowViewport ? 'proto-phone-stage--native' : ''}`.trim()}
+        data-myrte-screen={screenAttr}
+      >
+        <div
+          className={`proto-phone-frame ${isNarrowViewport ? 'proto-phone-frame--native' : ''}`.trim()}
+        >
           <main id="main-content" tabIndex={-1} className="proto-app-main proto-app-main--mobile">
             {renderedContent}
           </main>
@@ -391,10 +418,16 @@ export function AppShell({
     );
   }
 
+  const desktopShellClass = isSpecialView
+    ? persona === 'admin'
+      ? 'proto-shell-desktop proto-shell-desktop--solo proto-shell-desktop--wide'
+      : 'proto-shell-desktop proto-shell-desktop--solo'
+    : 'proto-shell-desktop';
+
   return (
-    <div className="proto-shell-desktop" data-myrte-screen={screenAttr}>
-      <aside className="proto-sidebar" aria-label="Navigation principale">
-        {!isSpecialView ? (
+    <div className={desktopShellClass} data-myrte-screen={screenAttr}>
+      {!isSpecialView ? (
+        <aside className="proto-sidebar" aria-label="Navigation principale">
           <nav className="proto-sidebar__nav" aria-label="Navigation principale">
             {PRIMARY_TAB_IDS.map((tabId) => {
               const tab = getAppTabInfo(tabId);
@@ -437,8 +470,8 @@ export function AppShell({
               {moreOpen ? <div className="proto-more-popover">{moreMenuContent}</div> : null}
             </div>
           </nav>
-        ) : null}
-      </aside>
+        </aside>
+      ) : null}
 
       <main id="main-content" tabIndex={-1} className="proto-app-main proto-app-main--desktop">
         {renderedContent}

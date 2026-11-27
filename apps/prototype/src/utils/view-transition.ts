@@ -1,6 +1,8 @@
 import { flushSync } from 'react-dom';
 
 interface ViewTransitionLike {
+  ready?: Promise<void>;
+  updateCallbackDone?: Promise<void>;
   finished: Promise<void>;
 }
 
@@ -50,9 +52,13 @@ export function runViewTransition(update: () => void, focusTargetId?: string): v
         update();
       });
     });
-    void transition.finished.finally(() => {
-      focusTarget(focusTargetId);
-    });
+    transition.ready?.catch(() => undefined);
+    transition.updateCallbackDone?.catch(() => undefined);
+    void transition.finished
+      .catch(() => undefined)
+      .finally(() => {
+        focusTarget(focusTargetId);
+      });
   } catch {
     update();
     focusTarget(focusTargetId);

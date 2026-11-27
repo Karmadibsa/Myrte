@@ -165,11 +165,7 @@ export function SummaryTab({
       <div key={subTab} className="proto-view-pane">
         {subTab === 'overview' ? (
           <div className="proto-stack">
-            <div
-              className="proto-chip-row proto-chip-row--scroll"
-              role="group"
-              aria-label="Filtrer le bilan par sport"
-            >
+            <div className="proto-chip-row" role="group" aria-label="Filtrer le bilan par sport">
               {(
                 [
                   { id: 'all', label: 'Tous', icon: null },
