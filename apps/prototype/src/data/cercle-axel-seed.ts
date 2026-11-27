@@ -1707,7 +1707,7 @@ export function createInitialSosAlerts(): SosAlertItem[] {
       senderName: 'Prisca M.',
       senderRole: 'Ami proche',
       timeLabel: 'Il y a 18 min',
-      message: 'Grosse journée, zéro énergie pour sortir faire 45 min ce soir…',
+      message: 'Grosse journée, zéro énergie pour sortir faire 40 min ce soir…',
       sessionTitle: 'Course EF · 40 min',
       boostedByMe: false,
     },

@@ -370,7 +370,7 @@ export function ProfileTab({
             <strong>Participation à l’étude</strong>
             <p className="proto-history-meta">
               {store.studyOptIn
-                ? 'Active · jalons J14 et J28 activés.'
+                ? 'Active · questionnaires de suivi inclus.'
                 : 'Usage seul · bilan personnel complet.'}
             </p>
           </div>
@@ -386,7 +386,7 @@ export function ProfileTab({
         <div className="proto-settings-row">
           <div className="proto-settings-row__info">
             <strong>Export personnel (.json)</strong>
-            <p className="proto-history-meta">Portabilité RGPD (article 20).</p>
+            <p className="proto-history-meta">Téléchargez une copie complète de vos données.</p>
           </div>
           <Button
             variant="secondary"
@@ -399,7 +399,10 @@ export function ProfileTab({
         </div>
 
         <div className="proto-settings-row proto-settings-row--disclosure">
-          <DisclosurePanel title="Politique zéro spam (CDC §8.5)" icon={<LockIcon size={15} />}>
+          <DisclosurePanel
+            title="E-mails envoyés par Myrte (zéro publicité)"
+            icon={<LockIcon size={15} />}
+          >
             <p>Aucun e-mail publicitaire ni relance de série manquée :</p>
             <ul className="proto-clean-list proto-mt-2">
               <li>1. Authentification et récupération de compte</li>

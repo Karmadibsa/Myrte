@@ -62,7 +62,7 @@ export const INITIAL_FEED_POSTS: FeedPost[] = [
         id: 'com-3',
         authorId: 'prisca',
         authorName: 'Prisca M.',
-        text: 'Mot personnel (cadenas) : merci pour ton boost d’hier soir, ça m’a évité d’annuler !',
+        text: 'Merci pour ton boost d’hier soir, ça m’a évité d’annuler !',
         isPrivateForAuthor: true,
       },
     ],

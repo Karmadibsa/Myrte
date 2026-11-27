@@ -39,6 +39,13 @@ export interface SummaryTabProps {
 
 type SummarySubTab = 'overview' | 'trends' | 'study';
 
+function formatDurationCompact(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const rem = minutes % 60;
+  return rem === 0 ? `${h}h` : `${h}h${String(rem).padStart(2, '0')}`;
+}
+
 export function SummaryTab({
   personaId,
   viewportMode,
@@ -212,7 +219,7 @@ export function SummaryTab({
               />
               <StatTile
                 label="Temps adapté"
-                value={`${scopedKpi.adaptedMinutes} min`}
+                value={formatDurationCompact(scopedKpi.adaptedMinutes)}
                 meta={`${scopedKpi.adaptRatePct} % · ${scopedAdaptShort}`}
                 tone="neutral"
                 data-myrte-screen="Onglet 4 : Bilan"
@@ -221,7 +228,7 @@ export function SummaryTab({
               />
               <StatTile
                 label="Volume"
-                value={`${filteredMinutes} min`}
+                value={formatDurationCompact(filteredMinutes)}
                 meta={`${filteredKm.toString().replace('.', ',')} km · ${doneSessions.length} séances`}
                 tone="neutral"
               />

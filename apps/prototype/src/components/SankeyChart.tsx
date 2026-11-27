@@ -581,7 +581,7 @@ export function ShowcaseD3Sankey({
       layout={layout}
       selectedOutcome={selectedOutcome}
       onSelectOutcome={onSelectOutcome}
-      ariaLabel="Aperçu interactif du diagramme de Sankey Myrte propulsé par d3-sankey"
+      ariaLabel="Aperçu interactif du diagramme de flux Myrte"
     />
   );
 }

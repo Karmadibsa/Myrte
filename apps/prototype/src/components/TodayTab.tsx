@@ -967,8 +967,6 @@ export function TodayTab({
           <div className="proto-progress-fill" style={{ width: `${progressBarPct}%` }} />
         </div>
 
-        {s4Sessions.length > 0 ? weekStrip : null}
-
         <div className="proto-inline-between">
           <p className="proto-today-week__summary">
             {kpis.completedCount} / {kpis.activeDenominator} réalisées
