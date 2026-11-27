@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react';
 import {
   BarChartIcon,
   CalendarCheckIcon,
@@ -25,14 +25,21 @@ import {
 import type { ActivePersonaId } from '../data/cercle-axel-seed';
 import type { PrototypeStoreState } from '../state/prototype-store';
 import { downloadPersonalExportJson, PERSONA_FULL_NAME } from '../utils/personal-export';
-import { AdminDashboard } from './AdminDashboard';
-import { CircleTab } from './CircleTab';
-import { GoalsRoutineTab } from './GoalsRoutineTab';
 import { MemberAvatar } from './MemberAvatar';
-import { OnboardingJ0 } from './OnboardingJ0';
-import { ProfileTab } from './ProfileTab';
-import { SummaryTab } from './SummaryTab';
 import { TodayTab } from './TodayTab';
+
+const AdminDashboard = lazy(() =>
+  import('./AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
+);
+const CircleTab = lazy(() => import('./CircleTab').then((m) => ({ default: m.CircleTab })));
+const GoalsRoutineTab = lazy(() =>
+  import('./GoalsRoutineTab').then((m) => ({ default: m.GoalsRoutineTab })),
+);
+const OnboardingJ0 = lazy(() =>
+  import('./OnboardingJ0').then((m) => ({ default: m.OnboardingJ0 })),
+);
+const ProfileTab = lazy(() => import('./ProfileTab').then((m) => ({ default: m.ProfileTab })));
+const SummaryTab = lazy(() => import('./SummaryTab').then((m) => ({ default: m.SummaryTab })));
 
 export interface AppShellProps {
   viewportMode: ViewportMode;
@@ -297,56 +304,68 @@ export function AppShell({
 
   const renderedContent = (
     <div key={contentKey} className="proto-view-pane">
-      {persona === 'admin' ? (
-        <AdminDashboard viewportMode={effectiveViewportMode} store={store} />
-      ) : null}
+      <Suspense
+        fallback={
+          <div className="proto-card-text" role="status" aria-live="polite">
+            Chargement de la vue…
+          </div>
+        }
+      >
+        {persona === 'admin' ? (
+          <AdminDashboard viewportMode={effectiveViewportMode} store={store} />
+        ) : null}
 
-      {persona === 'new_user' ? (
-        <OnboardingJ0
-          store={store}
-          onUpdateStore={onUpdateStore}
-          onOpenConfiguredSpace={() => onSwitchPersona('axel')}
-        />
-      ) : null}
+        {persona === 'new_user' ? (
+          <OnboardingJ0
+            store={store}
+            onUpdateStore={onUpdateStore}
+            onOpenConfiguredSpace={() => onSwitchPersona('axel')}
+          />
+        ) : null}
 
-      {!isSpecialView && activeTab === 'today' ? (
-        <TodayTab
-          personaId={activePersonaId}
-          viewportMode={effectiveViewportMode}
-          store={store}
-          onUpdateStore={onUpdateStore}
-        />
-      ) : null}
+        {!isSpecialView && activeTab === 'today' ? (
+          <TodayTab
+            personaId={activePersonaId}
+            viewportMode={effectiveViewportMode}
+            store={store}
+            onUpdateStore={onUpdateStore}
+          />
+        ) : null}
 
-      {!isSpecialView && activeTab === 'circle' ? (
-        <CircleTab personaId={activePersonaId} store={store} onUpdateStore={onUpdateStore} />
-      ) : null}
+        {!isSpecialView && activeTab === 'circle' ? (
+          <CircleTab personaId={activePersonaId} store={store} onUpdateStore={onUpdateStore} />
+        ) : null}
 
-      {!isSpecialView && activeTab === 'goals' ? (
-        <GoalsRoutineTab personaId={activePersonaId} store={store} onUpdateStore={onUpdateStore} />
-      ) : null}
+        {!isSpecialView && activeTab === 'goals' ? (
+          <GoalsRoutineTab
+            personaId={activePersonaId}
+            store={store}
+            onUpdateStore={onUpdateStore}
+          />
+        ) : null}
 
-      {!isSpecialView && activeTab === 'summary' ? (
-        <SummaryTab
-          personaId={activePersonaId}
-          viewportMode={effectiveViewportMode}
-          store={store}
-          onUpdateStore={onUpdateStore}
-        />
-      ) : null}
+        {!isSpecialView && activeTab === 'summary' ? (
+          <SummaryTab
+            personaId={activePersonaId}
+            viewportMode={effectiveViewportMode}
+            store={store}
+            onUpdateStore={onUpdateStore}
+          />
+        ) : null}
 
-      {!isSpecialView && activeTab === 'profile' ? (
-        <ProfileTab
-          personaId={activePersonaId}
-          feedbackCount={feedbackCount}
-          store={store}
-          uiCustomization={uiCustomization}
-          onChangeUiCustomization={onChangeUiCustomization}
-          onUpdateStore={onUpdateStore}
-          onOpenFeedback={onOpenFeedback}
-          onResetDemo={onResetDemo}
-        />
-      ) : null}
+        {!isSpecialView && activeTab === 'profile' ? (
+          <ProfileTab
+            personaId={activePersonaId}
+            feedbackCount={feedbackCount}
+            store={store}
+            uiCustomization={uiCustomization}
+            onChangeUiCustomization={onChangeUiCustomization}
+            onUpdateStore={onUpdateStore}
+            onOpenFeedback={onOpenFeedback}
+            onResetDemo={onResetDemo}
+          />
+        ) : null}
+      </Suspense>
     </div>
   );
 

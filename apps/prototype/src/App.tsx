@@ -1,10 +1,15 @@
-import { useEffect, useState, type JSX } from 'react';
+import { lazy, Suspense, useEffect, useState, type JSX } from 'react';
 import { AppShell } from './components/AppShell';
 import { PrototypeToolbar } from './components/PrototypeToolbar';
 import { ShowcaseLanding } from './components/ShowcaseLanding';
-import { FeedbackWidget } from './feedback/FeedbackWidget';
 import { runViewTransition } from './utils/view-transition';
-import { PrototypeSurveyModal } from './feedback/PrototypeSurveyModal';
+
+const FeedbackWidget = lazy(() =>
+  import('./feedback/FeedbackWidget').then((m) => ({ default: m.FeedbackWidget })),
+);
+const PrototypeSurveyModal = lazy(() =>
+  import('./feedback/PrototypeSurveyModal').then((m) => ({ default: m.PrototypeSurveyModal })),
+);
 import {
   FEEDBACK_APP_VERSION,
   clearFeedbackHistory,
@@ -245,30 +250,34 @@ export function App(): JSX.Element {
       />
 
       {!standaloneAdmin ? (
-        <>
-          <FeedbackWidget
-            mode={feedbackMode}
-            onChangeMode={setFeedbackMode}
-            contextMeta={{
-              fallbackScreen: resolveFallbackScreen(effectivePrefs),
-              viewportMode: prefs.viewportMode,
-              theme: prefs.theme,
-              persona: effectivePersona,
-              appVersion: FEEDBACK_APP_VERSION,
-            }}
-            history={feedbackHistory}
-            onRecordSubmitted={handleRecordSubmitted}
-            onClearHistory={handleClearFeedbackHistory}
-          />
+        <Suspense fallback={null}>
+          {feedbackMode !== 'idle' ? (
+            <FeedbackWidget
+              mode={feedbackMode}
+              onChangeMode={setFeedbackMode}
+              contextMeta={{
+                fallbackScreen: resolveFallbackScreen(effectivePrefs),
+                viewportMode: prefs.viewportMode,
+                theme: prefs.theme,
+                persona: effectivePersona,
+                appVersion: FEEDBACK_APP_VERSION,
+              }}
+              history={feedbackHistory}
+              onRecordSubmitted={handleRecordSubmitted}
+              onClearHistory={handleClearFeedbackHistory}
+            />
+          ) : null}
 
-          <PrototypeSurveyModal
-            open={surveyOpen}
-            defaultDevice={prefs.viewportMode === 'mobile' ? 'smartphone' : 'desktop'}
-            history={surveyHistory}
-            onClose={() => setSurveyOpen(false)}
-            onRecordSubmitted={handleSurveySubmitted}
-          />
-        </>
+          {surveyOpen ? (
+            <PrototypeSurveyModal
+              open={surveyOpen}
+              defaultDevice={prefs.viewportMode === 'mobile' ? 'smartphone' : 'desktop'}
+              history={surveyHistory}
+              onClose={() => setSurveyOpen(false)}
+              onRecordSubmitted={handleSurveySubmitted}
+            />
+          ) : null}
+        </Suspense>
       ) : null}
 
       {effectiveViewMode === 'landing' ? (
