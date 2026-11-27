@@ -1,7 +1,7 @@
 # Audit Complet des 7 Volets Restants — Myrte
 
 - **Date :** 2026-11-27 (mis à jour après exécution vérifiée des Lots 10, 11 et 12)
-- **Commit SHA / État Git :** constat initial sur `156e989` ; suivi vérifié après `3063361` (Lot 10), `b4b694e` (Lot 11) et exécution live Docker/Supabase/E2E Lot 12 (branche `feat/design-system-v3-foundation`)
+- **Commit SHA / État Git :** constat initial sur `156e989` ; remédiation et vérifications complètes sur `3063361` (Lot 10), `b4b694e` (Lot 11), `22477e7` (Lot 12), `0f5b468` (licence & mentions légales/RGPD) + validation finale de restauration locale isolée (branche `feat/design-system-v3-foundation`)
 - **Environnement :** Windows · Node `v22.14.0` · `pnpm 12.9.1` · Docker Desktop · Supabase local · Playwright Chromium + `@axe-core/playwright 4.13.0`
 - **Rigueur appliquée :** `stricte` (`.agents/profile.md`)
 
@@ -121,13 +121,12 @@
      3. `IDBDatabase` `NotFoundError` (`One of the specified object stores was not found`) dans `myrte-local` avant l’ouverture/initialisation des object stores par l’application ;
      4. mocks PostgREST ou libellés désynchronisés (`session-edit-draft-resume`, `session-result-*`, `block-privacy`, `social-support`, `offline.spec.ts`, `circle-invite-safety`).
      - Aucune régression liée aux Lots 1–11 : les suites `smoke`, `authenticated` + `axe-core`, `session-lifecycle`, `sharing-permissions`, `friendship-lifecycle`, `trends` et `weekly-review` passent.
-   - Restauration locale (`scripts/verify-local-restore.mjs`) : `[NON EXÉCUTÉ — binaire psql absent du PATH local]` (garde statique `test-local-restore-guard.mjs` exécutée dans `test:preflight`).
+   - Restauration locale (`scripts/verify-local-restore.mjs`, `[VÉRIFIÉ PAR EXÉCUTION]` le `2026-11-27`) : **`RESTORE_SMOKE_PASS`** après `pg_dump` de la base locale synthétique et restauration dans la base isolée temporaire `myrte_restore_verify` (`auth_fixture_count: 8`, `profile_fixture_count: 7`, `session_count: 12`, `weekly_review_count: 1`, `foreign_key_count: 65`, `rls_and_core_rpc_present: true`, base temporaire et dump supprimés après contrôle). Le rejeu en conditions réelles sur le projet Supabase de production reste à effectuer avant `J0`.
+   - Gouvernance & conformité légale (`[VÉRIFIÉ PAR EXÉCUTION]` le `2026-11-27`, commit `0f5b468`) : `LICENSE` créé (« Tous droits réservés ») ; `LegalNoticePage.tsx`, `PrivacyPolicyPage.tsx`, `docs/legal/registre-traitements.md` et `docs/legal/aipd.md` complétés avec **`0` champ `[À COMPLÉTER]` restant**.
 
 ---
 
-## Points restants hors automatisation (décisions / prérequis `J0`)
+## Points restants hors automatisation (prérequis avant ouverture `J0`)
 
-- **Choix `LICENSE` (`AUD-29`) :** confirmer la licence du dépôt (`MIT`, `Apache-2.0` ou propriétaire « Tous droits réservés ») avant publication ou ouverture.
-- **Complétion légale `[À COMPLÉTER]` :** renseigner identité/contact éditeur, région Supabase et preuve DPA art. 28 dans les pages légales et `docs/legal/`.
-- **Restauration locale (`BACKUP-RESTORE.md`) :** installer `psql` localement et créer une base locale dédiée pour exécuter `scripts/verify-local-restore.mjs`.
-- **Remise à niveau `tests/e2e` (`AUD-32`) & Étape 3 CDC V2 :** décider si les 62 échecs préexistants de `tests/e2e/` sur `apps/web` V1 font l’objet d’un lot dédié (`Lot 13`) avant le portage CDC V2 du prototype vers `apps/web`.
+- **Supabase production & DPA art. 28 :** confirmer le code exact de région UE lors du provisionnement de production, archiver les DPA signés (Supabase & Netlify), valider formellement `docs/legal/aipd.md`, exécuter les 10 tests négatifs de `docs/operations/NOTIFICATION-WORKER.md` et rejouer la gate de restauration `BACKUP-RESTORE.md` sur l’environnement réel avant `J0`.
+- **Remise à niveau `tests/e2e` (`AUD-32`) & Étape 3 CDC V2 :** reprendre les 62 échecs préexistants de `tests/e2e/` sur `apps/web` lors du portage CDC V2 du prototype vers `apps/web` (aucun bloquant sur le prototype V3 ni pour le dépôt du Livrable 2).

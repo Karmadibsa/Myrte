@@ -1,6 +1,6 @@
 # Dossier Mémoire MBA2 EPITECH — Projet Myrte
 
-**Dernière mise à jour :** 20 novembre 2026  
+**Dernière mise à jour :** 27 novembre 2026  
 **Auteur :** Axel Momper (MBA2 / Executive M.Sc. Manager Architecte de Systèmes d’Information — EPITECH Nancy)
 
 Ce dossier regroupe l’ensemble des livrables académiques, le cahier des charges fonctionnel et scientifique V2, les annexes méthodologiques et les documents de référence du mémoire **Myrte**.
@@ -20,7 +20,7 @@ Ce dossier regroupe l’ensemble des livrables académiques, le cahier des charg
 
 ## 2. État des livrables et calendrier officiel EPITECH
 
-| Jalon / Livrable                                                                   | Échéance officielle     | État au 20/11/2026                                                                                           | Fichiers de référence dans ce dossier                                                                                                                                                                                                                                                                            |
+| Jalon / Livrable                                                                   | Échéance officielle     | État au 27/11/2026                                                                                           | Fichiers de référence dans ce dossier                                                                                                                                                                                                                                                                            |
 | :--------------------------------------------------------------------------------- | :---------------------- | :----------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Livrable 1 — Note de cadrage**                                                   | 18/09/2026 à 23h42      | **Rendu et validé**                                                                                          | [`references/05 — Livrable 1 — Note de cadrage.pdf`](references/05%20—%20Livrable%201%20—%20Note%20de%20cadrage.pdf)                                                                                                                                                                                             |
 | **Livrable 2 — Revue de littérature, cadre théorique et protocole méthodologique** | **02/12/2026 à 23h42**  | **Finalisé et prêt pour dépôt** (17 p. corps + 3 p. biblio APA 7 = **20 pages** + **15 p. d’annexes A à F**) | [`livrable-2/06 — Livrable 2 — Revue de littérature et protocole méthodologique.pdf`](livrable-2/06%20—%20Livrable%202%20—%20Revue%20de%20littérature%20et%20protocole%20méthodologique.pdf) & [`.docx`](livrable-2/06%20—%20Livrable%202%20—%20Revue%20de%20littérature%20et%20protocole%20méthodologique.docx) |

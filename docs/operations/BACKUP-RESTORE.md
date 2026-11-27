@@ -114,8 +114,7 @@ Rejouer un test de restauration après :
 
 ## Statut actuel
 
-À la date de cette documentation :
+À la date du `2026-11-27` :
 
-- procédure de validation préparée ;
-- aucune restauration réelle déclarée verte ;
-- la gate #10 reste ouverte.
+- **Smoke test de restauration locale isolée (`PASS`) :** exécuté via `pg_dump` sur la base locale synthétique puis restauration dans une base isolée `myrte_restore_verify` et vérification par `node scripts/verify-local-restore.mjs` (commit `0f5b468`) → verdict `RESTORE_SMOKE_PASS` (`db_isolated: true`, `auth_fixture_count: 8`, `profile_fixture_count: 7`, `session_count: 12`, `weekly_review_count: 1`, `foreign_key_count: 65`, `rls_and_core_rpc_present: true`), base temporaire et dump supprimés après contrôle ;
+- **Gate #10 pré-production / production (`OUVERTE` avant `J0`) :** le test complet de sauvegarde/restauration (incluant exécution `pgTAP` post-restauration) reste à rejouer sur le projet Supabase de production réel une fois sa région UE provisionnée avant l’ouverture `J0`.
