@@ -45,7 +45,8 @@ Le dépôt est organisé en monorepo `pnpm` propre et modulaire :
 Myrte/
 ├── apps/
 │   ├── web/                 # Application utilisateur PWA & Desktop (React 19, TypeScript, Vite, Dexie offline)
-│   └── admin/               # Interface d'administration & dashboard chercheur pseudonymisé (MFA AAL2)
+│   ├── admin/               # Interface d'administration & dashboard chercheur pseudonymisé (MFA AAL2)
+│   └── prototype/           # Prototype interactif V2/V3, site vitrine & module « Bug ou idée ? » (port 5175)
 ├── packages/
 │   ├── config/              # Configurations partagées
 │   ├── database/            # Client Supabase typé, repositories et types générés
@@ -59,8 +60,10 @@ Myrte/
 ├── tests/                   # Suites de tests End-to-End Playwright (Web, Admin, PWA, axe-core)
 ├── scripts/                 # Scripts d'automatisation, d'audit statique et de gates locales Windows
 └── docs/
+    ├── audit/               # Rapports d'audit 360° et plans de remédiation
+    ├── development/         # Procédures de recette locale (LOCAL-GATE.md) et journaux de passation
+    ├── legal/               # Registre des traitements (RGPD art. 30) et AIPD (art. 35)
     ├── memoire/             # Livrables académiques EPITECH (L1, L2, Annexes, Cahier des Charges V2)
-    ├── development/         # Procédures de recette locale (LOCAL-GATE.md) et suivi technique
     └── operations/          # Runbooks opérationnels (sauvegarde/restauration, worker notifications)
 ```
 
@@ -98,6 +101,7 @@ pnpm dev
 
 - **Application Utilisateur (`apps/web`) :** `http://localhost:5173`
 - **Interface Admin & Chercheur (`apps/admin`) :** `http://localhost:5174`
+- **Prototype interactif & Site Vitrine (`pnpm dev:prototype`) :** `http://localhost:5175` (vue chercheur isolée : `http://localhost:5175/?admin=1`)
 - **Supabase Studio local :** `http://localhost:54323`
 
 ### Exécution des gates de qualité et de sécurité
