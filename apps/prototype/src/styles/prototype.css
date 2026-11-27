@@ -921,7 +921,7 @@ html {
 }
 
 .proto-sos-pill {
-  min-height: 34px;
+  min-height: var(--tap-min, 44px);
   padding: 5px 12px;
   border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--color-danger) 32%, transparent);

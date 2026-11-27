@@ -67,12 +67,12 @@
 
   --color-success: #0f7a53;
   --color-success-soft: rgba(15, 122, 83, 0.1);
-  --color-warning: #b45309;
-  --color-warning-soft: rgba(180, 83, 9, 0.1);
+  --color-warning: #92400e;
+  --color-warning-soft: rgba(146, 64, 14, 0.1);
   --color-info: #1d4ed8;
   --color-info-soft: rgba(29, 78, 216, 0.09);
-  --color-danger: #c0372b;
-  --color-danger-soft: rgba(192, 55, 43, 0.1);
+  --color-danger: #a6261b;
+  --color-danger-soft: rgba(166, 38, 27, 0.1);
   --color-neutral-soft: rgba(22, 20, 31, 0.05);
 
   --shadow-sm: 0 1px 2px rgba(22, 20, 31, 0.04), 0 4px 12px -4px rgba(22, 20, 31, 0.045);

@@ -62,7 +62,7 @@ function D3SankeySvgCanvas({
       <svg
         viewBox={`0 0 ${SVG_W} ${SVG_H}`}
         className="proto-sankey-svg"
-        role="img"
+        role="group"
         aria-label={ariaLabel}
       >
         <defs>

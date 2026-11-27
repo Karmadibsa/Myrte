@@ -194,6 +194,10 @@
   color: var(--color-brand);
 }
 
+[data-theme='dark'] .myrte-badge--brand {
+  color: color-mix(in oklab, var(--color-brand) 65%, #ffffff);
+}
+
 .myrte-badge--success {
   background: var(--color-success-soft);
   color: var(--color-success);
