@@ -30,7 +30,38 @@ function SvgBase({
   );
 }
 
-export function MyrteLogoMark({ size = 28, className }: IconProps): JSX.Element {
+export interface LogoMarkProps extends IconProps {
+  variant?: 'badge' | 'standalone';
+}
+
+export function MyrteLogoMark({
+  size = 28,
+  className,
+  variant = 'badge',
+}: LogoMarkProps): JSX.Element {
+  if (variant === 'standalone') {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 32 32"
+        fill="none"
+        aria-hidden="true"
+        className={className}
+      >
+        <path d="M16 27V11" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+        <path
+          d="M15.2 21C9.5 20.8 5.6 16.6 5.8 10.6C11.5 10.6 15.5 14.8 15.2 21Z"
+          fill="currentColor"
+        />
+        <path
+          d="M16.8 17.4C22.5 17.2 26.4 13 26.2 7C20.5 7 16.5 11.2 16.8 17.4Z"
+          fill="currentColor"
+        />
+      </svg>
+    );
+  }
+
   return (
     <svg
       width={size}
@@ -40,27 +71,50 @@ export function MyrteLogoMark({ size = 28, className }: IconProps): JSX.Element 
       aria-hidden="true"
       className={className}
     >
-      <rect x="2" y="2" width="28" height="28" rx="9" fill="var(--color-brand)" />
+      <rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="var(--color-brand)" />
       <path
-        d="M16 24V13.5"
+        d="M16 24.5V12.5"
         stroke="var(--color-brand-on)"
-        strokeWidth="2.2"
+        strokeWidth="2.5"
         strokeLinecap="round"
       />
       <path
-        d="M16 17.5C12.2 17.5 9.5 14.8 9.5 11.2C13 11.2 16 13.7 16 17.5Z"
-        stroke="var(--color-brand-on)"
-        strokeWidth="2"
-        strokeLinejoin="round"
+        d="M15.4 19.6C10.9 19.4 7.8 16.1 8 11.4C12.5 11.4 15.6 14.7 15.4 19.6Z"
+        fill="var(--color-brand-on)"
       />
       <path
-        d="M16 15.2C19.5 15.2 22.5 12.6 22.5 9.2C19 9.2 16 11.6 16 15.2Z"
-        stroke="var(--color-brand-on)"
-        strokeWidth="2"
-        strokeLinejoin="round"
+        d="M16.6 16.8C21.1 16.6 24.2 13.3 24 8.6C19.5 8.6 16.4 11.9 16.6 16.8Z"
+        fill="var(--color-brand-on)"
       />
-      <circle cx="23.5" cy="22.5" r="2.6" fill="#F59E3F" />
     </svg>
+  );
+}
+
+export interface BrandLockupProps {
+  size?: number;
+  label?: string;
+  className?: string;
+}
+
+export function MyrteBrandLockup({
+  size = 24,
+  label = 'Myrte',
+  className,
+}: BrandLockupProps): JSX.Element {
+  return (
+    <span
+      className={className}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: `${Math.max(8, Math.round(size * 0.35))}px`,
+        fontWeight: 700,
+        letterSpacing: '-0.02em',
+      }}
+    >
+      <MyrteLogoMark size={size} />
+      <span>{label}</span>
+    </span>
   );
 }
 
