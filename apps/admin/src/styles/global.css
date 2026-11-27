@@ -14,12 +14,26 @@
 * {
   box-sizing: border-box;
 }
+
 body {
   margin: 0;
   background: var(--color-bg-canvas);
   color: var(--color-text-primary);
+  font-family: var(--font-sans, system-ui, sans-serif);
 }
+
 :focus-visible {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

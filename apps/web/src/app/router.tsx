@@ -33,8 +33,13 @@ import { AppNavigation } from './AppNavigation';
 function Shell() {
   return (
     <>
-      <main id="main-content">
+      <a className="skip-link" href="#main-content">
+        Aller au contenu principal
+      </a>
+      <header>
         <AppNavigation />
+      </header>
+      <main id="main-content" tabIndex={-1}>
         <PwaUpdatePrompt />
         <OfflineSyncStatus />
         <Outlet />
