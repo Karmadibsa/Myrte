@@ -194,6 +194,7 @@ export function FeedbackWidget({
   const [includeScreenshot, setIncludeScreenshot] = useState(true);
   const [capturingScreenshot, setCapturingScreenshot] = useState(false);
   const [zoomedCapture, setZoomedCapture] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const hoveredElRef = useRef<Element | null>(null);
   const leafElRef = useRef<Element | null>(null);
@@ -224,6 +225,7 @@ export function FeedbackWidget({
       setIncludeScreenshot(true);
       setZoomedCapture(false);
       setCapturingScreenshot(false);
+      setConfirmDiscard(false);
       captureInFlightRef.current = false;
     }
   }, [mode]);
@@ -598,6 +600,12 @@ export function FeedbackWidget({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, contextMeta]);
 
+  const hasUnsavedInput =
+    mode === 'form' &&
+    (draft.title.trim().length > 0 ||
+      draft.description.trim().length > 0 ||
+      draft.details.trim().length > 0);
+
   useEffect(() => {
     if (mode !== 'form' && mode !== 'preview' && mode !== 'sent' && mode !== 'history') {
       return;
@@ -605,10 +613,15 @@ export function FeedbackWidget({
     const handleEsc = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         event.preventDefault();
+        if (hasUnsavedInput) {
+          setConfirmDiscard(true);
+          return;
+        }
         if (mode === 'sent') {
           setDraft(createEmptyDraft('bug', loadTesterName()));
           setSelectedTarget(null);
         }
+        setConfirmDiscard(false);
         onChangeMode('idle');
       }
     };
@@ -616,7 +629,7 @@ export function FeedbackWidget({
     return () => {
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [mode, onChangeMode]);
+  }, [hasUnsavedInput, mode, onChangeMode]);
 
   if (mode === 'idle') {
     return null;
@@ -631,7 +644,16 @@ export function FeedbackWidget({
     setValidationError(null);
     setCapturedScreenshot(null);
     setZoomedCapture(false);
+    setConfirmDiscard(false);
     onChangeMode('idle');
+  };
+
+  const requestClose = (): void => {
+    if (hasUnsavedInput) {
+      setConfirmDiscard(true);
+      return;
+    }
+    resetAndClose();
   };
 
   const handleChooseNoSpecificElement = (): void => {
@@ -798,7 +820,7 @@ export function FeedbackWidget({
         className="proto-modal-scrim"
         tabIndex={-1}
         aria-label="Fermer l’arrière-plan de la fenêtre Bug ou idée"
-        onClick={resetAndClose}
+        onClick={requestClose}
       />
       <Card
         padding="lg"
@@ -832,12 +854,28 @@ export function FeedbackWidget({
                 size="sm"
                 icon={<XIcon size={16} />}
                 aria-label="Fermer la fenêtre Bug ou idée"
-                onClick={resetAndClose}
+                onClick={requestClose}
               >
                 Fermer
               </Button>
             </div>
           </div>
+
+          {confirmDiscard ? (
+            <div className="proto-callout proto-callout--warning" role="alert">
+              <div className="proto-inline-between">
+                <strong>Abandonner la saisie en cours ?</strong>
+                <div className="proto-actions-row">
+                  <Button variant="ghost" size="sm" onClick={() => setConfirmDiscard(false)}>
+                    Continuer
+                  </Button>
+                  <Button variant="danger" size="sm" onClick={resetAndClose}>
+                    Abandonner
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           {mode === 'form' ? (
             <div className="proto-modal-body">

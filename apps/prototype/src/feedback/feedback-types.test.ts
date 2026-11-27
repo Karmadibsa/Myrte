@@ -3,6 +3,7 @@ import {
   FEEDBACK_APP_VERSION,
   FEEDBACK_STORAGE_KEY,
   TESTER_NAME_STORAGE_KEY,
+  anonymizeFeedbackText,
   buildNetlifyPayloadFields,
   clearFeedbackHistory,
   createEmptyDraft,
@@ -292,5 +293,17 @@ describe('feedback-types', () => {
     expect(saved).toHaveLength(1);
     expect(saved[0]?.screenshot_data_url).toBeUndefined();
     expect(loadFeedbackHistory(quotaStore)).toHaveLength(1);
+  });
+
+  it('anonymizes emails and long digit sequences without stripping regular UI durations', () => {
+    const cleaned = anonymizeFeedbackText(
+      'Écrire à axel.test@example.org ou 06 12 34 56 78 après 45 min en 2026.',
+    );
+    expect(cleaned).toContain('[adresse]');
+    expect(cleaned).toContain('[nombre]');
+    expect(cleaned).not.toContain('example.org');
+    expect(cleaned).not.toContain('06 12 34 56 78');
+    expect(cleaned).toContain('45 min');
+    expect(cleaned).toContain('2026');
   });
 });

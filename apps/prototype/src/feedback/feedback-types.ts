@@ -603,6 +603,12 @@ export function formatViewportLabel(mode: ViewportMode): string {
   return mode === 'mobile' ? 'Mobile 390x844' : 'Desktop 1440x900';
 }
 
+export function anonymizeFeedbackText(value: string): string {
+  return value
+    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[adresse]')
+    .replace(/\b(?:\+?\d[\d\s.-]{7,}\d|\d{8,})\b/g, '[nombre]');
+}
+
 export function buildNetlifyPayloadFields(
   draft: FeedbackDraft,
   target: FeedbackTarget | null,
@@ -617,9 +623,9 @@ export function buildNetlifyPayloadFields(
   return {
     'bot-field': '',
     feedback_type: draft.kind,
-    title: draft.title.trim(),
-    description: draft.description.trim(),
-    details: draft.details.trim(),
+    title: anonymizeFeedbackText(draft.title.trim()),
+    description: anonymizeFeedbackText(draft.description.trim()),
+    details: anonymizeFeedbackText(draft.details.trim()),
     severity: severityLabel,
     tester_name: draft.testerName.trim(),
     target_screen: target?.screen ?? meta.fallbackScreen,

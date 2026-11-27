@@ -87,15 +87,15 @@ describe('cercle-axel-seed coherence', () => {
   });
 
   it('resolves the 9 confirmed member profile photos and falls back cleanly for others', () => {
-    expect(resolveMemberAvatarUrl('axel', 'Axel M.')).toBe('/avatars/axel.jpg');
-    expect(resolveMemberAvatarUrl('stephane', 'Stéphane S.')).toBe('/avatars/stephane.jpg');
-    expect(resolveMemberAvatarUrl(undefined, 'Marie R.')).toBe('/avatars/marie.jpg');
-    expect(resolveMemberAvatarUrl('william', 'William M.')).toBe('/avatars/william.jpg');
-    expect(resolveMemberAvatarUrl('florian', 'Florian M.')).toBe('/avatars/florian.png');
-    expect(resolveMemberAvatarUrl('matis', 'Matis C.')).toBe('/avatars/matis.png');
-    expect(resolveMemberAvatarUrl('thomas', 'Thomas M.')).toBe('/avatars/thomas.png');
-    expect(resolveMemberAvatarUrl('vincent', 'Vincent D.')).toBe('/avatars/vincent.png');
-    expect(resolveMemberAvatarUrl('prisca', 'Prisca M.')).toBe('/avatars/prisca.jpg');
+    expect(resolveMemberAvatarUrl('axel', 'Axel M.')).toBe('/avatars/axel.webp');
+    expect(resolveMemberAvatarUrl('stephane', 'Stéphane S.')).toBe('/avatars/stephane.webp');
+    expect(resolveMemberAvatarUrl(undefined, 'Marie R.')).toBe('/avatars/marie.webp');
+    expect(resolveMemberAvatarUrl('william', 'William M.')).toBe('/avatars/william.webp');
+    expect(resolveMemberAvatarUrl('florian', 'Florian M.')).toBe('/avatars/florian.webp');
+    expect(resolveMemberAvatarUrl('matis', 'Matis C.')).toBe('/avatars/matis.webp');
+    expect(resolveMemberAvatarUrl('thomas', 'Thomas M.')).toBe('/avatars/thomas.webp');
+    expect(resolveMemberAvatarUrl('vincent', 'Vincent D.')).toBe('/avatars/vincent.webp');
+    expect(resolveMemberAvatarUrl('prisca', 'Prisca M.')).toBe('/avatars/prisca.webp');
     expect(resolveMemberAvatarUrl('oceane', 'Océane')).toBeUndefined();
     expect(resolveMemberAvatarUrl('maellia', 'Maëllia M.')).toBeUndefined();
   });
