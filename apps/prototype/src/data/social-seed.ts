@@ -47,22 +47,22 @@ export const INITIAL_FEED_POSTS: FeedPost[] = [
       {
         id: 'com-1',
         authorId: 'prisca',
-        authorName: 'Prisca B.',
+        authorName: 'Prisca M.',
         text: 'Présente ! Parfait pour garder le rythme sans pression de chrono.',
         isPrivateForAuthor: false,
       },
       {
         id: 'com-2',
         authorId: 'thomas',
-        authorName: 'Thomas P.',
+        authorName: 'Thomas M.',
         text: 'Je regarde si je peux passer après le travail depuis Nancy.',
         isPrivateForAuthor: false,
       },
       {
         id: 'com-3',
         authorId: 'prisca',
-        authorName: 'Prisca B.',
-        text: 'Mot personnel (cadenas) : merci pour ton boost d’hier soir, ça m’a évité d’annuler !',
+        authorName: 'Prisca M.',
+        text: 'Merci pour ton boost d’hier soir, ça m’a évité d’annuler !',
         isPrivateForAuthor: true,
       },
     ],
@@ -70,7 +70,7 @@ export const INITIAL_FEED_POSTS: FeedPost[] = [
   {
     id: 'post-prisca-adapt',
     authorId: 'prisca',
-    authorName: 'Prisca B.',
+    authorName: 'Prisca M.',
     authorBadge: 'Ami proche ★ · Adapté',
     visibility: 'friends',
     postKind: 'session',
@@ -83,7 +83,7 @@ export const INITIAL_FEED_POSTS: FeedPost[] = [
       {
         id: 'com-4',
         authorId: 'stephane',
-        authorName: 'Stéphane G.',
+        authorName: 'Stéphane S.',
         text: 'Clairement le plus dur c’est de partir pour 10 min, bien joué !',
         isPrivateForAuthor: false,
       },
@@ -92,7 +92,7 @@ export const INITIAL_FEED_POSTS: FeedPost[] = [
   {
     id: 'post-stephane-planb',
     authorId: 'stephane',
-    authorName: 'Stéphane G.',
+    authorName: 'Stéphane S.',
     authorBadge: 'Collègue · Plan de secours',
     visibility: 'friends',
     postKind: 'session',
@@ -121,31 +121,31 @@ export const INITIAL_FEED_POSTS: FeedPost[] = [
 export const INITIAL_BINGO_CELLS: BingoCell[] = [
   {
     id: 'bingo-1',
-    label: '1. Séance principale / Endurance (EF)',
+    label: 'Séance principale / Endurance (EF)',
     hint: 'Valide avec n’importe quelle sortie en aisance respiratoire.',
     completed: true,
   },
   {
     id: 'bingo-2',
-    label: '2. Renforcement musculaire / Gainage',
+    label: 'Renforcement musculaire / Gainage',
     hint: '20 à 30 min à la maison comptent pleinement !',
     completed: true,
   },
   {
     id: 'bingo-3',
-    label: '3. Séance Plaisir / Variété (ou Rythme)',
+    label: 'Séance Plaisir / Variété (ou Rythme)',
     hint: 'Peut se valider en 2e dimension d’une séance multi-objectifs.',
     completed: false,
   },
   {
     id: 'bingo-4',
-    label: '4. Sortie Sociale (Blablarun) ou Extérieur',
-    hint: 'Cumulable avec la case 1 lors d’une sortie EF collective.',
+    label: 'Sortie Sociale (Blablarun) ou Extérieur',
+    hint: 'Cumulable lors d’une sortie EF collective.',
     completed: true,
   },
   {
     id: 'bingo-5',
-    label: '5. Récupération + Encourager un ami',
+    label: 'Récupération + Encourager un ami',
     hint: 'Validable indépendamment même avec 2 séances/semaine.',
     completed: false,
   },
@@ -153,19 +153,19 @@ export const INITIAL_BINGO_CELLS: BingoCell[] = [
 
 export const INITIAL_TEAM_PARTICIPANTS: TeamParticipant[] = [
   { id: 'axel', name: 'Axel M.', rhythmSessions: 4, currentEffortPct: 100 },
-  { id: 'prisca', name: 'Prisca B.', rhythmSessions: 3, currentEffortPct: 95 },
+  { id: 'prisca', name: 'Prisca M.', rhythmSessions: 3, currentEffortPct: 95 },
   { id: 'william', name: 'William M.', rhythmSessions: 3, currentEffortPct: 105 },
   { id: 'maellia', name: 'Maëllia M.', rhythmSessions: 3, currentEffortPct: 100 },
-  { id: 'stephane', name: 'Stéphane G.', rhythmSessions: 2, currentEffortPct: 100 },
-  { id: 'matis', name: 'Matis B.', rhythmSessions: 2, currentEffortPct: 85 },
+  { id: 'stephane', name: 'Stéphane S.', rhythmSessions: 2, currentEffortPct: 100 },
+  { id: 'matis', name: 'Matis C.', rhythmSessions: 2, currentEffortPct: 85 },
 ];
 
 export const INITIAL_COOP_CONTRIBUTIONS: CoopContribution[] = [
   { memberId: 'axel', name: 'Axel M.', sessionsCount: 13, effortPct: 92 },
-  { memberId: 'prisca', name: 'Prisca B.', sessionsCount: 9, effortPct: 88 },
+  { memberId: 'prisca', name: 'Prisca M.', sessionsCount: 9, effortPct: 88 },
   { memberId: 'william', name: 'William M.', sessionsCount: 11, effortPct: 105 },
-  { memberId: 'stephane', name: 'Stéphane G.', sessionsCount: 7, effortPct: 95 },
-  { memberId: 'marie', name: 'Marie L.', sessionsCount: 6, effortPct: 80 },
+  { memberId: 'stephane', name: 'Stéphane S.', sessionsCount: 7, effortPct: 95 },
+  { memberId: 'marie', name: 'Marie R.', sessionsCount: 6, effortPct: 80 },
   { memberId: 'community-1', name: 'Membre Non-Ami 1', sessionsCount: 14, effortPct: 120 },
   { memberId: 'community-2', name: 'Membre Non-Ami 2', sessionsCount: 12, effortPct: 100 },
   { memberId: 'community-3', name: 'Membre Non-Ami 3', sessionsCount: 96, effortPct: 100 },
@@ -195,7 +195,7 @@ export const LOCAL_OUTINGS_SEED: readonly LocalOuting[] = [
     sportLabel: 'Marche active / Rando',
     minutes: 50,
     km: 5,
-    organizer: 'Prisca B.',
+    organizer: 'Prisca M.',
     participantsCount: 4,
   },
   {
@@ -208,7 +208,7 @@ export const LOCAL_OUTINGS_SEED: readonly LocalOuting[] = [
     sportLabel: 'Course à pied',
     minutes: 40,
     km: 6,
-    organizer: 'Marie L. & Mathieu L.',
+    organizer: 'Marie R. & Mathieu R.',
     participantsCount: 7,
   },
   {
@@ -237,10 +237,4 @@ export const LOCAL_OUTINGS_SEED: readonly LocalOuting[] = [
     organizer: 'Vincent D.',
     participantsCount: 4,
   },
-];
-
-export const SOS_QUICK_BOOSTS: readonly string[] = [
-  'Même 20 min en EF, ça compte !',
-  'Lance juste les 5 premières minutes, tu verras après.',
-  'Je suis avec toi : tu peux aussi adapter la séance ce soir.',
 ];

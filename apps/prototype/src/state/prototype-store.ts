@@ -65,6 +65,22 @@ export interface OnboardingDemoState {
   t0Completed: boolean;
 }
 
+export type QuietHoursWindow = '21:30 - 07:30' | '22:00 - 08:00' | 'off';
+
+export interface NotificationPrefs {
+  sosCloseFriends: boolean;
+  sundayWrapUp: boolean;
+  gentleSlotReminder: boolean;
+  quietHours: QuietHoursWindow;
+}
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  sosCloseFriends: true,
+  sundayWrapUp: true,
+  gentleSlotReminder: false,
+  quietHours: '21:30 - 07:30',
+};
+
 export interface ChallengeCountersState {
   axelEffortKm: number;
   priscaEffortKm: number;
@@ -89,6 +105,7 @@ export interface PrototypeStoreState {
   studyOptIn: boolean;
   socialInteractionsCount: number;
   onboardingDemo: OnboardingDemoState;
+  notificationPrefs: NotificationPrefs;
 }
 
 export const STORE_STORAGE_KEY = 'myrte.prototype.v2.store';
@@ -160,6 +177,7 @@ export function createInitialPrototypeStore(): PrototypeStoreState {
       radiusKm: 15,
       t0Completed: false,
     },
+    notificationPrefs: { ...DEFAULT_NOTIFICATION_PREFS },
   });
 }
 
@@ -279,6 +297,36 @@ export function validateSessionAsPlanned(
           }
         : s,
     ),
+  });
+}
+
+export function revertSessionToPlanned(
+  state: PrototypeStoreState,
+  sessionId: string,
+): PrototypeStoreState {
+  const seedById = new Map(createInitialSessions().map((item) => [item.id, item]));
+  return syncDerivedGoals({
+    ...state,
+    sessions: state.sessions.map((s) => {
+      if (s.id !== sessionId) return s;
+      const seed = seedById.get(s.id);
+      const next: SessionRecord = {
+        ...s,
+        title: seed ? seed.title : s.title,
+        dayLabel: seed ? seed.dayLabel : s.dayLabel.replace(' (Plan B)', ''),
+        status: 'planned',
+        obstacle: 'none',
+        actualMinutes: 0,
+        actualKm: 0,
+        actualElevationM: 0,
+      };
+      delete next.usedPlanB;
+      delete next.adaptationType;
+      delete next.counterfactualChecked;
+      delete next.feelingScale;
+      delete next.rescheduledAt;
+      return next;
+    }),
   });
 }
 
@@ -536,9 +584,9 @@ export function triggerUserSos(
   const newAlert: SosAlertItem = {
     id: `sos-${Date.now().toString(36)}`,
     senderName,
-    senderRole: 'Moi → Amis proches ★',
+    senderRole: 'Moi → Amis proches',
     timeLabel: 'À l’instant',
-    message: message.trim() || 'Petit coup de mou aujourd’hui, un mot pour lancer la séance ?',
+    message: message.trim(),
     sessionTitle,
     boostedByMe: false,
   };
@@ -554,10 +602,12 @@ export function sendSosBoostToMember(
   sosId: string,
   replyText: string,
 ): PrototypeStoreState {
+  const trimmed = replyText.trim();
+  if (!trimmed) return state;
   return {
     ...state,
     sosAlerts: state.sosAlerts.map((item) =>
-      item.id === sosId ? { ...item, boostedByMe: true, boostReply: replyText } : item,
+      item.id === sosId ? { ...item, boostedByMe: true, boostReply: trimmed } : item,
     ),
     socialInteractionsCount: state.socialInteractionsCount + 1,
   };
@@ -798,7 +848,7 @@ export function publishStoryCardToFeed(
   },
 ): PrototypeStoreState {
   const authorName =
-    personaId === 'prisca' ? 'Prisca B.' : personaId === 'stephane' ? 'Stéphane G.' : 'Axel M.';
+    personaId === 'prisca' ? 'Prisca M.' : personaId === 'stephane' ? 'Stéphane S.' : 'Axel M.';
   const post: FeedPost = {
     id: `story-${Date.now().toString(36)}`,
     authorId: personaId,
@@ -969,10 +1019,35 @@ export function loadPrototypeStore(storage?: StorageLike | null): PrototypeStore
     if (!Array.isArray(parsed.sessions) || !Array.isArray(parsed.goals)) {
       return defaults;
     }
+    const sanitizeFeedPosts = (posts: FeedPost[]): FeedPost[] =>
+      posts.map((post) => ({
+        ...post,
+        comments: Array.isArray(post.comments)
+          ? post.comments.map((comment) => ({
+              ...comment,
+              text: comment.text.replace(/^Mot personnel \(cadenas\)\s*:\s*m/i, 'M'),
+            }))
+          : [],
+      }));
+
+    const sanitizeSosAlerts = (alerts: SosAlertItem[]): SosAlertItem[] =>
+      alerts.map((alert) => ({
+        ...alert,
+        message: alert.message.replace(
+          'sortir faire 45 min ce soir',
+          'sortir faire 40 min ce soir',
+        ),
+      }));
+
     const merged: PrototypeStoreState = {
       ...defaults,
       ...parsed,
-      feedPosts: Array.isArray(parsed.feedPosts) ? parsed.feedPosts : defaults.feedPosts,
+      sosAlerts: sanitizeSosAlerts(
+        Array.isArray(parsed.sosAlerts) ? parsed.sosAlerts : defaults.sosAlerts,
+      ),
+      feedPosts: sanitizeFeedPosts(
+        Array.isArray(parsed.feedPosts) ? parsed.feedPosts : defaults.feedPosts,
+      ),
       bingoCells: Array.isArray(parsed.bingoCells) ? parsed.bingoCells : defaults.bingoCells,
       challengeCounters:
         parsed.challengeCounters && typeof parsed.challengeCounters === 'object'
@@ -985,6 +1060,13 @@ export function loadPrototypeStore(storage?: StorageLike | null): PrototypeStore
               },
             }
           : defaults.challengeCounters,
+      notificationPrefs:
+        parsed.notificationPrefs && typeof parsed.notificationPrefs === 'object'
+          ? {
+              ...DEFAULT_NOTIFICATION_PREFS,
+              ...parsed.notificationPrefs,
+            }
+          : { ...DEFAULT_NOTIFICATION_PREFS },
     };
     return syncDerivedGoals(merged);
   } catch {

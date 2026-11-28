@@ -1,222 +1,437 @@
 import type { JSX } from 'react';
 import {
+  BellIcon,
   Button,
   Card,
-  CrosshairIcon,
+  CheckCircleIcon,
+  DisclosurePanel,
   DownloadIcon,
   LockIcon,
-  MessageSquareIcon,
+  PaletteIcon,
   RotateCcwIcon,
-  ShieldCheckIcon,
-  StatusBadge,
 } from '@myrte/ui';
 import type { FeedbackWidgetMode } from '../feedback/feedback-types';
 import type { ActivePersonaId } from '../data/cercle-axel-seed';
-import type { CommentPrivacyMode, PrototypeStoreState } from '../state/prototype-store';
+import {
+  ACCENT_THEME_OPTIONS,
+  getPersonaInfo,
+  type CoachToneId,
+  type UiCustomizationPrefs,
+  type UiDensityId,
+} from '../state/prototype-state';
+import type {
+  CommentPrivacyMode,
+  PrototypeStoreState,
+  QuietHoursWindow,
+} from '../state/prototype-store';
+import { downloadPersonalExportJson, PERSONA_FULL_NAME } from '../utils/personal-export';
+import { MemberAvatar } from './MemberAvatar';
 
 export interface ProfileTabProps {
   personaId: ActivePersonaId;
   feedbackCount: number;
-  surveyCount: number;
   store: PrototypeStoreState;
+  uiCustomization: UiCustomizationPrefs;
+  onChangeUiCustomization: (next: UiCustomizationPrefs) => void;
   onUpdateStore: (next: PrototypeStoreState) => void;
   onOpenFeedback: (mode: FeedbackWidgetMode) => void;
-  onOpenSurvey: () => void;
   onResetDemo: () => void;
 }
 
-function downloadPersonalExportJson(personaId: ActivePersonaId, store: PrototypeStoreState): void {
-  const payload = {
-    exportedAt: new Date().toISOString(),
-    rgpdRight: 'Article 20 RGPD - Portabilité des données personnelles',
-    personaId,
-    studyOptIn: store.studyOptIn,
-    commentPrivacy: store.commentPrivacy,
-    goals: store.goals.filter((g) => g.personaId === personaId),
-    routineSlots: store.routineSlots.filter((r) => r.personaId === personaId),
-    sessions: store.sessions.filter((s) => s.personaId === personaId),
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], {
-    type: 'application/json;charset=utf-8',
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `myrte-export-personnel-${personaId}.json`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
+const COACH_TONE_OPTIONS: readonly { id: CoachToneId; label: string; sample: string }[] = [
+  {
+    id: 'apaisant',
+    label: 'Apaisant',
+    sample: 'Soirée chargée ? Un Plan B de 20 min préserve votre élan sans forcer.',
+  },
+  {
+    id: 'encourageant',
+    label: 'Encourageant',
+    sample: 'Déjà deux séances tenues : 20 minutes ce soir gardent le rythme intact !',
+  },
+  {
+    id: 'factuel',
+    label: 'Factuel',
+    sample: 'Créneau initial 45 min. Plan B prêt : 20 min EF. Aucun impact sur le repos choisi.',
+  },
+];
 
 export function ProfileTab({
   personaId,
   feedbackCount,
-  surveyCount,
   store,
+  uiCustomization,
+  onChangeUiCustomization,
   onUpdateStore,
   onOpenFeedback,
-  onOpenSurvey,
   onResetDemo,
 }: ProfileTabProps): JSX.Element {
-  const personaDisplay =
-    personaId === 'prisca' ? 'Prisca B.' : personaId === 'stephane' ? 'Stéphane G.' : 'Axel M.';
+  const personaInfo = getPersonaInfo(personaId);
+  const notifPrefs = store.notificationPrefs;
+  const activeToneSample =
+    COACH_TONE_OPTIONS.find((item) => item.id === uiCustomization.coachTone)?.sample ??
+    COACH_TONE_OPTIONS[0]!.sample;
 
   return (
     <div className="proto-stack" data-myrte-screen="Onglet 5 : Profil">
       <div className="proto-page-head">
-        <h1 className="proto-page-title">Profil, Confidentialité &amp; RGPD</h1>
-        <p className="proto-page-subtitle">
-          Compte actif : {personaDisplay} · Réglages sociaux, sobriété des e-mails et retrait de
-          l’étude en 1 clic.
-        </p>
+        <h1 className="proto-page-title">Profil &amp; réglages</h1>
       </div>
 
-      {/* Préférences commentaires §10.3 */}
-      <Card
-        padding="md"
-        data-myrte-screen="Onglet 5 : Profil"
-        data-myrte-type="card"
-        data-myrte-label="Confidentialité commentaires"
-      >
+      <Card padding="md">
         <div className="proto-inline-label">
-          <LockIcon size={16} />
-          <h2 className="proto-card-title">Visibilité des commentaires sous mes posts (§10.3)</h2>
-        </div>
-        <p className="proto-card-text proto-mt-2">
-          Choisissez si deux personnes qui ne se connaissent pas peuvent lire leurs encouragements
-          réciproques sous vos séances (profil non-cliquable) ou si tout est cloisonné.
-        </p>
-        <div className="proto-chip-row proto-mt-3">
-          {(
-            [
-              ['salon_convivial', 'Salon convivial (défaut, profils protégés)'],
-              ['cloisonne', 'Commentaires cloisonnés entre non-amis'],
-            ] as [CommentPrivacyMode, string][]
-          ).map(([modeId, label]) => (
-            <button
-              key={modeId}
-              type="button"
-              className={`proto-chip ${store.commentPrivacy === modeId ? 'proto-chip--active' : ''}`.trim()}
-              onClick={() => onUpdateStore({ ...store, commentPrivacy: modeId })}
-            >
-              {label}
-            </button>
-          ))}
+          <MemberAvatar memberId={personaId} name={PERSONA_FULL_NAME[personaId]} size="lg" />
+          <div>
+            <strong style={{ fontSize: 'var(--text-title)' }}>
+              {PERSONA_FULL_NAME[personaId]}
+            </strong>
+            <div className="proto-history-meta">
+              {personaInfo.rhythmSummary} · {personaInfo.locationLabel}
+            </div>
+          </div>
         </div>
       </Card>
 
-      {/* Consentement étude & Export JSON */}
+      {/* Personalization */}
       <Card
         padding="md"
+        className="proto-settings-card"
         data-myrte-screen="Onglet 5 : Profil"
         data-myrte-type="card"
-        data-myrte-label="Droits RGPD et Retrait Étude"
+        data-myrte-label="Personnalisation apparence et ton"
       >
-        <div className="proto-inline-between">
-          <StatusBadge
-            tone={store.studyOptIn ? 'success' : 'info'}
-            icon={<ShieldCheckIcon size={14} />}
-          >
-            {store.studyOptIn
-              ? 'Volet Étude actif (study_opt_in = true)'
-              : 'Hors Étude (study_opt_in = false)'}
-          </StatusBadge>
+        <div className="proto-settings-head">
+          <PaletteIcon size={17} />
+          <h2 className="proto-card-title">Personnalisation</h2>
         </div>
-        <h2 className="proto-card-title proto-mt-2">Contrôle de vos données &amp; Export RGPD</h2>
-        <p className="proto-card-text">
-          Vous pouvez vous retirer de l’étude à tout moment sans perdre votre accès à Myrte ni vos
-          séances, ou télécharger l’intégralité de vos données personnelles au format JSON.
-        </p>
-        <div className="proto-actions-row proto-mt-3">
+
+        <div className="proto-settings-row proto-settings-row--col">
+          <div className="proto-settings-row__info">
+            <strong>Teinte d’accentuation</strong>
+            <p className="proto-history-meta">
+              Quatre nuances botaniques et minérales sobres, lisibles en mode clair comme sombre.
+            </p>
+          </div>
+          <div className="proto-accent-grid" role="group" aria-label="Choisir une nuance visuelle">
+            {ACCENT_THEME_OPTIONS.map((option) => {
+              const active = uiCustomization.accentTheme === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  className={`proto-accent-tile ${active ? 'proto-accent-tile--active' : ''}`.trim()}
+                  onClick={() =>
+                    onChangeUiCustomization({ ...uiCustomization, accentTheme: option.id })
+                  }
+                >
+                  <span
+                    className="proto-accent-tile__swatch"
+                    style={{ background: option.swatchHex }}
+                    aria-hidden="true"
+                  />
+                  <span className="proto-accent-tile__label">{option.label}</span>
+                  {active ? (
+                    <CheckCircleIcon size={14} className="proto-accent-tile__check" />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="proto-settings-row">
+          <div className="proto-settings-row__info">
+            <strong>Densité d’affichage</strong>
+            <p className="proto-history-meta">
+              Aérée par défaut ou resserrée pour tout voir d’un coup.
+            </p>
+          </div>
+          <div className="proto-segment" role="group" aria-label="Densité de l’interface">
+            {(
+              [
+                ['comfortable', 'Confortable'],
+                ['compact', 'Compact'],
+              ] as [UiDensityId, string][]
+            ).map(([densityId, label]) => (
+              <button
+                key={densityId}
+                type="button"
+                className={`proto-segment__btn ${uiCustomization.uiDensity === densityId ? 'proto-segment__btn--active' : ''}`.trim()}
+                aria-pressed={uiCustomization.uiDensity === densityId}
+                onClick={() =>
+                  onChangeUiCustomization({ ...uiCustomization, uiDensity: densityId })
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="proto-settings-row">
+          <div className="proto-settings-row__info">
+            <strong>Ton des messages</strong>
+            <p className="proto-history-meta">
+              Adapte la formulation des notifications et conseils.
+            </p>
+          </div>
+          <div className="proto-segment" role="group" aria-label="Ton des messages">
+            {COACH_TONE_OPTIONS.map((tone) => (
+              <button
+                key={tone.id}
+                type="button"
+                className={`proto-segment__btn ${uiCustomization.coachTone === tone.id ? 'proto-segment__btn--active' : ''}`.trim()}
+                aria-pressed={uiCustomization.coachTone === tone.id}
+                onClick={() => onChangeUiCustomization({ ...uiCustomization, coachTone: tone.id })}
+              >
+                {tone.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      {/* Sober Notifications */}
+      <Card
+        padding="md"
+        className="proto-settings-card"
+        data-myrte-screen="Onglet 5 : Profil"
+        data-myrte-type="card"
+        data-myrte-label="Réglages notifications sobres"
+      >
+        <div className="proto-settings-head">
+          <BellIcon size={17} />
+          <h2 className="proto-card-title">Notifications sobres &amp; heures calmes</h2>
+        </div>
+
+        <div className="proto-settings-row">
+          <div className="proto-settings-row__info">
+            <strong>Coup de mou d’un ami proche</strong>
+            <p className="proto-history-meta">
+              Seuls vos proches marqués en favoris déclenchent cette alerte.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={notifPrefs.sosCloseFriends}
+            aria-label="Notification coup de mou d'un ami proche"
+            className="proto-switch-btn"
+            onClick={() =>
+              onUpdateStore({
+                ...store,
+                notificationPrefs: {
+                  ...notifPrefs,
+                  sosCloseFriends: !notifPrefs.sosCloseFriends,
+                },
+              })
+            }
+          >
+            <span
+              className={`proto-switch ${notifPrefs.sosCloseFriends ? 'proto-switch--on' : ''}`.trim()}
+            >
+              <span className="proto-switch__thumb" />
+            </span>
+          </button>
+        </div>
+
+        <div className="proto-settings-row">
+          <div className="proto-settings-row__info">
+            <strong>Point calme du dimanche</strong>
+            <p className="proto-history-meta">
+              Une seule notification hebdomadaire pour ajuster votre semaine suivante.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={notifPrefs.sundayWrapUp}
+            aria-label="Notification point calme du dimanche"
+            className="proto-switch-btn"
+            onClick={() =>
+              onUpdateStore({
+                ...store,
+                notificationPrefs: { ...notifPrefs, sundayWrapUp: !notifPrefs.sundayWrapUp },
+              })
+            }
+          >
+            <span
+              className={`proto-switch ${notifPrefs.sundayWrapUp ? 'proto-switch--on' : ''}`.trim()}
+            >
+              <span className="proto-switch__thumb" />
+            </span>
+          </button>
+        </div>
+
+        <div className="proto-settings-row">
+          <div className="proto-settings-row__info">
+            <strong>Rappel discret avec Plan B</strong>
+            <p className="proto-history-meta">Proposé uniquement avant vos créneaux choisis.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={notifPrefs.gentleSlotReminder}
+            aria-label="Rappel discret avant un créneau"
+            className="proto-switch-btn"
+            onClick={() =>
+              onUpdateStore({
+                ...store,
+                notificationPrefs: {
+                  ...notifPrefs,
+                  gentleSlotReminder: !notifPrefs.gentleSlotReminder,
+                },
+              })
+            }
+          >
+            <span
+              className={`proto-switch ${notifPrefs.gentleSlotReminder ? 'proto-switch--on' : ''}`.trim()}
+            >
+              <span className="proto-switch__thumb" />
+            </span>
+          </button>
+        </div>
+
+        <div className="proto-settings-row">
+          <div className="proto-settings-row__info">
+            <strong>Heures silencieuses</strong>
+            <p className="proto-history-meta">Aucune alerte poussée pendant cette plage.</p>
+          </div>
+          <select
+            aria-label="Plage d'heures silencieuses"
+            className="proto-input"
+            style={{ width: 'auto', minWidth: '170px' }}
+            value={notifPrefs.quietHours}
+            onChange={(e) =>
+              onUpdateStore({
+                ...store,
+                notificationPrefs: {
+                  ...notifPrefs,
+                  quietHours: e.target.value as QuietHoursWindow,
+                },
+              })
+            }
+          >
+            <option value="21:30 - 07:30">21h30 – 07h30</option>
+            <option value="22:00 - 08:00">22h00 – 08h00</option>
+            <option value="off">Désactivées</option>
+          </select>
+        </div>
+
+        <div className="proto-notif-preview proto-mt-2" role="status" aria-live="polite">
+          <div className="proto-notif-preview__head">
+            <BellIcon size={14} />
+            <span>Aperçu selon votre ton ({uiCustomization.coachTone})</span>
+          </div>
+          <p className="proto-notif-preview__body">{activeToneSample}</p>
+        </div>
+      </Card>
+
+      {/* Privacy & RGPD */}
+      <Card padding="md" className="proto-settings-card">
+        <div
+          className="proto-settings-row"
+          data-myrte-screen="Onglet 5 : Profil"
+          data-myrte-type="card"
+          data-myrte-label="Confidentialité commentaires"
+        >
+          <div className="proto-settings-row__info">
+            <strong>Confidentialité du Cercle</strong>
+            <p className="proto-history-meta">Salon convivial ou cloisonné entre non-amis.</p>
+          </div>
+          <div className="proto-segment" role="group" aria-label="Confidentialité du Cercle">
+            {(
+              [
+                ['salon_convivial', 'Salon convivial'],
+                ['cloisonne', 'Cloisonné'],
+              ] as [CommentPrivacyMode, string][]
+            ).map(([modeId, label]) => (
+              <button
+                key={modeId}
+                type="button"
+                className={`proto-segment__btn ${store.commentPrivacy === modeId ? 'proto-segment__btn--active' : ''}`.trim()}
+                aria-pressed={store.commentPrivacy === modeId}
+                onClick={() => onUpdateStore({ ...store, commentPrivacy: modeId })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div
+          className="proto-settings-row"
+          data-myrte-screen="Onglet 5 : Profil"
+          data-myrte-type="card"
+          data-myrte-label="Droits RGPD et Retrait Étude"
+        >
+          <div className="proto-settings-row__info">
+            <strong>Participation à l’étude</strong>
+            <p className="proto-history-meta">
+              {store.studyOptIn
+                ? 'Active · questionnaires de suivi inclus.'
+                : 'Usage seul · bilan personnel complet.'}
+            </p>
+          </div>
           <Button
             variant={store.studyOptIn ? 'danger' : 'secondary'}
             size="sm"
             onClick={() => onUpdateStore({ ...store, studyOptIn: !store.studyOptIn })}
           >
-            {store.studyOptIn
-              ? 'Se retirer de l’étude (study_opt_in = false)'
-              : 'Réactiver ma participation à l’étude'}
+            {store.studyOptIn ? 'Me retirer' : 'Réactiver'}
           </Button>
+        </div>
+
+        <div className="proto-settings-row">
+          <div className="proto-settings-row__info">
+            <strong>Export personnel (.json)</strong>
+            <p className="proto-history-meta">Téléchargez une copie complète de vos données.</p>
+          </div>
           <Button
-            variant="primary"
+            variant="secondary"
             size="sm"
             icon={<DownloadIcon size={15} />}
             onClick={() => downloadPersonalExportJson(personaId, store)}
           >
-            Exporter mes données (.json)
+            Exporter (.json)
           </Button>
+        </div>
+
+        <div className="proto-settings-row proto-settings-row--disclosure">
+          <DisclosurePanel
+            title="E-mails envoyés par Myrte (zéro publicité)"
+            icon={<LockIcon size={15} />}
+          >
+            <p>Aucun e-mail publicitaire ni relance de série manquée :</p>
+            <ul className="proto-clean-list proto-mt-2">
+              <li>1. Authentification et récupération de compte</li>
+              <li>2. Invitation au Cercle uniquement sur demande</li>
+              <li>3. Jalons J14 et J28 (si participation active)</li>
+              <li>4. Accusé d’un signalement « Bug ou idée ? »</li>
+            </ul>
+          </DisclosurePanel>
         </div>
       </Card>
 
-      {/* Sobriété des notifications & 4 e-mails transactionnels */}
-      <Card padding="md" variant="subtle">
-        <h2 className="proto-card-title">
-          Notifications &amp; 4 E-mails sobres uniquement (§8.5 / §16.1)
-        </h2>
-        <ul className="proto-clean-list proto-mt-2">
-          <li>1. Authentification sécurisée &amp; mot de passe oublié (Supabase Auth)</li>
-          <li>2. Invitation au Cercle envoyée uniquement sur demande explicite</li>
-          <li>3. Jalon d’étude J14 / J28 / Volet E (exclusivement si study_opt_in = true)</li>
-          <li>4. Signalement « Bug ou idée ? » transmis à l’administrateur</li>
-        </ul>
-      </Card>
-
-      {/* Module Bug ou idée ? & Reset démo */}
-      <Card
-        padding="md"
-        variant="subtle"
+      <div
+        className="proto-quiet-row"
         data-myrte-screen="Onglet 5 : Profil"
         data-myrte-type="card"
         data-myrte-label="Signalements Bug ou idée"
       >
-        <StatusBadge tone="brand" icon={<CrosshairIcon size={14} />}>
-          Retours pré-testeurs · Netlify Forms
-        </StatusBadge>
-        <h2 className="proto-card-title proto-mt-2">
-          Module « Bug ou idée ? » &amp; Réinitialisation
-        </h2>
-        <p className="proto-card-text">
-          Signalez un bug ou proposez une idée en pointant un élément, ou remettez à zéro les
-          données simulées dans ce navigateur.
-        </p>
-        <div className="proto-actions-row proto-mt-3">
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<CrosshairIcon size={15} />}
-            data-myrte-feedback-ui="true"
-            onClick={() => onOpenFeedback('selecting')}
-          >
-            Signaler un bug ou une idée
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            data-myrte-feedback-ui="true"
-            onClick={() => onOpenFeedback('history')}
-          >
-            Mes retours envoyés ({feedbackCount})
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<MessageSquareIcon size={15} />}
-            data-myrte-feedback-ui="true"
-            onClick={onOpenSurvey}
-          >
-            Donner mon avis (3 min){surveyCount > 0 ? ` (${surveyCount})` : ''}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<RotateCcwIcon size={15} />}
-            onClick={onResetDemo}
-          >
-            Réinitialiser la démo
-          </Button>
-        </div>
-      </Card>
+        <Button
+          variant="ghost"
+          size="sm"
+          data-myrte-feedback-ui="true"
+          onClick={() => onOpenFeedback('history')}
+        >
+          Mes retours ({feedbackCount})
+        </Button>
+        <Button variant="ghost" size="sm" icon={<RotateCcwIcon size={15} />} onClick={onResetDemo}>
+          Réinitialiser la démo
+        </Button>
+      </div>
     </div>
   );
 }

@@ -23,18 +23,39 @@ import { DataSettingsPage } from '../pages/DataSettingsPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
 import { HelpPage } from '../pages/HelpPage';
+import { LegalNoticePage } from '../pages/LegalNoticePage';
+import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
+import { TermsPage } from '../pages/TermsPage';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
 import { AppNavigation } from './AppNavigation';
 
 function Shell() {
   return (
-    <main id="main-content">
-      <AppNavigation />
-      <PwaUpdatePrompt />
-      <OfflineSyncStatus />
-      <Outlet />
-    </main>
+    <>
+      <a className="skip-link" href="#main-content">
+        Aller au contenu principal
+      </a>
+      <header>
+        <AppNavigation />
+      </header>
+      <main id="main-content" tabIndex={-1}>
+        <PwaUpdatePrompt />
+        <OfflineSyncStatus />
+        <Outlet />
+      </main>
+      <footer aria-label="Informations légales">
+        <nav aria-label="Liens légaux">
+          <Link to="/mentions-legales">Mentions légales</Link>
+          {' · '}
+          <Link to="/confidentialite">Confidentialité</Link>
+          {' · '}
+          <Link to="/cgu">CGU</Link>
+          {' · '}
+          <Link to="/aide">Aide</Link>
+        </nav>
+      </footer>
+    </>
   );
 }
 
@@ -92,6 +113,9 @@ export const router = createBrowserRouter([
         ],
       },
       { path: '/aide', element: <HelpPage /> },
+      { path: '/mentions-legales', element: <LegalNoticePage /> },
+      { path: '/confidentialite', element: <PrivacyPolicyPage /> },
+      { path: '/cgu', element: <TermsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

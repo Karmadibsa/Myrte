@@ -1,25 +1,28 @@
 import { useState, type JSX } from 'react';
 import {
+  BookOpenIcon,
   Button,
-  CalendarCheckIcon,
   CalendarClockIcon,
   Card,
   CheckCircleIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
   ClockIcon,
-  DisclosurePanel,
-  DumbbellIcon,
-  FootprintsIcon,
-  LightbulbIcon,
-  MoonIcon,
+  HeartHandshakeIcon,
+  MapPinIcon,
+  MountainIcon,
+  PauseCircleIcon,
   PlusIcon,
-  RefreshCwIcon,
+  RotateCcwIcon,
+  SendIcon,
+  ShareIcon,
   SlidersIcon,
-  StarIcon,
-  StatTile,
   StatusBadge,
-  TrendingUpIcon,
+  UserIcon,
   UsersIcon,
+  XIcon,
   ZapIcon,
+  type ToneVariant,
 } from '@myrte/ui';
 import {
   ADAPTATION_OPTIONS,
@@ -29,10 +32,10 @@ import {
   type ActivePersonaId,
   type AdaptationType,
   type ObstacleKind,
-  type SessionRecord,
+  type SessionStatus,
   type SportId,
 } from '../data/cercle-axel-seed';
-import type { AppTabId } from '../state/prototype-state';
+import type { ViewportMode } from '../state/prototype-state';
 import {
   activatePlanB,
   adaptSession,
@@ -41,6 +44,7 @@ import {
   markSessionRestOrCancel,
   publishStoryCardToFeed,
   rescheduleSession,
+  revertSessionToPlanned,
   sendSosBoostToMember,
   setWeekMode,
   triggerUserSos,
@@ -50,982 +54,1211 @@ import {
   type PrototypeStoreState,
   type WeekMode,
 } from '../state/prototype-store';
+import { MemberAvatar } from './MemberAvatar';
+import { cleanDayLabel, cleanTimeCueLabel, getShortDayCode, SportIcon } from './SportIcon';
 import { StoryCardGenerator, buildSessionStorySummary } from './StoryCardGenerator';
 
 export interface TodayTabProps {
   personaId: ActivePersonaId;
+  viewportMode: ViewportMode;
   store: PrototypeStoreState;
   onUpdateStore: (next: PrototypeStoreState) => void;
-  onChangeTab: (tab: AppTabId) => void;
 }
 
-type DrawerKind =
-  null | 'adapt' | 'plus' | 'reschedule' | 'rest' | 'sos' | 'story' | 'sunday' | 'week_mode';
+type MobileSubView = 'focus' | 'week';
+type AdjustKind = 'plus' | 'adapt' | 'reschedule' | 'rest' | 'sos';
 
-function getSessionStatusBadge(status: SessionRecord['status'], usedPlanB?: boolean): JSX.Element {
+const PERSONA_FIRST_NAME: Record<ActivePersonaId, string> = {
+  axel: 'Axel',
+  prisca: 'Prisca',
+  stephane: 'Stéphane',
+};
+
+const WEEK_MODES: readonly { id: WeekMode; label: string }[] = [
+  { id: 'normal', label: 'Normale' },
+  { id: 'light', label: 'Allégée' },
+  { id: 'pause', label: 'Pause' },
+];
+
+const FEELING_LABELS: Record<number, string> = {
+  1: 'Costaud',
+  2: 'Exigeant',
+  3: 'Équilibré',
+  4: 'Fluide',
+  5: 'Porté',
+};
+
+const RESCHEDULE_DAY_OPTIONS: readonly string[] = [
+  'Demain · Matin',
+  'Demain · Soir',
+  'Samedi · Matin',
+  'Dimanche · Souple',
+];
+
+function getCompletedStatusBadge(
+  status: SessionStatus,
+  usedPlanB?: boolean,
+): { label: string; tone: ToneVariant } | null {
   switch (status) {
     case 'completed_as_planned':
-      return (
-        <StatusBadge tone="success" icon={<CheckCircleIcon size={13} />}>
-          Fait comme prévu
-        </StatusBadge>
-      );
+      return { label: 'Fait', tone: 'success' };
     case 'completed_plus':
-      return (
-        <StatusBadge tone="success" icon={<TrendingUpIcon size={13} />}>
-          Fait +
-        </StatusBadge>
-      );
+      return { label: 'Fait +', tone: 'success' };
     case 'completed_adapted':
-      return (
-        <StatusBadge tone="warning" icon={<RefreshCwIcon size={13} />}>
-          {usedPlanB ? 'Sauvée · Plan B' : 'Adapté'}
-        </StatusBadge>
-      );
+      return { label: usedPlanB ? 'Plan B' : 'Adaptée', tone: 'warning' };
     case 'rest_decision':
-      return (
-        <StatusBadge tone="info" icon={<MoonIcon size={13} />}>
-          Repos choisi
-        </StatusBadge>
-      );
+      return { label: 'Repos choisi', tone: 'info' };
     case 'cancelled':
-      return <StatusBadge tone="danger">Annulé</StatusBadge>;
+      return { label: 'Annulée', tone: 'danger' };
     case 'planned':
-      return (
-        <StatusBadge tone="brand" icon={<CalendarCheckIcon size={13} />}>
-          Prévue
-        </StatusBadge>
-      );
+      return null;
+  }
+}
+
+function getDayNodeStatusModifier(status: SessionStatus): string {
+  switch (status) {
+    case 'completed_as_planned':
+    case 'completed_plus':
+      return 'proto-day-node--done';
+    case 'completed_adapted':
+      return 'proto-day-node--adapted';
+    case 'rest_decision':
+      return 'proto-day-node--rest';
+    case 'cancelled':
+      return 'proto-day-node--cancelled';
+    case 'planned':
+      return 'proto-day-node--planned';
+  }
+}
+
+function getRowStatusDotClass(status: SessionStatus): string {
+  switch (status) {
+    case 'completed_as_planned':
+    case 'completed_plus':
+      return 'proto-status-dot proto-status-dot--success';
+    case 'completed_adapted':
+      return 'proto-status-dot proto-status-dot--warning';
+    case 'rest_decision':
+      return 'proto-status-dot proto-status-dot--info';
+    case 'cancelled':
+      return 'proto-status-dot proto-status-dot--danger';
+    case 'planned':
+      return 'proto-status-dot proto-status-dot--planned';
   }
 }
 
 export function TodayTab({
   personaId,
+  viewportMode,
   store,
   onUpdateStore,
-  onChangeTab,
 }: TodayTabProps): JSX.Element {
-  const [drawer, setDrawer] = useState<DrawerKind>(null);
-  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
-  const [showAllWeek, setShowAllWeek] = useState(false);
-
-  const [obstacle, setObstacle] = useState<Exclude<ObstacleKind, 'none'>>('fatigue');
-  const [adaptationType, setAdaptationType] =
-    useState<Extract<AdaptationType, 'switched_to_ef' | 'reduced_duration' | 'other_sport'>>(
-      'reduced_duration',
-    );
-  const [counterfactual, setCounterfactual] = useState(true);
-  const [adaptedMinutes, setAdaptedMinutes] = useState(25);
-  const [adaptedKm, setAdaptedKm] = useState(4);
-  const [feelingScale, setFeelingScale] = useState(3);
-
-  const [plusMinutes, setPlusMinutes] = useState(50);
-  const [plusKm, setPlusKm] = useState(8);
-  const [updateRoutineDefault, setUpdateRoutineDefault] = useState(false);
-
-  const [newDayChoice, setNewDayChoice] = useState('Jeudi matin');
-  const [sosNote, setSosNote] = useState(
-    'Un peu crevé ce soir, besoin d’un petit coup de pouce pour chausser les baskets !',
-  );
-  const [sosSentFeedback, setSosSentFeedback] = useState(false);
-
-  const [sundayMode, setSundayMode] = useState<'replace' | 'spontaneous'>('replace');
-  const [sundaySportId, setSundaySportId] = useState<SportId>('walking');
-  const [sundayMinutes, setSundayMinutes] = useState(45);
-  const [sundayKm, setSundayKm] = useState(4.5);
-
-  const personaName =
-    personaId === 'prisca' ? 'Prisca' : personaId === 'stephane' ? 'Stéphane' : 'Axel';
-
   const weekMode = store.weekModes[personaId];
-  const weekSessions = store.sessions.filter((s) => s.personaId === personaId && s.weekIndex === 4);
-  const kpi = computeWeeklyKpis(weekSessions, weekMode);
+  const s4Sessions = store.sessions.filter((s) => s.personaId === personaId && s.weekIndex === 4);
+  const kpis = computeWeeklyKpis(s4Sessions, weekMode);
+
+  const [focusedSessionId, setFocusedSessionId] = useState<string | null>(null);
+  const [mobileSubView, setMobileSubView] = useState<MobileSubView>('focus');
+  const [sosOpen, setSosOpen] = useState(false);
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [sundayOpen, setSundayOpen] = useState(false);
+  const [weekModeOpen, setWeekModeOpen] = useState(false);
+  const [adjustKind, setAdjustKind] = useState<AdjustKind>('adapt');
+  const [bannerNote, setBannerNote] = useState<string | null>(null);
+
+  // Adjustment drawer state
+  const [plusMinutes, setPlusMinutes] = useState('55');
+  const [plusKm, setPlusKm] = useState('8.5');
+  const [updateRoutineDefault, setUpdateRoutineDefault] = useState(false);
+  const [obstacle, setObstacle] = useState<Exclude<ObstacleKind, 'none'>>('fatigue');
+  const [adaptationType, setAdaptationType] = useState<AdaptationType>('switched_to_ef');
+  const [adaptMinutes, setAdaptMinutes] = useState('25');
+  const [adaptKm, setAdaptKm] = useState('3.5');
+  const [counterfactualChecked, setCounterfactualChecked] = useState(true);
+  const [rescheduleTarget, setRescheduleTarget] = useState(
+    RESCHEDULE_DAY_OPTIONS[0] ?? 'Demain · Matin',
+  );
+  const [sosNote, setSosNote] = useState('');
+  const [sosReplyDrafts, setSosReplyDrafts] = useState<Record<string, string>>({});
+
+  // Sunday bonus/replacement form state
+  const [sundayMode, setSundayMode] = useState<'replace' | 'spontaneous'>('spontaneous');
+  const [sundaySportId, setSundaySportId] = useState<SportId>('walking');
+  const [sundayTitle, setSundayTitle] = useState('Balade souple du dimanche');
+  const [sundayMinutes, setSundayMinutes] = useState('35');
+  const [sundayKm, setSundayKm] = useState('4');
+
+  const defaultPlannedSession =
+    s4Sessions.find((s) => s.isToday && s.status === 'planned') ??
+    s4Sessions.find((s) => s.status === 'planned') ??
+    s4Sessions.find((s) => s.isToday) ??
+    s4Sessions[0] ??
+    null;
 
   const featuredSession =
-    weekSessions.find((s) => s.id === editingSessionId) ??
-    weekSessions.find((s) => s.isToday) ??
-    weekSessions.find((s) => s.status === 'planned') ??
-    weekSessions[weekSessions.length - 1];
+    (focusedSessionId ? s4Sessions.find((s) => s.id === focusedSessionId) : null) ??
+    defaultPlannedSession;
 
-  const remainingForSundayReplace = weekSessions.filter(
-    (s) => s.inInitialContract && (s.status === 'planned' || s.status === 'cancelled'),
+  const pendingSosAlerts = store.sosAlerts.filter((item) => !item.boostedByMe);
+  const nextRemainingPlanned = s4Sessions.find(
+    (s) => s.status === 'planned' && s.id !== featuredSession?.id,
   );
-  const otherWeekSessions = weekSessions.filter((s) => s.id !== featuredSession?.id);
-  const visibleOtherSessions = showAllWeek ? otherWeekSessions : otherWeekSessions.slice(0, 3);
+  const cancelledForReplacement = s4Sessions.find(
+    (s) => s.status === 'cancelled' || s.status === 'rest_decision',
+  );
+  const guide = featuredSession ? findKnowledgeGuide(featuredSession.guideId) : null;
+  const completedBadge = featuredSession
+    ? getCompletedStatusBadge(featuredSession.status, featuredSession.usedPlanB)
+    : null;
 
-  const activeSos = store.sosAlerts.find((a) => !a.boostedByMe);
-  const guide = findKnowledgeGuide(featuredSession?.guideId ?? 'ef');
+  const progressBarPct =
+    kpis.regularityActivePct !== null ? Math.min(100, Math.max(0, kpis.regularityActivePct)) : 0;
 
-  const closeDrawer = (): void => {
-    setDrawer(null);
-    setEditingSessionId(null);
+  const showNotice = (message: string): void => {
+    setBannerNote(message);
   };
 
-  const handleOpenAdapt = (target: SessionRecord): void => {
-    setEditingSessionId(target.id);
-    setAdaptedMinutes(Math.max(20, Math.round(target.plannedMinutes * 0.6)));
-    setAdaptedKm(target.plannedKm > 0 ? Math.round(target.plannedKm * 0.6 * 10) / 10 : 0);
-    setDrawer((prev) => (prev === 'adapt' ? null : 'adapt'));
+  const handleOpenAdjust = (preset?: AdjustKind): void => {
+    if (featuredSession) {
+      setPlusMinutes(String(Math.round(featuredSession.plannedMinutes * 1.2)));
+      setPlusKm(String(Math.round((featuredSession.plannedKm * 1.2 + 0.5) * 10) / 10));
+      setAdaptMinutes(String(Math.max(20, Math.round(featuredSession.plannedMinutes * 0.6))));
+      setAdaptKm(String(Math.round(featuredSession.plannedKm * 0.6 * 10) / 10));
+      if (!preset && featuredSession.status !== 'planned' && adjustKind === 'sos') {
+        setAdjustKind('adapt');
+      }
+    }
+    if (preset) {
+      setAdjustKind(preset);
+      setAdjustOpen(true);
+    } else {
+      setAdjustOpen((prev) => !prev);
+    }
   };
 
-  const handleOpenPlus = (target: SessionRecord): void => {
-    setEditingSessionId(target.id);
-    setPlusMinutes(target.plannedMinutes + 10);
-    setPlusKm(target.plannedKm > 0 ? target.plannedKm + 1 : 0);
-    setDrawer((prev) => (prev === 'plus' ? null : 'plus'));
+  const handleValidatePlanned = (): void => {
+    if (!featuredSession) return;
+    setFocusedSessionId(featuredSession.id);
+    onUpdateStore(validateSessionAsPlanned(store, featuredSession.id));
+    setAdjustOpen(false);
+    setBannerNote(null);
   };
 
-  return (
-    <div className="proto-stack" data-myrte-screen="Onglet 1 : Aujourd'hui">
-      <div className="proto-page-head">
-        <div className="proto-inline-between">
-          <h1 className="proto-page-title">Bonjour {personaName}</h1>
-          {weekMode !== 'normal' ? (
-            <StatusBadge tone="info" icon={<SlidersIcon size={13} />}>
-              {weekMode === 'pause' ? 'Semaine en Pause' : 'Semaine Allégée'}
-            </StatusBadge>
-          ) : null}
-        </div>
-        <p className="proto-page-subtitle">
-          Niveau 1 · Comprendre votre semaine et agir en un geste (Semaine S4).
-        </p>
-      </div>
+  const handleActivatePlanB = (): void => {
+    if (!featuredSession) return;
+    setFocusedSessionId(featuredSession.id);
+    onUpdateStore(activatePlanB(store, featuredSession.id, true, 'work_time'));
+    setAdjustOpen(false);
+    setBannerNote(null);
+  };
 
-      {/* NIVEAU 1 — 3 indicateurs synthétiques */}
-      <div className="proto-stats-grid">
-        <StatTile
-          label="Semaine S4"
-          value={
-            weekMode === 'pause' ? 'En pause' : `${kpi.completedCount} / ${kpi.activeDenominator}`
-          }
-          meta={
-            kpi.bonusCount > 0 ? `+ ${kpi.bonusCount} séance bonus` : 'Contrat Semaine-Type actif'
-          }
-          tone="brand"
-          icon={<CalendarCheckIcon size={16} />}
-          data-myrte-screen="Onglet 1 : Aujourd'hui"
-          data-myrte-type="card"
-          data-myrte-label="KPI Semaine S4"
-        />
-        <StatTile
-          label="Régularité active"
-          value={kpi.regularityActivePct === null ? 'Pause' : `${kpi.regularityActivePct} %`}
-          meta={`${kpi.adaptedCount} adaptée(s) · ${kpi.planBCount} Plan B`}
-          tone="success"
-          icon={<CheckCircleIcon size={16} />}
-          data-myrte-screen="Onglet 1 : Aujourd'hui"
-          data-myrte-type="card"
-          data-myrte-label="KPI Régularité active"
-        />
-        <StatTile
-          label="Plan de secours"
-          value={featuredSession ? 'Prêt' : 'OK'}
-          meta={featuredSession ? featuredSession.planBDescription : 'Tout est validé'}
-          tone="warning"
-          icon={<CalendarClockIcon size={16} />}
-          data-myrte-screen="Onglet 1 : Aujourd'hui"
-          data-myrte-type="card"
-          data-myrte-label="KPI Plan de secours"
-        />
-      </div>
+  const handleSubmitAdjust = (): void => {
+    if (!featuredSession) return;
+    if (adjustKind === 'plus') {
+      const minutes = Number(plusMinutes) || featuredSession.plannedMinutes;
+      const km = Number(plusKm) || 0;
+      setFocusedSessionId(featuredSession.id);
+      onUpdateStore(
+        validateSessionPlus(store, featuredSession.id, {
+          actualMinutes: minutes,
+          actualKm: km,
+          updateRoutineDefault,
+        }),
+      );
+      setAdjustOpen(false);
+      if (updateRoutineDefault) {
+        showNotice('Séance « Fait + » enregistrée et routine mise à jour.');
+      } else {
+        setBannerNote(null);
+      }
+      return;
+    }
 
-      {/* Bandeau Amis proches & alerte SOS instantanée */}
-      <Card
-        padding="sm"
-        variant={activeSos ? 'highlight' : 'subtle'}
-        data-myrte-screen="Onglet 1 : Aujourd'hui"
-        data-myrte-type="banner"
-        data-myrte-label="Bandeau Amis proches et SOS"
-      >
-        <div className="proto-inline-between">
-          <div className="proto-inline-label">
-            {activeSos ? <ZapIcon size={16} /> : <StarIcon size={15} />}
-            <span>
-              {activeSos ? (
-                <>
-                  <strong>SOS Coup de mou · {activeSos.senderName} :</strong> {activeSos.message}
-                </>
-              ) : (
-                'Prisca B. a sauvé sa séance hier grâce à son Plan B (25 min EF)'
-              )}
+    if (adjustKind === 'adapt') {
+      const minutes = Number(adaptMinutes) || 25;
+      const km = Number(adaptKm) || 0;
+      setFocusedSessionId(featuredSession.id);
+      onUpdateStore(
+        adaptSession(store, featuredSession.id, {
+          obstacle,
+          adaptationType,
+          counterfactualChecked,
+          actualMinutes: minutes,
+          actualKm: km,
+        }),
+      );
+      setAdjustOpen(false);
+      setBannerNote(null);
+      return;
+    }
+
+    if (adjustKind === 'reschedule') {
+      onUpdateStore(rescheduleSession(store, featuredSession.id, rescheduleTarget));
+      setAdjustOpen(false);
+      showNotice(`Séance déplacée vers « ${rescheduleTarget} ».`);
+      return;
+    }
+
+    if (adjustKind === 'sos') {
+      onUpdateStore(
+        triggerUserSos(store, PERSONA_FIRST_NAME[personaId], featuredSession.title, sosNote),
+      );
+      setSosNote('');
+      setAdjustOpen(false);
+      showNotice('Coup de mou envoyé à vos Amis proches (visible dans Cercle).');
+    }
+  };
+
+  const handleSubmitRestOrCancel = (kind: 'rest_decision' | 'cancelled'): void => {
+    if (!featuredSession) return;
+    setFocusedSessionId(featuredSession.id);
+    onUpdateStore(markSessionRestOrCancel(store, featuredSession.id, kind, obstacle));
+    setAdjustOpen(false);
+    setBannerNote(null);
+  };
+
+  const handleSendSosBoost = (sosId: string): void => {
+    const trimmed = (sosReplyDrafts[sosId] ?? '').trim();
+    if (!trimmed) return;
+    onUpdateStore(sendSosBoostToMember(store, sosId, trimmed));
+    setSosReplyDrafts((prev) => ({ ...prev, [sosId]: '' }));
+    showNotice('Mot envoyé à votre proche.');
+  };
+
+  const handleSelectSundaySport = (sportId: SportId): void => {
+    setSundaySportId(sportId);
+    const def = SPORTS_CATALOG.find((item) => item.id === sportId);
+    if (def) {
+      setSundayMinutes(String(def.defaultMinutes));
+      setSundayKm(String(def.defaultKm));
+    }
+  };
+
+  const handleSaveSundaySession = (): void => {
+    const sportDef = SPORTS_CATALOG.find((item) => item.id === sundaySportId);
+    onUpdateStore(
+      addSundaySession(store, personaId, sundayMode, {
+        sportId: sundaySportId,
+        sportLabel: sportDef?.label ?? 'Activité libre',
+        title: sundayTitle.trim() || 'Sortie libre dimanche',
+        minutes: Number(sundayMinutes) || 35,
+        km: Number(sundayKm) || 0,
+        ...(sundayMode === 'replace' && cancelledForReplacement
+          ? { targetSessionIdToReplace: cancelledForReplacement.id, counterfactualChecked: true }
+          : {}),
+      }),
+    );
+    setSundayOpen(false);
+    showNotice('Sortie du dimanche enregistrée dans votre semaine S4.');
+  };
+
+  const showFocusColumn = viewportMode === 'desktop' || mobileSubView === 'focus';
+  const showWeekColumn = viewportMode === 'desktop' || mobileSubView === 'week';
+
+  const displayMinutes = featuredSession
+    ? featuredSession.status === 'planned'
+      ? featuredSession.plannedMinutes
+      : featuredSession.actualMinutes > 0
+        ? featuredSession.actualMinutes
+        : featuredSession.plannedMinutes
+    : 0;
+  const displayKm = featuredSession
+    ? featuredSession.status === 'planned'
+      ? featuredSession.plannedKm
+      : featuredSession.actualKm
+    : 0;
+  const displayElev = featuredSession
+    ? featuredSession.status === 'planned'
+      ? featuredSession.plannedElevationM
+      : featuredSession.actualElevationM
+    : 0;
+
+  const weekStrip = (
+    <div className="proto-week-strip" role="group" aria-label="Accès rapide aux séances de S4">
+      {s4Sessions.map((session) => {
+        const isSelected = featuredSession?.id === session.id;
+        const statusModifier = getDayNodeStatusModifier(session.status);
+        const dotIcon =
+          session.status === 'completed_as_planned' || session.status === 'completed_plus' ? (
+            <CheckCircleIcon size={15} />
+          ) : session.status === 'completed_adapted' ? (
+            <ZapIcon size={14} />
+          ) : session.status === 'rest_decision' ? (
+            <PauseCircleIcon size={14} />
+          ) : session.status === 'cancelled' ? (
+            <XIcon size={14} />
+          ) : (
+            <SportIcon sportId={session.sportId} size={14} />
+          );
+
+        return (
+          <button
+            key={session.id}
+            type="button"
+            className={`proto-day-node ${statusModifier} ${isSelected ? 'proto-day-node--selected' : ''}`.trim()}
+            aria-label={`${cleanDayLabel(session.dayLabel)} : ${session.title}`}
+            aria-pressed={isSelected}
+            onClick={() => {
+              setFocusedSessionId(session.id);
+              setStoryOpen(false);
+              setAdjustOpen(false);
+            }}
+          >
+            <span className="proto-day-node__day">{getShortDayCode(session.dayLabel)}</span>
+            <span className="proto-day-node__dot" aria-hidden="true">
+              {dotIcon}
             </span>
-          </div>
-          <div className="proto-actions-row">
-            {activeSos ? (
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<ZapIcon size={14} />}
-                onClick={() =>
-                  onUpdateStore(
-                    sendSosBoostToMember(
-                      store,
-                      activeSos.id,
-                      'Même 20 min en EF, ça compte ! Je suis avec toi.',
-                    ),
-                  )
-                }
-              >
-                Envoyer un boost (1 clic)
-              </Button>
-            ) : null}
-            <Button variant="ghost" size="sm" onClick={() => onChangeTab('circle')}>
-              Voir le Cercle
-            </Button>
-          </div>
-        </div>
-      </Card>
+          </button>
+        );
+      })}
+    </div>
+  );
 
-      {/* CARTE PRINCIPALE DE LA SÉANCE DU JOUR */}
+  const heroSection = (
+    <div className="proto-today-focus">
+      {viewportMode === 'mobile' && s4Sessions.length > 0 ? weekStrip : null}
+
+      {bannerNote ? (
+        <div className="proto-inline-notice" role="status" aria-live="polite">
+          <span>{bannerNote}</span>
+          <button
+            type="button"
+            className="proto-inline-notice__close"
+            onClick={() => setBannerNote(null)}
+            aria-label="Fermer la notification"
+          >
+            OK
+          </button>
+        </div>
+      ) : null}
+
       {featuredSession ? (
         <Card
-          padding="lg"
           variant="highlight"
-          as="article"
-          data-myrte-screen="Onglet 1 : Aujourd'hui"
-          data-myrte-type="card"
-          data-myrte-label="Carte séance du jour"
+          padding="lg"
+          as="section"
+          className="proto-hero-session"
+          aria-labelledby="hero-session-title"
+          data-myrte-type="carte"
+          data-myrte-label="Aujourd'hui : Séance prioritaire"
         >
-          <div className="proto-inline-between">
-            <div className="proto-session-card__header">
-              <StatusBadge
-                tone="brand"
-                icon={
-                  featuredSession.sportId === 'strength' ? (
-                    <DumbbellIcon size={14} />
-                  ) : (
-                    <FootprintsIcon size={14} />
-                  )
-                }
-              >
-                {featuredSession.sportLabel} · {featuredSession.dayLabel}
-              </StatusBadge>
-              <StatusBadge tone="info" icon={<ClockIcon size={14} />}>
-                {featuredSession.plannedMinutes} min
-                {featuredSession.plannedKm > 0 ? ` · ${featuredSession.plannedKm} km` : ''}
-              </StatusBadge>
-              <StatusBadge tone="neutral" icon={<UsersIcon size={13} />}>
-                {featuredSession.socialContext === 'group'
-                  ? 'En groupe'
-                  : featuredSession.socialContext === 'duo'
-                    ? 'À deux'
-                    : 'En solo'}
-              </StatusBadge>
+          <div className="proto-hero-session__head">
+            <div className="proto-hero-session__lead">
+              <span className="proto-sport-badge">
+                <SportIcon sportId={featuredSession.sportId} size={17} />
+              </span>
+              <span className="proto-hero-session__sport">{featuredSession.sportLabel}</span>
             </div>
-            {getSessionStatusBadge(featuredSession.status, featuredSession.usedPlanB)}
+            {completedBadge ? (
+              <StatusBadge
+                key={`${featuredSession.id}-${featuredSession.status}`}
+                tone={completedBadge.tone}
+                className="proto-pop-in"
+              >
+                {completedBadge.label}
+              </StatusBadge>
+            ) : (
+              <span className="proto-time-pill">
+                {getShortDayCode(featuredSession.dayLabel)} ·{' '}
+                {cleanTimeCueLabel(featuredSession.timeCueLabel)}
+              </span>
+            )}
           </div>
 
-          <h2 className="proto-card-title">{featuredSession.title}</h2>
-          <p className="proto-card-text">
-            Créneau : <strong>{featuredSession.timeCueLabel}</strong> · Plan B prêt :{' '}
-            <em>{featuredSession.planBDescription}</em>
-          </p>
+          <h2 id="hero-session-title" className="proto-hero-session__title proto-mt-2">
+            {featuredSession.title}
+          </h2>
+
+          <div className="proto-meta-icons">
+            <span className="proto-meta-icon">
+              <ClockIcon size={14} />
+              <span>{displayMinutes} min</span>
+            </span>
+            {displayKm > 0 ? (
+              <span className="proto-meta-icon">
+                <MapPinIcon size={14} />
+                <span>{String(displayKm).replace('.', ',')} km</span>
+              </span>
+            ) : null}
+            {displayElev > 0 ? (
+              <span className="proto-meta-icon">
+                <MountainIcon size={14} />
+                <span>{displayElev} m D+</span>
+              </span>
+            ) : null}
+            <span className="proto-meta-icon">
+              {featuredSession.socialContext === 'solo' ? (
+                <UserIcon size={14} />
+              ) : (
+                <UsersIcon size={14} />
+              )}
+              <span>
+                {featuredSession.socialContext === 'group'
+                  ? 'Groupe'
+                  : featuredSession.socialContext === 'duo'
+                    ? 'Duo'
+                    : 'Solo'}
+              </span>
+            </span>
+            {completedBadge ? (
+              <span className="proto-meta-icon">
+                <CalendarClockIcon size={14} />
+                <span>{cleanDayLabel(featuredSession.dayLabel)}</span>
+              </span>
+            ) : null}
+          </div>
 
           {featuredSession.status === 'planned' ? (
-            <div className="proto-actions-stack">
-              {/* Règle 7 : 1 seul bouton primaire plein mis en avant */}
+            <div className="proto-hero-session__actions">
               <Button
                 variant="primary"
-                size="md"
+                size="lg"
                 fullWidth
                 icon={<CheckCircleIcon size={18} />}
-                data-myrte-screen="Onglet 1 : Aujourd'hui"
-                data-myrte-type="button"
-                data-myrte-label="Fait comme prévu"
-                onClick={() => {
-                  onUpdateStore(validateSessionAsPlanned(store, featuredSession.id, feelingScale));
-                  closeDrawer();
-                }}
+                onClick={handleValidatePlanned}
+                data-myrte-type="bouton"
+                data-myrte-label="Valider la séance comme prévu"
               >
-                Fait comme prévu (1 clic)
+                Valider
               </Button>
 
+              <button
+                type="button"
+                className="proto-planb-btn"
+                onClick={handleActivatePlanB}
+                data-myrte-type="bouton"
+                data-myrte-label="Activer mon plan de secours"
+              >
+                <span className="proto-planb-btn__icon" aria-hidden="true">
+                  <ZapIcon size={16} />
+                </span>
+                <span className="proto-planb-btn__body">
+                  <strong className="proto-planb-btn__lead">Plan B</strong>
+                  <span className="proto-planb-btn__desc">{featuredSession.planBDescription}</span>
+                </span>
+                <ChevronRightIcon size={15} className="proto-planb-btn__arrow" />
+              </button>
+            </div>
+          ) : (
+            <div className="proto-hero-session__completed">
+              {featuredSession.status !== 'rest_decision' &&
+              featuredSession.status !== 'cancelled' ? (
+                <div className="proto-scale-block">
+                  <div className="proto-inline-between">
+                    <span className="proto-field__label">Ressenti</span>
+                    {featuredSession.feelingScale &&
+                    FEELING_LABELS[featuredSession.feelingScale] ? (
+                      <span className="proto-scale-label">
+                        {FEELING_LABELS[featuredSession.feelingScale]}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="proto-scale-pills" role="group" aria-label="Échelle de ressenti">
+                    {[1, 2, 3, 4, 5].map((score) => {
+                      const isSelected = featuredSession.feelingScale === score;
+                      const toneClass =
+                        score <= 2
+                          ? 'proto-scale-btn--warm'
+                          : score === 3
+                            ? 'proto-scale-btn--brand'
+                            : 'proto-scale-btn--good';
+                      return (
+                        <button
+                          key={score}
+                          type="button"
+                          aria-label={`${score} — ${FEELING_LABELS[score]}`}
+                          aria-pressed={isSelected}
+                          className={`proto-scale-btn ${isSelected ? `proto-scale-btn--active ${toneClass}` : ''}`.trim()}
+                          onClick={() =>
+                            onUpdateStore(updateSessionFeeling(store, featuredSession.id, score))
+                          }
+                        >
+                          {score}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
               <div className="proto-actions-row">
+                {nextRemainingPlanned ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      setFocusedSessionId(nextRemainingPlanned.id);
+                      setStoryOpen(false);
+                      setAdjustOpen(false);
+                    }}
+                  >
+                    Suivante ({cleanDayLabel(nextRemainingPlanned.dayLabel)})
+                  </Button>
+                ) : null}
                 <Button
                   variant="secondary"
                   size="sm"
-                  icon={<CalendarClockIcon size={15} />}
-                  data-myrte-screen="Onglet 1 : Aujourd'hui"
-                  data-myrte-type="button"
-                  data-myrte-label="Activer mon plan de secours"
-                  onClick={() => {
-                    onUpdateStore(activatePlanB(store, featuredSession.id, true, 'work_time'));
-                    closeDrawer();
-                  }}
+                  icon={<ShareIcon size={15} />}
+                  onClick={() => setStoryOpen((prev) => !prev)}
                 >
-                  Plan de secours
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<RefreshCwIcon size={15} />}
-                  data-myrte-screen="Onglet 1 : Aujourd'hui"
-                  data-myrte-type="button"
-                  data-myrte-label="Adapter"
-                  onClick={() => handleOpenAdapt(featuredSession)}
-                >
-                  Adapter
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<CalendarCheckIcon size={15} />}
-                  onClick={() => {
-                    setEditingSessionId(featuredSession.id);
-                    setDrawer((prev) => (prev === 'reschedule' ? null : 'reschedule'));
-                  }}
-                >
-                  Décaler
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<TrendingUpIcon size={15} />}
-                  onClick={() => handleOpenPlus(featuredSession)}
-                >
-                  Fait +
+                  {storyOpen ? 'Masquer' : 'Partager'}
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  icon={<MoonIcon size={15} />}
+                  icon={<RotateCcwIcon size={14} />}
                   onClick={() => {
-                    setEditingSessionId(featuredSession.id);
-                    setDrawer((prev) => (prev === 'rest' ? null : 'rest'));
+                    onUpdateStore(revertSessionToPlanned(store, featuredSession.id));
+                    setStoryOpen(false);
+                    setAdjustOpen(false);
                   }}
                 >
-                  Repos choisi
+                  Annuler
                 </Button>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  icon={<ZapIcon size={15} />}
-                  data-myrte-screen="Onglet 1 : Aujourd'hui"
-                  data-myrte-type="button"
-                  data-myrte-label="SOS Coup de mou"
-                  onClick={() => {
-                    setSosSentFeedback(false);
-                    setDrawer((prev) => (prev === 'sos' ? null : 'sos'));
-                  }}
-                >
-                  Coup de mou
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="proto-post-done proto-mt-3">
-              <div className="proto-inline-between">
-                <span className="proto-card-text">
-                  Réalisé :{' '}
-                  <strong className="myrte-tabular">
-                    {featuredSession.actualMinutes} min
-                    {featuredSession.actualKm > 0 ? ` · ${featuredSession.actualKm} km` : ''}
-                  </strong>
-                </span>
-                <div className="proto-actions-row">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setDrawer((prev) => (prev === 'story' ? null : 'story'))}
-                  >
-                    Carte Story SVG
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleOpenAdapt(featuredSession)}
-                  >
-                    Modifier ma saisie
-                  </Button>
-                </div>
-              </div>
-
-              <div className="proto-field proto-mt-2">
-                <span className="proto-field__label">
-                  Feeling Scale (-5 à +5) :{' '}
-                  {featuredSession.feelingScale !== undefined
-                    ? featuredSession.feelingScale > 0
-                      ? `+${featuredSession.feelingScale}`
-                      : featuredSession.feelingScale
-                    : 'Non noté'}
-                </span>
-                <div className="proto-chip-row">
-                  {[-3, -1, 0, 2, 3, 4, 5].map((score) => (
-                    <button
-                      key={score}
-                      type="button"
-                      className={`proto-chip ${featuredSession.feelingScale === score ? 'proto-chip--active' : ''}`.trim()}
-                      onClick={() =>
-                        onUpdateStore(updateSessionFeeling(store, featuredSession.id, score))
-                      }
-                    >
-                      {score > 0 ? `+${score}` : score}
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
           )}
 
-          {/* NIVEAU 2 — Tiroir fluide Adapter (<= 3 taps) */}
-          {drawer === 'adapt' ? (
-            <div
-              className="proto-drawer proto-mt-3"
-              data-myrte-screen="Onglet 1 : Aujourd'hui"
-              data-myrte-type="form"
-              data-myrte-label="Tiroir Adapter"
+          <div className="proto-hero-session__footer">
+            <button
+              type="button"
+              className={`proto-link-action ${adjustOpen ? 'proto-link-action--active' : ''}`.trim()}
+              aria-expanded={adjustOpen}
+              onClick={() => handleOpenAdjust()}
+              data-myrte-type="bouton"
+              data-myrte-label="Ouvrir les options d'ajustement"
             >
-              <h3 className="proto-drawer__title">Adapter ma séance en 3 gestes</h3>
-              <div className="proto-field">
-                <span className="proto-field__label">1. Condition du jour rencontrée</span>
-                <div className="proto-chip-row">
-                  {OBSTACLE_OPTIONS.map((item) => (
+              <SlidersIcon size={15} />
+              <span>Ajuster</span>
+            </button>
+
+            {guide ? (
+              <button
+                type="button"
+                className={`proto-link-action ${guideOpen ? 'proto-link-action--active' : ''}`.trim()}
+                aria-expanded={guideOpen}
+                onClick={() => setGuideOpen((prev) => !prev)}
+                data-myrte-type="bouton"
+                data-myrte-label="Comprendre la séance"
+              >
+                <BookOpenIcon size={15} />
+                <span>Repère</span>
+              </button>
+            ) : null}
+          </div>
+
+          <div
+            className={`proto-collapse ${adjustOpen ? 'proto-collapse--open' : ''}`.trim()}
+            aria-hidden={!adjustOpen}
+          >
+            <div className="proto-collapse__inner">
+              <div className="proto-drawer proto-mt-3">
+                <div className="proto-chip-row" role="tablist" aria-label="Mode d'ajustement">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={adjustKind === 'adapt'}
+                    className={`proto-chip ${adjustKind === 'adapt' ? 'proto-chip--active' : ''}`.trim()}
+                    onClick={() => setAdjustKind('adapt')}
+                  >
+                    Adapter
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={adjustKind === 'plus'}
+                    className={`proto-chip ${adjustKind === 'plus' ? 'proto-chip--active' : ''}`.trim()}
+                    onClick={() => setAdjustKind('plus')}
+                  >
+                    Fait +
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={adjustKind === 'reschedule'}
+                    className={`proto-chip ${adjustKind === 'reschedule' ? 'proto-chip--active' : ''}`.trim()}
+                    onClick={() => setAdjustKind('reschedule')}
+                  >
+                    Décaler
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={adjustKind === 'rest'}
+                    className={`proto-chip ${adjustKind === 'rest' ? 'proto-chip--active' : ''}`.trim()}
+                    onClick={() => setAdjustKind('rest')}
+                  >
+                    Repos / Annuler
+                  </button>
+                  {featuredSession.status === 'planned' ? (
                     <button
-                      key={item.id}
                       type="button"
-                      className={`proto-chip ${obstacle === item.id ? 'proto-chip--active' : ''}`.trim()}
-                      onClick={() => setObstacle(item.id)}
+                      role="tab"
+                      aria-selected={adjustKind === 'sos'}
+                      className={`proto-chip ${adjustKind === 'sos' ? 'proto-chip--active' : ''}`.trim()}
+                      onClick={() => setAdjustKind('sos')}
                     >
-                      {item.label}
+                      Coup de mou
                     </button>
-                  ))}
+                  ) : null}
+                </div>
+
+                {adjustKind === 'adapt' ? (
+                  <div className="proto-stack proto-mt-2">
+                    <div className="proto-grid proto-grid--2">
+                      <label className="proto-field">
+                        <span className="proto-field__label">Raison</span>
+                        <select
+                          className="proto-select"
+                          value={obstacle}
+                          onChange={(e) =>
+                            setObstacle(e.target.value as Exclude<ObstacleKind, 'none'>)
+                          }
+                        >
+                          {OBSTACLE_OPTIONS.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="proto-field">
+                        <span className="proto-field__label">Adaptation choisie</span>
+                        <select
+                          className="proto-select"
+                          value={adaptationType}
+                          onChange={(e) => setAdaptationType(e.target.value as AdaptationType)}
+                        >
+                          {ADAPTATION_OPTIONS.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <div className="proto-grid proto-grid--2">
+                      <label className="proto-field">
+                        <span className="proto-field__label">Durée réelle (min)</span>
+                        <input
+                          type="number"
+                          min={5}
+                          className="proto-input"
+                          value={adaptMinutes}
+                          onChange={(e) => setAdaptMinutes(e.target.value)}
+                        />
+                      </label>
+                      <label className="proto-field">
+                        <span className="proto-field__label">Distance (km)</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.5"
+                          className="proto-input"
+                          value={adaptKm}
+                          onChange={(e) => setAdaptKm(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                    <label className="proto-checkbox-row">
+                      <input
+                        type="checkbox"
+                        checked={counterfactualChecked}
+                        onChange={(e) => setCounterfactualChecked(e.target.checked)}
+                      />
+                      <span>Sans plan souple, j’aurais probablement annulé cette séance.</span>
+                    </label>
+                    <Button variant="primary" size="sm" onClick={handleSubmitAdjust}>
+                      Enregistrer l’adaptation
+                    </Button>
+                  </div>
+                ) : null}
+
+                {adjustKind === 'plus' ? (
+                  <div className="proto-stack proto-mt-2">
+                    <div className="proto-grid proto-grid--2">
+                      <label className="proto-field">
+                        <span className="proto-field__label">Durée effectuée (min)</span>
+                        <input
+                          type="number"
+                          min={5}
+                          className="proto-input"
+                          value={plusMinutes}
+                          onChange={(e) => setPlusMinutes(e.target.value)}
+                        />
+                      </label>
+                      <label className="proto-field">
+                        <span className="proto-field__label">Distance (km)</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.5"
+                          className="proto-input"
+                          value={plusKm}
+                          onChange={(e) => setPlusKm(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                    <label className="proto-checkbox-row">
+                      <input
+                        type="checkbox"
+                        checked={updateRoutineDefault}
+                        onChange={(e) => setUpdateRoutineDefault(e.target.checked)}
+                      />
+                      <span>Mettre à jour ma durée habituelle pour ce sport</span>
+                    </label>
+                    <Button variant="primary" size="sm" onClick={handleSubmitAdjust}>
+                      Valider en « Fait + »
+                    </Button>
+                  </div>
+                ) : null}
+
+                {adjustKind === 'reschedule' ? (
+                  <div className="proto-stack proto-mt-2">
+                    <div className="proto-chip-row">
+                      {RESCHEDULE_DAY_OPTIONS.map((slot) => (
+                        <button
+                          key={slot}
+                          type="button"
+                          className={`proto-chip ${rescheduleTarget === slot ? 'proto-chip--active' : ''}`.trim()}
+                          onClick={() => setRescheduleTarget(slot)}
+                        >
+                          {slot}
+                        </button>
+                      ))}
+                    </div>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      icon={<CalendarClockIcon size={15} />}
+                      onClick={handleSubmitAdjust}
+                    >
+                      Décaler vers {rescheduleTarget}
+                    </Button>
+                  </div>
+                ) : null}
+
+                {adjustKind === 'rest' ? (
+                  <div className="proto-stack proto-mt-2">
+                    <label className="proto-field">
+                      <span className="proto-field__label">Contexte</span>
+                      <select
+                        className="proto-select"
+                        value={obstacle}
+                        onChange={(e) =>
+                          setObstacle(e.target.value as Exclude<ObstacleKind, 'none'>)
+                        }
+                      >
+                        {OBSTACLE_OPTIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="proto-actions-row">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<PauseCircleIcon size={15} />}
+                        onClick={() => handleSubmitRestOrCancel('rest_decision')}
+                      >
+                        Repos choisi (sans pénalité)
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => handleSubmitRestOrCancel('cancelled')}
+                      >
+                        Marquer annulée
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {adjustKind === 'sos' && featuredSession.status === 'planned' ? (
+                  <div className="proto-stack proto-mt-2">
+                    <label className="proto-field">
+                      <span className="proto-field__label">
+                        Message discret pour vos Amis proches
+                      </span>
+                      <input
+                        type="text"
+                        className="proto-input"
+                        placeholder="Écrire un mot à vos amis proches (facultatif)…"
+                        value={sosNote}
+                        onChange={(e) => setSosNote(e.target.value)}
+                      />
+                    </label>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<HeartHandshakeIcon size={15} />}
+                      onClick={handleSubmitAdjust}
+                    >
+                      Signaler à mes proches
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {guide ? (
+            <div
+              className={`proto-collapse ${guideOpen ? 'proto-collapse--open' : ''}`.trim()}
+              aria-hidden={!guideOpen}
+            >
+              <div className="proto-collapse__inner">
+                <div className="proto-guide-box proto-mt-3">
+                  <div className="proto-inline-between">
+                    <strong>{guide.title}</strong>
+                    <StatusBadge tone="neutral">{guide.sportBadge}</StatusBadge>
+                  </div>
+                  <p className="proto-card-text">{guide.oneLineGoal}</p>
+                  <p className="proto-card-text">
+                    <strong>Repère concret :</strong> {guide.concreteCue}
+                  </p>
+                  <p className="proto-text-muted">{guide.fieldTip}</p>
                 </div>
               </div>
+            </div>
+          ) : null}
+        </Card>
+      ) : (
+        <Card padding="md">
+          <p className="proto-card-text">Aucune séance planifiée pour le moment en S4.</p>
+        </Card>
+      )}
 
-              <div className="proto-field">
-                <span className="proto-field__label">2. Adaptation effectuée</span>
-                <div className="proto-chip-row">
-                  {ADAPTATION_OPTIONS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`proto-chip ${adaptationType === item.id ? 'proto-chip--active' : ''}`.trim()}
-                      onClick={() => setAdaptationType(item.id)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
+      {storyOpen && featuredSession ? (
+        <StoryCardGenerator
+          {...buildSessionStorySummary(featuredSession)}
+          onClose={() => setStoryOpen(false)}
+          onShareToCircle={() => {
+            onUpdateStore(
+              publishStoryCardToFeed(store, personaId, {
+                title: featuredSession.title,
+                summary: `${featuredSession.sportLabel} · ${featuredSession.actualMinutes || featuredSession.plannedMinutes} min`,
+                badge: featuredSession.usedPlanB ? 'Sauvée via Plan B' : 'Séance validée',
+              }),
+            );
+            setStoryOpen(false);
+            showNotice('Carte publiée dans le fil de votre Cercle.');
+          }}
+        />
+      ) : null}
+    </div>
+  );
+
+  const weekRailSection = (
+    <aside className="proto-today-week" aria-label="Programme de la semaine S4">
+      <div className="proto-today-week__card">
+        <div className="proto-inline-between">
+          <h2 className="proto-section__title">Semaine S4</h2>
+          <span className="proto-week-pct">
+            {kpis.regularityActivePct !== null ? `${kpis.regularityActivePct} %` : 'Pause'}
+          </span>
+        </div>
+
+        <div className="proto-progress-track">
+          <div className="proto-progress-fill" style={{ width: `${progressBarPct}%` }} />
+        </div>
+
+        <div className="proto-inline-between">
+          <p className="proto-today-week__summary">
+            {kpis.completedCount} / {kpis.activeDenominator} réalisées
+          </p>
+          <button
+            type="button"
+            className={`proto-visibility-trigger ${
+              weekMode === 'light'
+                ? 'proto-visibility-trigger--warning'
+                : weekMode === 'pause'
+                  ? 'proto-visibility-trigger--info'
+                  : weekModeOpen
+                    ? 'proto-visibility-trigger--open'
+                    : ''
+            }`.trim()}
+            aria-expanded={weekModeOpen}
+            aria-label="Changer le rythme de la semaine"
+            onClick={() => setWeekModeOpen((prev) => !prev)}
+          >
+            <span>
+              {weekMode === 'normal' ? 'Normale' : weekMode === 'light' ? 'Allégée' : 'Pause'}
+            </span>
+            <ChevronDownIcon size={12} />
+          </button>
+        </div>
+
+        <div
+          className={`proto-collapse ${weekModeOpen ? 'proto-collapse--open' : ''}`.trim()}
+          aria-hidden={!weekModeOpen}
+        >
+          <div className="proto-collapse__inner">
+            <div className="proto-segment" role="group" aria-label="Rythme de la semaine">
+              {WEEK_MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  className={`proto-segment__btn ${weekMode === mode.id ? 'proto-segment__btn--active' : ''}`.trim()}
+                  onClick={() => {
+                    onUpdateStore(setWeekMode(store, personaId, mode.id));
+                    setWeekModeOpen(false);
+                  }}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <ul className="proto-week-list" aria-label="Séances de la semaine S4">
+          {s4Sessions.map((session) => {
+            const isSelected = featuredSession?.id === session.id;
+            const isException =
+              session.status === 'completed_adapted' ||
+              session.status === 'rest_decision' ||
+              session.status === 'cancelled';
+            const badge = isException
+              ? getCompletedStatusBadge(session.status, session.usedPlanB)
+              : null;
+            return (
+              <li key={session.id}>
+                <button
+                  type="button"
+                  className={`proto-week-row ${isSelected ? 'proto-week-row--selected' : ''}`.trim()}
+                  onClick={() => {
+                    setFocusedSessionId(session.id);
+                    setStoryOpen(false);
+                    if (viewportMode === 'mobile') {
+                      setMobileSubView('focus');
+                    }
+                  }}
+                >
+                  <span className="proto-week-row__left">
+                    <span className={getRowStatusDotClass(session.status)} aria-hidden="true" />
+                    <span className="proto-week-row__text">
+                      <strong>{session.title}</strong>
+                      <span>
+                        {cleanDayLabel(session.dayLabel)} · {session.plannedMinutes} min
+                        {session.plannedKm > 0
+                          ? ` · ${String(session.plannedKm).replace('.', ',')} km`
+                          : ''}
+                      </span>
+                    </span>
+                  </span>
+                  {badge ? <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="proto-today-week__actions">
+          <Button
+            variant="ghost"
+            size="sm"
+            fullWidth
+            icon={<PlusIcon size={15} />}
+            onClick={() => setSundayOpen((prev) => !prev)}
+          >
+            Sortie libre
+          </Button>
+        </div>
+
+        <div
+          className={`proto-collapse ${sundayOpen ? 'proto-collapse--open' : ''}`.trim()}
+          aria-hidden={!sundayOpen}
+        >
+          <div className="proto-collapse__inner">
+            <div className="proto-drawer proto-mt-2">
+              <div className="proto-chip-row">
+                <button
+                  type="button"
+                  className={`proto-chip ${sundayMode === 'spontaneous' ? 'proto-chip--active' : ''}`.trim()}
+                  onClick={() => setSundayMode('spontaneous')}
+                >
+                  Sortie bonus
+                </button>
+                <button
+                  type="button"
+                  disabled={!cancelledForReplacement}
+                  className={`proto-chip ${sundayMode === 'replace' ? 'proto-chip--active' : ''}`.trim()}
+                  onClick={() => setSundayMode('replace')}
+                >
+                  Remplacer une manquée
+                </button>
               </div>
-
+              <label className="proto-field">
+                <span className="proto-field__label">Activité</span>
+                <select
+                  className="proto-select"
+                  value={sundaySportId}
+                  onChange={(e) => handleSelectSundaySport(e.target.value as SportId)}
+                >
+                  {SPORTS_CATALOG.map((sport) => (
+                    <option key={sport.id} value={sport.id}>
+                      {sport.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="proto-field">
+                <span className="proto-field__label">Titre court</span>
+                <input
+                  type="text"
+                  className="proto-input"
+                  value={sundayTitle}
+                  onChange={(e) => setSundayTitle(e.target.value)}
+                />
+              </label>
               <div className="proto-grid proto-grid--2">
-                <div className="proto-field">
-                  <label htmlFor="adapt-min" className="proto-field__label">
-                    Durée réelle (min)
-                  </label>
+                <label className="proto-field">
+                  <span className="proto-field__label">Min</span>
                   <input
-                    id="adapt-min"
                     type="number"
                     min={5}
                     className="proto-input"
-                    value={adaptedMinutes}
-                    onChange={(e) => setAdaptedMinutes(Number(e.target.value))}
+                    value={sundayMinutes}
+                    onChange={(e) => setSundayMinutes(e.target.value)}
                   />
-                </div>
-                <div className="proto-field">
-                  <label htmlFor="adapt-km" className="proto-field__label">
-                    Distance réelle (km)
-                  </label>
+                </label>
+                <label className="proto-field">
+                  <span className="proto-field__label">Km</span>
                   <input
-                    id="adapt-km"
                     type="number"
                     min={0}
-                    step={0.5}
+                    step="0.5"
                     className="proto-input"
-                    value={adaptedKm}
-                    onChange={(e) => setAdaptedKm(Number(e.target.value))}
+                    value={sundayKm}
+                    onChange={(e) => setSundayKm(e.target.value)}
                   />
-                </div>
-              </div>
-
-              <div className="proto-field">
-                <label htmlFor="adapt-feeling" className="proto-field__label">
-                  Ressenti (Feeling Scale -5 à +5) :{' '}
-                  {feelingScale > 0 ? `+${feelingScale}` : feelingScale}
                 </label>
-                <input
-                  id="adapt-feeling"
-                  type="range"
-                  min={-5}
-                  max={5}
-                  step={1}
-                  value={feelingScale}
-                  onChange={(e) => setFeelingScale(Number(e.target.value))}
-                />
               </div>
-
-              <label className="proto-checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={counterfactual}
-                  onChange={(e) => setCounterfactual(e.target.checked)}
-                />
-                <span>Sans cette adaptation, j’aurais probablement annulé ma séance.</span>
-              </label>
-
-              <div className="proto-actions-row">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    onUpdateStore(
-                      adaptSession(store, featuredSession.id, {
-                        obstacle,
-                        adaptationType,
-                        counterfactualChecked: counterfactual,
-                        actualMinutes: adaptedMinutes,
-                        actualKm: adaptedKm,
-                        feelingScale,
-                      }),
-                    );
-                    closeDrawer();
-                  }}
-                >
-                  Enregistrer en Adapté
-                </Button>
-                <Button variant="ghost" size="sm" onClick={closeDrawer}>
-                  Fermer
-                </Button>
-              </div>
+              <Button variant="primary" size="sm" onClick={handleSaveSundaySession}>
+                Ajouter à S4
+              </Button>
             </div>
-          ) : null}
-
-          {drawer === 'plus' ? (
-            <div className="proto-drawer proto-mt-3">
-              <h3 className="proto-drawer__title">Fait + : vous avez fait davantage !</h3>
-              <div className="proto-grid proto-grid--2">
-                <div className="proto-field">
-                  <label htmlFor="plus-min" className="proto-field__label">
-                    Durée réalisée (min)
-                  </label>
-                  <input
-                    id="plus-min"
-                    type="number"
-                    className="proto-input"
-                    value={plusMinutes}
-                    onChange={(e) => setPlusMinutes(Number(e.target.value))}
-                  />
-                </div>
-                <div className="proto-field">
-                  <label htmlFor="plus-km" className="proto-field__label">
-                    Distance réalisée (km)
-                  </label>
-                  <input
-                    id="plus-km"
-                    type="number"
-                    step={0.5}
-                    className="proto-input"
-                    value={plusKm}
-                    onChange={(e) => setPlusKm(Number(e.target.value))}
-                  />
-                </div>
-              </div>
-              <label className="proto-checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={updateRoutineDefault}
-                  onChange={(e) => setUpdateRoutineDefault(e.target.checked)}
-                />
-                <span>
-                  Mettre à jour ma Semaine-Type habituelle avec ces nouvelles valeurs pour les
-                  prochaines semaines ?
-                </span>
-              </label>
-              <div className="proto-actions-row">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    onUpdateStore(
-                      validateSessionPlus(store, featuredSession.id, {
-                        actualMinutes: plusMinutes,
-                        actualKm: plusKm,
-                        feelingScale,
-                        updateRoutineDefault,
-                      }),
-                    );
-                    closeDrawer();
-                  }}
-                >
-                  Valider Fait +
-                </Button>
-                <Button variant="ghost" size="sm" onClick={closeDrawer}>
-                  Annuler
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {drawer === 'reschedule' ? (
-            <div className="proto-drawer proto-mt-3">
-              <h3 className="proto-drawer__title">Décaler la séance sur la semaine</h3>
-              <div className="proto-chip-row">
-                {['Jeudi matin', 'Vendredi pause midi', 'Samedi matin', 'Dimanche matin'].map(
-                  (day) => (
-                    <button
-                      key={day}
-                      type="button"
-                      className={`proto-chip ${newDayChoice === day ? 'proto-chip--active' : ''}`.trim()}
-                      onClick={() => setNewDayChoice(day)}
-                    >
-                      {day}
-                    </button>
-                  ),
-                )}
-              </div>
-              <div className="proto-actions-row">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    onUpdateStore(rescheduleSession(store, featuredSession.id, newDayChoice));
-                    closeDrawer();
-                  }}
-                >
-                  Décaler à {newDayChoice}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={closeDrawer}>
-                  Annuler
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {drawer === 'rest' ? (
-            <div className="proto-drawer proto-mt-3">
-              <h3 className="proto-drawer__title">Choisir du repos ou annuler sans culpabilité</h3>
-              <p className="proto-card-text">
-                Prendre du repos en cas de fatigue importante ou de gêne passagère est une décision
-                raisonnable (exclue du dénominateur actif, aucune donnée médicale collectée).
-              </p>
-              <div className="proto-actions-row">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  icon={<MoonIcon size={15} />}
-                  onClick={() => {
-                    onUpdateStore(
-                      markSessionRestOrCancel(
-                        store,
-                        featuredSession.id,
-                        'rest_decision',
-                        'fatigue',
-                      ),
-                    );
-                    closeDrawer();
-                  }}
-                >
-                  Enregistrer en Repos choisi
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    onUpdateStore(
-                      markSessionRestOrCancel(store, featuredSession.id, 'cancelled', 'work_time'),
-                    );
-                    closeDrawer();
-                  }}
-                >
-                  Séance annulée (imprévu)
-                </Button>
-                <Button variant="ghost" size="sm" onClick={closeDrawer}>
-                  Retour
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {drawer === 'sos' ? (
-            <div className="proto-drawer proto-mt-3">
-              <h3 className="proto-drawer__title">Alerter mes Amis proches ★ (Coup de mou)</h3>
-              <textarea
-                rows={2}
-                className="proto-textarea"
-                aria-label="Message SOS à vos Amis proches"
-                value={sosNote}
-                onChange={(e) => setSosNote(e.target.value)}
-              />
-              {sosSentFeedback ? (
-                <StatusBadge tone="success">
-                  Alerte envoyée à Prisca B. et Stéphane G. (visible dans Onglet 2)
-                </StatusBadge>
-              ) : null}
-              <div className="proto-actions-row">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  icon={<ZapIcon size={15} />}
-                  onClick={() => {
-                    onUpdateStore(
-                      triggerUserSos(store, personaName, featuredSession.title, sosNote),
-                    );
-                    setSosSentFeedback(true);
-                  }}
-                >
-                  Envoyer le signal SOS
-                </Button>
-                <Button variant="ghost" size="sm" onClick={closeDrawer}>
-                  Fermer
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {drawer === 'story' ? (
-            <div className="proto-mt-3">
-              {(() => {
-                const storyData = buildSessionStorySummary(featuredSession);
-                return (
-                  <StoryCardGenerator
-                    {...storyData}
-                    onClose={closeDrawer}
-                    onShareToCircle={() =>
-                      onUpdateStore(
-                        publishStoryCardToFeed(store, personaId, {
-                          title: storyData.title,
-                          summary: `${storyData.subtitle} — ${storyData.metricsLine} (${storyData.highlightNote})`,
-                          badge: storyData.badgeText,
-                        }),
-                      )
-                    }
-                  />
-                );
-              })()}
-            </div>
-          ) : null}
-
-          {/* NIVEAU 3 — Vue Comprendre / Le saviez-vous ? */}
-          <div className="proto-disclosure-slot">
-            <DisclosurePanel
-              title={`Comprendre · ${guide.title} (Le saviez-vous ?)`}
-              icon={<LightbulbIcon size={16} />}
-              badge={<StatusBadge tone="info">{guide.sportBadge}</StatusBadge>}
-              data-myrte-screen="Onglet 1 : Aujourd'hui"
-              data-myrte-type="disclosure"
-              data-myrte-label={`Capsule ${guide.title}`}
-            >
-              <p>
-                <strong>Objectif :</strong> {guide.oneLineGoal}
-              </p>
-              <p>
-                <strong>Repère concret :</strong> {guide.concreteCue}
-              </p>
-              <p>
-                <strong>Pourquoi c’est utile :</strong> {guide.whyItHelps} <em>{guide.fieldTip}</em>
-              </p>
-            </DisclosurePanel>
           </div>
-        </Card>
-      ) : null}
-
-      {/* Autres séances de la semaine S4 (max 3 affichées par défaut — Règle 5) */}
-      <section className="proto-section" aria-label="Autres séances de la semaine S4">
-        <div className="proto-inline-between">
-          <h2 className="proto-section__title">Mes autres séances de la semaine S4</h2>
-          {otherWeekSessions.length > 3 ? (
-            <Button variant="ghost" size="sm" onClick={() => setShowAllWeek((p) => !p)}>
-              {showAllWeek ? 'Voir moins' : `Tout voir (${otherWeekSessions.length})`}
-            </Button>
-          ) : null}
         </div>
-
-        <div className="proto-grid proto-grid--3">
-          {visibleOtherSessions.map((session) => (
-            <Card key={session.id} padding="md" variant="default">
-              <div className="proto-inline-between">
-                <span className="proto-history-meta">{session.dayLabel}</span>
-                {getSessionStatusBadge(session.status, session.usedPlanB)}
-              </div>
-              <h3 className="proto-card-title proto-mt-2">{session.title}</h3>
-              <p className="proto-card-text">
-                {session.sportLabel} · {session.actualMinutes || session.plannedMinutes} min
-                {(session.actualKm || session.plannedKm) > 0
-                  ? ` · ${session.actualKm || session.plannedKm} km`
-                  : ''}
-              </p>
-              <div className="proto-actions-row proto-mt-2">
-                {session.status === 'planned' ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => onUpdateStore(validateSessionAsPlanned(store, session.id))}
-                  >
-                    Valider (1 clic)
-                  </Button>
-                ) : (
-                  <Button variant="ghost" size="sm" onClick={() => setEditingSessionId(session.id)}>
-                    Ouvrir / Corriger
-                  </Button>
-                )}
-              </div>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {/* Actions de protection H1 (Rattrapage dimanche & Semaine Pause / Allégée) */}
-      <div className="proto-actions-row">
-        <Button
-          variant="secondary"
-          size="md"
-          icon={<PlusIcon size={16} />}
-          data-myrte-screen="Onglet 1 : Aujourd'hui"
-          data-myrte-type="button"
-          data-myrte-label="Rattrapage du dimanche et Séance bonus"
-          onClick={() => setDrawer((prev) => (prev === 'sunday' ? null : 'sunday'))}
-        >
-          Rattrapage du dimanche / Séance bonus
-        </Button>
-        <Button
-          variant="secondary"
-          size="md"
-          icon={<SlidersIcon size={16} />}
-          data-myrte-screen="Onglet 1 : Aujourd'hui"
-          data-myrte-type="button"
-          data-myrte-label="Adapter ma semaine Pause ou Allégée"
-          onClick={() => setDrawer((prev) => (prev === 'week_mode' ? null : 'week_mode'))}
-        >
-          Adapter ma semaine (Pause / Allégée)
-        </Button>
       </div>
+    </aside>
+  );
 
-      {drawer === 'sunday' ? (
-        <Card padding="md" variant="subtle">
-          <h3 className="proto-drawer__title">Les scénarios du dimanche soir (§8.2)</h3>
-          <div className="proto-chip-row proto-mt-2">
+  return (
+    <div className="proto-stack">
+      <header className="proto-today-head">
+        <div className="proto-today-head__title">
+          <h1>Bonjour {PERSONA_FIRST_NAME[personaId]}</h1>
+        </div>
+
+        <div className="proto-today-head__pills">
+          {pendingSosAlerts.length > 0 || sosOpen ? (
             <button
               type="button"
-              className={`proto-chip ${sundayMode === 'replace' ? 'proto-chip--active' : ''}`.trim()}
-              onClick={() => setSundayMode('replace')}
+              className={`proto-sos-pill ${sosOpen ? 'proto-sos-pill--open' : ''}`.trim()}
+              aria-expanded={sosOpen}
+              onClick={() => setSosOpen((prev) => !prev)}
+              data-myrte-type="bouton"
+              data-myrte-label="Voir alerte SOS Coup de mou"
             >
-              Remplacer une séance prévue manquante
+              <HeartHandshakeIcon size={14} />
+              <span>SOS · {pendingSosAlerts.length > 0 ? pendingSosAlerts.length : 'Envoyé'}</span>
             </button>
-            <button
-              type="button"
-              className={`proto-chip ${sundayMode === 'spontaneous' ? 'proto-chip--active' : ''}`.trim()}
-              onClick={() => setSundayMode('spontaneous')}
-            >
-              Ajouter une séance Bonus Spontanée
-            </button>
-          </div>
+          ) : null}
+        </div>
+      </header>
 
-          <div className="proto-grid proto-grid--3 proto-mt-2">
-            <div className="proto-field">
-              <label htmlFor="sun-sport" className="proto-field__label">
-                Activité réalisée
-              </label>
-              <select
-                id="sun-sport"
-                className="proto-input"
-                value={sundaySportId}
-                onChange={(e) => setSundaySportId(e.target.value as SportId)}
-              >
-                {SPORTS_CATALOG.map((sp) => (
-                  <option key={sp.id} value={sp.id}>
-                    {sp.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="proto-field">
-              <label htmlFor="sun-min" className="proto-field__label">
-                Durée (min)
-              </label>
-              <input
-                id="sun-min"
-                type="number"
-                className="proto-input"
-                value={sundayMinutes}
-                onChange={(e) => setSundayMinutes(Number(e.target.value))}
-              />
-            </div>
-            <div className="proto-field">
-              <label htmlFor="sun-km" className="proto-field__label">
-                Distance (km)
-              </label>
-              <input
-                id="sun-km"
-                type="number"
-                step={0.5}
-                className="proto-input"
-                value={sundayKm}
-                onChange={(e) => setSundayKm(Number(e.target.value))}
-              />
-            </div>
-          </div>
-
-          <p className="proto-card-text proto-mt-2">
-            {sundayMode === 'replace'
-              ? remainingForSundayReplace[0]
-                ? `Cette activité remplacera « ${remainingForSundayReplace[0].title} » en statut Adapté.`
-                : 'Toutes les séances prévues sont déjà bouclées : passez en mode Bonus Spontanée !'
-              : 'Ajoutée hors contrat initial : elle augmente votre volume sans dépasser 100 % sur la régularité.'}
-          </p>
-
-          <div className="proto-actions-row proto-mt-2">
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={sundayMode === 'replace' && !remainingForSundayReplace[0]}
-              onClick={() => {
-                const sport =
-                  SPORTS_CATALOG.find((sp) => sp.id === sundaySportId) ?? SPORTS_CATALOG[2]!;
-                const replaceId = remainingForSundayReplace[0]?.id;
-                onUpdateStore(
-                  addSundaySession(store, personaId, sundayMode, {
-                    sportId: sport.id,
-                    sportLabel: sport.label,
-                    title: `${sport.label} du dimanche`,
-                    minutes: sundayMinutes,
-                    km: sundayKm,
-                    ...(replaceId ? { targetSessionIdToReplace: replaceId } : {}),
-                  }),
-                );
-                closeDrawer();
-              }}
-            >
-              Enregistrer cette activité
-            </Button>
-            <Button variant="ghost" size="sm" onClick={closeDrawer}>
-              Fermer
-            </Button>
-          </div>
-        </Card>
-      ) : null}
-
-      {drawer === 'week_mode' ? (
-        <Card padding="md" variant="subtle">
-          <h3 className="proto-drawer__title">
-            Adapter ma semaine (Vacances, déplacement, fatigue)
-          </h3>
-          <p className="proto-card-text">
-            Le mode Pause ou Allégée ajuste le dénominateur actif sans compter d’annulation dans
-            votre régularité.
-          </p>
-          <div className="proto-chip-row proto-mt-2">
-            {(
-              [
-                ['normal', 'Semaine normale (contrat plein)'],
-                ['light', 'Semaine Allégée (-1 séance)'],
-                ['pause', 'Semaine en Pause (0 exigence)'],
-              ] as [WeekMode, string][]
-            ).map(([modeId, label]) => (
-              <button
-                key={modeId}
-                type="button"
-                className={`proto-chip ${weekMode === modeId ? 'proto-chip--active' : ''}`.trim()}
-                onClick={() => {
-                  onUpdateStore(setWeekMode(store, personaId, modeId));
-                  closeDrawer();
-                }}
-              >
-                {label}
-              </button>
+      <div
+        className={`proto-collapse ${sosOpen && store.sosAlerts.length > 0 ? 'proto-collapse--open' : ''}`.trim()}
+        aria-hidden={!sosOpen}
+      >
+        <div className="proto-collapse__inner">
+          <div className="proto-sos-panel" role="region" aria-label="Messages SOS du cercle">
+            {store.sosAlerts.slice(0, 2).map((alert) => (
+              <div key={alert.id} className="proto-sos-panel__item">
+                <div className="proto-inline-between">
+                  <span className="proto-inline-label">
+                    <MemberAvatar name={alert.senderName} size="sm" />
+                    <strong>
+                      {alert.senderName} · {alert.senderRole}
+                    </strong>
+                  </span>
+                  <span className="proto-text-muted">{alert.timeLabel}</span>
+                </div>
+                {alert.message.trim().length > 0 ? (
+                  <p className="proto-card-text">« {alert.message} »</p>
+                ) : null}
+                {alert.boostedByMe ? (
+                  <StatusBadge tone="success">
+                    {alert.boostReply ? `Envoyé : « ${alert.boostReply} »` : 'Mot envoyé'}
+                  </StatusBadge>
+                ) : (
+                  <form
+                    className="proto-sos-reply-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSendSosBoost(alert.id);
+                    }}
+                  >
+                    <input
+                      type="text"
+                      className="proto-input"
+                      aria-label={`Écrire un mot à ${alert.senderName}`}
+                      placeholder={`Écrire un mot à ${alert.senderName.split(' ')[0]}…`}
+                      value={sosReplyDrafts[alert.id] ?? ''}
+                      onChange={(e) =>
+                        setSosReplyDrafts((prev) => ({ ...prev, [alert.id]: e.target.value }))
+                      }
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      icon={<SendIcon size={14} />}
+                      disabled={!(sosReplyDrafts[alert.id] ?? '').trim()}
+                    >
+                      Envoyer
+                    </Button>
+                  </form>
+                )}
+              </div>
             ))}
           </div>
-        </Card>
+        </div>
+      </div>
+
+      {viewportMode === 'mobile' ? (
+        <div className="proto-segment" role="tablist" aria-label="Vue Aujourd'hui ou Semaine">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileSubView === 'focus'}
+            className={`proto-segment__btn ${mobileSubView === 'focus' ? 'proto-segment__btn--active' : ''}`.trim()}
+            onClick={() => setMobileSubView('focus')}
+          >
+            Aujourd’hui
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileSubView === 'week'}
+            className={`proto-segment__btn ${mobileSubView === 'week' ? 'proto-segment__btn--active' : ''}`.trim()}
+            onClick={() => setMobileSubView('week')}
+          >
+            Semaine ({s4Sessions.length})
+          </button>
+        </div>
       ) : null}
+
+      <div className={viewportMode === 'desktop' ? 'proto-today-desktop' : 'proto-stack'}>
+        {showFocusColumn ? heroSection : null}
+        {showWeekColumn ? weekRailSection : null}
+      </div>
     </div>
   );
 }

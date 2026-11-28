@@ -1,3 +1,4 @@
+import './styles/fonts.css';
 import '@myrte/ui/tokens.css';
 import '@myrte/ui/primitives.css';
 import './styles/prototype.css';

@@ -13,6 +13,7 @@ import {
   loadPrototypeStore,
   markSessionRestOrCancel,
   publishStoryCardToFeed,
+  revertSessionToPlanned,
   savePrototypeStore,
   setWeekMode,
   toggleFeedReaction,
@@ -51,6 +52,18 @@ describe('prototype-store', () => {
     );
     expect(after.completedCount).toBe(3);
     expect(after.regularityActivePct).toBe(75);
+
+    const regAfterValidate = next.goals.find((g) => g.id === 'goal-axel-reg')!;
+    const reverted = revertSessionToPlanned(next, 'ax-s4-3');
+    const revertedSession = reverted.sessions.find((s) => s.id === 'ax-s4-3')!;
+    const regAfterRevert = reverted.goals.find((g) => g.id === 'goal-axel-reg')!;
+
+    expect(revertedSession.status).toBe('planned');
+    expect(revertedSession.actualMinutes).toBe(0);
+    expect(revertedSession.actualKm).toBe(0);
+    expect(revertedSession.feelingScale).toBeUndefined();
+    expect(revertedSession.usedPlanB).toBeUndefined();
+    expect(regAfterRevert.currentValue).toBe(regAfterValidate.currentValue - 1);
   });
 
   it('activates Plan B in 1 click and records adapted + counterfactual metrics', () => {
@@ -263,6 +276,12 @@ describe('prototype-store', () => {
     expect(hydrated.feedPosts.length).toBeGreaterThan(0);
     expect(hydrated.bingoCells.length).toBeGreaterThan(0);
     expect(hydrated.challengeCounters.axelEffortKm).toBe(21);
+    expect(hydrated.notificationPrefs).toEqual({
+      sosCloseFriends: true,
+      sundayWrapUp: true,
+      gentleSlotReminder: false,
+      quietHours: '21:30 - 07:30',
+    });
   });
 
   it('publishes Story Cards to Circle feed and updates reactions and comments', () => {
@@ -275,7 +294,7 @@ describe('prototype-store', () => {
     });
     expect(store.feedPosts).toHaveLength(initialPosts + 1);
     const createdPost = store.feedPosts[0]!;
-    expect(createdPost.authorName).toBe('Prisca B.');
+    expect(createdPost.authorName).toBe('Prisca M.');
 
     store = toggleFeedReaction(store, createdPost.id, 'solid');
     expect(store.feedPosts[0]?.reactions.solid).toBe(1);

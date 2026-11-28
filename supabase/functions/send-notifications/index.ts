@@ -71,6 +71,22 @@ async function recordWorkerEvent(
   });
 }
 
+async function timingSafeSecretEquals(provided: string | null, expected: string): Promise<boolean> {
+  if (!provided || !expected) return false;
+  const encoder = new TextEncoder();
+  const [providedHash, expectedHash] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(provided)),
+    crypto.subtle.digest('SHA-256', encoder.encode(expected)),
+  ]);
+  const a = new Uint8Array(providedHash);
+  const b = new Uint8Array(expectedHash);
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
 Deno.serve(async (request) => {
   if (request.method !== 'POST') {
     return new Response('Method Not Allowed', {
@@ -79,7 +95,7 @@ Deno.serve(async (request) => {
     });
   }
 
-  if (!workerSecret || request.headers.get('x-myrte-worker-secret') !== workerSecret) {
+  if (!(await timingSafeSecretEquals(request.headers.get('x-myrte-worker-secret'), workerSecret))) {
     return new Response('Unauthorized', { status: 401 });
   }
 

@@ -3,12 +3,15 @@ import {
   FEEDBACK_APP_VERSION,
   FEEDBACK_STORAGE_KEY,
   TESTER_NAME_STORAGE_KEY,
+  anonymizeFeedbackText,
   buildNetlifyPayloadFields,
   clearFeedbackHistory,
   createEmptyDraft,
   encodeNetlifyFormBody,
   exportFeedbackHistoryJson,
   extractSafeTargetFromElement,
+  formatClickPoint,
+  formatTargetRect,
   loadFeedbackHistory,
   loadTesterName,
   saveFeedbackRecord,
@@ -195,5 +198,112 @@ describe('feedback-types', () => {
 
     saveTesterName('   ', store);
     expect(loadTesterName(store)).toBe('');
+  });
+
+  it('formats element geometry, populates contextual payload fields, and degrades cleanly on storage quota errors', () => {
+    const rectStr = formatTargetRect({
+      x: 412,
+      y: 520,
+      width: 184,
+      height: 44,
+      viewportWidth: 1440,
+      viewportHeight: 900,
+    });
+    expect(rectStr).toBe('184×44 px (x:412, y:520 / 1440×900)');
+
+    const pointStr = formatClickPoint({
+      x: 485,
+      y: 540,
+      relXPercent: 40,
+      relYPercent: 45,
+    });
+    expect(pointStr).toBe('x:485, y:540 (40%, 45%)');
+
+    const draft = { ...createEmptyDraft('idea', 'Axel'), description: 'Raccourci utile' };
+    const fields = buildNetlifyPayloadFields(
+      draft,
+      {
+        screen: "Onglet 1 : Aujourd'hui",
+        type: 'button',
+        label: 'Ajuster',
+        containerLabel: "Aujourd'hui : Séance prioritaire",
+        selectorHint: 'article.proto-hero-session > button.myrte-btn',
+        rect: {
+          x: 412,
+          y: 520,
+          width: 184,
+          height: 44,
+          viewportWidth: 1440,
+          viewportHeight: 900,
+        },
+        clickPoint: { x: 485, y: 540, relXPercent: 40, relYPercent: 45 },
+        breadcrumb:
+          "Onglet 1 : Aujourd'hui → Aujourd'hui : Séance prioritaire → Bouton « Ajuster »",
+      },
+      {
+        fallbackScreen: 'Application',
+        viewportMode: 'desktop',
+        theme: 'light',
+        persona: 'axel',
+        appVersion: FEEDBACK_APP_VERSION,
+      },
+      { screenshotIncluded: true },
+    );
+
+    expect(fields.target_selector).toBe('article.proto-hero-session > button.myrte-btn');
+    expect(fields.target_rect).toBe('184×44 px (x:412, y:520 / 1440×900)');
+    expect(fields.click_point).toBe('x:485, y:540 (40%, 45%)');
+    expect(fields.screenshot_included).toBe('Oui');
+
+    let storedRaw: string | null = null;
+    const quotaStore: FeedbackStorageLike = {
+      getItem: (key) => (key === FEEDBACK_STORAGE_KEY ? storedRaw : null),
+      setItem: (key, value) => {
+        if (key === FEEDBACK_STORAGE_KEY && value.includes('data:image/')) {
+          throw new Error('QuotaExceededError');
+        }
+        storedRaw = value;
+      },
+    };
+
+    const saved = saveFeedbackRecord(
+      {
+        id: 'fb-quota',
+        createdAt: '2026-11-24T20:00:00.000Z',
+        deliveryStatus: 'local-only',
+        feedback_type: 'bug',
+        title: 'Test quota',
+        description: 'Vérifie repli capture sur quota',
+        details: '',
+        severity: 'Gênant',
+        target_screen: "Onglet 1 : Aujourd'hui",
+        target_type: 'button',
+        target_label: 'Ajuster',
+        target_breadcrumb: "Onglet 1 : Aujourd'hui → Bouton « Ajuster »",
+        screenshot_included: true,
+        screenshot_data_url: 'data:image/png;base64,AAAA',
+        viewport_mode: 'Desktop 1440x900',
+        theme: 'light',
+        persona: 'axel',
+        app_version: FEEDBACK_APP_VERSION,
+      },
+      quotaStore,
+    );
+
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.screenshot_data_url).toBeUndefined();
+    expect(loadFeedbackHistory(quotaStore)).toHaveLength(1);
+  });
+
+  it('anonymizes emails and long digit sequences without stripping regular UI durations', () => {
+    const cleaned = anonymizeFeedbackText(
+      'Écrire à axel.test@example.org ou 06 12 34 56 78 après 45 min en 2026.',
+    );
+    expect(cleaned).toContain('[adresse]');
+    expect(cleaned).toContain('[nombre]');
+    expect(cleaned).not.toContain('example.org');
+    expect(cleaned).not.toContain('06 12 34 56 78');
+    expect(cleaned).toContain('45 min');
+    expect(cleaned).toContain('2026');
   });
 });

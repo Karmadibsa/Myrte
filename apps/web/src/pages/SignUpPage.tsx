@@ -70,6 +70,12 @@ export function SignUpPage() {
           {pending ? 'Création…' : 'Créer mon compte'}
         </button>
       </form>
+      <p>
+        Votre adresse e-mail sert uniquement à créer et sécuriser votre compte (exécution du
+        service). Aucune donnée n’est vendue ni géolocalisée. Consultez la{' '}
+        <Link to="/confidentialite">politique de confidentialité</Link> et les{' '}
+        <Link to="/cgu">CGU</Link>.
+      </p>
       {destination.includes('#invite=') ? (
         <p>
           Après confirmation de votre adresse e-mail, ouvrez de nouveau le lien d’invitation reçu si

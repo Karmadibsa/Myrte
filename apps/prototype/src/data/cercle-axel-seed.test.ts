@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeSankeyFlows } from '../analytics/bilan-metrics';
 import { createInitialPrototypeStore } from '../state/prototype-store';
+import { resolveMemberAvatarUrl } from './member-avatars';
 import {
   KNOWLEDGE_GUIDES,
   createInitialGoals,
@@ -83,6 +84,20 @@ describe('cercle-axel-seed coherence', () => {
       const breakdownSum = Object.values(flow.obstacleBreakdown).reduce((sum, n) => sum + n, 0);
       expect(breakdownSum).toBe(flow.obstacleSlotCount);
     }
+  });
+
+  it('resolves the 9 confirmed member profile photos and falls back cleanly for others', () => {
+    expect(resolveMemberAvatarUrl('axel', 'Axel M.')).toBe('/avatars/axel.webp');
+    expect(resolveMemberAvatarUrl('stephane', 'Stéphane S.')).toBe('/avatars/stephane.webp');
+    expect(resolveMemberAvatarUrl(undefined, 'Marie R.')).toBe('/avatars/marie.webp');
+    expect(resolveMemberAvatarUrl('william', 'William M.')).toBe('/avatars/william.webp');
+    expect(resolveMemberAvatarUrl('florian', 'Florian M.')).toBe('/avatars/florian.webp');
+    expect(resolveMemberAvatarUrl('matis', 'Matis C.')).toBe('/avatars/matis.webp');
+    expect(resolveMemberAvatarUrl('thomas', 'Thomas M.')).toBe('/avatars/thomas.webp');
+    expect(resolveMemberAvatarUrl('vincent', 'Vincent D.')).toBe('/avatars/vincent.webp');
+    expect(resolveMemberAvatarUrl('prisca', 'Prisca M.')).toBe('/avatars/prisca.webp');
+    expect(resolveMemberAvatarUrl('oceane', 'Océane')).toBeUndefined();
+    expect(resolveMemberAvatarUrl('maellia', 'Maëllia M.')).toBeUndefined();
   });
 
   it('keeps demo data free of personal emails or clinical diagnosis terms', () => {

@@ -30,7 +30,38 @@ function SvgBase({
   );
 }
 
-export function MyrteLogoMark({ size = 28, className }: IconProps): JSX.Element {
+export interface LogoMarkProps extends IconProps {
+  variant?: 'badge' | 'standalone';
+}
+
+export function MyrteLogoMark({
+  size = 28,
+  className,
+  variant = 'badge',
+}: LogoMarkProps): JSX.Element {
+  if (variant === 'standalone') {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 32 32"
+        fill="none"
+        aria-hidden="true"
+        className={className}
+      >
+        <path d="M16 27V11" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+        <path
+          d="M15.2 21C9.5 20.8 5.6 16.6 5.8 10.6C11.5 10.6 15.5 14.8 15.2 21Z"
+          fill="currentColor"
+        />
+        <path
+          d="M16.8 17.4C22.5 17.2 26.4 13 26.2 7C20.5 7 16.5 11.2 16.8 17.4Z"
+          fill="currentColor"
+        />
+      </svg>
+    );
+  }
+
   return (
     <svg
       width={size}
@@ -40,27 +71,50 @@ export function MyrteLogoMark({ size = 28, className }: IconProps): JSX.Element 
       aria-hidden="true"
       className={className}
     >
-      <rect x="2" y="2" width="28" height="28" rx="9" fill="var(--color-brand)" />
+      <rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="var(--color-brand)" />
       <path
-        d="M16 24V13.5"
+        d="M16 24.5V12.5"
         stroke="var(--color-brand-on)"
-        strokeWidth="2.2"
+        strokeWidth="2.5"
         strokeLinecap="round"
       />
       <path
-        d="M16 17.5C12.2 17.5 9.5 14.8 9.5 11.2C13 11.2 16 13.7 16 17.5Z"
-        stroke="var(--color-brand-on)"
-        strokeWidth="2"
-        strokeLinejoin="round"
+        d="M15.4 19.6C10.9 19.4 7.8 16.1 8 11.4C12.5 11.4 15.6 14.7 15.4 19.6Z"
+        fill="var(--color-brand-on)"
       />
       <path
-        d="M16 15.2C19.5 15.2 22.5 12.6 22.5 9.2C19 9.2 16 11.6 16 15.2Z"
-        stroke="var(--color-brand-on)"
-        strokeWidth="2"
-        strokeLinejoin="round"
+        d="M16.6 16.8C21.1 16.6 24.2 13.3 24 8.6C19.5 8.6 16.4 11.9 16.6 16.8Z"
+        fill="var(--color-brand-on)"
       />
-      <circle cx="23.5" cy="22.5" r="2.6" fill="#F59E3F" />
     </svg>
+  );
+}
+
+export interface BrandLockupProps {
+  size?: number;
+  label?: string;
+  className?: string;
+}
+
+export function MyrteBrandLockup({
+  size = 24,
+  label = 'Myrte',
+  className,
+}: BrandLockupProps): JSX.Element {
+  return (
+    <span
+      className={className}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: `${Math.max(8, Math.round(size * 0.35))}px`,
+        fontWeight: 700,
+        letterSpacing: '-0.02em',
+      }}
+    >
+      <MyrteLogoMark size={size} />
+      <span>{label}</span>
+    </span>
   );
 }
 
@@ -555,6 +609,65 @@ export function FilterIcon(props: IconProps): JSX.Element {
   return (
     <SvgBase {...props}>
       <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+    </SvgBase>
+  );
+}
+
+export function MoreHorizontalIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <circle cx="12" cy="12" r="1" fill="currentColor" />
+      <circle cx="19" cy="12" r="1" fill="currentColor" />
+      <circle cx="5" cy="12" r="1" fill="currentColor" />
+    </SvgBase>
+  );
+}
+
+export function ChevronRightIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="m9 18 6-6-6-6" />
+    </SvgBase>
+  );
+}
+
+export function HelpCircleIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+      <line x1="12" x2="12.01" y1="17" y2="17" />
+    </SvgBase>
+  );
+}
+
+export function BellIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </SvgBase>
+  );
+}
+
+export function PaletteIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+      <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+      <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+      <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+      <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+    </SvgBase>
+  );
+}
+
+export function ImageIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
     </SvgBase>
   );
 }
