@@ -1,23 +1,35 @@
-import { useEffect, useId, useState, type JSX } from 'react';
+import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
 import {
+  ArrowRightIcon,
   Button,
   Card,
   CheckCircleIcon,
+  CheckSquareIcon,
+  ChevronDownIcon,
   DownloadIcon,
+  HeartIcon,
+  MapPinIcon,
   MessageSquareIcon,
+  MonitorIcon,
   SendIcon,
   ShieldCheckIcon,
-  StatusBadge,
+  SmartphoneIcon,
+  SparklesIcon,
+  TargetIcon,
+  UsersIcon,
   XIcon,
 } from '@myrte/ui';
 import { FEEDBACK_APP_VERSION, loadTesterName, saveTesterName } from './feedback-types';
 import {
   BETA_INTEREST_OPTIONS,
+  CLARITY_SCORE_LABELS,
   DEVICE_USED_OPTIONS,
   DISCLOSURE_USEFUL_OPTIONS,
+  PLAN_B_SCORE_LABELS,
   SANKEY_READABILITY_OPTIONS,
   SOCIAL_PREFERENCE_OPTIONS,
   SURVEY_FORM_NAME,
+  SURVEY_STEPS,
   TESTER_CIRCLE_OPTIONS,
   buildSurveyNetlifyFields,
   createEmptySurveyDraft,
@@ -58,24 +70,142 @@ function triggerJsonDownload(filename: string, content: string): void {
   URL.revokeObjectURL(url);
 }
 
+function renderSocialPreferenceIcon(id: string): ReactNode {
+  switch (id) {
+    case 'sos_coup_de_mou':
+      return <HeartIcon size={18} />;
+    case 'cercle_proche':
+      return <UsersIcon size={18} />;
+    case 'defis_persos':
+      return <TargetIcon size={18} />;
+    case 'defi_cooperatif':
+      return <SparklesIcon size={18} />;
+    case 'sorties_locales':
+      return <MapPinIcon size={18} />;
+    case 'bingo_collectif':
+      return <CheckSquareIcon size={18} />;
+    default:
+      return <SparklesIcon size={18} />;
+  }
+}
+
+function renderDeviceIcon(id: DeviceUsedId): ReactNode {
+  switch (id) {
+    case 'smartphone':
+      return <SmartphoneIcon size={16} />;
+    case 'desktop':
+      return <MonitorIcon size={16} />;
+    case 'both':
+      return <SparklesIcon size={16} />;
+  }
+}
+
+async function submitSurveyDraft(draft: SurveyDraft): Promise<SubmittedSurveyRecord> {
+  const fields = buildSurveyNetlifyFields(draft, FEEDBACK_APP_VERSION);
+  const body = encodeSurveyNetlifyBody(fields);
+  let deliveryStatus: 'netlify' | 'local-only' = 'local-only';
+
+  if (!isLocalHostname()) {
+    try {
+      const response = await fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      if (response.ok) {
+        deliveryStatus = 'netlify';
+      }
+    } catch {
+      deliveryStatus = 'local-only';
+    }
+  }
+
+  return {
+    id: `srv-${Date.now().toString(36)}`,
+    createdAt: new Date().toISOString(),
+    deliveryStatus,
+    tester_name: fields.tester_name ?? '',
+    tester_circle: fields.tester_circle ?? '',
+    device_used: fields.device_used ?? '',
+    clarity_score: fields.clarity_score ?? '4',
+    plan_b_score: fields.plan_b_score ?? '4',
+    sankey_readability: fields.sankey_readability ?? '',
+    disclosure_useful: fields.disclosure_useful ?? '',
+    social_preferences: fields.social_preferences ?? '',
+    must_keep_p0: fields.must_keep_p0 ?? '',
+    to_simplify_p1: fields.to_simplify_p1 ?? '',
+    beta_interest: fields.beta_interest ?? '',
+    free_comment: fields.free_comment ?? '',
+    app_version: fields.app_version ?? FEEDBACK_APP_VERSION,
+  };
+}
+
 export function PrototypeSurveyModal({
   open,
   defaultDevice,
   history,
   onClose,
   onRecordSubmitted,
-}: PrototypeSurveyModalProps): JSX.Element | null {
+}: PrototypeSurveyModalProps): JSX.Element {
   const [draft, setDraft] = useState<SurveyDraft>(() =>
     createEmptySurveyDraft(loadTesterName(), defaultDevice),
   );
+  const [stepIndex, setStepIndex] = useState(0);
+  const [showExtraComment, setShowExtraComment] = useState(false);
+  const [showIdentityExtras, setShowIdentityExtras] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [lastSubmitted, setLastSubmitted] = useState<SubmittedSurveyRecord | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const hasAdvancedRef = useRef(false);
 
   const nameInputId = useId();
   const keepInputId = useId();
   const simplifyInputId = useId();
   const commentInputId = useId();
+  const extraCommentPanelId = useId();
+  const identityPanelId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  // Progressive fallback for browsers without native HTMLDialogElement `closedby="any"`
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    const isOutside = (e: PointerEvent): boolean => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+
+    let pressedOutside = false;
+    const onPointerDown = (e: PointerEvent): void => {
+      pressedOutside = isOutside(e);
+    };
+    const onPointerUp = (e: PointerEvent): void => {
+      if (pressedOutside && isOutside(e)) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    };
+
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('pointerup', onPointerUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('pointerup', onPointerUp);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -85,27 +215,44 @@ export function PrototypeSurveyModal({
       testerName: remembered || prev.testerName,
       deviceUsed: defaultDevice,
     }));
+    setStepIndex(0);
+    setShowExtraComment(false);
+    setShowIdentityExtras(false);
     setLastSubmitted(null);
-    setValidationError(null);
+    hasAdvancedRef.current = false;
   }, [open, defaultDevice]);
 
   useEffect(() => {
-    if (!open) return;
-    const handleEsc = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => {
-      window.removeEventListener('keydown', handleEsc);
-    };
-  }, [open, onClose]);
+    if (!open || lastSubmitted || !hasAdvancedRef.current) return;
+    stepHeadingRef.current?.focus();
+  }, [open, lastSubmitted, stepIndex]);
 
-  if (!open) {
-    return null;
-  }
+  const handleRequestClose = (): void => {
+    const dialog = dialogRef.current;
+    if (dialog?.open) {
+      dialog.close();
+      return;
+    }
+    onClose();
+  };
+
+  const goToStep = (nextIndex: number): void => {
+    const clamped = Math.max(0, Math.min(SURVEY_STEPS.length - 1, nextIndex));
+    hasAdvancedRef.current = true;
+    setStepIndex(clamped);
+  };
+
+  const goNext = (): void => {
+    if (stepIndex < SURVEY_STEPS.length - 1) {
+      goToStep(stepIndex + 1);
+    }
+  };
+
+  const goPrev = (): void => {
+    if (stepIndex > 0) {
+      goToStep(stepIndex - 1);
+    }
+  };
 
   const toggleSocialPref = (id: string): void => {
     setDraft((prev) => {
@@ -121,119 +268,87 @@ export function PrototypeSurveyModal({
 
   const handleSubmit = async (): Promise<void> => {
     if (submitting) return;
-    if (
-      draft.mustKeepP0.trim().length === 0 &&
-      draft.toSimplifyP1.trim().length === 0 &&
-      draft.freeComment.trim().length === 0
-    ) {
-      setValidationError(
-        'Ajoutez au moins un mot dans une des zones libres (à garder, à simplifier ou commentaire) pour aider l’équipe à prioriser.',
-      );
-      return;
-    }
-
-    setValidationError(null);
     setSubmitting(true);
 
-    const fields = buildSurveyNetlifyFields(draft, FEEDBACK_APP_VERSION);
-    const body = encodeSurveyNetlifyBody(fields);
-    let deliveryStatus: 'netlify' | 'local-only' = 'local-only';
-
-    if (!isLocalHostname()) {
-      try {
-        const response = await fetch('/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body,
-        });
-        if (response.ok) {
-          deliveryStatus = 'netlify';
-        }
-      } catch {
-        deliveryStatus = 'local-only';
-      }
-    }
-
-    const record: SubmittedSurveyRecord = {
-      id: `srv-${Date.now().toString(36)}`,
-      createdAt: new Date().toISOString(),
-      deliveryStatus,
-      tester_name: fields.tester_name ?? '',
-      tester_circle: fields.tester_circle ?? '',
-      device_used: fields.device_used ?? '',
-      clarity_score: fields.clarity_score ?? '4',
-      plan_b_score: fields.plan_b_score ?? '4',
-      sankey_readability: fields.sankey_readability ?? '',
-      disclosure_useful: fields.disclosure_useful ?? '',
-      social_preferences: fields.social_preferences ?? '',
-      must_keep_p0: fields.must_keep_p0 ?? '',
-      to_simplify_p1: fields.to_simplify_p1 ?? '',
-      beta_interest: fields.beta_interest ?? '',
-      free_comment: fields.free_comment ?? '',
-      app_version: fields.app_version ?? FEEDBACK_APP_VERSION,
-    };
-
+    const record = await submitSurveyDraft(draft);
     onRecordSubmitted(record);
     setLastSubmitted(record);
     setSubmitting(false);
     setDraft(createEmptySurveyDraft(loadTesterName(), defaultDevice));
   };
 
+  const currentStep = SURVEY_STEPS[stepIndex] ?? SURVEY_STEPS[0]!;
+  const isLastStep = stepIndex === SURVEY_STEPS.length - 1;
+  const activeDeviceLabel =
+    DEVICE_USED_OPTIONS.find((opt) => opt.id === draft.deviceUsed)?.label ?? 'Smartphone';
+
   return (
-    <div className="proto-modal-backdrop" data-myrte-feedback-ui="true">
-      <button
-        type="button"
-        className="proto-modal-scrim"
-        tabIndex={-1}
-        aria-label="Fermer le questionnaire d’avis"
-        onClick={onClose}
-      />
-      <Card
-        padding="lg"
-        variant="default"
-        className="proto-modal-card proto-modal-card--wide"
-        as="section"
-        aria-label="Questionnaire guidé pré-testeurs"
-      >
-        <div role="dialog" aria-modal="true" aria-labelledby="survey-dialog-title">
+    <dialog
+      ref={dialogRef}
+      className="proto-survey-dialog"
+      aria-labelledby="survey-dialog-title"
+      data-myrte-feedback-ui="true"
+      onClose={() => {
+        if (dialogRef.current) {
+          dialogRef.current.returnValue = '';
+        }
+        if (open) {
+          onClose();
+        }
+      }}
+      {...({ closedby: 'any' } as Record<string, string>)}
+    >
+      {open ? (
+        <>
           <div className="proto-modal-header">
             <div className="proto-inline-label">
               <MessageSquareIcon size={18} />
-              <h2 id="survey-dialog-title" className="proto-modal-title">
-                {lastSubmitted ? 'Merci pour votre avis !' : 'Donner mon avis (3 min)'}
-              </h2>
+              <h1 id="survey-dialog-title" className="proto-modal-title">
+                {lastSubmitted ? 'Merci pour votre avis !' : 'Donner mon avis'}
+              </h1>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<XIcon size={16} />}
-              aria-label="Fermer le questionnaire"
-              onClick={onClose}
-            >
-              Fermer
-            </Button>
+            <div className="proto-actions-row">
+              {!lastSubmitted ? (
+                <span className="proto-survey-counter">
+                  Étape {stepIndex + 1} / {SURVEY_STEPS.length}
+                </span>
+              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                icon={<XIcon size={16} />}
+                aria-label="Fermer le questionnaire"
+                onClick={handleRequestClose}
+              >
+                <span className="proto-survey-close-label">Fermer</span>
+              </Button>
+            </div>
           </div>
 
           {lastSubmitted ? (
-            <div className="proto-modal-body">
-              <Card padding="md" variant="highlight">
-                <div className="proto-inline-label">
-                  <CheckCircleIcon size={20} />
-                  <strong>
+            <>
+              <div className="proto-modal-body" role="status" aria-live="polite">
+                <Card padding="md" variant="highlight">
+                  <div className="proto-inline-label">
+                    <CheckCircleIcon size={20} />
+                    <strong>
+                      {lastSubmitted.deliveryStatus === 'netlify'
+                        ? 'Avis transmis avec succès via Netlify Forms.'
+                        : 'Avis enregistré localement dans ce navigateur (mode aperçu local).'}
+                    </strong>
+                  </div>
+                  <p className="proto-card-text proto-mt-2">
                     {lastSubmitted.deliveryStatus === 'netlify'
-                      ? 'Avis transmis avec succès via Netlify Forms.'
-                      : 'Avis enregistré localement dans ce navigateur (mode aperçu local).'}
-                  </strong>
-                </div>
-                <p className="proto-card-text proto-mt-2">
-                  {lastSubmitted.deliveryStatus === 'netlify'
-                    ? `Votre questionnaire a bien été envoyé dans le tableau ${SURVEY_FORM_NAME} pour préparer la V2.`
-                    : `En aperçu local (localhost), Netlify Forms n’est pas actif : votre avis est sauvegardé dans ce navigateur (${history.length} au total) et exportable en JSON ci-dessous.`}
-                </p>
-              </Card>
+                      ? `Votre questionnaire a bien été envoyé dans le tableau ${SURVEY_FORM_NAME} pour préparer la V2.`
+                      : `En aperçu local (localhost), Netlify Forms n’est pas actif : votre avis est sauvegardé dans ce navigateur (${history.length} au total) et exportable en JSON ci-dessous.`}
+                  </p>
+                </Card>
+              </div>
 
               <div className="proto-modal-footer proto-modal-footer--wrap">
                 <Button
+                  type="button"
                   variant="secondary"
                   size="sm"
                   icon={<DownloadIcon size={15} />}
@@ -246,307 +361,504 @@ export function PrototypeSurveyModal({
                 >
                   Exporter mes avis ({history.length})
                 </Button>
-                <Button variant="primary" onClick={onClose}>
+                <Button type="button" variant="primary" onClick={handleRequestClose}>
                   Retour au prototype
                 </Button>
               </div>
-            </div>
+            </>
           ) : (
-            <div className="proto-modal-body">
-              <div className="proto-privacy-box">
-                <div className="proto-inline-label">
-                  <ShieldCheckIcon size={16} />
-                  <strong>8 questions rapides pour prioriser la vraie application (Janvier)</strong>
-                </div>
-                <p className="proto-card-text">
-                  Aucun compte ni mot de passe requis. Vos réponses servent uniquement à ajuster
-                  l’ergonomie avant le lancement bêta.
-                </p>
-              </div>
-
-              {/* Q1 : Prénom, cercle & appareil */}
-              <div className="proto-survey-grid">
-                <div className="proto-field">
-                  <label htmlFor={nameInputId} className="proto-field__label">
-                    1a. Prénom ou surnom (facultatif)
-                  </label>
-                  <input
-                    id={nameInputId}
-                    type="text"
-                    className="proto-input"
-                    maxLength={60}
-                    placeholder="Ex. : Prisca, William, Thomas… (laisser vide = anonyme)"
-                    value={draft.testerName}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      saveTesterName(val);
-                      setDraft((prev) => ({ ...prev, testerName: val }));
-                    }}
-                  />
-                </div>
-
-                <div className="proto-field">
-                  <span className="proto-field__label">1b. Vous testez plutôt sur :</span>
-                  <div className="proto-chip-row">
-                    {DEVICE_USED_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        className={`proto-chip ${draft.deviceUsed === opt.id ? 'proto-chip--active' : ''}`.trim()}
-                        aria-pressed={draft.deviceUsed === opt.id}
-                        onClick={() =>
-                          setDraft((prev) => ({ ...prev, deviceUsed: opt.id as DeviceUsedId }))
-                        }
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="proto-field">
-                <span className="proto-field__label">1c. Votre lien avec le projet :</span>
-                <div className="proto-chip-row">
-                  {TESTER_CIRCLE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`proto-chip ${draft.testerCircle === opt.id ? 'proto-chip--active' : ''}`.trim()}
-                      aria-pressed={draft.testerCircle === opt.id}
-                      onClick={() =>
-                        setDraft((prev) => ({ ...prev, testerCircle: opt.id as TesterCircleId }))
-                      }
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Q2 : Clarté 3s */}
-              <div className="proto-field">
-                <span className="proto-field__label">
-                  2. En ouvrant l’onglet « Aujourd’hui », comprend-on en 3 secondes quoi faire ? (1
-                  = confus, 5 = évident)
-                </span>
-                <div className="proto-survey-scale" role="group" aria-label="Note de clarté">
-                  {[1, 2, 3, 4, 5].map((score) => (
-                    <button
-                      key={score}
-                      type="button"
-                      className={`proto-chip ${draft.clarityScore === score ? 'proto-chip--active' : ''}`.trim()}
-                      aria-pressed={draft.clarityScore === score}
-                      onClick={() => setDraft((prev) => ({ ...prev, clarityScore: score }))}
-                    >
-                      {score} / 5
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Q3 : Plan B */}
-              <div className="proto-field">
-                <span className="proto-field__label">
-                  3. Le bouton « Activer mon plan de secours » vous semble-t-il utile les soirs
-                  chargés ? (1 = inutile, 5 = indispensable)
-                </span>
-                <div className="proto-survey-scale" role="group" aria-label="Note Plan de secours">
-                  {[1, 2, 3, 4, 5].map((score) => (
-                    <button
-                      key={score}
-                      type="button"
-                      className={`proto-chip ${draft.planBScore === score ? 'proto-chip--active' : ''}`.trim()}
-                      aria-pressed={draft.planBScore === score}
-                      onClick={() => setDraft((prev) => ({ ...prev, planBScore: score }))}
-                    >
-                      {score} / 5
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Q4 : Sankey */}
-              <div className="proto-field">
-                <span className="proto-field__label">
-                  4. Dans « Bilan », le diagramme de flux (Prévues → Validées / Plan B / Adaptées /
-                  Repos) vous paraît-il lisible ?
-                </span>
-                <div className="proto-chip-row">
-                  {SANKEY_READABILITY_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`proto-chip ${draft.sankeyReadability === opt.id ? 'proto-chip--active' : ''}`.trim()}
-                      aria-pressed={draft.sankeyReadability === opt.id}
-                      onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          sankeyReadability: opt.id as SankeyReadabilityId,
-                        }))
-                      }
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Q5 : Divulgation progressive */}
-              <div className="proto-field">
-                <span className="proto-field__label">
-                  5. Les tiroirs repliés et fiches « Comprendre » (divulgation progressive) :
-                </span>
-                <div className="proto-chip-row">
-                  {DISCLOSURE_USEFUL_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`proto-chip ${draft.disclosureUseful === opt.id ? 'proto-chip--active' : ''}`.trim()}
-                      aria-pressed={draft.disclosureUseful === opt.id}
-                      onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          disclosureUseful: opt.id as DisclosureUsefulId,
-                        }))
-                      }
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Q6 : Préférences sociales */}
-              <div className="proto-field">
-                <span className="proto-field__label">
-                  6. Dans l’onglet « Cercle », qu’est-ce qui vous motive le plus sans vous mettre la
-                  pression ? (choix multiples)
-                </span>
-                <div className="proto-chip-row">
-                  {SOCIAL_PREFERENCE_OPTIONS.map((opt) => {
-                    const active = draft.socialPreferences.includes(opt.id);
+            <form
+              method="POST"
+              className="proto-survey-form"
+              aria-labelledby="survey-dialog-title"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (isLastStep) {
+                  void handleSubmit();
+                } else {
+                  goNext();
+                }
+              }}
+            >
+              <nav aria-label="Progression du questionnaire" className="proto-survey-progress">
+                <ol className="proto-survey-progress__list">
+                  {SURVEY_STEPS.map((step, idx) => {
+                    const isDone = idx < stepIndex;
+                    const isCurrent = idx === stepIndex;
                     return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        className={`proto-chip ${active ? 'proto-chip--active' : ''}`.trim()}
-                        aria-pressed={active}
-                        onClick={() => toggleSocialPref(opt.id)}
+                      <li
+                        key={step.id}
+                        className="proto-survey-progress__item"
+                        aria-current={isCurrent ? 'step' : undefined}
                       >
-                        {opt.label}
-                      </button>
+                        {isDone ? (
+                          <button
+                            type="button"
+                            className="proto-survey-progress__bar proto-survey-progress__bar--done"
+                            onClick={() => goToStep(idx)}
+                            title={`Revenir à l’étape ${idx + 1} : ${step.shortLabel}`}
+                          >
+                            <span className="proto-sr-only">
+                              Étape {idx + 1} : {step.shortLabel} (complétée)
+                            </span>
+                          </button>
+                        ) : (
+                          <span
+                            className={`proto-survey-progress__bar ${
+                              isCurrent ? 'proto-survey-progress__bar--active' : ''
+                            }`.trim()}
+                          >
+                            <span className="proto-sr-only">
+                              Étape {idx + 1} : {step.shortLabel}
+                              {isCurrent ? ' (en cours)' : ''}
+                            </span>
+                          </span>
+                        )}
+                      </li>
                     );
                   })}
-                </div>
-              </div>
+                </ol>
+              </nav>
 
-              {/* Q7 : P0 à garder / P1 à simplifier */}
-              <div className="proto-survey-grid">
-                <div className="proto-field">
-                  <label htmlFor={keepInputId} className="proto-field__label">
-                    7a. À garder absolument (votre coup de cœur)
-                  </label>
-                  <textarea
-                    id={keepInputId}
-                    rows={2}
-                    className="proto-textarea"
-                    placeholder="Ex. : Le Plan B en 1 clic, la vue simple du jour, le bouton Coup de mou..."
-                    value={draft.mustKeepP0}
-                    onChange={(e) => {
-                      setValidationError(null);
-                      setDraft((prev) => ({ ...prev, mustKeepP0: e.target.value }));
-                    }}
-                  />
+              <div key={currentStep.id} className="proto-survey-step">
+                <div className="proto-survey-step__head">
+                  <h2 ref={stepHeadingRef} tabIndex={-1} className="proto-survey-step__title">
+                    {currentStep.title}
+                  </h2>
+                  <p className="proto-survey-step__sub">{currentStep.subtitle}</p>
                 </div>
-                <div className="proto-field">
-                  <label htmlFor={simplifyInputId} className="proto-field__label">
-                    7b. Ce qui vous a semblé confus ou à simplifier
-                  </label>
-                  <textarea
-                    id={simplifyInputId}
-                    rows={2}
-                    className="proto-textarea"
-                    placeholder="Ex. : Trop d’options dans…, intitulé pas assez clair sur…"
-                    value={draft.toSimplifyP1}
-                    onChange={(e) => {
-                      setValidationError(null);
-                      setDraft((prev) => ({ ...prev, toSimplifyP1: e.target.value }));
-                    }}
-                  />
-                </div>
-              </div>
 
-              {/* Q8 : Bêta J0 & commentaire libre */}
-              <div className="proto-field">
-                <span className="proto-field__label">
-                  8a. Seriez-vous partant pour tester la vraie version connectée (suivi réel sur 4
-                  semaines) ?
-                </span>
-                <div className="proto-chip-row">
-                  {BETA_INTEREST_OPTIONS.map((opt) => (
+                {stepIndex === 0 ? (
+                  <>
+                    <fieldset className="proto-survey-fieldset">
+                      <div className="proto-survey-question-row">
+                        <legend className="proto-survey-question">
+                          En ouvrant « Aujourd’hui », comprend-on en 3 secondes quoi faire ?
+                        </legend>
+                        <span className="proto-scale-label">
+                          {CLARITY_SCORE_LABELS[draft.clarityScore - 1] ?? ''}
+                        </span>
+                      </div>
+                      <div className="proto-rating-grid">
+                        {[1, 2, 3, 4, 5].map((score) => {
+                          const active = draft.clarityScore === score;
+                          return (
+                            <button
+                              key={score}
+                              type="button"
+                              className={`proto-rating-tile ${active ? 'proto-rating-tile--active' : ''}`.trim()}
+                              aria-pressed={active}
+                              aria-label={`${score} sur 5 — ${CLARITY_SCORE_LABELS[score - 1] ?? ''}`}
+                              onClick={() => setDraft((prev) => ({ ...prev, clarityScore: score }))}
+                            >
+                              {score}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="proto-rating-anchors" aria-hidden="true">
+                        <span>1 · Confus</span>
+                        <span>5 · Évident</span>
+                      </div>
+                    </fieldset>
+
+                    <fieldset className="proto-survey-fieldset">
+                      <div className="proto-survey-question-row">
+                        <legend className="proto-survey-question">
+                          Le bouton Plan B vous semble-t-il utile les soirs chargés ?
+                        </legend>
+                        <span className="proto-scale-label">
+                          {PLAN_B_SCORE_LABELS[draft.planBScore - 1] ?? ''}
+                        </span>
+                      </div>
+                      <div className="proto-rating-grid">
+                        {[1, 2, 3, 4, 5].map((score) => {
+                          const active = draft.planBScore === score;
+                          return (
+                            <button
+                              key={score}
+                              type="button"
+                              className={`proto-rating-tile ${active ? 'proto-rating-tile--active' : ''}`.trim()}
+                              aria-pressed={active}
+                              aria-label={`${score} sur 5 — ${PLAN_B_SCORE_LABELS[score - 1] ?? ''}`}
+                              onClick={() => setDraft((prev) => ({ ...prev, planBScore: score }))}
+                            >
+                              {score}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="proto-rating-anchors" aria-hidden="true">
+                        <span>1 · Inutile</span>
+                        <span>5 · Indispensable</span>
+                      </div>
+                    </fieldset>
+                  </>
+                ) : null}
+
+                {stepIndex === 1 ? (
+                  <>
+                    <fieldset className="proto-survey-fieldset">
+                      <legend className="proto-survey-question">
+                        Dans « Bilan », le diagramme de flux vous paraît-il lisible ?
+                      </legend>
+                      <div className="proto-choice-stack">
+                        {SANKEY_READABILITY_OPTIONS.map((opt) => {
+                          const active = draft.sankeyReadability === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              className={`proto-choice-card ${active ? 'proto-choice-card--active' : ''}`.trim()}
+                              aria-pressed={active}
+                              onClick={() =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  sankeyReadability: opt.id as SankeyReadabilityId,
+                                }))
+                              }
+                            >
+                              <span>{opt.label}</span>
+                              <span className="proto-choice-card__check" aria-hidden="true">
+                                {active ? <CheckCircleIcon size={18} /> : null}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+
+                    <fieldset className="proto-survey-fieldset">
+                      <legend className="proto-survey-question">
+                        Garder les détails repliés (fiches « Repère », tiroirs) :
+                      </legend>
+                      <div className="proto-choice-stack">
+                        {DISCLOSURE_USEFUL_OPTIONS.map((opt) => {
+                          const active = draft.disclosureUseful === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              className={`proto-choice-card ${active ? 'proto-choice-card--active' : ''}`.trim()}
+                              aria-pressed={active}
+                              onClick={() =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  disclosureUseful: opt.id as DisclosureUsefulId,
+                                }))
+                              }
+                            >
+                              <span>{opt.label}</span>
+                              <span className="proto-choice-card__check" aria-hidden="true">
+                                {active ? <CheckCircleIcon size={18} /> : null}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  </>
+                ) : null}
+
+                {stepIndex === 2 ? (
+                  <fieldset className="proto-survey-fieldset">
+                    <div className="proto-survey-question-row">
+                      <legend className="proto-survey-question">
+                        Dans « Cercle », qu’est-ce qui vous motive sans vous mettre la pression ?
+                      </legend>
+                      <span className="proto-survey-hint-pill">
+                        {draft.socialPreferences.length} sélectionné
+                        {draft.socialPreferences.length > 1 ? 's' : ''}
+                      </span>
+                    </div>
+                    <p className="proto-survey-caption">Plusieurs choix possibles.</p>
+                    <div className="proto-choice-grid">
+                      {SOCIAL_PREFERENCE_OPTIONS.map((opt) => {
+                        const active = draft.socialPreferences.includes(opt.id);
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`proto-choice-card proto-choice-card--tile ${active ? 'proto-choice-card--active' : ''}`.trim()}
+                            aria-pressed={active}
+                            onClick={() => toggleSocialPref(opt.id)}
+                          >
+                            <span className="proto-choice-card__lead">
+                              <span className="proto-choice-card__icon" aria-hidden="true">
+                                {renderSocialPreferenceIcon(opt.id)}
+                              </span>
+                              <span>{opt.label}</span>
+                            </span>
+                            <span className="proto-choice-card__check" aria-hidden="true">
+                              {active ? <CheckCircleIcon size={18} /> : null}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ) : null}
+
+                {stepIndex === 3 ? (
+                  <>
+                    <div className="proto-field">
+                      <label htmlFor={keepInputId} className="proto-field__label">
+                        Votre coup de cœur (à garder absolument)
+                      </label>
+                      <textarea
+                        id={keepInputId}
+                        name="must_keep_p0"
+                        rows={2}
+                        className="proto-textarea proto-survey-input"
+                        placeholder="Ex. : Le Plan B en 1 clic, la vue simple du jour…"
+                        value={draft.mustKeepP0}
+                        onChange={(e) =>
+                          setDraft((prev) => ({ ...prev, mustKeepP0: e.target.value }))
+                        }
+                      />
+                    </div>
+
+                    <div className="proto-field">
+                      <label htmlFor={simplifyInputId} className="proto-field__label">
+                        Un point confus ou à simplifier ?
+                      </label>
+                      <textarea
+                        id={simplifyInputId}
+                        name="to_simplify_p1"
+                        rows={2}
+                        className="proto-textarea proto-survey-input"
+                        placeholder="Ex. : Trop d’options sur…, libellé peu clair sur…"
+                        value={draft.toSimplifyP1}
+                        onChange={(e) =>
+                          setDraft((prev) => ({ ...prev, toSimplifyP1: e.target.value }))
+                        }
+                      />
+                    </div>
+
                     <button
-                      key={opt.id}
                       type="button"
-                      className={`proto-chip ${draft.betaInterest === opt.id ? 'proto-chip--active' : ''}`.trim()}
-                      aria-pressed={draft.betaInterest === opt.id}
-                      onClick={() =>
-                        setDraft((prev) => ({ ...prev, betaInterest: opt.id as BetaInterestId }))
-                      }
+                      className="proto-disclosure-toggle"
+                      aria-expanded={showExtraComment}
+                      aria-controls={extraCommentPanelId}
+                      onClick={() => setShowExtraComment((prev) => !prev)}
                     >
-                      {opt.label}
+                      <span>Ajouter une autre remarque ou idée libre</span>
+                      <ChevronDownIcon
+                        size={16}
+                        className={`myrte-disclosure__chevron ${showExtraComment ? 'myrte-disclosure__chevron--open' : ''}`.trim()}
+                      />
                     </button>
-                  ))}
-                </div>
+
+                    {showExtraComment ? (
+                      <div id={extraCommentPanelId} className="proto-disclosure-panel">
+                        <div className="proto-field">
+                          <label htmlFor={commentInputId} className="proto-field__label">
+                            Autre remarque libre
+                          </label>
+                          <textarea
+                            id={commentInputId}
+                            name="free_comment"
+                            rows={2}
+                            className="proto-textarea proto-survey-input"
+                            placeholder="Ergonomie mobile, wording, sport manquant…"
+                            value={draft.freeComment}
+                            onChange={(e) =>
+                              setDraft((prev) => ({ ...prev, freeComment: e.target.value }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {stepIndex === 4 ? (
+                  <>
+                    <fieldset className="proto-survey-fieldset">
+                      <legend className="proto-survey-question">
+                        Partant pour tester la vraie version connectée (4 sem.) ?
+                      </legend>
+                      <div className="proto-choice-stack">
+                        {BETA_INTEREST_OPTIONS.map((opt) => {
+                          const active = draft.betaInterest === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              className={`proto-choice-card ${active ? 'proto-choice-card--active' : ''}`.trim()}
+                              aria-pressed={active}
+                              onClick={() =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  betaInterest: opt.id as BetaInterestId,
+                                }))
+                              }
+                            >
+                              <span>{opt.label}</span>
+                              <span className="proto-choice-card__check" aria-hidden="true">
+                                {active ? <CheckCircleIcon size={18} /> : null}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+
+                    <fieldset className="proto-survey-fieldset">
+                      <legend className="proto-survey-question">Votre lien avec le projet :</legend>
+                      <div className="proto-choice-grid">
+                        {TESTER_CIRCLE_OPTIONS.map((opt) => {
+                          const active = draft.testerCircle === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              className={`proto-choice-card ${active ? 'proto-choice-card--active' : ''}`.trim()}
+                              aria-pressed={active}
+                              onClick={() =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  testerCircle: opt.id as TesterCircleId,
+                                }))
+                              }
+                            >
+                              <span>{opt.label}</span>
+                              <span className="proto-choice-card__check" aria-hidden="true">
+                                {active ? <CheckCircleIcon size={18} /> : null}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+
+                    <button
+                      type="button"
+                      className="proto-disclosure-toggle"
+                      aria-expanded={showIdentityExtras}
+                      aria-controls={identityPanelId}
+                      onClick={() => setShowIdentityExtras((prev) => !prev)}
+                    >
+                      <span>
+                        Prénom &amp; appareil (facultatif · {draft.testerName.trim() || 'Anonyme'} ·{' '}
+                        {activeDeviceLabel})
+                      </span>
+                      <ChevronDownIcon
+                        size={16}
+                        className={`myrte-disclosure__chevron ${showIdentityExtras ? 'myrte-disclosure__chevron--open' : ''}`.trim()}
+                      />
+                    </button>
+
+                    {showIdentityExtras ? (
+                      <div id={identityPanelId} className="proto-disclosure-panel">
+                        <div className="proto-field">
+                          <label htmlFor={nameInputId} className="proto-field__label">
+                            Prénom ou surnom (facultatif)
+                          </label>
+                          <input
+                            id={nameInputId}
+                            name="tester_name"
+                            type="text"
+                            autoComplete="given-name"
+                            enterKeyHint="done"
+                            maxLength={60}
+                            className="proto-input proto-survey-input"
+                            placeholder="Ex. : Prisca, William, Thomas… (vide = anonyme)"
+                            value={draft.testerName}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              saveTesterName(val);
+                              setDraft((prev) => ({ ...prev, testerName: val }));
+                            }}
+                          />
+                        </div>
+
+                        <fieldset className="proto-survey-fieldset">
+                          <legend className="proto-field__label">Vous testez plutôt sur :</legend>
+                          <div className="proto-choice-stack">
+                            {DEVICE_USED_OPTIONS.map((opt) => {
+                              const active = draft.deviceUsed === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  className={`proto-choice-card ${active ? 'proto-choice-card--active' : ''}`.trim()}
+                                  aria-pressed={active}
+                                  onClick={() =>
+                                    setDraft((prev) => ({
+                                      ...prev,
+                                      deviceUsed: opt.id as DeviceUsedId,
+                                    }))
+                                  }
+                                >
+                                  <span className="proto-choice-card__lead">
+                                    <span className="proto-choice-card__icon" aria-hidden="true">
+                                      {renderDeviceIcon(opt.id)}
+                                    </span>
+                                    <span>{opt.label}</span>
+                                  </span>
+                                  <span className="proto-choice-card__check" aria-hidden="true">
+                                    {active ? <CheckCircleIcon size={18} /> : null}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
               </div>
 
-              <div className="proto-field">
-                <label htmlFor={commentInputId} className="proto-field__label">
-                  8b. Autre remarque ou idée libre
-                </label>
-                <textarea
-                  id={commentInputId}
-                  rows={2}
-                  className="proto-textarea"
-                  placeholder="Tout retour est précieux (ergonomie mobile, wording, sport manquant...)"
-                  value={draft.freeComment}
-                  onChange={(e) => {
-                    setValidationError(null);
-                    setDraft((prev) => ({ ...prev, freeComment: e.target.value }));
-                  }}
-                />
-              </div>
-
-              {validationError ? (
-                <div className="proto-inline-error" role="alert">
-                  {validationError}
-                </div>
-              ) : null}
-
-              <div className="proto-modal-footer proto-modal-footer--wrap">
-                <StatusBadge tone="neutral">
-                  {history.length > 0
-                    ? `${history.length} avis déjà enregistrés sur ce navigateur`
-                    : 'Formulaire anonyme si prénom vide'}
-                </StatusBadge>
-                <div className="proto-actions-row">
-                  <Button variant="ghost" onClick={onClose}>
-                    Annuler
-                  </Button>
+              <div className="proto-modal-footer">
+                {stepIndex === 0 ? (
+                  <span className="proto-survey-hint">
+                    <ShieldCheckIcon size={15} />
+                    <span>Anonyme par défaut</span>
+                  </span>
+                ) : (
                   <Button
+                    type="button"
+                    variant="ghost"
+                    size="md"
+                    icon={<ArrowRightIcon size={16} className="proto-icon-flip" />}
+                    onClick={goPrev}
+                  >
+                    Précédent
+                  </Button>
+                )}
+
+                {isLastStep ? (
+                  <Button
+                    key="survey-submit-btn"
+                    type="submit"
                     variant="primary"
+                    size="md"
                     icon={<SendIcon size={16} />}
                     disabled={submitting}
-                    onClick={() => void handleSubmit()}
                   >
-                    {submitting ? 'Envoi en cours...' : 'Envoyer mon avis'}
+                    {submitting ? 'Envoi en cours…' : 'Envoyer mon avis'}
                   </Button>
-                </div>
+                ) : (
+                  <Button
+                    key="survey-next-btn"
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    onClick={goNext}
+                  >
+                    <span className="proto-btn-inline">
+                      <span>Continuer</span>
+                      <ArrowRightIcon size={16} />
+                    </span>
+                  </Button>
+                )}
               </div>
-            </div>
+            </form>
           )}
-        </div>
-      </Card>
-    </div>
+        </>
+      ) : null}
+    </dialog>
   );
 }

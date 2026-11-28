@@ -104,7 +104,7 @@ for (const file of pgTapFiles) {
   const rawText = await readFile(file, 'utf8');
   // Avoid counting declarations or assertions appearing only in SQL line
   // comments; this is a lexical guard, not a replacement for pgTAP itself.
-  const text = rawText.replace(/^\\s*--[^\\r\\n]*/gm, '');
+  const text = rawText.replace(/^\s*--[^\r\n]*/gm, '');
   const planMatch = text.match(/select\s+plan\((\d+)\)/i);
   if (!planMatch) {
     failures.push(`${relative(root, file)}: pgTAP test is missing a select plan(N) declaration`);

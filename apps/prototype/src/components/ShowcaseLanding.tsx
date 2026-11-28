@@ -1,443 +1,430 @@
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import {
-  ArrowRightIcon,
-  BarChartIcon,
-  BookOpenIcon,
+  BellIcon,
   Button,
-  CalendarClockIcon,
-  Card,
   CheckCircleIcon,
-  DisclosurePanel,
-  FootprintsIcon,
-  HeartHandshakeIcon,
-  LightbulbIcon,
-  MapPinIcon,
-  MessageSquareIcon,
-  MyrteLogoMark,
-  RefreshCwIcon,
+  ChevronDownIcon,
+  LockIcon,
+  PauseCircleIcon,
+  RotateCcwIcon,
+  SendIcon,
   ShieldCheckIcon,
   SmartphoneIcon,
-  SparklesIcon,
   StatusBadge,
-  UsersIcon,
+  ZapIcon,
 } from '@myrte/ui';
+import type { SankeyOutcomeId } from '../analytics/bilan-metrics';
 import type { ViewportMode } from '../state/prototype-state';
+import { MemberAvatar } from './MemberAvatar';
+import { ShowcaseD3Sankey } from './SankeyChart';
 
 export interface ShowcaseLandingProps {
   onOpenApp: (viewport?: ViewportMode) => void;
-  onOpenSurvey: () => void;
 }
 
-export function ShowcaseLanding({ onOpenApp, onOpenSurvey }: ShowcaseLandingProps): JSX.Element {
+type HeroDemoState = 'planned' | 'plan_b' | 'rest';
+
+const SANKEY_OUTCOME_INSIGHTS: Record<
+  SankeyOutcomeId,
+  { title: string; detail: string; tone: 'success' | 'info' | 'warning' | 'neutral' | 'danger' }
+> = {
+  maintained: {
+    title: '7 séances maintenues comme prévu',
+    detail:
+      'Six séances issues du contrat initial et une sortie bonus spontanée se sont déroulées sans obstacle.',
+    tone: 'success',
+  },
+  plan_b_rescheduled: {
+    title: '2 séances sauvées via le Plan B',
+    detail:
+      'Un imprévu professionnel ou météo a bloqué le créneau initial : le Plan B préparé à froid a préservé 45 minutes actives.',
+    tone: 'info',
+  },
+  adapted: {
+    title: '1 séance adaptée sur le moment',
+    detail: 'Intensité allégée en aisance respiratoire au lieu de forcer ou de déclarer forfait.',
+    tone: 'warning',
+  },
+  rest: {
+    title: '1 repos choisi sans pénalité',
+    detail:
+      'Un repos assumé en phase de fatigue est neutralisé du dénominateur actif : zéro flamme brisée.',
+    tone: 'neutral',
+  },
+  cancelled: {
+    title: '1 séance annulée comptée honnêtement',
+    detail: 'Visible dans le flux mensuel sans message culpabilisant ni compteur rouge punitif.',
+    tone: 'danger',
+  },
+};
+
+export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Element {
+  const [heroDemo, setHeroDemo] = useState<HeroDemoState>('planned');
+  const [selectedOutcome, setSelectedOutcome] = useState<SankeyOutcomeId | null>(
+    'plan_b_rescheduled',
+  );
+  const [demoReply, setDemoReply] = useState('');
+  const [sentDemoReply, setSentDemoReply] = useState<string | null>(null);
+
+  const heroStats =
+    heroDemo === 'plan_b'
+      ? {
+          heading: 'Plan B activé : 20 min de marche active ou footing souple',
+          statusLabel: 'Séance préservée · +20 min sauvées',
+          statusTone: 'warning' as const,
+          ratioLabel: '3 / 4 cette semaine',
+          pct: 75,
+          barColor: 'var(--color-warning)',
+        }
+      : heroDemo === 'rest'
+        ? {
+            heading: 'Repos choisi ce soir · dénominateur ajusté',
+            statusLabel: 'Repos assumé · aucune pénalité',
+            statusTone: 'info' as const,
+            ratioLabel: '2 / 3 actives · 67 %',
+            pct: 67,
+            barColor: 'var(--color-info)',
+          }
+        : {
+            heading: 'Course en aisance respiratoire · 45 min',
+            statusLabel: 'Créneau prévu à 18h30',
+            statusTone: 'neutral' as const,
+            ratioLabel: '2 / 4 réalisées',
+            pct: 50,
+            barColor: 'var(--color-brand)',
+          };
+
+  const activeInsight = selectedOutcome ? SANKEY_OUTCOME_INSIGHTS[selectedOutcome] : null;
+
   return (
-    <main className="proto-landing" data-myrte-screen="Site Vitrine">
-      <section className="proto-hero">
-        <div className="proto-hero__badge">
-          <StatusBadge tone="brand" icon={<SparklesIcon size={14} />}>
-            Mémoire MBA2 EPITECH · Prototype V2 interactif
-          </StatusBadge>
-        </div>
-
-        <div className="proto-hero__title-row">
-          <MyrteLogoMark size={44} />
-          <h1 className="proto-hero__title">Bouger à son rythme. Observer, comprendre, ajuster.</h1>
-        </div>
-
-        <p className="proto-hero__lead">
-          Myrte aide les adultes qui reprennent, stabilisent ou structurent leur activité physique à
-          tenir dans la vraie vie — avec une semaine-type souple, un plan de secours activable en 1
-          clic et un cercle choisi entre proches, sans injonction ni classement punitif.
-        </p>
-
-        <div className="proto-hero__actions">
-          <Button
-            variant="primary"
-            size="lg"
-            icon={<ArrowRightIcon size={18} />}
-            data-myrte-screen="Site Vitrine"
-            data-myrte-type="button"
-            data-myrte-label="Explorer la démo interactive"
-            onClick={() => onOpenApp()}
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="proto-landing"
+      data-myrte-screen="Site Vitrine"
+    >
+      {/* 1. Asymmetric Editorial Hero */}
+      <section className="proto-vitrine-hero" aria-labelledby="showcase-hero-title">
+        <div className="proto-vitrine-hero__copy">
+          <h1
+            id="showcase-hero-title"
+            className="proto-vitrine-title"
+            data-myrte-type="titre"
+            data-myrte-label="Titre principal Vitrine"
           >
-            Explorer la démo interactive
-          </Button>
-          <Button
-            variant="secondary"
-            size="lg"
-            icon={<SmartphoneIcon size={18} />}
-            data-myrte-screen="Site Vitrine"
-            data-myrte-type="button"
-            data-myrte-label="Tester en Vue Smartphone"
-            onClick={() => onOpenApp('mobile')}
-          >
-            Tester en Vue Smartphone (390×844)
-          </Button>
-          <Button
-            variant="ghost"
-            size="lg"
-            icon={<MessageSquareIcon size={18} />}
-            data-myrte-screen="Site Vitrine"
-            data-myrte-type="button"
-            data-myrte-label="Donner mon avis (3 min)"
-            onClick={onOpenSurvey}
-          >
-            Donner mon avis (3 min)
-          </Button>
-        </div>
-      </section>
-
-      <section aria-labelledby="pillars-heading" className="proto-section">
-        <div className="proto-section__header">
-          <h2 id="pillars-heading" className="proto-section__title">
-            Trois piliers scientifiques pour durer face aux imprévus
-          </h2>
-          <p className="proto-section__subtitle">
-            Conçue selon une démarche d’Approche Projet (H1 sur l’ajustement autonome, H2
-            exploratoire sur le soutien choisi entre proches).
+            Continuer à bouger quand la semaine déraille.
+          </h1>
+          <p className="proto-vitrine-lead">
+            Myrte aide à tenir un rythme physique régulier sans perfectionnisme. Vous préparez à
+            l’avance un Plan B court de 15 à 25 minutes : quand la météo, le travail ou la fatigue
+            bousculent votre programme, vous adaptez la séance en un geste au lieu de tout laisser
+            tomber.
           </p>
-        </div>
 
-        <div className="proto-grid proto-grid--3">
-          <Card
-            padding="lg"
-            as="article"
-            data-myrte-screen="Site Vitrine"
-            data-myrte-type="card"
-            data-myrte-label="Pilier Plan de secours"
-          >
-            <div className="proto-pillar__head">
-              <StatusBadge tone="warning" icon={<CalendarClockIcon size={14} />}>
-                Hypothèse H1 · Plan B
-              </StatusBadge>
-            </div>
-            <h3 className="proto-card-title">Semaine-Type souple &amp; Plan de secours</h3>
-            <p className="proto-card-text">
-              Configurez vos créneaux relatifs sur 7 sports et pré-enregistrez une solution de repli
-              (ex. basculer du mardi soir au jeudi midi, ou passer à 25 min d’endurance). Validation
-              en 1 clic, adaptation en 3 taps max.
-            </p>
-          </Card>
-
-          <Card
-            padding="lg"
-            as="article"
-            data-myrte-screen="Site Vitrine"
-            data-myrte-type="card"
-            data-myrte-label="Pilier Bilan Sankey"
-          >
-            <div className="proto-pillar__head">
-              <StatusBadge tone="success" icon={<BarChartIcon size={14} />}>
-                Hypothèse H1 · Bilan explicable
-              </StatusBadge>
-            </div>
-            <h3 className="proto-card-title">Visualiser les séances sauvées (Sankey)</h3>
-            <p className="proto-card-text">
-              Comparez ce qui était prévu, les conditions du jour (météo, retard, fatigue, légère
-              gêne) et ce que vous avez maintenu ou adapté grâce à un diagramme de flux clair.
-            </p>
-          </Card>
-
-          <Card
-            padding="lg"
-            as="article"
-            data-myrte-screen="Site Vitrine"
-            data-myrte-type="card"
-            data-myrte-label="Pilier Cercle social"
-          >
-            <div className="proto-pillar__head">
-              <StatusBadge tone="brand" icon={<UsersIcon size={14} />}>
-                Hypothèse H2 · Soutien choisi
-              </StatusBadge>
-            </div>
-            <h3 className="proto-card-title">Cercle, Sorties locales &amp; Défis 110–115 %</h3>
-            <p className="proto-card-text">
-              Amis mutuels, bouton SOS « Coup de mou », sorties locales filtrables par ville et
-              rayon sans aucun suivi GPS, défis normalisés en % du contrat personnel et Défi
-              Coopératif global.
-            </p>
-          </Card>
-        </div>
-      </section>
-
-      <section aria-labelledby="architecture-heading" className="proto-section">
-        <div className="proto-section__header">
-          <h2 id="architecture-heading" className="proto-section__title">
-            Ergonomie en divulgation progressive &amp; aperçu du flux Sankey
-          </h2>
-          <p className="proto-section__subtitle">
-            Chaque écran privilégie l’action immédiate (Niveau 1) tout en gardant le réglage rapide
-            (Niveau 2) et les repères pédagogiques (Niveau 3) à portée de clic.
-          </p>
-        </div>
-
-        <div className="proto-grid proto-grid--2">
-          <Card
-            padding="lg"
-            variant="default"
-            data-myrte-screen="Site Vitrine"
-            data-myrte-type="card"
-            data-myrte-label="Divulgation progressive"
-          >
-            <div className="proto-pillar__head">
-              <StatusBadge tone="info" icon={<BookOpenIcon size={14} />}>
-                Divulgation progressive (Nielsen, 2006 ; Forsey et al., 2025)
-              </StatusBadge>
-            </div>
-            <h3 className="proto-card-title">Vue Pratique vs Vue Comprendre</h3>
-            <p className="proto-card-text">
-              Exemple d’une carte de séance : l’action du jour reste claire en haut, et le repère
-              pédagogique par sport s’ouvre uniquement quand vous cliquez dessus.
-            </p>
-
-            <div className="proto-preview-session">
-              <div className="proto-preview-session__top">
-                <span className="proto-inline-label">
-                  <FootprintsIcon size={16} />
-                  <span>Course à pied · EF 45 min (7 km)</span>
-                </span>
-                <StatusBadge tone="success" icon={<CheckCircleIcon size={13} />}>
-                  Prête aujourd’hui
-                </StatusBadge>
-              </div>
-              <DisclosurePanel
-                title="Comprendre l’Endurance Fondamentale (Le saviez-vous ?)"
-                icon={<LightbulbIcon size={16} />}
-                badge={<StatusBadge tone="info">Course / Trail</StatusBadge>}
-                data-myrte-screen="Site Vitrine"
-                data-myrte-type="disclosure"
-                data-myrte-label="Comprendre EF"
+          <div className="proto-vitrine-actions">
+            <div className="proto-vitrine-cta-row">
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => onOpenApp('desktop')}
+                data-myrte-type="bouton"
+                data-myrte-label="Vitrine : Tester la maquette"
               >
-                En Endurance Fondamentale (EF), vous devez pouvoir tenir une conversation sans être
-                essoufflé. C’est l’allure qui construit la régularité et limite la fatigue d’une
-                semaine sur l’autre, même après une journée de travail chargée.
-              </DisclosurePanel>
+                Tester la maquette
+              </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                icon={<SmartphoneIcon size={17} />}
+                onClick={() => onOpenApp('mobile')}
+                data-myrte-type="bouton"
+                data-myrte-label="Vitrine : Tester en format mobile"
+              >
+                Format mobile
+              </Button>
             </div>
-          </Card>
 
-          <Card
-            padding="lg"
-            variant="default"
-            data-myrte-screen="Site Vitrine"
-            data-myrte-type="chart"
-            data-myrte-label="Aperçu Sankey"
+            <div className="proto-study-gate" data-myrte-label="Accès étude désactivé">
+              <button
+                type="button"
+                className="myrte-btn myrte-btn--secondary myrte-btn--lg proto-study-btn-disabled"
+                disabled
+                aria-disabled="true"
+                aria-describedby="vitrine-study-unavailable"
+              >
+                <LockIcon size={16} />
+                <span>Accéder à l’étude</span>
+              </button>
+              <span id="vitrine-study-unavailable" className="proto-study-gate__note">
+                Pas encore disponible : l’étude de 4 semaines ouvrira après cette phase de tests sur
+                la maquette.
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <aside
+          className="proto-vitrine-artifact"
+          aria-label="Démonstration en direct du Plan B Myrte"
+          data-myrte-type="carte"
+          data-myrte-label="Vitrine : Carte live Plan B"
+        >
+          <div className="proto-vitrine-artifact__head">
+            <span className="proto-day-badge">MAR 18:30</span>
+            <StatusBadge tone={heroStats.statusTone}>{heroStats.statusLabel}</StatusBadge>
+          </div>
+
+          <h2 className="proto-vitrine-artifact__title">{heroStats.heading}</h2>
+
+          <div className="proto-demo-meter proto-vitrine-artifact__meter">
+            <div className="proto-demo-meter__head">
+              <span>Régularité active</span>
+              <strong>{heroStats.ratioLabel}</strong>
+            </div>
+            <div className="proto-progress-track">
+              <div
+                className="proto-progress-fill"
+                style={{ width: `${heroStats.pct}%`, background: heroStats.barColor }}
+              />
+            </div>
+          </div>
+
+          <div
+            className="proto-vitrine-artifact__controls"
+            role="group"
+            aria-label="Simuler la séance"
           >
-            <div className="proto-pillar__head">
-              <StatusBadge tone="success" icon={<RefreshCwIcon size={14} />}>
-                Flux mensuel H1 · Du Prévu au Réalisé
-              </StatusBadge>
-            </div>
-            <h3 className="proto-card-title">Aperçu du Diagramme de Flux Sankey</h3>
-            <p className="proto-card-text">
-              Sur 16 séances prévues, 7 ont rencontré un imprévu : 5 ont été maintenues ou sauvées
-              grâce au Plan de secours ou à l’adaptation.
-            </p>
-
-            <svg
-              viewBox="0 0 420 175"
-              className="proto-mini-sankey"
-              role="img"
-              aria-label="Aperçu schématique du flux Sankey : 16 séances prévues, 9 créneaux normaux et 7 imprévus aboutissant à 10 maintenues, 3 sauvées par Plan B, 2 adaptées et 1 repos choisi"
+            <button
+              type="button"
+              className={`proto-vitrine-choice ${heroDemo === 'planned' ? 'proto-vitrine-choice--active' : ''}`.trim()}
+              onClick={() => setHeroDemo('planned')}
             >
-              {/* Col 1 -> Col 2 ribbons */}
-              <path
-                d="M 102 36 C 145 36, 155 44, 198 44"
-                stroke="var(--color-success)"
-                strokeWidth="22"
-                strokeOpacity="0.28"
-                fill="none"
-              />
-              <path
-                d="M 102 92 C 145 92, 155 112, 198 112"
-                stroke="var(--color-warning)"
-                strokeWidth="18"
-                strokeOpacity="0.32"
-                fill="none"
-              />
+              <CheckCircleIcon size={15} />
+              <span>Créneau prévu</span>
+            </button>
+            <button
+              type="button"
+              className={`proto-vitrine-choice ${heroDemo === 'plan_b' ? 'proto-vitrine-choice--active' : ''}`.trim()}
+              onClick={() => setHeroDemo('plan_b')}
+            >
+              <ZapIcon size={15} />
+              <span>Activer le Plan B (20 min)</span>
+            </button>
+            <button
+              type="button"
+              className={`proto-vitrine-choice ${heroDemo === 'rest' ? 'proto-vitrine-choice--active' : ''}`.trim()}
+              onClick={() => setHeroDemo('rest')}
+            >
+              <PauseCircleIcon size={15} />
+              <span>Choisir du repos</span>
+            </button>
+          </div>
+        </aside>
+      </section>
 
-              {/* Col 2 -> Col 3 ribbons */}
-              <path
-                d="M 232 42 C 272 42, 278 28, 316 28"
-                stroke="var(--color-success)"
-                strokeWidth="18"
-                strokeOpacity="0.35"
-                fill="none"
-              />
-              <path
-                d="M 232 104 C 272 104, 278 72, 316 72"
-                stroke="var(--color-info)"
-                strokeWidth="10"
-                strokeOpacity="0.35"
-                fill="none"
-              />
-              <path
-                d="M 232 114 C 272 114, 278 112, 316 112"
-                stroke="var(--color-warning)"
-                strokeWidth="8"
-                strokeOpacity="0.4"
-                fill="none"
-              />
-              <path
-                d="M 232 124 C 272 124, 278 150, 316 150"
-                stroke="var(--color-text-muted)"
-                strokeWidth="5"
-                strokeOpacity="0.3"
-                fill="none"
-              />
+      {/* 2. Honest Flow Reading with Real d3-sankey */}
+      <section
+        className="proto-vitrine-section"
+        aria-labelledby="vitrine-sankey-title"
+        data-myrte-type="chart"
+        data-myrte-label="Vitrine : Sankey d3-sankey"
+      >
+        <div className="proto-vitrine-section__head">
+          <h2 id="vitrine-sankey-title" className="proto-vitrine-h2">
+            Lire vos vraies semaines plutôt qu’un score binaire.
+          </h2>
+          <p className="proto-vitrine-copy">
+            Les applications classiques écrasent tout entre « réussi » et « raté ». Le diagramme de
+            Sankey ci-dessous distingue ce qui s’est déroulé comme prévu de ce que votre Plan B a
+            permis de préserver face aux imprévus.
+          </p>
+        </div>
 
-              {/* Left node */}
-              <rect x="10" y="22" width="92" height="92" rx="8" fill="var(--color-brand)" />
-              <text x="56" y="62" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="700">
-                16 prévues
-              </text>
-              <text x="56" y="79" textAnchor="middle" fill="#ffffff" fontSize="10" opacity="0.9">
-                Contrat S1–S4
-              </text>
+        <div className="proto-vitrine-sankey-card">
+          <ShowcaseD3Sankey
+            selectedOutcome={selectedOutcome}
+            onSelectOutcome={setSelectedOutcome}
+          />
 
-              {/* Middle nodes */}
-              <rect x="198" y="18" width="34" height="54" rx="6" fill="var(--color-success)" />
-              <text
-                x="215"
-                y="49"
-                textAnchor="middle"
-                fill="#ffffff"
-                fontSize="11"
-                fontWeight="700"
-              >
-                9
-              </text>
-              <text
-                x="215"
-                y="12"
-                textAnchor="middle"
-                fill="var(--color-text-secondary)"
-                fontSize="10"
-              >
-                Normal
-              </text>
-
-              <rect x="198" y="88" width="34" height="50" rx="6" fill="var(--color-warning)" />
-              <text
-                x="215"
-                y="117"
-                textAnchor="middle"
-                fill="#ffffff"
-                fontSize="11"
-                fontWeight="700"
-              >
-                7
-              </text>
-              <text
-                x="215"
-                y="152"
-                textAnchor="middle"
-                fill="var(--color-text-secondary)"
-                fontSize="10"
-              >
-                Imprévus
-              </text>
-
-              {/* Right nodes */}
-              <rect
-                x="316"
-                y="12"
-                width="94"
-                height="32"
-                rx="6"
-                fill="var(--color-success-soft)"
-                stroke="var(--color-success)"
-              />
-              <text
-                x="363"
-                y="32"
-                textAnchor="middle"
-                fill="var(--color-success)"
-                fontSize="11"
-                fontWeight="700"
-              >
-                10 Fait
-              </text>
-
-              <rect
-                x="316"
-                y="54"
-                width="94"
-                height="32"
-                rx="6"
-                fill="var(--color-info-soft)"
-                stroke="var(--color-info)"
-              />
-              <text
-                x="363"
-                y="74"
-                textAnchor="middle"
-                fill="var(--color-info)"
-                fontSize="11"
-                fontWeight="700"
-              >
-                3 Plan B
-              </text>
-
-              <rect
-                x="316"
-                y="96"
-                width="94"
-                height="32"
-                rx="6"
-                fill="var(--color-warning-soft)"
-                stroke="var(--color-warning)"
-              />
-              <text
-                x="363"
-                y="116"
-                textAnchor="middle"
-                fill="var(--color-warning)"
-                fontSize="11"
-                fontWeight="700"
-              >
-                2 Adapté
-              </text>
-
-              <rect
-                x="316"
-                y="138"
-                width="94"
-                height="26"
-                rx="6"
-                fill="var(--color-neutral-soft)"
-                stroke="var(--color-border-strong)"
-              />
-              <text
-                x="363"
-                y="155"
-                textAnchor="middle"
-                fill="var(--color-text-secondary)"
-                fontSize="10"
-                fontWeight="600"
-              >
-                1 Repos
-              </text>
-            </svg>
-          </Card>
+          <div className="proto-vitrine-insight" role="status" aria-live="polite">
+            {activeInsight ? (
+              <>
+                <StatusBadge tone={activeInsight.tone}>{activeInsight.title}</StatusBadge>
+                <p>{activeInsight.detail}</p>
+              </>
+            ) : (
+              <p>Cliquez sur une colonne de droite pour explorer le détail d’une branche.</p>
+            )}
+          </div>
         </div>
       </section>
 
-      <footer className="proto-footer">
-        <div className="proto-footer__row">
-          <span className="proto-inline-label">
-            <ShieldCheckIcon size={16} />
-            <span>
-              Données sportives 100 % fictives de démonstration (« Le Cercle d’Axel ») · Aucun
-              diagnostic médical ni suivi GPS.
-            </span>
-          </span>
-          <span className="proto-inline-label">
-            <HeartHandshakeIcon size={16} />
-            <span>
-              <MapPinIcon size={14} /> Bassin Lunéville / Nancy · MBA2 EPITECH 2026–2027
-            </span>
-          </span>
+      {/* 3. Authentic Peer Support without Canned Messages */}
+      <section
+        className="proto-vitrine-section proto-vitrine-split"
+        aria-labelledby="vitrine-circle-title"
+      >
+        <div className="proto-vitrine-split__copy">
+          <h2 id="vitrine-circle-title" className="proto-vitrine-h2">
+            Un cercle choisi, sans messages préfabriqués.
+          </h2>
+          <p className="proto-vitrine-copy">
+            Lorsqu’un coup de mou arrive avant une séance, un bouton discret prévient uniquement vos
+            proches choisis. Pas de réponses automatiques à un clic : quelques mots sincères
+            suffisent souvent à enfiler ses chaussures pour vingt minutes.
+          </p>
+          <p className="proto-vitrine-copy proto-vitrine-copy--muted">
+            Les défis collectifs comparent la fidélité à votre propre objectif hebdomadaire, jamais
+            le nombre brut de kilomètres ni une vitesse au kilomètre.
+          </p>
         </div>
-      </footer>
+
+        <div
+          className="proto-demo-circle proto-vitrine-circle-card"
+          data-myrte-type="carte"
+          data-myrte-label="Vitrine : Cercle authentique"
+        >
+          <div className="proto-demo-circle__alert">
+            <div className="proto-demo-circle__head">
+              <div className="proto-inline-label">
+                <MemberAvatar memberId="prisca" name="Prisca M." size="md" />
+                <div>
+                  <strong>Prisca M.</strong>
+                  <div className="proto-history-meta">Course souple · 30 min · Ce soir</div>
+                </div>
+              </div>
+              <StatusBadge tone="danger" icon={<ZapIcon size={12} />}>
+                Coup de mou
+              </StatusBadge>
+            </div>
+            <p>« Fin de journée chargée, j’hésite à sortir pour mes 30 min souples ce soir… »</p>
+          </div>
+
+          <div className="proto-demo-circle__footer">
+            {sentDemoReply !== null ? (
+              <div className="proto-inline-between">
+                <StatusBadge tone="success">Envoyé : « {sentDemoReply} »</StatusBadge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<RotateCcwIcon size={14} />}
+                  onClick={() => {
+                    setSentDemoReply(null);
+                    setDemoReply('');
+                  }}
+                >
+                  Effacer
+                </Button>
+              </div>
+            ) : (
+              <form
+                className="proto-sos-reply-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = demoReply.trim();
+                  if (!trimmed) return;
+                  setSentDemoReply(trimmed);
+                }}
+              >
+                <input
+                  type="text"
+                  className="proto-input"
+                  aria-label="Écrire quelques mots libres à Prisca"
+                  placeholder="Votre propre message à Prisca…"
+                  value={demoReply}
+                  onChange={(e) => setDemoReply(e.target.value)}
+                />
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  icon={<SendIcon size={14} />}
+                  disabled={!demoReply.trim()}
+                >
+                  Envoyer
+                </Button>
+              </form>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Architectural Commitments & Scientific Foundation */}
+      <section className="proto-vitrine-section" aria-labelledby="vitrine-pledges-title">
+        <h2 id="vitrine-pledges-title" className="proto-vitrine-h2">
+          Ce que Myrte s’interdit par conception
+        </h2>
+        <div className="proto-pledges-grid">
+          <div className="proto-pledge-item">
+            <ShieldCheckIcon size={18} />
+            <div>
+              <strong>Aucune géolocalisation continue</strong>
+              <p>
+                Les sorties locales fonctionnent sur une ville repère et un rayon choisi à la main.
+              </p>
+            </div>
+          </div>
+          <div className="proto-pledge-item">
+            <BellIcon size={18} />
+            <div>
+              <strong>Aucune relance de série brisée</strong>
+              <p>
+                Pas de notifications culpabilisantes chaque soir, ni de flamme remise à zéro après
+                un repos.
+              </p>
+            </div>
+          </div>
+          <div className="proto-pledge-item">
+            <LockIcon size={18} />
+            <div>
+              <strong>Compte et recherche séparés</strong>
+              <p>
+                La participation à l’étude pilote est facultative, pseudonymisée et révocable en
+                deux clics.
+              </p>
+            </div>
+          </div>
+          <div className="proto-pledge-item">
+            <ZapIcon size={18} />
+            <div>
+              <strong>Un outil pour agir vite</strong>
+              <p>
+                La maquette sert d’abord à valider la clarté des écrans avant le lancement public de
+                l’étude.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <details
+        className="proto-native-details"
+        data-myrte-type="accordéon"
+        data-myrte-label="Vitrine : Références scientifiques"
+      >
+        <summary className="proto-native-details__summary">
+          <span>
+            Ancrage scientifique du dispositif (Plans Si-Alors, autodétermination, maintien social)
+          </span>
+          <ChevronDownIcon size={16} className="proto-native-details__chevron" />
+        </summary>
+        <div className="proto-native-details__content">
+          <ol className="proto-refs-list">
+            <li>
+              <strong>Implementation Intentions &amp; Coping Planning :</strong> Gollwitzer (1999,
+              doi:10.1037/0003-066X.54.7.493) et Sniehotta et al. (2005, doi:10.1002/ejsp.258).
+            </li>
+            <li>
+              <strong>Soutien social choisi &amp; adhérence :</strong> Stevens et al. (2019,
+              doi:10.1080/17437199.2019.1604982) et Carron et al. (1996, doi:10.1123/jsep.18.1.1).
+            </li>
+            <li>
+              <strong>Autonomie et lecture non punitive :</strong> Deci &amp; Ryan (2000,
+              doi:10.1207/S15327965PLI1104_01) et Ajzen (1991, doi:10.1016/0749-5978(91)90020-T).
+            </li>
+          </ol>
+        </div>
+      </details>
     </main>
   );
 }

@@ -1,0 +1,37 @@
+# Analyse d'Impact relative à la Protection des Données (AIPD) — Myrte (RGPD art. 35)
+
+> Ce document est un projet préparé avec l'aide d'un assistant IA à partir des textes officiels cités (RGPD art. 35, méthodologie CNIL PIA). Il ne constitue pas un conseil juridique. Seuls le code exact de région UE Supabase et l'archivage des DPA signés restent à confirmer lors du provisionnement de production avant le lancement `J0`.
+
+- **Projet :** Myrte (Application PWA d'activité physique + étude pilote 4 semaines)
+- **Responsable du traitement :** Axel Momper (particulier à titre non professionnel — MBA2 EPITECH Nancy · `momper.axel.99@gmail.com`)
+- **Date :** 2026-11-27 · **Statut :** Brouillon structuré à valider avant `J0`
+
+## 1. Description systématique des traitements
+
+- **Contexte :** Application web mobile-first aidant des adultes en reprise d'activité physique à organiser et adapter leurs séances, complétée par une étude expérimentale facultative de 4 semaines (`study_opt_in`).
+- **Volume estimé :** socle initial de 7 à 10 participants adultes volontaires (pour au moins 5 suivis complets sur 4 semaines), jusqu'à 30 participants maximum en phase pilote.
+- **Architecture :** Monorepo séparant physiquement l'application utilisateur (`apps/web`), l'interface chercheur (`apps/admin`, MFA AAL2 obligatoire) et PostgreSQL/Supabase protégé par Row Level Security (99 migrations, 99 fichiers `pgTAP`).
+- **Données exclues par conception :** aucune géolocalisation GPS, aucun traceur publicitaire/analytics tiers, aucune donnée médicale ou diagnostic clinique.
+
+## 2. Nécessité et proportionnalité
+
+- **Minimisation (art. 5.1.c) :** les données collectées se limitent strictement à l'organisation de la pratique et, sur consentement séparé, aux indicateurs `H1`/`H2` pseudonymisés.
+- **Dissociation compte / étude :** refuser ou quitter l'étude n'altère pas l'accès au compte applicatif.
+- **Droits des personnes (art. 12–22) :** pages publiques `/mentions-legales`, `/confidentialite`, `/cgu`, export JSON intégré (« Mes données », art. 20), retrait d'étude indépendant de la suppression du compte.
+
+## 3. Appréciation des risques et mesures de réduction
+
+| Risque                                                            | Vraisemblance initiale | Gravité initiale | Mesures techniques et organisationnelles en place                                                              | Risque résiduel |
+| :---------------------------------------------------------------- | :--------------------- | :--------------- | :------------------------------------------------------------------------------------------------------------- | :-------------- |
+| Accès illégitime aux données d'un autre utilisateur (IDOR / BOLA) | Modérée                | Élevée           | Isolation PostgreSQL RLS testée par 99 suites `pgTAP`, fail-closed sur les préréglages de partage              | Faible          |
+| Compromission du back-office chercheur (`apps/admin`)             | Faible                 | Élevée           | Application séparée, MFA AAL2 obligatoire, vues pseudonymisées uniquement, CSP/HSTS stricts                    | Faible          |
+| Fuite de données locales sur appareil partagé (mode hors-ligne)   | Modérée                | Modérée          | Expiration automatique à 7 jours, purge verrouillée par compte à la déconnexion (`privacy-cleanup-lock.ts`)    | Faible          |
+| Fuite de données personnelles dans les journaux ou Web Push       | Modérée                | Modérée          | Payloads Push limités à `{ category, url }`, journaux sans PII, `static-audit.mjs` bloquant les erreurs brutes | Faible          |
+| Ré-identification indirecte dans les exports de recherche         | Faible                 | Modérée          | Pseudonymisation (`P01..PNN`), table de correspondance isolée, diffusion agrégée uniquement dans le mémoire    | Faible          |
+
+## 4. Plan d'action avant `J0`
+
+- [x] Renseigner le statut d'éditeur, le contact RGPD (`momper.axel.99@gmail.com`), les durées de conservation et le volume pilote dans `LegalNoticePage.tsx`, `PrivacyPolicyPage.tsx`, `registre-traitements.md` et `aipd.md`.
+- [x] Documenter la procédure de notification de violation de données sous 72 h (art. 33–34) dans `docs/operations/INCIDENT-RGPD-72H.md`.
+- [ ] Confirmer le code exact de région UE lors du provisionnement Supabase production et archiver les DPA signés (art. 28) de Supabase et Netlify avant `J0`.
+- [ ] Valider formellement le présent document avant l'ouverture des inscriptions `J0`.
