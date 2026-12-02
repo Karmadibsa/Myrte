@@ -94,7 +94,7 @@ if not "%MISSING_PKGS%"=="" (
     )
 )
 
-python -c "import re, zlib, pathlib; from pypdf import PdfReader; p=pathlib.Path(r'%PDF_PATH%'); r=PdfReader(str(p)); n=len(r.pages); raw=p.read_bytes(); ns={'re':re,'zlib':zlib,'raw':raw,'chunks':[raw.decode('latin-1','ignore')]}; exec('for m in re.finditer(rb\'stream\\r?\\n(.*?)\\r?\\nendstream\', raw, re.S):\n try: chunks.append(zlib.decompress(m.group(1)).decode(\'latin-1\',\'ignore\'))\n except Exception: pass\n', ns); txt='\n'.join(ns['chunks']); links=len(re.findall(r'/Subtype\s*/Link', txt)); dests=len(re.findall(r'/Dest\s*\[', txt)); outlines=bool(re.search(r'/Type\s*/Outlines', txt)); assert n==43 and links>=90 and dests>=50 and outlines, (n, links, dests, outlines); print(f'[OK] PDF verifie : {n} pages, {links} liens cliquables, {dests} cibles internes, signets={outlines}')"
+python -c "import re, zlib, pathlib; from pypdf import PdfReader; p=pathlib.Path(r'%PDF_PATH%'); r=PdfReader(str(p)); n=len(r.pages); raw=p.read_bytes(); ns={'re':re,'zlib':zlib,'raw':raw,'chunks':[raw.decode('latin-1','ignore')]}; exec('for m in re.finditer(rb\'stream\\r?\\n(.*?)\\r?\\nendstream\', raw, re.S):\n try: chunks.append(zlib.decompress(m.group(1)).decode(\'latin-1\',\'ignore\'))\n except Exception: pass\n', ns); txt='\n'.join(ns['chunks']); links=len(re.findall(r'/Subtype\s*/Link', txt)); dests=len(re.findall(r'/Dest\s*\[', txt)); outlines=bool(re.search(r'/Type\s*/Outlines', txt)); assert n==45 and links>=90 and dests>=50 and outlines, (n, links, dests, outlines); print(f'[OK] PDF verifie : {n} pages, {links} liens cliquables, {dests} cibles internes, signets={outlines}')"
 if errorlevel 1 (
     echo [ERREUR] Echec du controle structurel du PDF.
     if "%NO_PAUSE%"=="0" pause
