@@ -4,15 +4,17 @@ export function LegalNoticePage() {
   return (
     <section aria-labelledby="legal-notice-title">
       <h1 id="legal-notice-title">Mentions légales</h1>
-      <p>Dernière mise à jour : 2026-11-27</p>
+      <p>Dernière mise à jour : 2026-12-04</p>
 
       <h2>Éditeur du service</h2>
       <p>
-        <strong>Myrte</strong> — Projet académique de mémoire d’innovation (MBA2 EPITECH Nancy,
-        promotion 2026–2027), édité par <strong>Axel Momper</strong>, particulier à titre non
-        professionnel. Conformément à l’article 6 III-2 de la loi n° 2004-575 du 21 juin 2004 pour
-        la confiance dans l’économie numérique (LCEN), les coordonnées postales et téléphoniques
-        personnelles de l’éditeur ne sont pas publiées ; elles sont communiquées à l’hébergeur.
+        <strong>Myrte</strong> (<code>https://myrte-app.axel-momper.fr</code>, rattaché au domaine{' '}
+        <code>axel-momper.fr</code>) — Projet académique de mémoire d’innovation (MBA2 EPITECH
+        Nancy, promotion 2026–2027), édité par <strong>Axel Momper</strong>, particulier à titre
+        non professionnel. Conformément à l’article 6 III-2 de la loi n° 2004-575 du 21 juin 2004
+        pour la confiance dans l’économie numérique (LCEN), les coordonnées postales et
+        téléphoniques personnelles de l’éditeur ne sont pas publiées ; elles sont communiquées à
+        l’hébergeur.
       </p>
       <p>Courriel de contact : momper.axel.99@gmail.com.</p>
 

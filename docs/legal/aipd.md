@@ -2,14 +2,14 @@
 
 > Ce document est un projet préparé avec l'aide d'un assistant IA à partir des textes officiels cités (RGPD art. 35, méthodologie CNIL PIA). Il ne constitue pas un conseil juridique. Seuls le code exact de région UE Supabase et l'archivage des DPA signés restent à confirmer lors du provisionnement de production avant le lancement `J0`.
 
-- **Projet :** Myrte (Application PWA d'activité physique + étude pilote 4 semaines)
+- **Projet :** Myrte (Application PWA d'activité physique + étude pilote 4 semaines — domaine cible `https://myrte-app.axel-momper.fr`)
 - **Responsable du traitement :** Axel Momper (particulier à titre non professionnel — MBA2 EPITECH Nancy · `momper.axel.99@gmail.com`)
-- **Date :** 2026-11-27 · **Statut :** Brouillon structuré à valider avant `J0`
+- **Date :** 2026-12-04 · **Statut :** Brouillon structuré à finaliser et valider avant `J0`
 
 ## 1. Description systématique des traitements
 
 - **Contexte :** Application web mobile-first aidant des adultes en reprise d'activité physique à organiser et adapter leurs séances, complétée par une étude expérimentale facultative de 4 semaines (`study_opt_in`).
-- **Volume estimé :** socle initial de 7 à 10 participants adultes volontaires (pour au moins 5 suivis complets sur 4 semaines), jusqu'à 30 participants maximum en phase pilote.
+- **Volume estimé :** socle initial de 7 à 10 participants adultes volontaires (pour au moins 5 suivis complets sur 4 semaines), plafond fixé à 15 participants maximum en phase pilote (inclusions ouvertes jusqu'au 29 mars 2027, clôture de la collecte le 30 avril 2027 ; tout dépassement éventuel serait documenté et la présente analyse mise à jour).
 - **Architecture :** Monorepo séparant physiquement l'application utilisateur (`apps/web`), l'interface chercheur (`apps/admin`, MFA AAL2 obligatoire) et PostgreSQL/Supabase protégé par Row Level Security (99 migrations, 99 fichiers `pgTAP`).
 - **Données exclues par conception :** aucune géolocalisation GPS, aucun traceur publicitaire/analytics tiers, aucune donnée médicale ou diagnostic clinique.
 
@@ -32,6 +32,6 @@
 ## 4. Plan d'action avant `J0`
 
 - [x] Renseigner le statut d'éditeur, le contact RGPD (`momper.axel.99@gmail.com`), les durées de conservation et le volume pilote dans `LegalNoticePage.tsx`, `PrivacyPolicyPage.tsx`, `registre-traitements.md` et `aipd.md`.
-- [x] Documenter la procédure de notification de violation de données sous 72 h (art. 33–34) dans `docs/operations/INCIDENT-RGPD-72H.md`.
-- [ ] Confirmer le code exact de région UE lors du provisionnement Supabase production et archiver les DPA signés (art. 28) de Supabase et Netlify avant `J0`.
+- [x] Documenter et renseigner la procédure de notification de violation de données sous 72 h (art. 33–34) dans `docs/operations/INCIDENT-RGPD-72H.md` (e-mail `momper.axel.99@gmail.com`, téléphone d'astreinte conservé hors dépôt Git).
+- [ ] Confirmer le code exact de région UE lors du provisionnement Supabase production, vérifier les coordonnées LCEN sur les profils Netlify/Supabase et archiver les DPA signés (art. 28) de Supabase et Netlify avant `J0`.
 - [ ] Valider formellement le présent document avant l'ouverture des inscriptions `J0`.
