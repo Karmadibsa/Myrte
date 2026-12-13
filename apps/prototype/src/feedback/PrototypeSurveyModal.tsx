@@ -103,27 +103,10 @@ function renderDeviceIcon(id: DeviceUsedId): ReactNode {
 async function submitSurveyDraft(draft: SurveyDraft): Promise<SubmittedSurveyRecord> {
   const fields = buildSurveyNetlifyFields(draft, FEEDBACK_APP_VERSION);
   const body = encodeSurveyNetlifyBody(fields);
-  let deliveryStatus: 'netlify' | 'local-only' = 'local-only';
-
-  if (!isLocalHostname()) {
-    try {
-      const response = await fetch('/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body,
-      });
-      if (response.ok) {
-        deliveryStatus = 'netlify';
-      }
-    } catch {
-      deliveryStatus = 'local-only';
-    }
-  }
-
-  return {
+  const record: SubmittedSurveyRecord = {
     id: `srv-${Date.now().toString(36)}`,
     createdAt: new Date().toISOString(),
-    deliveryStatus,
+    deliveryStatus: 'local-only',
     tester_name: fields.tester_name ?? '',
     tester_circle: fields.tester_circle ?? '',
     device_used: fields.device_used ?? '',
@@ -138,6 +121,37 @@ async function submitSurveyDraft(draft: SurveyDraft): Promise<SubmittedSurveyRec
     free_comment: fields.free_comment ?? '',
     app_version: fields.app_version ?? FEEDBACK_APP_VERSION,
   };
+
+  if (isLocalHostname()) {
+    try {
+      const localRes = await fetch('/__local-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'survey', record }),
+      });
+      if (localRes.ok) {
+        return { ...record, deliveryStatus: 'local-file' };
+      }
+    } catch {
+      // Static local preview fallback
+    }
+    return record;
+  }
+
+  try {
+    const response = await fetch('/__forms.html', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    });
+    if (response.ok) {
+      return { ...record, deliveryStatus: 'netlify' };
+    }
+  } catch {
+    // Offline fallback
+  }
+
+  return record;
 }
 
 export function PrototypeSurveyModal({
@@ -335,13 +349,17 @@ export function PrototypeSurveyModal({
                     <strong>
                       {lastSubmitted.deliveryStatus === 'netlify'
                         ? 'Avis transmis avec succès via Netlify Forms.'
-                        : 'Avis enregistré localement dans ce navigateur (mode aperçu local).'}
+                        : lastSubmitted.deliveryStatus === 'local-file'
+                          ? 'Avis enregistré dans .local-feedback/retours.md !'
+                          : 'Avis enregistré localement dans ce navigateur.'}
                     </strong>
                   </div>
                   <p className="proto-card-text proto-mt-2">
                     {lastSubmitted.deliveryStatus === 'netlify'
                       ? `Votre questionnaire a bien été envoyé dans le tableau ${SURVEY_FORM_NAME} pour préparer la V2.`
-                      : `En aperçu local (localhost), Netlify Forms n’est pas actif : votre avis est sauvegardé dans ce navigateur (${history.length} au total) et exportable en JSON ci-dessous.`}
+                      : lastSubmitted.deliveryStatus === 'local-file'
+                        ? `Votre avis a été sauvegardé automatiquement sur disque (.local-feedback/retours.md) et dans ce navigateur (${history.length} au total).`
+                        : `En aperçu hors serveur, votre avis est sauvegardé dans ce navigateur (${history.length} au total) et exportable en JSON ci-dessous.`}
                   </p>
                 </Card>
               </div>

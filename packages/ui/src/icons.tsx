@@ -671,3 +671,88 @@ export function ImageIcon(props: IconProps): JSX.Element {
     </SvgBase>
   );
 }
+
+export function LogOutIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" x2="9" y1="12" y2="12" />
+    </SvgBase>
+  );
+}
+
+export function WifiOffIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="M12 20h.01" />
+      <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+      <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+      <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+      <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+      <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+      <path d="m2 2 20 20" />
+    </SvgBase>
+  );
+}
+
+export function EditIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </SvgBase>
+  );
+}
+
+export function FlagIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+      <line x1="4" x2="4" y1="22" y2="15" />
+    </SvgBase>
+  );
+}
+
+export function UserXIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <line x1="17" x2="22" y1="8" y2="13" />
+      <line x1="22" x2="17" y1="8" y2="13" />
+    </SvgBase>
+  );
+}
+
+export function UserPlusIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <line x1="19" x2="19" y1="8" y2="14" />
+      <line x1="22" x2="16" y1="11" y2="11" />
+    </SvgBase>
+  );
+}
+
+export function FileTextIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" x2="8" y1="13" y2="13" />
+      <line x1="16" x2="8" y1="17" y2="17" />
+      <line x1="10" x2="8" y1="9" y2="9" />
+    </SvgBase>
+  );
+}
+
+export function CameraIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <circle cx="12" cy="13" r="3" />
+    </SvgBase>
+  );
+}

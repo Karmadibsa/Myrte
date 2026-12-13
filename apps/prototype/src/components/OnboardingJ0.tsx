@@ -12,18 +12,31 @@ import {
   TargetIcon,
   ZapIcon,
 } from '@myrte/ui';
-import type { PrototypeStoreState, QuietHoursWindow } from '../state/prototype-store';
+import { SPORTS_CATALOG, type SportId } from '../data/cercle-axel-seed';
+import {
+  addBodyMetricEntry,
+  addGoal,
+  addRoutineSlot,
+  saveQuestionnaireSubmission,
+  setBodyMetricsConsent,
+  setPersonaStudyEnrollment,
+  updateProfileIdentity,
+  type PrototypeStoreState,
+  type QuietHoursWindow,
+} from '../state/prototype-store';
+import type { LegalDocTabId } from './LegalDocsModal';
 
 export interface OnboardingJ0Props {
   store: PrototypeStoreState;
   onUpdateStore: (next: PrototypeStoreState) => void;
   onOpenConfiguredSpace: () => void;
+  onOpenLegalDoc?: (doc: LegalDocTabId) => void;
 }
 
 const ONBOARDING_STEPS = [
-  { id: 'account', shortLabel: '1. Profil', title: 'Votre profil et votre cadre RGPD' },
-  { id: 'baseline', shortLabel: '2. Repères', title: 'Votre point de départ sans jugement' },
-  { id: 'planb', shortLabel: '3. Plan B', title: 'Vos repères et votre premier Plan B' },
+  { id: 'account', shortLabel: '1. Profil & Étude', title: 'Votre profil et votre consentement' },
+  { id: 'baseline', shortLabel: '2. Repères T0', title: 'Votre point de départ sans jugement' },
+  { id: 'planb', shortLabel: '3. Plan B', title: 'Vos objectifs et votre premier Plan B' },
   { id: 'notifications', shortLabel: '4. Calme', title: 'Notifications sobres et heures calmes' },
 ] as const;
 
@@ -37,21 +50,45 @@ const VOLET_A_ITEMS: readonly string[] = [
   'A7 · Je me sens soutenu(e) par mes proches dans ma pratique.',
 ];
 
-const STARTER_GOALS: readonly { id: string; title: string; category: string }[] = [
+const HABITUAL_OBSTACLES: readonly string[] = [
+  'Fatigue',
+  'Travail / Retards',
+  'Manque de temps',
+  'Coup de mou',
+  'Météo / Gêne passagère',
+];
+
+const STARTER_GOALS: readonly {
+  id: string;
+  title: string;
+  category: 'regularity' | 'sport_cap' | 'wellbeing';
+  catLabel: string;
+  targetValue: number;
+  unit: string;
+}[] = [
   {
     id: 'reg-3',
     title: 'Tenir 3 séances par semaine',
-    category: 'Régularité',
+    category: 'regularity',
+    catLabel: 'Régularité',
+    targetValue: 12,
+    unit: 'séances / mois',
   },
   {
     id: 'cap-5k',
     title: 'Courir 5 km en aisance ou réussir 3 tractions',
-    category: 'Cap sportif',
+    category: 'sport_cap',
+    catLabel: 'Cap sportif',
+    targetValue: 5,
+    unit: 'km',
   },
   {
     id: 'wb-stairs',
     title: 'Monter 3 étages d’escaliers sans essoufflement',
-    category: 'Bien-être',
+    category: 'wellbeing',
+    catLabel: 'Bien-être',
+    targetValue: 8,
+    unit: '/ 10',
   },
 ];
 
@@ -65,6 +102,7 @@ export function OnboardingJ0({
   store,
   onUpdateStore,
   onOpenConfiguredSpace,
+  onOpenLegalDoc,
 }: OnboardingJ0Props): JSX.Element {
   const [stepIndex, setStepIndex] = useState(0);
   const [completed, setCompleted] = useState(false);
@@ -72,15 +110,27 @@ export function OnboardingJ0({
   const [firstName, setFirstName] = useState(store.onboardingDemo.firstName || 'Camille');
   const [lastName, setLastName] = useState(store.onboardingDemo.lastName || 'Laurent');
   const [city, setCity] = useState(store.onboardingDemo.city || 'Lunéville');
-  const [studyMode, setStudyMode] = useState<'app_only' | 'study_opt_in'>(
-    store.onboardingDemo.studyOptIn ? 'study_opt_in' : 'app_only',
-  );
+  const [isAdult, setIsAdult] = useState(true);
+  const [consentStudyPart, setConsentStudyPart] = useState(store.onboardingDemo.studyOptIn);
+  const [consentStudyData, setConsentStudyData] = useState(store.onboardingDemo.studyOptIn);
+
+  // Q1-Q4 + Volet A + Volet B (T0)
+  const [ageBand, setAgeBand] = useState('25-34 ans');
+  const [gender, setGender] = useState('Préfère ne pas répondre');
+  const [sportSituation, setSportSituation] = useState('Pratique irrégulière / reprise');
   const [rhythm4Weeks, setRhythm4Weeks] = useState('1 à 2 séances / sem.');
+  const [habitualObstacles, setHabitualObstacles] = useState<string[]>([
+    'Fatigue',
+    'Travail / Retards',
+  ]);
   const [voletA, setVoletA] = useState<number[]>([3, 2, 3, 3, 4, 3, 3]);
   const [b1Note, setB1Note] = useState(5);
+  const [bodyMetricsConsent, setBodyMetricsConsentLocal] = useState(false);
   const [privateWeight, setPrivateWeight] = useState('');
+
+  // Step 3: Goals + Starter slot + Plan B
   const [chosenGoalIds, setChosenGoalIds] = useState<string[]>(['reg-3', 'wb-stairs']);
-  const [starterSport, setStarterSport] = useState('Course à pied (EF)');
+  const [starterSportId, setStarterSportId] = useState<SportId>('running');
   const [starterCue, setStarterCue] = useState('Après le travail');
   const [planBCue, setPlanBCue] = useState('Marche rapide 20 min autour du quartier');
 
@@ -92,7 +142,7 @@ export function OnboardingJ0({
   const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
 
-  const studyOptIn = studyMode === 'study_opt_in';
+  const studyOptIn = consentStudyPart && consentStudyData;
   const currentStep = ONBOARDING_STEPS[stepIndex] ?? ONBOARDING_STEPS[0];
   const notifPrefs = store.notificationPrefs;
 
@@ -109,6 +159,12 @@ export function OnboardingJ0({
     moveFocusToStep();
   };
 
+  const handleToggleObstacle = (obs: string): void => {
+    setHabitualObstacles((prev) =>
+      prev.includes(obs) ? prev.filter((item) => item !== obs) : [...prev, obs],
+    );
+  };
+
   const handleToggleGoal = (id: string): void => {
     setChosenGoalIds((prev) => {
       if (prev.includes(id)) {
@@ -119,22 +175,130 @@ export function OnboardingJ0({
   };
 
   const handleFinish = (): void => {
-    onUpdateStore({
-      ...store,
-      studyOptIn,
+    let next = store;
+    const cleanFirst = firstName.trim() || 'Camille';
+    const cleanLast = lastName.trim() || 'Laurent';
+    const cleanHandle = `${
+      cleanFirst
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .replace(/[^a-z0-9]/g, '') || 'membre'
+    }.${
+      cleanLast
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .replace(/[^a-z0-9]/g, '')
+        .slice(0, 1) || 'm'
+    }`;
+
+    // 1. Update isolated new_user identity & study status (never touches Axel)
+    next = updateProfileIdentity(next, 'new_user', {
+      firstName: cleanFirst,
+      lastName: cleanLast,
+      handle: cleanHandle,
+      city,
+    });
+
+    next = setPersonaStudyEnrollment(next, 'new_user', studyOptIn);
+    next = {
+      ...next,
       onboardingDemo: {
-        ...store.onboardingDemo,
+        ...next.onboardingDemo,
         completed: true,
         studyOptIn,
-        firstName: firstName.trim() || 'Camille',
-        lastName: lastName.trim() || 'L.',
+        firstName: cleanFirst,
+        lastName: cleanLast,
         city,
         t0Completed: studyOptIn,
       },
-    });
+    };
+
+    // 2. Persist T0 if enrolled in study
+    if (studyOptIn) {
+      const voletAMap: Record<string, number> = {};
+      voletA.forEach((score, i) => {
+        voletAMap[`A${i + 1}`] = score;
+      });
+      next = saveQuestionnaireSubmission(next, 't0', {
+        submittedAt: new Date().toISOString(),
+        ageBand,
+        gender,
+        sportSituation,
+        rhythm4Weeks,
+        habitualObstacles,
+        voletA: voletAMap,
+        b1Note,
+        ...(bodyMetricsConsent && privateWeight.trim()
+          ? { privateWeightKg: privateWeight.trim() }
+          : {}),
+      });
+    }
+
+    // 3. Persist optional body metrics with explicit revocable consent for new_user only
+    next = setBodyMetricsConsent(next, 'new_user', bodyMetricsConsent);
+    if (bodyMetricsConsent && privateWeight.trim()) {
+      const parsedWeight = Number.parseFloat(privateWeight);
+      if (Number.isFinite(parsedWeight) && parsedWeight > 0) {
+        next = addBodyMetricEntry(next, 'new_user', { label: 'J0', weightKg: parsedWeight });
+      }
+    }
+
+    // 4. Persist starter goal(s) & starter Plan B slot on new_user
+    for (const goalId of chosenGoalIds) {
+      const tpl = STARTER_GOALS.find((g) => g.id === goalId);
+      if (tpl && !next.goals.some((g) => g.personaId === 'new_user' && g.title === tpl.title)) {
+        next = addGoal(next, {
+          personaId: 'new_user',
+          category: tpl.category,
+          title: tpl.title,
+          currentValue: tpl.category === 'wellbeing' ? 4 : 0,
+          targetValue: tpl.targetValue,
+          unit: tpl.unit,
+          deadlineMode: 'free',
+          deadlineLabel: 'À mon rythme',
+          visibility: store.privacyDefaults.defaultVisibility,
+        });
+      }
+    }
+
+    const sportDef = SPORTS_CATALOG.find((s) => s.id === starterSportId) ?? SPORTS_CATALOG[0]!;
+    const slotTitle = `${sportDef.label} (J0)`;
+    if (!next.routineSlots.some((r) => r.personaId === 'new_user' && r.title === slotTitle)) {
+      next = addRoutineSlot(
+        next,
+        {
+          personaId: 'new_user',
+          planningMode: 'fixed_day',
+          dayLabel: 'Jeudi',
+          timeCue:
+            starterCue === 'Pause midi'
+              ? 'noon'
+              : starterCue === 'Au réveil / Matin'
+                ? 'morning'
+                : 'after_work',
+          sportId: sportDef.id,
+          sportLabel: sportDef.label,
+          title: slotTitle,
+          tag: sportDef.tags[0] ?? 'EF',
+          plannedMinutes: sportDef.defaultMinutes,
+          plannedKm: sportDef.defaultKm,
+          plannedElevationM: 0,
+          socialContext: 'solo',
+          planBDescription: planBCue.trim() || '20 min de mobilité ou marche',
+        },
+        true,
+      );
+    }
+
+    onUpdateStore(next);
     setCompleted(true);
     moveFocusToStep();
   };
+
+  const selectedSportLabel =
+    SPORTS_CATALOG.find((s) => s.id === starterSportId)?.label ?? 'Course à pied';
 
   const liveNotificationCopy = notifPrefs.gentleSlotReminder
     ? `Rappel doux (${starterCue.toLowerCase()}) : si la journée se bouscule, votre Plan B « ${planBCue} » reste prêt.`
@@ -149,7 +313,7 @@ export function OnboardingJ0({
       className="proto-onboarding-wizard"
       data-myrte-screen="Onboarding J0"
       data-myrte-type="form"
-      data-myrte-label="Assistant Onboarding J0 à hauteur fixe"
+      data-myrte-label="Assistant Onboarding J0 complet"
     >
       <header className="proto-onboarding-wizard__head">
         <div className="proto-inline-between">
@@ -158,7 +322,7 @@ export function OnboardingJ0({
               Bienvenue, {firstName || 'Nouveau membre'}
             </h1>
             <p className="proto-history-meta">
-              Mise en route guidée en 4 étapes · aucune donnée vendue ni partagée sans accord.
+              Mise en route en 4 étapes · compte séparé de l’étude et zéro revente.
             </p>
           </div>
           {stepIndex > 0 || completed ? (
@@ -172,7 +336,7 @@ export function OnboardingJ0({
             </Button>
           ) : (
             <span className="proto-survey-counter">
-              {completed ? 'Prêt' : `${stepIndex + 1} / ${ONBOARDING_STEPS.length}`}
+              {stepIndex + 1} / {ONBOARDING_STEPS.length}
             </span>
           )}
         </div>
@@ -209,19 +373,19 @@ export function OnboardingJ0({
         {completed ? (
           <div className="proto-stack">
             <h2 ref={stepHeadingRef} tabIndex={-1} className="proto-survey-step__title">
-              Espace configuré pour {firstName} {lastName} ({city})
+              Espace configuré et enregistré pour {firstName} {lastName} ({city})
             </h2>
             <p className="proto-card-text">
               {studyOptIn
-                ? 'Compte personnel activé avec participation pseudonymisée aux repères J0, J14 et J28 (révocable dans Profil).'
-                : 'Compte personnel activé sans suivi d’étude : toutes les fonctionnalités d’adaptation restent disponibles.'}
+                ? 'Compte personnel activé avec questionnaire T0 enregistré sous pseudonyme P11 (nouvel inscrit · révocable dans Profil).'
+                : 'Compte personnel activé sans suivi d’étude (T0 sauté) : toutes les fonctionnalités d’adaptation restent disponibles.'}
             </p>
 
             <div className="proto-list-group">
               <div className="proto-list-row">
                 <strong>Activité &amp; moment repère</strong>
                 <span className="proto-card-text">
-                  {starterSport} ({starterCue})
+                  {selectedSportLabel} ({starterCue})
                 </span>
               </div>
               <div className="proto-list-row">
@@ -229,7 +393,7 @@ export function OnboardingJ0({
                 <span className="proto-card-text">{planBCue}</span>
               </div>
               <div className="proto-list-row">
-                <strong>Objectifs sélectionnés</strong>
+                <strong>Objectifs ajoutés</strong>
                 <StatusBadge tone="brand">{chosenGoalIds.length} actif(s)</StatusBadge>
               </div>
               <div className="proto-list-row">
@@ -247,15 +411,11 @@ export function OnboardingJ0({
             <h2 ref={stepHeadingRef} tabIndex={-1} className="proto-survey-step__title">
               {currentStep.title}
             </h2>
-            <p className="proto-card-text">
-              Commencez par indiquer ce que verront vos proches, puis choisissez si vous souhaitez
-              participer au volet recherche.
-            </p>
 
             <div className="proto-grid proto-grid--3">
               <div className="proto-field">
                 <label htmlFor={firstId} className="proto-field__label">
-                  Prénom (affiché entre Amis)
+                  Prénom (entre Amis)
                 </label>
                 <input
                   id={firstId}
@@ -294,49 +454,72 @@ export function OnboardingJ0({
               </div>
             </div>
 
+            <label className="proto-check-row">
+              <input
+                type="checkbox"
+                checked={isAdult}
+                onChange={(e) => setIsAdult(e.target.checked)}
+              />
+              <span>Je confirme être majeur(e) (18 ans ou plus).</span>
+            </label>
+
             <fieldset className="proto-survey-fieldset">
               <legend className="proto-field__label">
-                Dissociation compte applicatif / étude pilote (RGPD)
+                Participation volontaire à l’étude pilote 4 semaines (2 cases distinctes, non
+                obligatoires)
               </legend>
-              <div className="proto-choice-grid">
-                <button
-                  type="button"
-                  aria-pressed={!studyOptIn}
-                  className={`proto-choice-card ${!studyOptIn ? 'proto-choice-card--active' : ''}`.trim()}
-                  onClick={() => setStudyMode('app_only')}
-                >
-                  <span className="proto-choice-card__lead">
-                    <ShieldCheckIcon size={17} className="proto-choice-card__icon" />
-                    <span>Usage personnel seul</span>
+
+              <div className="proto-stack-sm">
+                <label className="proto-check-row">
+                  <input
+                    type="checkbox"
+                    checked={consentStudyPart}
+                    onChange={(e) => setConsentStudyPart(e.target.checked)}
+                  />
+                  <span>
+                    <CheckSquareIcon size={14} className="proto-inline-svg" /> Je souhaite
+                    participer volontairement à l’étude pilote (questionnaires J0, J14, J28).
                   </span>
-                  <span className="proto-choice-card__check" aria-hidden="true">
-                    {!studyOptIn ? <CheckCircleIcon size={16} /> : null}
+                </label>
+                <label className="proto-check-row">
+                  <input
+                    type="checkbox"
+                    checked={consentStudyData}
+                    onChange={(e) => setConsentStudyData(e.target.checked)}
+                  />
+                  <span>
+                    <ShieldCheckIcon size={14} className="proto-inline-svg" /> J’accepte le
+                    traitement pseudonymisé (<code>P01..P15</code>) de mes réponses académiques
+                    (retirable à tout moment dans Profil).
                   </span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={studyOptIn}
-                  className={`proto-choice-card ${studyOptIn ? 'proto-choice-card--active' : ''}`.trim()}
-                  onClick={() => setStudyMode('study_opt_in')}
-                >
-                  <span className="proto-choice-card__lead">
-                    <CheckSquareIcon size={17} className="proto-choice-card__icon" />
-                    <span>Inclure les repères d’étude (J0/J14/J28)</span>
-                  </span>
-                  <span className="proto-choice-card__check" aria-hidden="true">
-                    {studyOptIn ? <CheckCircleIcon size={16} /> : null}
-                  </span>
-                </button>
+                </label>
+              </div>
+
+              <div className="proto-inline-between proto-mt-2">
+                <StatusBadge tone={studyOptIn ? 'success' : 'neutral'}>
+                  {studyOptIn
+                    ? 'Étude activée · T0 inclus à l’étape 2'
+                    : 'Usage seul · T0 sauté automatiquement'}
+                </StatusBadge>
+                {onOpenLegalDoc ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onOpenLegalDoc('notice')}
+                  >
+                    Lire la notice d’information complète
+                  </Button>
+                ) : null}
               </div>
             </fieldset>
 
             <DisclosurePanel
-              title="Notice RGPD résumée : aucun GPS ni revente de données"
+              title="En bref : compte personnel vs étude"
               icon={<ShieldCheckIcon size={16} />}
             >
-              Votre compte Myrte fonctionne à 100 % même si vous refusez l’étude. En cas d’accord,
-              vos réponses sont analysées sous pseudonyme P01–P10 et vous pouvez vous retirer en un
-              clic dans l’onglet Profil.
+              Votre compte reste 100 % utilisable si vous laissez les cases étude décochées. Aucun
+              GPS, aucune publicité et retrait libre en 2 clics depuis Profil.
             </DisclosurePanel>
           </div>
         ) : null}
@@ -349,13 +532,64 @@ export function OnboardingJ0({
             {studyOptIn ? (
               <>
                 <p className="proto-card-text">
-                  Consigne d’étude (T0) : il n’y a ni bonne ni mauvaise réponse. Répondez selon
-                  votre réalité habituelle des quatre dernières semaines.
+                  Il n’y a ni bonne ni mauvaise réponse : ce n’est pas vous qui êtes évalué(e), mais
+                  l’application Myrte. Répondez selon votre réalité habituelle.
                 </p>
+
+                <div className="proto-grid proto-grid--3">
+                  <div className="proto-field">
+                    <label htmlFor="t0-age" className="proto-field__label">
+                      Q1 · Tranche d’âge (18+)
+                    </label>
+                    <select
+                      id="t0-age"
+                      className="proto-select"
+                      value={ageBand}
+                      onChange={(e) => setAgeBand(e.target.value)}
+                    >
+                      <option value="18-24 ans">18–24 ans</option>
+                      <option value="25-34 ans">25–34 ans</option>
+                      <option value="35-44 ans">35–44 ans</option>
+                      <option value="45-54 ans">45–54 ans</option>
+                      <option value="55+ ans">55 ans et plus</option>
+                    </select>
+                  </div>
+                  <div className="proto-field">
+                    <label htmlFor="t0-gender" className="proto-field__label">
+                      Q2 · Genre (facultatif)
+                    </label>
+                    <select
+                      id="t0-gender"
+                      className="proto-select"
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                    >
+                      <option value="Femme">Femme</option>
+                      <option value="Homme">Homme</option>
+                      <option value="Autre">Autre</option>
+                      <option value="Préfère ne pas répondre">Préfère ne pas répondre</option>
+                    </select>
+                  </div>
+                  <div className="proto-field">
+                    <label htmlFor="t0-sit" className="proto-field__label">
+                      Q3 · Situation actuelle
+                    </label>
+                    <select
+                      id="t0-sit"
+                      className="proto-select"
+                      value={sportSituation}
+                      onChange={(e) => setSportSituation(e.target.value)}
+                    >
+                      <option value="Début / Reprise douce">Début / Reprise douce</option>
+                      <option value="Pratique irrégulière / reprise">Pratique irrégulière</option>
+                      <option value="Pratique régulière">Pratique déjà régulière</option>
+                    </select>
+                  </div>
+                </div>
 
                 <div className="proto-field">
                   <span className="proto-field__label">
-                    Rythme moyen ces 4 dernières semaines :
+                    Q4 · Rythme moyen sur les 4 dernières semaines :
                   </span>
                   <div className="proto-chip-row">
                     {[
@@ -373,6 +607,28 @@ export function OnboardingJ0({
                         {opt}
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                <div className="proto-field">
+                  <span className="proto-field__label">
+                    Obstacles habituels (plusieurs choix) :
+                  </span>
+                  <div className="proto-chip-row">
+                    {HABITUAL_OBSTACLES.map((obs) => {
+                      const active = habitualObstacles.includes(obs);
+                      return (
+                        <button
+                          key={obs}
+                          type="button"
+                          className={`proto-chip ${active ? 'proto-chip--active' : ''}`.trim()}
+                          aria-pressed={active}
+                          onClick={() => handleToggleObstacle(obs)}
+                        >
+                          {obs}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -404,7 +660,7 @@ export function OnboardingJ0({
                 <div className="proto-grid proto-grid--2">
                   <div className="proto-field">
                     <label htmlFor="t0-b1" className="proto-field__label">
-                      Tenue du rythme (2 dernières semaines) : {b1Note}/10
+                      Volet B1 · Tenue sur les 2 dernières semaines : {b1Note}/10
                     </label>
                     <input
                       id="t0-b1"
@@ -416,24 +672,37 @@ export function OnboardingJ0({
                     />
                   </div>
                   <div className="proto-field">
-                    <label htmlFor={weightId} className="proto-field__label">
-                      Repère corporel privé facultatif (kg, jamais partagé)
+                    <label className="proto-check-row">
+                      <input
+                        type="checkbox"
+                        checked={bodyMetricsConsent}
+                        onChange={(e) => setBodyMetricsConsentLocal(e.target.checked)}
+                      />
+                      <span>Activer le suivi corporel privé facultatif (hors étude)</span>
                     </label>
-                    <input
-                      id={weightId}
-                      type="number"
-                      className="proto-input"
-                      placeholder="Facultatif"
-                      value={privateWeight}
-                      onChange={(e) => setPrivateWeight(e.target.value)}
-                    />
+                    {bodyMetricsConsent ? (
+                      <div className="proto-mt-1">
+                        <label htmlFor={weightId} className="proto-field__label">
+                          Poids de départ (kg, jamais partagé, sans calcul IMC)
+                        </label>
+                        <input
+                          id={weightId}
+                          type="number"
+                          step="0.1"
+                          className="proto-input"
+                          placeholder="Ex. 74.5"
+                          value={privateWeight}
+                          onChange={(e) => setPrivateWeight(e.target.value)}
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </>
             ) : (
               <div className="proto-stack">
                 <div className="proto-consent-box">
-                  <strong>Parcours libre activé (sans questionnaire d’étude)</strong>
+                  <strong>Parcours libre activé (questionnaire T0 automatiquement sauté)</strong>
                   <p className="proto-card-text">
                     Conformément au RGPD, vous accédez immédiatement aux mêmes outils de Plan B,
                     d’objectifs et de Cercle sans remplir les mesures de recherche T0.
@@ -442,7 +711,10 @@ export function OnboardingJ0({
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => setStudyMode('study_opt_in')}
+                      onClick={() => {
+                        setConsentStudyPart(true);
+                        setConsentStudyData(true);
+                      }}
                     >
                       Finalement, activer les repères d’étude T0
                     </Button>
@@ -503,7 +775,7 @@ export function OnboardingJ0({
                         <strong>{goal.title}</strong>
                       </span>
                       <StatusBadge tone={selected ? 'brand' : 'neutral'}>
-                        {goal.category}
+                        {goal.catLabel}
                       </StatusBadge>
                     </div>
                   </button>
@@ -519,14 +791,14 @@ export function OnboardingJ0({
                 <select
                   id="j0-sport"
                   className="proto-input"
-                  value={starterSport}
-                  onChange={(e) => setStarterSport(e.target.value)}
+                  value={starterSportId}
+                  onChange={(e) => setStarterSportId(e.target.value as SportId)}
                 >
-                  <option value="Course à pied (EF)">Course à pied (EF)</option>
-                  <option value="Renforcement musculaire">Renforcement musculaire</option>
-                  <option value="Marche active">Marche active</option>
-                  <option value="Trail">Trail</option>
-                  <option value="Vélo">Vélo</option>
+                  {SPORTS_CATALOG.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="proto-field">
@@ -756,6 +1028,7 @@ export function OnboardingJ0({
                 variant="primary"
                 size="sm"
                 icon={<ArrowRightIcon size={15} />}
+                disabled={!isAdult}
                 onClick={() => goToStep(stepIndex + 1)}
               >
                 Continuer
@@ -768,7 +1041,7 @@ export function OnboardingJ0({
                 icon={<CheckCircleIcon size={15} />}
                 onClick={handleFinish}
               >
-                Créer mon espace
+                Créer et enregistrer mon espace
               </Button>
             )}
           </>

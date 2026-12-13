@@ -1,9 +1,18 @@
-import { lazy, Suspense, useEffect, useState, type JSX } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { AppShell } from './components/AppShell';
+import type { AuthModalMode } from './components/AuthFlowModal';
+import type { LegalDocTabId } from './components/LegalDocsModal';
 import { PrototypeToolbar } from './components/PrototypeToolbar';
 import { ShowcaseLanding } from './components/ShowcaseLanding';
+import { UndoToast } from './components/UndoToast';
 import { runViewTransition } from './utils/view-transition';
 
+const AuthFlowModal = lazy(() =>
+  import('./components/AuthFlowModal').then((m) => ({ default: m.AuthFlowModal })),
+);
+const LegalDocsModal = lazy(() =>
+  import('./components/LegalDocsModal').then((m) => ({ default: m.LegalDocsModal })),
+);
 const FeedbackWidget = lazy(() =>
   import('./feedback/FeedbackWidget').then((m) => ({ default: m.FeedbackWidget })),
 );
@@ -42,6 +51,7 @@ import {
   createInitialPrototypeStore,
   loadPrototypeStore,
   savePrototypeStore,
+  signInDemo,
   type PrototypeStoreState,
 } from './state/prototype-store';
 
@@ -53,9 +63,9 @@ function resolveFallbackScreen(prefs: PrototypePrefs): string {
   const index =
     prefs.activeTab === 'today'
       ? 1
-      : prefs.activeTab === 'circle'
+      : prefs.activeTab === 'goals'
         ? 2
-        : prefs.activeTab === 'goals'
+        : prefs.activeTab === 'circle'
           ? 3
           : prefs.activeTab === 'summary'
             ? 4
@@ -88,7 +98,15 @@ export function App(): JSX.Element {
   const [surveyHistory, setSurveyHistory] = useState<SubmittedSurveyRecord[]>(() =>
     loadSurveyHistory(),
   );
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode | null>(null);
+  const [legalDocTab, setLegalDocTab] = useState<LegalDocTabId | null>(null);
   const [store, setStore] = useState<PrototypeStoreState>(() => loadPrototypeStore());
+  const undoIdRef = useRef(0);
+  const [undoState, setUndoState] = useState<{
+    id: number;
+    message: string;
+    previousStore: PrototypeStoreState;
+  } | null>(null);
 
   useEffect(() => {
     const syncAdminLocation = (): void => {
@@ -104,6 +122,10 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', prefs.theme);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', prefs.theme === 'dark' ? '#0f0e14' : '#f7f6f3');
+    }
     savePrototypePrefs(prefs);
   }, [prefs]);
 
@@ -125,15 +147,37 @@ export function App(): JSX.Element {
     viewMode: effectiveViewMode,
   };
 
-  const handleUpdateStore = (next: PrototypeStoreState): void => {
+  const handleUpdateStore = (next: PrototypeStoreState, undoMessage?: string): void => {
+    if (undoMessage) {
+      undoIdRef.current += 1;
+      setUndoState({
+        id: undoIdRef.current,
+        message: undoMessage,
+        previousStore: store,
+      });
+    } else {
+      setUndoState(null);
+    }
     setStore(next);
     savePrototypeStore(next);
   };
+
+  const handleUndo = (): void => {
+    if (!undoState) return;
+    setStore(undoState.previousStore);
+    savePrototypeStore(undoState.previousStore);
+    setUndoState(null);
+  };
+
+  const handleDismissUndo = useCallback((): void => {
+    setUndoState(null);
+  }, []);
 
   const handleResetDemo = (): void => {
     const fresh = createInitialPrototypeStore();
     setStore(fresh);
     savePrototypeStore(fresh);
+    setUndoState(null);
     setUiCustomization({ ...DEFAULT_UI_CUSTOMIZATION });
   };
 
@@ -195,6 +239,9 @@ export function App(): JSX.Element {
   };
 
   const handleChangePersona = (persona: PersonaId): void => {
+    if (store.authDemo.status !== 'signed_in' && persona !== 'admin') {
+      handleUpdateStore(signInDemo(store, store.authDemo.email));
+    }
     runViewTransition(() => {
       updatePrefs({ persona });
     }, 'main-content');
@@ -236,6 +283,70 @@ export function App(): JSX.Element {
     setFeedbackHistory([]);
   };
 
+  const handleSignedIn = (email: string): void => {
+    handleUpdateStore(signInDemo(store, email));
+    handleOpenApp();
+  };
+
+  const handleSignedUp = (payload: {
+    firstName: string;
+    lastName: string;
+    email: string;
+  }): void => {
+    const signed = signInDemo(store, payload.email);
+    const cleanHandle = `${
+      payload.firstName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .replace(/[^a-z0-9]/g, '') || 'membre'
+    }.${
+      payload.lastName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .replace(/[^a-z0-9]/g, '')
+        .slice(0, 1) || 'm'
+    }`;
+    handleUpdateStore({
+      ...signed,
+      goals: signed.goals.filter((g) => g.personaId !== 'new_user'),
+      routineSlots: signed.routineSlots.filter((r) => r.personaId !== 'new_user'),
+      sessions: signed.sessions.filter((s) => s.personaId !== 'new_user'),
+      bodyMetrics: {
+        ...signed.bodyMetrics,
+        new_user: { showPrivateMetrics: false, weightKg: [], waistCm: [] },
+      },
+      profileOverrides: {
+        ...signed.profileOverrides,
+        new_user: {
+          ...signed.profileOverrides.new_user,
+          firstName: payload.firstName,
+          lastName: payload.lastName,
+          handle: cleanHandle,
+        },
+      },
+      onboardingDemo: {
+        ...signed.onboardingDemo,
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        completed: false,
+      },
+    });
+    runViewTransition(() => {
+      updatePrefs({ viewMode: 'app', persona: 'new_user', activeTab: 'today' });
+    }, 'main-content');
+    scrollToTop();
+  };
+
+  const handleContinueDemoAxel = (): void => {
+    handleUpdateStore(signInDemo(store, store.authDemo.email));
+    runViewTransition(() => {
+      updatePrefs({ viewMode: 'app', persona: 'axel' });
+    }, 'main-content');
+    scrollToTop();
+  };
+
   return (
     <div
       className={`proto-root ${feedbackMode === 'selecting' ? 'proto-root--selecting' : ''}`.trim()}
@@ -251,6 +362,7 @@ export function App(): JSX.Element {
         theme={prefs.theme}
         persona={effectivePersona}
         feedbackActive={feedbackMode !== 'idle'}
+        feedbackCount={feedbackHistory.length}
         surveyOpen={surveyOpen}
         standaloneAdmin={standaloneAdmin}
         onChangeViewMode={handleChangeViewMode}
@@ -258,6 +370,7 @@ export function App(): JSX.Element {
         onToggleTheme={handleToggleTheme}
         onChangePersona={handleChangePersona}
         onStartFeedback={handleStartFeedback}
+        onOpenFeedbackHistory={() => handleOpenFeedbackMode('history')}
         onOpenSurvey={handleOpenSurvey}
         onExitStandaloneAdmin={handleExitStandaloneAdmin}
       />
@@ -290,16 +403,57 @@ export function App(): JSX.Element {
               onRecordSubmitted={handleSurveySubmitted}
             />
           ) : null}
+
+          {authModalMode !== null ? (
+            <AuthFlowModal
+              open
+              mode={authModalMode}
+              defaultEmail={store.authDemo.email || 'camille.demo@exemple.fr'}
+              onChangeMode={setAuthModalMode}
+              onClose={() => setAuthModalMode(null)}
+              onSignedIn={handleSignedIn}
+              onSignedUp={handleSignedUp}
+              onPasswordChanged={() =>
+                handleUpdateStore({
+                  ...store,
+                  authDemo: {
+                    ...store.authDemo,
+                    lastPasswordChangedAt: new Date().toISOString(),
+                  },
+                })
+              }
+              onContinueDemoAxel={handleContinueDemoAxel}
+              onOpenLegalDoc={(doc) => {
+                setAuthModalMode(null);
+                setLegalDocTab(doc);
+              }}
+            />
+          ) : null}
+
+          {legalDocTab !== null ? (
+            <LegalDocsModal
+              open
+              activeDoc={legalDocTab}
+              onChangeDoc={setLegalDocTab}
+              onClose={() => setLegalDocTab(null)}
+              onStartBugFeedback={() => setFeedbackMode('selecting')}
+            />
+          ) : null}
         </Suspense>
       ) : null}
 
       {effectiveViewMode === 'landing' ? (
-        <ShowcaseLanding onOpenApp={handleOpenApp} />
+        <ShowcaseLanding
+          onOpenApp={handleOpenApp}
+          onOpenAuth={(mode) => setAuthModalMode(mode)}
+          onOpenLegalDoc={(doc) => setLegalDocTab(doc)}
+        />
       ) : (
         <AppShell
           viewportMode={standaloneAdmin ? 'desktop' : prefs.viewportMode}
           persona={effectivePersona}
           activeTab={prefs.activeTab}
+          theme={prefs.theme}
           feedbackCount={feedbackHistory.length}
           store={store}
           uiCustomization={uiCustomization}
@@ -307,10 +461,19 @@ export function App(): JSX.Element {
           onUpdateStore={handleUpdateStore}
           onChangeTab={handleChangeTab}
           onSwitchPersona={handleChangePersona}
+          onToggleTheme={handleToggleTheme}
           onOpenFeedback={handleOpenFeedbackMode}
+          onOpenAuth={(mode) => setAuthModalMode(mode)}
+          onOpenLegalDoc={(doc) => setLegalDocTab(doc)}
           onResetDemo={handleResetDemo}
         />
       )}
+
+      <UndoToast
+        toast={undoState ? { id: undoState.id, message: undoState.message } : null}
+        onUndo={handleUndo}
+        onDismiss={handleDismissUndo}
+      />
     </div>
   );
 }

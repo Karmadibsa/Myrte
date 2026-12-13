@@ -13,6 +13,7 @@ export interface FeedComment {
   authorName: string;
   text: string;
   isPrivateForAuthor: boolean;
+  editedAt?: string;
 }
 
 export interface FeedPost {
@@ -28,6 +29,42 @@ export interface FeedPost {
   reactions: Record<ReactionKind, number>;
   myReaction?: ReactionKind;
   comments: FeedComment[];
+  photoDataUrl?: string;
+  photoCaption?: string;
+  editedAt?: string;
+  reported?: boolean;
+}
+
+export interface FriendRequestItem {
+  id: string;
+  memberId: string;
+  memberName: string;
+  city: string;
+  mutualCount: number;
+  kind: 'friend' | 'close_friend';
+  direction: 'incoming' | 'outgoing';
+  note?: string;
+}
+
+export interface RelationOverride {
+  memberId: string;
+  shareSessions: 'inherit' | 'allow' | 'deny';
+  shareGoals: 'inherit' | 'allow' | 'deny';
+  sharePlanB: 'inherit' | 'allow' | 'deny';
+  allowSos: boolean;
+  allowEncouragements: boolean;
+}
+
+export interface CustomChallengeItem {
+  id: string;
+  title: string;
+  format: 'effort' | 'relay' | 'bingo' | 'caps' | 'teams' | 'coop';
+  duration: '1w' | '4w';
+  startMode: 'today' | 'next_monday';
+  targetSummary: string;
+  participantIds: string[];
+  joined: boolean;
+  createdByPersona: 'axel' | 'prisca' | 'stephane' | 'new_user';
 }
 
 export const INITIAL_FEED_POSTS: FeedPost[] = [
@@ -238,3 +275,28 @@ export const LOCAL_OUTINGS_SEED: readonly LocalOuting[] = [
     participantsCount: 4,
   },
 ];
+
+export const INITIAL_FRIEND_REQUESTS: FriendRequestItem[] = [
+  {
+    id: 'req-florian-cf',
+    memberId: 'florian',
+    memberName: 'Florian M.',
+    city: 'Lunéville',
+    mutualCount: 3,
+    kind: 'close_friend',
+    direction: 'incoming',
+    note: 'Souhaite activer le lien réciproque Ami proche ★ (SOS + boosts)',
+  },
+  {
+    id: 'req-nina-friend',
+    memberId: 'nina',
+    memberName: 'Nina L.',
+    city: 'Lunéville',
+    mutualCount: 2,
+    kind: 'friend',
+    direction: 'incoming',
+    note: 'Rencontrée au Blablarun de Lunéville',
+  },
+];
+
+export const DEFAULT_RELATION_OVERRIDES: Record<string, RelationOverride> = {};

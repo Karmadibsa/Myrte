@@ -56,10 +56,16 @@ export interface FeedbackContextMeta {
   appVersion: string;
 }
 
+export interface FeedbackRuntimeDiagnostics {
+  errors: string[];
+  networkFailures: string[];
+  userBreadcrumbs: string[];
+}
+
 export interface SubmittedFeedbackRecord {
   id: string;
   createdAt: string;
-  deliveryStatus: 'netlify' | 'local-only';
+  deliveryStatus: 'netlify' | 'local-file' | 'local-only';
   feedback_type: FeedbackKind;
   title: string;
   description: string;
@@ -78,6 +84,7 @@ export interface SubmittedFeedbackRecord {
   viewport_mode: string;
   theme: ThemeMode;
   persona: PersonaId;
+  diagnostics?: FeedbackRuntimeDiagnostics;
   app_version: string;
 }
 

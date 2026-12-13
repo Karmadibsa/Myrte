@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import {
   getMemberAvatarTone,
   getMemberInitials,
@@ -6,8 +6,9 @@ import {
 } from '../data/member-avatars';
 
 export interface MemberAvatarProps {
-  memberId?: string;
+  memberId?: string | undefined;
   name: string;
+  avatarUrl?: string | undefined;
   size?: 'sm' | 'md' | 'lg';
 }
 
@@ -17,18 +18,28 @@ const AVATAR_SIZE_PX: Record<'sm' | 'md' | 'lg', number> = {
   lg: 48,
 };
 
-export function MemberAvatar({ memberId, name, size = 'md' }: MemberAvatarProps): JSX.Element {
+export function MemberAvatar({
+  memberId,
+  name,
+  avatarUrl: customAvatarUrl,
+  size = 'md',
+}: MemberAvatarProps): JSX.Element {
   const [failed, setFailed] = useState(false);
-  const avatarUrl = resolveMemberAvatarUrl(memberId, name);
+  const resolvedAvatarUrl = customAvatarUrl || resolveMemberAvatarUrl(memberId, name);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [resolvedAvatarUrl]);
+
   const sizeClass = size === 'sm' ? 'proto-avatar--sm' : size === 'lg' ? 'proto-avatar--lg' : '';
   const px = AVATAR_SIZE_PX[size];
 
-  if (avatarUrl && !failed) {
+  if (resolvedAvatarUrl && !failed) {
     return (
       <span className={`proto-avatar proto-avatar--photo ${sizeClass}`.trim()} aria-hidden="true">
         <img
           className="proto-avatar__img"
-          src={avatarUrl}
+          src={resolvedAvatarUrl}
           alt=""
           width={px}
           height={px}

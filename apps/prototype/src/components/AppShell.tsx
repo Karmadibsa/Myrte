@@ -1,32 +1,36 @@
-import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react';
+import { lazy, Suspense, useEffect, useState, type JSX } from 'react';
 import {
   BarChartIcon,
+  Button,
   CalendarCheckIcon,
-  ChevronRightIcon,
-  DownloadIcon,
+  Card,
   LockIcon,
-  MessageSquareIcon,
-  MoreHorizontalIcon,
+  RefreshCwIcon,
   RotateCcwIcon,
-  ShieldCheckIcon,
-  SlidersIcon,
   TargetIcon,
+  UserIcon,
+  UserPlusIcon,
   UsersIcon,
+  WifiOffIcon,
 } from '@myrte/ui';
 import type { FeedbackWidgetMode } from '../feedback/feedback-types';
 import {
   getAppTabInfo,
-  getPersonaInfo,
   type AppTabId,
   type PersonaId,
+  type ThemeMode,
   type UiCustomizationPrefs,
   type ViewportMode,
 } from '../state/prototype-state';
 import type { ActivePersonaId } from '../data/cercle-axel-seed';
 import type { PrototypeStoreState } from '../state/prototype-store';
-import { downloadPersonalExportJson, PERSONA_FULL_NAME } from '../utils/personal-export';
-import { MemberAvatar } from './MemberAvatar';
+import type { AuthModalMode } from './AuthFlowModal';
+import type { LegalDocTabId } from './LegalDocsModal';
+import type { GoalsSubTab } from './GoalsRoutineTab';
+import type { QuestionnaireMilestoneId } from './QuestionnairesDemo';
+import type { SummarySubTab } from './SummaryTab';
 import { TodayTab } from './TodayTab';
+import { ViewSkeleton } from './ViewFeedback';
 
 const AdminDashboard = lazy(() =>
   import('./AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
@@ -45,29 +49,32 @@ export interface AppShellProps {
   viewportMode: ViewportMode;
   persona: PersonaId;
   activeTab: AppTabId;
+  theme: ThemeMode;
   feedbackCount: number;
   store: PrototypeStoreState;
   uiCustomization: UiCustomizationPrefs;
   onChangeUiCustomization: (next: UiCustomizationPrefs) => void;
-  onUpdateStore: (next: PrototypeStoreState) => void;
+  onUpdateStore: (next: PrototypeStoreState, undoMessage?: string) => void;
   onChangeTab: (tab: AppTabId) => void;
   onSwitchPersona: (persona: PersonaId) => void;
+  onToggleTheme: () => void;
   onOpenFeedback: (mode: FeedbackWidgetMode) => void;
+  onOpenAuth: (mode: AuthModalMode) => void;
+  onOpenLegalDoc: (doc: LegalDocTabId) => void;
   onResetDemo: () => void;
 }
 
-type PrimaryTabId = Exclude<AppTabId, 'profile'>;
+const DIRECT_TAB_IDS: readonly AppTabId[] = ['today', 'goals', 'circle', 'summary', 'profile'];
 
-const PRIMARY_TAB_IDS: readonly PrimaryTabId[] = ['today', 'goals', 'circle', 'summary'];
-
-const MOBILE_SHORT_LABELS: Record<PrimaryTabId, string> = {
+const MOBILE_SHORT_LABELS: Record<AppTabId, string> = {
   today: "Aujourd'hui",
   goals: 'Objectifs',
   circle: 'Cercle',
   summary: 'Bilan',
+  profile: 'Profil',
 };
 
-function TabIcon({ id, size = 18 }: { id: PrimaryTabId; size?: number }): JSX.Element {
+function TabIcon({ id, size = 18 }: { id: AppTabId; size?: number }): JSX.Element {
   switch (id) {
     case 'today':
       return <CalendarCheckIcon size={size} />;
@@ -77,6 +84,8 @@ function TabIcon({ id, size = 18 }: { id: PrimaryTabId; size?: number }): JSX.El
       return <TargetIcon size={size} />;
     case 'summary':
       return <BarChartIcon size={size} />;
+    case 'profile':
+      return <UserIcon size={size} />;
   }
 }
 
@@ -102,224 +111,215 @@ export function AppShell({
   viewportMode,
   persona,
   activeTab,
+  theme,
   feedbackCount,
   store,
   uiCustomization,
   onChangeUiCustomization,
   onUpdateStore,
   onChangeTab,
-  onSwitchPersona,
+  onSwitchPersona: _onSwitchPersona,
+  onToggleTheme,
   onOpenFeedback,
+  onOpenAuth,
+  onOpenLegalDoc,
   onResetDemo,
 }: AppShellProps): JSX.Element {
   const isNarrowViewport = useIsNarrowViewport();
   const effectiveViewportMode: ViewportMode = isNarrowViewport ? 'mobile' : viewportMode;
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreTriggerRef = useRef<HTMLButtonElement>(null);
-  const morePanelRef = useRef<HTMLDivElement>(null);
+  const [goalsInitialSubTab, setGoalsInitialSubTab] = useState<GoalsSubTab>('goals');
+  const [summaryInitialSubTab, setSummaryInitialSubTab] = useState<SummarySubTab>('overview');
+  const [summaryInitialJalon, setSummaryInitialJalon] = useState<QuestionnaireMilestoneId>('j14');
 
   const currentTabInfo = getAppTabInfo(activeTab);
-  const isSpecialView = persona === 'new_user' || persona === 'admin';
-  const activePersonaId: ActivePersonaId =
-    persona === 'axel' || persona === 'prisca' || persona === 'stephane' ? persona : 'axel';
-  const personaInfo = getPersonaInfo(activePersonaId);
-
-  useEffect(() => {
-    setMoreOpen(false);
-  }, [persona, viewportMode, activeTab]);
-
-  useEffect(() => {
-    if (!moreOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setMoreOpen(false);
-        moreTriggerRef.current?.focus();
-      }
-    };
-
-    const handlePointerDown = (event: PointerEvent): void => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (morePanelRef.current?.contains(target) || moreTriggerRef.current?.contains(target)) {
-        return;
-      }
-      setMoreOpen(false);
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('pointerdown', handlePointerDown);
-    };
-  }, [moreOpen]);
+  const showOnboardingWizard = persona === 'new_user' && !store.onboardingDemo.completed;
+  const isSpecialView = persona === 'admin' || showOnboardingWizard;
+  const activePersonaId: ActivePersonaId = persona === 'admin' ? 'axel' : persona;
 
   const screenAttr =
     persona === 'admin'
       ? 'Vue Admin Chercheur'
-      : persona === 'new_user'
+      : showOnboardingWizard
         ? 'Onboarding J0 & Questionnaire T0'
         : `Onglet : ${currentTabInfo.label}`;
 
   const contentKey = isSpecialView ? persona : `${activePersonaId}-${activeTab}`;
-  const isCloisonne = store.commentPrivacy === 'cloisonne';
-  const isMoreHighlighted = moreOpen || activeTab === 'profile';
+  const isSignedOutOrDeleted = store.authDemo.status !== 'signed_in' && persona !== 'admin';
 
-  const moreMenuContent = (
-    <div id="proto-more-menu" ref={morePanelRef} role="menu" aria-label="Menu Plus">
-      <button
-        type="button"
-        role="menuitem"
-        className="proto-more-item proto-more-item--identity"
-        onClick={() => {
-          setMoreOpen(false);
-          onChangeTab('profile');
-        }}
-      >
-        <MemberAvatar
-          memberId={activePersonaId}
-          name={PERSONA_FULL_NAME[activePersonaId]}
-          size="md"
-        />
-        <span className="proto-more-identity-text">
-          <strong>{PERSONA_FULL_NAME[activePersonaId]}</strong>
-          <span className="proto-more-sub">{personaInfo.rhythmSummary.split('·')[0]?.trim()}</span>
-        </span>
-        <ChevronRightIcon size={15} className="proto-more-trail" />
-      </button>
+  const handleSelectDirectTab = (tabId: AppTabId): void => {
+    if (tabId === 'goals') {
+      setGoalsInitialSubTab('goals');
+    } else if (tabId === 'summary') {
+      setSummaryInitialSubTab('overview');
+    }
+    onChangeTab(tabId);
+  };
 
-      <hr className="proto-more-sep" />
+  const offlineBanner =
+    store.offlineDemo.simulatedOffline || store.offlineDemo.pendingSyncCount > 0 ? (
+      <div className="proto-offline-banner" role="status" aria-live="polite">
+        <div className="proto-inline-label">
+          <WifiOffIcon size={16} />
+          <span>
+            {store.offlineDemo.simulatedOffline
+              ? 'Mode hors-ligne actif · saisies conservées localement jusqu’à 7 jours'
+              : `${store.offlineDemo.pendingSyncCount} saisie(s) locale(s) en attente de synchronisation`}
+          </span>
+        </div>
+        <div className="proto-actions-row">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCwIcon size={14} />}
+            onClick={() =>
+              onUpdateStore({
+                ...store,
+                offlineDemo: {
+                  simulatedOffline: false,
+                  pendingSyncCount: 0,
+                  lastSyncedAt: new Date().toISOString(),
+                },
+                authDemo: {
+                  ...store.authDemo,
+                  hasUnsyncedDrafts: false,
+                },
+              })
+            }
+          >
+            Synchroniser
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => onChangeTab('profile')}>
+            Mes données
+          </Button>
+        </div>
+      </div>
+    ) : null;
 
-      <button
-        type="button"
-        role="switch"
-        aria-checked={isCloisonne}
-        className="proto-more-item proto-more-item--switch"
-        onClick={() =>
-          onUpdateStore({
-            ...store,
-            commentPrivacy: isCloisonne ? 'salon_convivial' : 'cloisonne',
-          })
-        }
-      >
-        <span className="proto-more-icon">
-          <LockIcon size={16} />
-        </span>
-        <span>Cloisonné</span>
-        <span
-          className={`proto-switch ${isCloisonne ? 'proto-switch--on' : ''}`.trim()}
-          aria-hidden="true"
-        >
-          <span className="proto-switch__thumb" />
-        </span>
-      </button>
-
-      <button
-        type="button"
-        role="switch"
-        aria-checked={store.studyOptIn}
-        className="proto-more-item proto-more-item--switch"
-        onClick={() => onUpdateStore({ ...store, studyOptIn: !store.studyOptIn })}
-      >
-        <span className="proto-more-icon">
-          <ShieldCheckIcon size={16} />
-        </span>
-        <span>Participation étude</span>
-        <span
-          className={`proto-switch ${store.studyOptIn ? 'proto-switch--on' : ''}`.trim()}
-          aria-hidden="true"
-        >
-          <span className="proto-switch__thumb" />
-        </span>
-      </button>
-
-      <hr className="proto-more-sep" />
-
-      <button
-        type="button"
-        role="menuitem"
-        className="proto-more-item"
-        onClick={() => {
-          downloadPersonalExportJson(activePersonaId, store);
-          setMoreOpen(false);
-        }}
-      >
-        <span className="proto-more-icon">
-          <DownloadIcon size={16} />
-        </span>
-        <span>Exporter (.json)</span>
-      </button>
-
-      <button
-        type="button"
-        role="menuitem"
-        className="proto-more-item"
-        data-myrte-feedback-ui="true"
-        onClick={() => {
-          setMoreOpen(false);
-          onOpenFeedback('history');
-        }}
-      >
-        <span className="proto-more-icon">
-          <MessageSquareIcon size={16} />
-        </span>
-        <span>Mes retours</span>
-        <span className="proto-more-badge myrte-tabular">{feedbackCount}</span>
-      </button>
-
-      <button
-        type="button"
-        role="menuitem"
-        className="proto-more-item"
-        onClick={() => {
-          setMoreOpen(false);
-          onChangeTab('profile');
-        }}
-      >
-        <span className="proto-more-icon">
-          <SlidersIcon size={16} />
-        </span>
-        <span>Profil &amp; réglages</span>
-        <ChevronRightIcon size={15} className="proto-more-trail" />
-      </button>
-
-      <button
-        type="button"
-        role="menuitem"
-        className="proto-more-item proto-more-item--danger"
-        onClick={() => {
-          setMoreOpen(false);
-          onResetDemo();
-        }}
-      >
-        <span className="proto-more-icon">
-          <RotateCcwIcon size={16} />
-        </span>
-        <span>Réinitialiser démo</span>
-      </button>
-    </div>
-  );
-
-  const renderedContent = (
-    <div key={contentKey} className="proto-view-pane">
-      <Suspense
-        fallback={
-          <div className="proto-card-text" role="status" aria-live="polite">
-            Chargement de la vue…
+  const authGateContent = isSignedOutOrDeleted ? (
+    <Card padding="lg" className="proto-auth-gate">
+      {store.authDemo.status === 'account_deleted' ? (
+        <div className="proto-stack-sm">
+          <div className="proto-inline-label">
+            <LockIcon size={20} />
+            <h1 className="proto-page-title">Compte définitivement supprimé</h1>
           </div>
-        }
-      >
+          <p className="proto-card-text">
+            Conformément à vos droits RGPD, votre compte Myrte ainsi que vos données personnelles et
+            brouillons locaux ont été purgés. Cette action est indépendante du registre d’étude.
+          </p>
+          <div className="proto-actions-row">
+            <Button variant="primary" icon={<RotateCcwIcon size={15} />} onClick={onResetDemo}>
+              Réinitialiser la maquette de démonstration
+            </Button>
+            <Button variant="ghost" onClick={() => onOpenAuth('signup')}>
+              Recréer un compte
+            </Button>
+          </div>
+          <div className="proto-legal-inline-links proto-mt-2">
+            <button
+              type="button"
+              className="proto-link-action"
+              onClick={() => onOpenLegalDoc('mentions')}
+            >
+              Mentions légales
+            </button>
+            <button
+              type="button"
+              className="proto-link-action"
+              onClick={() => onOpenLegalDoc('privacy')}
+            >
+              Confidentialité
+            </button>
+            <button
+              type="button"
+              className="proto-link-action"
+              onClick={() => onOpenLegalDoc('terms')}
+            >
+              CGU
+            </button>
+            <button
+              type="button"
+              className="proto-link-action"
+              onClick={() => onOpenLegalDoc('help')}
+            >
+              Aide / FAQ
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="proto-stack-sm">
+          <div className="proto-inline-label">
+            <LockIcon size={20} />
+            <h1 className="proto-page-title">Vous êtes déconnecté(e)</h1>
+          </div>
+          <p className="proto-card-text">
+            Les brouillons locaux de cet appareil ont été purgés par sécurité à la déconnexion.
+          </p>
+          <div className="proto-actions-row">
+            <Button
+              variant="primary"
+              icon={<LockIcon size={15} />}
+              onClick={() => onOpenAuth('signin')}
+            >
+              Se reconnecter
+            </Button>
+            <Button
+              variant="secondary"
+              icon={<UserPlusIcon size={15} />}
+              onClick={() => onOpenAuth('signup')}
+            >
+              Créer un compte
+            </Button>
+          </div>
+          <div className="proto-legal-inline-links proto-mt-2">
+            <button
+              type="button"
+              className="proto-link-action"
+              onClick={() => onOpenLegalDoc('mentions')}
+            >
+              Mentions légales
+            </button>
+            <button
+              type="button"
+              className="proto-link-action"
+              onClick={() => onOpenLegalDoc('privacy')}
+            >
+              Confidentialité
+            </button>
+            <button
+              type="button"
+              className="proto-link-action"
+              onClick={() => onOpenLegalDoc('terms')}
+            >
+              CGU
+            </button>
+            <button
+              type="button"
+              className="proto-link-action"
+              onClick={() => onOpenLegalDoc('help')}
+            >
+              Aide / FAQ
+            </button>
+          </div>
+        </div>
+      )}
+    </Card>
+  ) : null;
+
+  const renderedContent = authGateContent ?? (
+    <div key={contentKey} className="proto-view-pane">
+      {offlineBanner}
+      <Suspense fallback={<ViewSkeleton />}>
         {persona === 'admin' ? (
           <AdminDashboard viewportMode={effectiveViewportMode} store={store} />
         ) : null}
 
-        {persona === 'new_user' ? (
+        {showOnboardingWizard ? (
           <OnboardingJ0
             store={store}
             onUpdateStore={onUpdateStore}
-            onOpenConfiguredSpace={() => onSwitchPersona('axel')}
+            onOpenConfiguredSpace={() => onChangeTab('today')}
+            onOpenLegalDoc={onOpenLegalDoc}
           />
         ) : null}
 
@@ -328,7 +328,17 @@ export function AppShell({
             personaId={activePersonaId}
             viewportMode={effectiveViewportMode}
             store={store}
+            coachTone={uiCustomization.coachTone}
             onUpdateStore={onUpdateStore}
+            onOpenStudyMilestone={(jalon) => {
+              setSummaryInitialSubTab('study');
+              setSummaryInitialJalon(jalon);
+              onChangeTab('summary');
+            }}
+            onOpenGuides={() => {
+              setGoalsInitialSubTab('guides');
+              onChangeTab('goals');
+            }}
           />
         ) : null}
 
@@ -341,6 +351,7 @@ export function AppShell({
             personaId={activePersonaId}
             store={store}
             onUpdateStore={onUpdateStore}
+            initialSubTab={goalsInitialSubTab}
           />
         ) : null}
 
@@ -350,18 +361,24 @@ export function AppShell({
             viewportMode={effectiveViewportMode}
             store={store}
             onUpdateStore={onUpdateStore}
+            initialSubTab={summaryInitialSubTab}
+            initialJalon={summaryInitialJalon}
           />
         ) : null}
 
         {!isSpecialView && activeTab === 'profile' ? (
           <ProfileTab
             personaId={activePersonaId}
+            theme={theme}
             feedbackCount={feedbackCount}
             store={store}
             uiCustomization={uiCustomization}
             onChangeUiCustomization={onChangeUiCustomization}
             onUpdateStore={onUpdateStore}
+            onToggleTheme={onToggleTheme}
             onOpenFeedback={onOpenFeedback}
+            onOpenAuth={onOpenAuth}
+            onOpenLegalDoc={onOpenLegalDoc}
             onResetDemo={onResetDemo}
           />
         ) : null}
@@ -382,32 +399,18 @@ export function AppShell({
             {renderedContent}
           </main>
 
-          {!isSpecialView && moreOpen ? (
-            <>
-              <div
-                className="proto-more-scrim"
-                aria-hidden="true"
-                onClick={() => setMoreOpen(false)}
-              />
-              <div className="proto-more-sheet">{moreMenuContent}</div>
-            </>
-          ) : null}
-
-          {!isSpecialView ? (
+          {!isSpecialView && !isSignedOutOrDeleted ? (
             <nav className="proto-bottom-tabs" aria-label="Navigation principale mobile">
-              {PRIMARY_TAB_IDS.map((tabId) => {
+              {DIRECT_TAB_IDS.map((tabId) => {
                 const tab = getAppTabInfo(tabId);
-                const isActive = tabId === activeTab && !moreOpen;
+                const isActive = tabId === activeTab;
                 return (
                   <button
                     key={tabId}
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
                     className={`proto-bottom-tab ${isActive ? 'proto-bottom-tab--active' : ''}`.trim()}
-                    onClick={() => {
-                      setMoreOpen(false);
-                      onChangeTab(tabId);
-                    }}
+                    onClick={() => handleSelectDirectTab(tabId)}
                     data-myrte-type="navigation"
                     data-myrte-label={`Mobile nav : ${tab.label}`}
                   >
@@ -416,20 +419,6 @@ export function AppShell({
                   </button>
                 );
               })}
-              <button
-                ref={moreTriggerRef}
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={moreOpen}
-                aria-controls="proto-more-menu"
-                className={`proto-bottom-tab ${isMoreHighlighted ? 'proto-bottom-tab--active' : ''}`.trim()}
-                onClick={() => setMoreOpen((prev) => !prev)}
-                data-myrte-type="navigation"
-                data-myrte-label="Menu Plus"
-              >
-                <MoreHorizontalIcon size={19} />
-                <span>Plus</span>
-              </button>
             </nav>
           ) : null}
         </div>
@@ -437,30 +426,28 @@ export function AppShell({
     );
   }
 
-  const desktopShellClass = isSpecialView
-    ? persona === 'admin'
-      ? 'proto-shell-desktop proto-shell-desktop--solo proto-shell-desktop--wide'
-      : 'proto-shell-desktop proto-shell-desktop--solo'
-    : 'proto-shell-desktop';
+  const desktopShellClass =
+    isSpecialView || isSignedOutOrDeleted
+      ? persona === 'admin'
+        ? 'proto-shell-desktop proto-shell-desktop--solo proto-shell-desktop--wide'
+        : 'proto-shell-desktop proto-shell-desktop--solo'
+      : 'proto-shell-desktop';
 
   return (
     <div className={desktopShellClass} data-myrte-screen={screenAttr}>
-      {!isSpecialView ? (
+      {!isSpecialView && !isSignedOutOrDeleted ? (
         <aside className="proto-sidebar" aria-label="Navigation principale">
           <nav className="proto-sidebar__nav" aria-label="Navigation principale">
-            {PRIMARY_TAB_IDS.map((tabId) => {
+            {DIRECT_TAB_IDS.map((tabId) => {
               const tab = getAppTabInfo(tabId);
-              const isActive = tabId === activeTab && !moreOpen;
+              const isActive = tabId === activeTab;
               return (
                 <button
                   key={tabId}
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
                   className={`proto-sidebar__item ${isActive ? 'proto-sidebar__item--active' : ''}`.trim()}
-                  onClick={() => {
-                    setMoreOpen(false);
-                    onChangeTab(tabId);
-                  }}
+                  onClick={() => handleSelectDirectTab(tabId)}
                   data-myrte-type="navigation"
                   data-myrte-label={`Sidebar : ${tab.label}`}
                 >
@@ -469,25 +456,6 @@ export function AppShell({
                 </button>
               );
             })}
-
-            <div className="proto-more-wrap">
-              <button
-                ref={moreTriggerRef}
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={moreOpen}
-                aria-controls="proto-more-menu"
-                className={`proto-sidebar__item ${isMoreHighlighted ? 'proto-sidebar__item--active' : ''}`.trim()}
-                onClick={() => setMoreOpen((prev) => !prev)}
-                data-myrte-type="navigation"
-                data-myrte-label="Menu Plus"
-              >
-                <MoreHorizontalIcon size={18} />
-                <span>Plus</span>
-              </button>
-
-              {moreOpen ? <div className="proto-more-popover">{moreMenuContent}</div> : null}
-            </div>
           </nav>
         </aside>
       ) : null}

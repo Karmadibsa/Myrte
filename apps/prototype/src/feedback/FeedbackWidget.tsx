@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BugIcon,
   Button,
   Card,
   CheckCircleIcon,
   ChevronDownIcon,
+  CopyIcon,
   CrosshairIcon,
   DownloadIcon,
   EyeIcon,
@@ -16,6 +18,8 @@ import {
   XIcon,
 } from '@myrte/ui';
 import { captureContextScreenshot, dataUrlToBlob } from './capture-context-screenshot';
+import { formatDiagnosticsSummaryLine, getDiagnosticSnapshot } from './feedback-diagnostics';
+import { buildFeedbackZipBlob, formatFeedbackMarkdown } from './feedback-export';
 import {
   BUG_SEVERITY_OPTIONS,
   buildNetlifyPayloadFields,
@@ -71,8 +75,7 @@ function isLocalHostname(): boolean {
   return host === 'localhost' || host === '127.0.0.1' || host === '';
 }
 
-function triggerJsonDownload(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+function triggerBlobDownload(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -81,6 +84,10 @@ function triggerJsonDownload(filename: string, content: string): void {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+function triggerJsonDownload(filename: string, content: string): void {
+  triggerBlobDownload(filename, new Blob([content], { type: 'application/json;charset=utf-8' }));
 }
 
 function triggerCaptureDownload(filename: string, dataUrl: string): void {
@@ -98,6 +105,18 @@ function nextAnimationFrame(): Promise<void> {
   });
 }
 
+async function copyTextSafe(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 async function submitFeedbackDraft(
   draft: FeedbackDraft,
   selectedTarget: FeedbackTarget | null,
@@ -106,44 +125,16 @@ async function submitFeedbackDraft(
   includeScreenshot: boolean,
 ): Promise<SubmittedFeedbackRecord> {
   const attachShot = Boolean(includeScreenshot && capturedScreenshot);
+  const diagnostics = getDiagnosticSnapshot();
   const fields = buildNetlifyPayloadFields(draft, selectedTarget, contextMeta, {
     screenshotIncluded: attachShot,
   });
-  let deliveryStatus: 'netlify' | 'local-only' = 'local-only';
+  fields.diagnostics_summary = formatDiagnosticsSummaryLine(diagnostics);
 
-  if (!isLocalHostname()) {
-    try {
-      const screenshotBlob =
-        attachShot && capturedScreenshot ? dataUrlToBlob(capturedScreenshot.dataUrl) : null;
-      let response: Response;
-      if (screenshotBlob) {
-        const formData = new FormData();
-        formData.set('form-name', 'myrte-feedback');
-        for (const [key, value] of Object.entries(fields)) {
-          formData.set(key, value);
-        }
-        const ext = screenshotBlob.type.includes('webp') ? 'webp' : 'png';
-        formData.set('screenshot', screenshotBlob, `myrte-capture.${ext}`);
-        response = await fetch('/', { method: 'POST', body: formData });
-      } else {
-        response = await fetch('/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: encodeNetlifyFormBody(fields),
-        });
-      }
-      if (response.ok) {
-        deliveryStatus = 'netlify';
-      }
-    } catch {
-      deliveryStatus = 'local-only';
-    }
-  }
-
-  return {
+  const record: SubmittedFeedbackRecord = {
     id: `fb-${Date.now().toString(36)}`,
     createdAt: new Date().toISOString(),
-    deliveryStatus,
+    deliveryStatus: 'local-only',
     feedback_type: draft.kind,
     title: fields.title || (draft.kind === 'bug' ? 'Signalement sans titre' : 'Idée sans titre'),
     description: fields.description ?? '',
@@ -166,8 +157,54 @@ async function submitFeedbackDraft(
     viewport_mode: fields.viewport_mode ?? formatViewportLabel(contextMeta.viewportMode),
     theme: contextMeta.theme,
     persona: contextMeta.persona,
+    diagnostics,
     app_version: contextMeta.appVersion,
   };
+
+  if (isLocalHostname()) {
+    try {
+      const localRes = await fetch('/__local-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'feedback', record }),
+      });
+      if (localRes.ok) {
+        return { ...record, deliveryStatus: 'local-file' };
+      }
+    } catch {
+      // Static local preview without middleware: fallback to browser localStorage
+    }
+    return record;
+  }
+
+  try {
+    const screenshotBlob =
+      attachShot && capturedScreenshot ? dataUrlToBlob(capturedScreenshot.dataUrl) : null;
+    let response: Response;
+    if (screenshotBlob) {
+      const formData = new FormData();
+      formData.set('form-name', 'myrte-feedback');
+      for (const [key, value] of Object.entries(fields)) {
+        formData.set(key, value);
+      }
+      const ext = screenshotBlob.type.includes('webp') ? 'webp' : 'png';
+      formData.set('screenshot', screenshotBlob, `myrte-capture.${ext}`);
+      response = await fetch('/__forms.html', { method: 'POST', body: formData });
+    } else {
+      response = await fetch('/__forms.html', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: encodeNetlifyFormBody(fields),
+      });
+    }
+    if (response.ok) {
+      return { ...record, deliveryStatus: 'netlify' };
+    }
+  } catch {
+    // Fallback below
+  }
+
+  return record;
 }
 
 export function FeedbackWidget({
@@ -195,7 +232,10 @@ export function FeedbackWidget({
   const [capturingScreenshot, setCapturingScreenshot] = useState(false);
   const [zoomedCapture, setZoomedCapture] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [openDialogEl, setOpenDialogEl] = useState<Element | null>(null);
 
+  const rootOverlayRef = useRef<HTMLDivElement | null>(null);
   const hoveredElRef = useRef<Element | null>(null);
   const leafElRef = useRef<Element | null>(null);
   const hierarchyRef = useRef<Element[]>([]);
@@ -226,8 +266,32 @@ export function FeedbackWidget({
       setZoomedCapture(false);
       setCapturingScreenshot(false);
       setConfirmDiscard(false);
+      setCopiedId(null);
       captureInFlightRef.current = false;
     }
+  }, [mode]);
+
+  // QA-02: Portal feedback overlay into active native <dialog open> Top Layer (preserving React event delegation)
+  useEffect(() => {
+    if (mode === 'idle' || typeof document === 'undefined') {
+      setOpenDialogEl(null);
+      return;
+    }
+
+    const syncTopLayer = (): void => {
+      const openDialog = document.querySelector('dialog[open]');
+      setOpenDialogEl((prev) => (prev === openDialog ? prev : openDialog));
+    };
+
+    syncTopLayer();
+    const observer = new MutationObserver(syncTopLayer);
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['open'],
+    });
+    return () => observer.disconnect();
   }, [mode]);
 
   const applyHighlightForElement = (
@@ -712,8 +776,9 @@ export function FeedbackWidget({
   };
 
   if (mode === 'selecting') {
-    return (
-      <>
+    const selectingOverlay = (
+      <div ref={rootOverlayRef} className="proto-feedback-layer" data-myrte-feedback-ui="true">
+        <div className="proto-picker-frame" aria-hidden="true" />
         {highlight ? (
           <div
             className="proto-picker-highlight"
@@ -757,7 +822,7 @@ export function FeedbackWidget({
                   ? 'Utilisez ↑/↓ pour ajuster la finesse puis touchez « Choisir cet élément ».'
                   : highlight && highlight.maxDepth > 0
                     ? `${highlight.dimsLabel} · Niveau ${highlight.depthIndex + 1}/${highlight.maxDepth + 1} (↑ élargir · ↓ affiner)`
-                    : 'Sélection fine automatique : cliquez pour capturer l’écran et son contexte.'}
+                    : 'Mode sélection actif : cliquez sur un bloc ou choisissez « Écran entier ».'}
               </span>
             </div>
           </div>
@@ -805,16 +870,19 @@ export function FeedbackWidget({
             </Button>
           </div>
         </div>
-      </>
+      </div>
     );
+    return typeof document !== 'undefined'
+      ? createPortal(selectingOverlay, openDialogEl ?? document.body)
+      : selectingOverlay;
   }
 
   const previewFields = buildNetlifyPayloadFields(draft, selectedTarget, contextMeta, {
     screenshotIncluded: Boolean(includeScreenshot && capturedScreenshot),
   });
 
-  return (
-    <div className="proto-modal-backdrop" data-myrte-feedback-ui="true">
+  const modalOverlay = (
+    <div ref={rootOverlayRef} className="proto-modal-backdrop" data-myrte-feedback-ui="true">
       <button
         type="button"
         className="proto-modal-scrim"
@@ -913,7 +981,7 @@ export function FeedbackWidget({
                   icon={<CrosshairIcon size={14} />}
                   onClick={() => onChangeMode('selecting')}
                 >
-                  Re-cibler
+                  Changer d’élément
                 </Button>
               </div>
 
@@ -961,6 +1029,8 @@ export function FeedbackWidget({
                     <img
                       src={capturedScreenshot.dataUrl}
                       alt="Capture contextuelle de l’écran avec l’élément ciblé"
+                      width={640}
+                      height={360}
                       className={`proto-capture-img ${zoomedCapture ? 'proto-capture-img--zoomed' : ''}`.trim()}
                     />
                   </button>
@@ -1072,7 +1142,7 @@ export function FeedbackWidget({
                         className="proto-textarea"
                         placeholder={
                           draft.kind === 'bug'
-                            ? 'Ex. : Sur mobile, je clique sur Plan de secours puis...'
+                            ? 'Ex. : Sur mobile, je clique sur Plan de secours puis…'
                             : 'Ex. : Cela éviterait de chercher dans le menu le dimanche'
                         }
                         value={draft.details}
@@ -1153,6 +1223,8 @@ export function FeedbackWidget({
                     <img
                       src={capturedScreenshot.dataUrl}
                       alt="Capture contextuelle incluse au signalement"
+                      width={640}
+                      height={360}
                       className="proto-capture-img"
                     />
                   </div>
@@ -1210,7 +1282,7 @@ export function FeedbackWidget({
                   disabled={submitting}
                   onClick={() => void handleConfirmSend()}
                 >
-                  {submitting ? 'Envoi en cours...' : 'Confirmer et envoyer'}
+                  {submitting ? 'Envoi en cours…' : 'Confirmer et envoyer'}
                 </Button>
               </div>
             </div>
@@ -1224,13 +1296,17 @@ export function FeedbackWidget({
                   <strong>
                     {lastSubmitted.deliveryStatus === 'netlify'
                       ? 'Merci ! Votre retour a été envoyé via Netlify Forms.'
-                      : 'Merci ! Votre retour est enregistré localement (mode aperçu local).'}
+                      : lastSubmitted.deliveryStatus === 'local-file'
+                        ? 'Enregistré en local dans .local-feedback/retours.md !'
+                        : 'Merci ! Votre retour est enregistré dans ce navigateur.'}
                   </strong>
                 </div>
                 <p className="proto-card-text proto-mt-2">
                   {lastSubmitted.deliveryStatus === 'netlify'
                     ? 'L’équipe le recevra dans le tableau Netlify Forms (myrte-feedback). Une copie reste également consultable dans votre navigateur.'
-                    : 'Sur Netlify en ligne, ce bouton poste directement vers Netlify Forms. En aperçu local ou hors ligne, votre retour est sauvegardé dans ce navigateur et exportable en JSON.'}
+                    : lastSubmitted.deliveryStatus === 'local-file'
+                      ? 'Le fichier Markdown + captures ont été écrits automatiquement sur votre disque (.local-feedback/retours.md) pour les relire ou me les envoyer en 1 phrase.'
+                      : 'En aperçu hors serveur, votre retour est sauvegardé dans ce navigateur et exportable en ZIP ou Markdown ci-dessous.'}
                 </p>
                 <p className="proto-card-text proto-mt-2">
                   <strong>Référence :</strong> {lastSubmitted.target_breadcrumb}
@@ -1242,10 +1318,23 @@ export function FeedbackWidget({
                 ) : null}
               </Card>
 
-              <div className="proto-modal-footer">
-                <Button variant="secondary" onClick={() => onChangeMode('history')}>
-                  Voir mes retours ({history.length})
-                </Button>
+              <div className="proto-modal-footer proto-modal-footer--wrap">
+                <div className="proto-actions-row">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<CopyIcon size={15} />}
+                    onClick={async () => {
+                      const ok = await copyTextSafe(formatFeedbackMarkdown(lastSubmitted));
+                      if (ok) setCopiedId(lastSubmitted.id);
+                    }}
+                  >
+                    {copiedId === lastSubmitted.id ? 'Copié !' : 'Copier Markdown'}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => onChangeMode('history')}>
+                    Mes retours ({history.length})
+                  </Button>
+                </div>
                 <Button variant="primary" onClick={resetAndClose}>
                   Fermer
                 </Button>
@@ -1273,8 +1362,19 @@ export function FeedbackWidget({
                           </StatusBadge>
                           <strong>{item.title}</strong>
                         </div>
-                        <StatusBadge tone={item.deliveryStatus === 'netlify' ? 'success' : 'info'}>
-                          {item.deliveryStatus === 'netlify' ? 'Netlify Forms' : 'Local'}
+                        <StatusBadge
+                          tone={
+                            item.deliveryStatus === 'netlify' ||
+                            item.deliveryStatus === 'local-file'
+                              ? 'success'
+                              : 'info'
+                          }
+                        >
+                          {item.deliveryStatus === 'netlify'
+                            ? 'Netlify Forms'
+                            : item.deliveryStatus === 'local-file'
+                              ? 'Fichier local'
+                              : 'Navigateur'}
                         </StatusBadge>
                       </div>
                       <div className="proto-history-meta">
@@ -1283,13 +1383,19 @@ export function FeedbackWidget({
                         {item.tester_name ? ` · Par ${item.tester_name}` : ''}
                       </div>
                       <p className="proto-card-text">{item.description}</p>
-                      {item.screenshot_data_url ? (
-                        <div className="proto-history-capture">
-                          <img
-                            src={item.screenshot_data_url}
-                            alt={`Capture de ${item.title}`}
-                            className="proto-history-thumb"
-                          />
+                      <div className="proto-actions-row proto-mt-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={<CopyIcon size={13} />}
+                          onClick={async () => {
+                            const ok = await copyTextSafe(formatFeedbackMarkdown(item));
+                            if (ok) setCopiedId(item.id);
+                          }}
+                        >
+                          {copiedId === item.id ? 'Copié !' : 'Copier (.md)'}
+                        </Button>
+                        {item.screenshot_data_url ? (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -1303,6 +1409,18 @@ export function FeedbackWidget({
                           >
                             Capture
                           </Button>
+                        ) : null}
+                      </div>
+                      {item.screenshot_data_url ? (
+                        <div className="proto-history-capture">
+                          <img
+                            src={item.screenshot_data_url}
+                            alt={`Capture de ${item.title}`}
+                            width={320}
+                            height={180}
+                            loading="lazy"
+                            className="proto-history-thumb"
+                          />
                         </div>
                       ) : null}
                     </Card>
@@ -1317,6 +1435,21 @@ export function FeedbackWidget({
                     size="sm"
                     icon={<DownloadIcon size={15} />}
                     disabled={history.length === 0}
+                    onClick={() => {
+                      const stamp = new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-');
+                      triggerBlobDownload(
+                        `retours-myrte-${stamp}.zip`,
+                        buildFeedbackZipBlob(history),
+                      );
+                    }}
+                  >
+                    Exporter (.zip)
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<DownloadIcon size={15} />}
+                    disabled={history.length === 0}
                     onClick={() =>
                       triggerJsonDownload(
                         'myrte-feedback-history.json',
@@ -1324,7 +1457,7 @@ export function FeedbackWidget({
                       )
                     }
                   >
-                    Exporter en JSON
+                    JSON
                   </Button>
                   <Button
                     variant="ghost"
@@ -1357,4 +1490,8 @@ export function FeedbackWidget({
       </Card>
     </div>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(modalOverlay, openDialogEl ?? document.body)
+    : modalOverlay;
 }

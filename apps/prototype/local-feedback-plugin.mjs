@@ -1,0 +1,140 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '../..');
+const FEEDBACK_DIR = path.join(REPO_ROOT, '.local-feedback');
+const IMAGES_DIR = path.join(FEEDBACK_DIR, 'images');
+
+function safeId(raw) {
+  const cleaned = String(raw ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
+  return cleaned || `fb-${Date.now().toString(36)}`;
+}
+
+function buildMarkdownSummary(items) {
+  const blocks = [
+    '# Retours maquette Myrte (enregistrés en local)',
+    '',
+    `> Dossier ignoré par Git · Mis à jour le ${new Date().toISOString().slice(0, 19).replace('T', ' ')} · Total : ${items.length}`,
+    '',
+    '---',
+    '',
+  ];
+  for (const item of items) {
+    if (item.kind === 'survey') {
+      blocks.push(
+        [
+          `### [AVIS 3 MIN] ${String(item.tester_name || 'Anonyme')} (\`${String(item.id || '')}\`)`,
+          `- **Date :** ${String(item.createdAt || '').slice(0, 19)} | **Support :** ${String(item.device_used || '')} | **Cercle :** ${String(item.tester_circle || '')}`,
+          `- **Clarté :** ${String(item.clarity_score || '?')}/5 | **Plan B :** ${String(item.plan_b_score || '?')}/5 | **Sankey :** ${String(item.sankey_readability || '')}`,
+          `- **À garder P0 :** ${String(item.must_keep_p0 || '—')}`,
+          `- **À simplifier :** ${String(item.to_simplify_p1 || '—')}`,
+          `- **Commentaire libre :** ${String(item.free_comment || '—')}`,
+        ].join('\n'),
+      );
+    } else {
+      const tag = item.feedback_type === 'bug' ? 'BUG' : 'IDEE';
+      const lines = [
+        `### [${tag}] ${String(item.title || 'Sans titre')} (\`${String(item.id || '')}\`)`,
+        `- **Date :** ${String(item.createdAt || '').slice(0, 19)} | **Auteur :** ${String(item.tester_name || 'Anonyme')} | **Gravité :** ${String(item.severity || '—')}`,
+        `- **Écran & cible :** ${String(item.target_breadcrumb || item.target_screen || '')}`,
+        `- **Description :** ${String(item.description || '—')}`,
+      ];
+      if (item.details) lines.push(`- **Précisions :** ${String(item.details)}`);
+      if (item.screenshot_file)
+        lines.push(`- **Capture locale :** \`${String(item.screenshot_file)}\``);
+      const diag = item.diagnostics ?? {};
+      if (Array.isArray(diag.errors) && diag.errors.length > 0) {
+        lines.push(`- **Erreurs JS :** ${diag.errors.join(' | ')}`);
+      }
+      if (Array.isArray(diag.networkFailures) && diag.networkFailures.length > 0) {
+        lines.push(`- **Erreurs HTTP :** ${diag.networkFailures.join(' | ')}`);
+      }
+      blocks.push(lines.join('\n'));
+    }
+    blocks.push('\n---\n');
+  }
+  return blocks.join('\n');
+}
+
+export function myrteLocalFeedbackPlugin() {
+  return {
+    name: 'myrte-local-feedback',
+    configureServer(server) {
+      server.middlewares.use('/__local-feedback', (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end('Method Not Allowed');
+          return;
+        }
+        const chunks = [];
+        let total = 0;
+        req.on('data', (chunk) => {
+          total += chunk.length;
+          if (total <= 8 * 1024 * 1024) chunks.push(chunk);
+        });
+        req.on('end', () => {
+          if (total > 8 * 1024 * 1024) {
+            res.statusCode = 413;
+            res.end('Payload Too Large');
+            return;
+          }
+          try {
+            const payload = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
+            const record = payload?.record ?? {};
+            const id = safeId(record.id);
+            fs.mkdirSync(IMAGES_DIR, { recursive: true });
+
+            let screenshotFile = '';
+            const rawShot = record.screenshot_data_url;
+            if (typeof rawShot === 'string') {
+              const match = /^data:image\/(png|webp|jpeg);base64,(.+)$/i.exec(rawShot);
+              if (match) {
+                const ext = match[1].toLowerCase() === 'webp' ? 'webp' : 'png';
+                const imgName = `${id}.${ext}`;
+                fs.writeFileSync(path.join(IMAGES_DIR, imgName), Buffer.from(match[2], 'base64'));
+                screenshotFile = `images/${imgName}`;
+              }
+            }
+
+            const { screenshot_data_url: _omit, ...rest } = record;
+            void _omit;
+            const cleanRecord = {
+              ...rest,
+              id,
+              kind: payload?.kind || 'feedback',
+              ...(screenshotFile ? { screenshot_file: screenshotFile } : {}),
+            };
+
+            const jsonPath = path.join(FEEDBACK_DIR, 'retours.json');
+            let existing = [];
+            if (fs.existsSync(jsonPath)) {
+              try {
+                const parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+                if (Array.isArray(parsed)) existing = parsed;
+              } catch {
+                existing = [];
+              }
+            }
+
+            const updated = [cleanRecord, ...existing.filter((item) => item.id !== id)];
+            fs.writeFileSync(jsonPath, JSON.stringify(updated, null, 2), 'utf-8');
+            fs.writeFileSync(
+              path.join(FEEDBACK_DIR, 'retours.md'),
+              buildMarkdownSummary(updated),
+              'utf-8',
+            );
+
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ ok: true, file: '.local-feedback/retours.md' }));
+          } catch {
+            res.statusCode = 400;
+            res.end('Invalid payload');
+          }
+        });
+      });
+    },
+  };
+}

@@ -1,4 +1,4 @@
-import { useId, useState, type JSX } from 'react';
+import { useEffect, useId, useState, type JSX } from 'react';
 import { Button, StatusBadge } from '@myrte/ui';
 import type { SankeyFlowSummary, SankeyOutcomeId } from '../analytics/bilan-metrics';
 import type { ViewportMode } from '../state/prototype-state';
@@ -46,7 +46,7 @@ function D3SankeySvgCanvas({
   const gradPrefix = useId().replaceAll(':', '');
 
   const col0Nodes = layout.nodes.filter((n) => n.column === 0);
-  const col1Nodes = [...layout.nodes.filter((n) => n.column === 1)].sort((a, b) => a.y0 - b.y0);
+  const col1Nodes = layout.nodes.filter((n) => n.column === 1).toSorted((a, b) => a.y0 - b.y0);
   const col2Nodes = layout.nodes.filter((n) => n.column === 2);
 
   const col0X = col0Nodes[0] ? (col0Nodes[0].x0 + col0Nodes[0].x1) / 2 : 131;
@@ -384,7 +384,7 @@ export function SankeyChart({
           layout={layout}
           selectedOutcome={selectedOutcome}
           onSelectOutcome={onSelectOutcome}
-          ariaLabel="Diagramme de Sankey interactif calculé par d3-sankey : Programme vers Contexte vers Issue réelle"
+          ariaLabel="Diagramme de flux interactif : Programme vers Contexte vers Issue réelle"
         />
       )}
 
@@ -561,10 +561,101 @@ export interface ShowcaseD3SankeyProps {
   onSelectOutcome: (id: SankeyOutcomeId | null) => void;
 }
 
+const SHOWCASE_MOBILE_ROWS: readonly {
+  id: SankeyOutcomeId;
+  label: string;
+  count: number;
+  tone: 'success' | 'info' | 'warning' | 'neutral' | 'danger';
+  colorVar: string;
+}[] = [
+  {
+    id: 'maintained',
+    label: 'Maintenues',
+    count: 7,
+    tone: 'success',
+    colorVar: 'var(--color-success)',
+  },
+  {
+    id: 'plan_b_rescheduled',
+    label: 'Plan B / décalées',
+    count: 2,
+    tone: 'info',
+    colorVar: 'var(--color-info)',
+  },
+  { id: 'adapted', label: 'Adaptées', count: 1, tone: 'warning', colorVar: 'var(--color-warning)' },
+  {
+    id: 'rest',
+    label: 'Repos choisi',
+    count: 1,
+    tone: 'neutral',
+    colorVar: 'var(--color-text-muted)',
+  },
+  { id: 'cancelled', label: 'Annulées', count: 1, tone: 'danger', colorVar: 'var(--color-danger)' },
+];
+
 export function ShowcaseD3Sankey({
   selectedOutcome,
   onSelectOutcome,
 }: ShowcaseD3SankeyProps): JSX.Element {
+  const [isMobile, setIsMobile] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    return window.matchMedia('(max-width: 767px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent): void => setIsMobile(e.matches);
+    setIsMobile(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+
+  if (isMobile) {
+    const total = 12;
+    return (
+      <div className="proto-sankey-mobile" aria-label="Lecture du mois sur 12 séances">
+        <div className="proto-sankey-mobile__row">
+          <div className="proto-sankey-mobile__step">
+            <span className="proto-eyebrow">1. Programme</span>
+            <strong className="myrte-tabular">11 prévues + 1 spontanée</strong>
+          </div>
+          <div className="proto-sankey-mobile__step">
+            <span className="proto-eyebrow">2. Contexte</span>
+            <strong className="myrte-tabular">7 fluides · 5 imprévus</strong>
+          </div>
+        </div>
+        <div className="proto-sankey-mobile__outcomes">
+          {SHOWCASE_MOBILE_ROWS.map((row) => {
+            const pct = Math.round((row.count / total) * 100);
+            const isSelected = selectedOutcome === row.id;
+            return (
+              <button
+                key={row.id}
+                type="button"
+                className={`proto-sankey-pill ${isSelected ? 'proto-sankey-pill--active' : ''}`.trim()}
+                onClick={() => onSelectOutcome(isSelected ? null : row.id)}
+              >
+                <div className="proto-inline-between">
+                  <StatusBadge tone={row.tone}>{row.label}</StatusBadge>
+                  <strong className="myrte-tabular">
+                    {row.count} ({pct} %)
+                  </strong>
+                </div>
+                <div className="proto-progress-track proto-mt-2">
+                  <div
+                    className="proto-progress-fill"
+                    style={{ width: `${Math.max(6, pct)}%`, background: row.colorVar }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   const layout = computeD3SankeyLayout(SHOWCASE_NODES, SHOWCASE_LINKS, {
     width: SVG_W,
     height: SVG_H,

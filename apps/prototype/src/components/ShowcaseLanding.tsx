@@ -11,15 +11,20 @@ import {
   ShieldCheckIcon,
   SmartphoneIcon,
   StatusBadge,
+  UserPlusIcon,
   ZapIcon,
 } from '@myrte/ui';
 import type { SankeyOutcomeId } from '../analytics/bilan-metrics';
 import type { ViewportMode } from '../state/prototype-state';
+import type { AuthModalMode } from './AuthFlowModal';
+import type { LegalDocTabId } from './LegalDocsModal';
 import { MemberAvatar } from './MemberAvatar';
 import { ShowcaseD3Sankey } from './SankeyChart';
 
 export interface ShowcaseLandingProps {
   onOpenApp: (viewport?: ViewportMode) => void;
+  onOpenAuth: (mode: AuthModalMode) => void;
+  onOpenLegalDoc: (doc: LegalDocTabId) => void;
 }
 
 type HeroDemoState = 'planned' | 'plan_b' | 'rest';
@@ -58,7 +63,11 @@ const SANKEY_OUTCOME_INSIGHTS: Record<
   },
 };
 
-export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Element {
+export function ShowcaseLanding({
+  onOpenApp,
+  onOpenAuth,
+  onOpenLegalDoc,
+}: ShowcaseLandingProps): JSX.Element {
   const [heroDemo, setHeroDemo] = useState<HeroDemoState>('planned');
   const [selectedOutcome, setSelectedOutcome] = useState<SankeyOutcomeId | null>(
     'plan_b_rescheduled',
@@ -71,19 +80,19 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
       ? {
           heading: 'Plan B activé : 20 min de marche active ou footing souple',
           statusLabel: 'Séance préservée · +20 min sauvées',
-          statusTone: 'warning' as const,
+          statusTone: 'info' as const,
           ratioLabel: '3 / 4 cette semaine',
           pct: 75,
-          barColor: 'var(--color-warning)',
+          barColor: 'var(--color-info)',
         }
       : heroDemo === 'rest'
         ? {
             heading: 'Repos choisi ce soir · dénominateur ajusté',
             statusLabel: 'Repos assumé · aucune pénalité',
-            statusTone: 'info' as const,
+            statusTone: 'neutral' as const,
             ratioLabel: '2 / 3 actives · 67 %',
             pct: 67,
-            barColor: 'var(--color-info)',
+            barColor: 'var(--color-text-muted)',
           }
         : {
             heading: 'Course en aisance respiratoire · 45 min',
@@ -132,32 +141,48 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
               >
                 Tester la maquette
               </Button>
+              <span className="proto-desktop-only">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  icon={<SmartphoneIcon size={17} />}
+                  onClick={() => onOpenApp('mobile')}
+                  data-myrte-type="bouton"
+                  data-myrte-label="Vitrine : Tester en format mobile"
+                >
+                  Format mobile
+                </Button>
+              </span>
+            </div>
+
+            <div className="proto-vitrine-auth-row">
               <Button
                 variant="secondary"
-                size="lg"
-                icon={<SmartphoneIcon size={17} />}
-                onClick={() => onOpenApp('mobile')}
+                size="sm"
+                icon={<LockIcon size={15} />}
+                onClick={() => onOpenAuth('signin')}
                 data-myrte-type="bouton"
-                data-myrte-label="Vitrine : Tester en format mobile"
+                data-myrte-label="Vitrine : Se connecter"
               >
-                Format mobile
+                Se connecter
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<UserPlusIcon size={15} />}
+                onClick={() => onOpenAuth('signup')}
+                data-myrte-type="bouton"
+                data-myrte-label="Vitrine : Créer un compte"
+              >
+                Créer un compte
               </Button>
             </div>
 
-            <div className="proto-study-gate" data-myrte-label="Accès étude désactivé">
-              <button
-                type="button"
-                className="myrte-btn myrte-btn--secondary myrte-btn--lg proto-study-btn-disabled"
-                disabled
-                aria-disabled="true"
-                aria-describedby="vitrine-study-unavailable"
-              >
-                <LockIcon size={16} />
-                <span>Accéder à l’étude</span>
-              </button>
-              <span id="vitrine-study-unavailable" className="proto-study-gate__note">
-                Pas encore disponible : l’étude de 4 semaines ouvrira après cette phase de tests sur
-                la maquette.
+            <div className="proto-study-status" data-myrte-label="Accès étude désactivé">
+              <LockIcon size={14} aria-hidden="true" />
+              <span id="vitrine-study-unavailable">
+                Étude pilote de 4 semaines : ouverture prévue après cette phase de tests sur la
+                maquette.
               </span>
             </div>
           </div>
@@ -222,12 +247,12 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
         </aside>
       </section>
 
-      {/* 2. Honest Flow Reading with Real d3-sankey */}
+      {/* 2. Honest Flow Reading */}
       <section
         className="proto-vitrine-section"
         aria-labelledby="vitrine-sankey-title"
         data-myrte-type="chart"
-        data-myrte-label="Vitrine : Sankey d3-sankey"
+        data-myrte-label="Vitrine : Diagramme de flux"
       >
         <div className="proto-vitrine-section__head">
           <h2 id="vitrine-sankey-title" className="proto-vitrine-h2">
@@ -425,6 +450,50 @@ export function ShowcaseLanding({ onOpenApp }: ShowcaseLandingProps): JSX.Elemen
           </ol>
         </div>
       </details>
+
+      <footer className="proto-vitrine-footer" aria-label="Liens légaux et information">
+        <div className="proto-vitrine-footer__links">
+          <button
+            type="button"
+            className="proto-link-action"
+            onClick={() => onOpenLegalDoc('mentions')}
+          >
+            Mentions légales
+          </button>
+          <button
+            type="button"
+            className="proto-link-action"
+            onClick={() => onOpenLegalDoc('privacy')}
+          >
+            Confidentialité &amp; RGPD
+          </button>
+          <button
+            type="button"
+            className="proto-link-action"
+            onClick={() => onOpenLegalDoc('terms')}
+          >
+            CGU
+          </button>
+          <button
+            type="button"
+            className="proto-link-action"
+            onClick={() => onOpenLegalDoc('notice')}
+          >
+            Notice d’information étude
+          </button>
+          <button
+            type="button"
+            className="proto-link-action"
+            onClick={() => onOpenLegalDoc('help')}
+          >
+            Aide / FAQ
+          </button>
+        </div>
+        <p className="proto-history-meta">
+          Myrte · Axel Momper (MBA2 EPITECH) · Contact RGPD :{' '}
+          <a href="mailto:momper.axel.99@gmail.com">momper.axel.99@gmail.com</a>
+        </p>
+      </footer>
     </main>
   );
 }

@@ -331,7 +331,7 @@ export function buildSessionStorySummary(session: SessionRecord): StoryCardGener
   const elevPart = session.actualElevationM > 0 ? `${session.actualElevationM} m D+ · ` : '';
   const feelPart =
     session.feelingScale !== undefined
-      ? `Ressenti ${session.feelingScale} / 5 après la sortie`
+      ? `Ressenti ${session.feelingScale > 0 ? `+${session.feelingScale}` : session.feelingScale} / +5 (échelle -5 à +5)`
       : 'Régularité tenue sans pression';
 
   return {
@@ -380,8 +380,16 @@ export function StoryCardGenerator(props: StoryCardGeneratorProps): JSX.Element 
     if (!canvas) return;
     const dataUrl = canvas.toDataURL('image/png');
     const anchor = document.createElement('a');
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const slug = (props.kickerText ?? 'carte')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 24);
     anchor.href = dataUrl;
-    anchor.download = 'myrte-story-1080x1920.png';
+    anchor.download = `myrte-story-${slug || 'carte'}-${dateStamp}.png`;
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);

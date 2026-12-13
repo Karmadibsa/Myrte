@@ -84,7 +84,7 @@ export interface SurveyDraft {
 export interface SubmittedSurveyRecord {
   id: string;
   createdAt: string;
-  deliveryStatus: 'netlify' | 'local-only';
+  deliveryStatus: 'netlify' | 'local-file' | 'local-only';
   tester_name: string;
   tester_circle: string;
   device_used: string;
