@@ -66,6 +66,12 @@ header p{margin-top:12px;max-width:44em;color:var(--ink-2);font-size:1.0625rem}
   </div>
 </header>
 
+<section class="wrap u" aria-labelledby="h-it2" style="grid-template-columns:1fr;border-top:2px solid var(--ink)">
+  <div><p class="n">Itération 2 · 13 décembre 2026</p><h2 id="h-it2">Myrte retenu, appli PC et mobile</h2>
+    <p class="idea">Après la série 1 : l’univers Myrte, rendu plus apaisant (jour par défaut, mode soir), une plante qui pousse à chaque séance, des transitions entre écrans et une vraie appli pour ordinateur et pour téléphone.</p>
+    <div class="links"><a class="btn dark" href="maquettes/vitrine.html">Ouvrir la vitrine</a><a class="btn" href="maquettes/myrte-app.html">Ouvrir l’appli</a></div>
+    <div class="fb"><label for="fb-it2">J’aime, j’aime pas<small>Sur la vitrine et l’appli, ordinateur et téléphone.</small></label><textarea id="fb-it2" data-key="it2"></textarea><p class="saved" data-saved="it2"></p></div></div>
+</section>
 <main class="wrap" id="list"></main>
 
 <section class="wrap side" aria-labelledby="h-g">
@@ -143,6 +149,7 @@ header p{margin-top:12px;max-width:44em;color:var(--ink-2);font-size:1.0625rem}
   function asText(series) {
     var lines = ['# Retours DA Myrte · série ' + series.n + ' (' + series.started.slice(0, 10) + ')', ''];
     U.forEach(function (u) { lines.push('## ' + u.name, (series.notes[u.id] || '').trim() || '(rien noté)', ''); });
+    lines.push('## Itération 2 · Myrte', (series.notes.it2 || '').trim() || '(rien noté)', '');
     lines.push('## Avis général', (series.notes.general || '').trim() || '(rien noté)');
     return lines.join('\n');
   }
