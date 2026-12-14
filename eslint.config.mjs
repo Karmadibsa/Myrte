@@ -12,6 +12,8 @@ export default tseslint.config(
       '**/playwright-report/**',
       '**/test-results/**',
       'apps/prototype/local-feedback-plugin.mjs',
+      'apps/prototype/public/sw.js',
+      'docs/da/**',
       'eslint.config.mjs',
       'playwright*.config.ts',
       'scripts/**',
