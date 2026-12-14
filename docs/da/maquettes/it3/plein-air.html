@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Myrte · Plein air (itération 3)</title>
+<style>
+@font-face{font-family:'Schibsted Grotesk';src:url(../../explorations/fonts/schibsted.woff2) format('woff2');font-weight:400 900;font-display:swap}
+@font-face{font-family:'Instrument Sans';src:url(../../explorations/fonts/instrument-sans.woff2) format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'Spline Sans Mono';src:url(../../explorations/fonts/spline-mono-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Spline Sans Mono';src:url(../../explorations/fonts/spline-mono-500.woff2) format('woff2');font-weight:500;font-display:swap}
+
+/* Plein air : la carte topographique, le profil du parcours, la semaine comme un sentier balisé. */
+:root{
+  --bg:#e7ecee; --map:rgba(22,38,48,.10); --map-strong:rgba(22,38,48,.2); --card:#fbfcfb; --ink:#152630; --soft:#4d5d66; --line:rgba(21,38,48,.14);
+  --trail:#152630; --brand:#4b31b8; --brand-wash:#e6e1f8; --on-brand:#fff;
+  --st-done:#1b7d52; --st-planb:#5a3fd0; --st-adapted:#b9730f; --st-rest:#5d6a75; --st-cancelled:#c4453a;
+  --st-done-wash:#dcefe4; --st-planb-wash:#e6e1f8; --st-adapted-wash:#f5e7d0; --st-rest-wash:#e4e8eb;
+  --clear:#c5cfd3; --shadow:0 1px 0 rgba(21,38,48,.05),0 18px 40px -24px rgba(21,38,48,.45);
+  --f-head:'Schibsted Grotesk',system-ui,sans-serif; --f-text:'Instrument Sans',system-ui,sans-serif; --f-mono:'Spline Sans Mono',ui-monospace,monospace;
+  --r:18px; --spring:cubic-bezier(.34,1.35,.5,1); --ease:cubic-bezier(.2,.8,.2,1);
+}
+[data-theme="night"]{
+  --bg:#0d151a; --map:rgba(186,214,226,.07); --map-strong:rgba(186,214,226,.15); --card:#152129; --ink:#e8f0f2; --soft:#9fb0b8; --line:rgba(232,240,242,.12);
+  --trail:#e8f0f2; --brand:#8f7cf0; --brand-wash:rgba(143,124,240,.18); --on-brand:#120d2b;
+  --st-done:#4cc08a; --st-planb:#a191f5; --st-adapted:#e3a44c; --st-rest:#95a3ad; --st-cancelled:#ea7469;
+  --st-done-wash:rgba(76,192,138,.14); --st-planb-wash:rgba(161,145,245,.16); --st-adapted-wash:rgba(227,164,76,.14); --st-rest-wash:rgba(149,163,173,.14);
+  --clear:#2b3a43; --shadow:0 18px 40px -24px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--f-text);-webkit-font-smoothing:antialiased;overflow:hidden;transition:background-color .4s,color .4s}
+button{font:inherit;color:inherit}
+.ic{width:20px;height:20px;stroke-width:1.9;flex:none}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:8px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+/* Fond : courbes de niveau, qui dérivent très lentement */
+.topo{position:fixed;inset:0;z-index:0;pointer-events:none}
+.topo svg{width:100%;height:100%;display:block}
+.topo path{fill:none;stroke:var(--map);stroke-width:1.2}
+.topo path.k{stroke:var(--map-strong);stroke-width:1.6}
+.topo g{animation:drift 60s ease-in-out infinite alternate;transform-origin:50% 50%}
+@keyframes drift{to{transform:translate(-18px,10px) rotate(.6deg)}}
+
+.app{position:relative;z-index:1;height:100dvh;display:grid;grid-template-columns:92px minmax(0,1fr)}
+.rail{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 0 18px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(2px)}
+.mark{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);margin-bottom:18px}
+.mark svg{width:26px;height:26px}
+.tabs{display:flex;flex-direction:column;gap:6px}
+.tabs button{appearance:none;border:0;background:none;cursor:pointer;width:72px;min-height:64px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 .75rem/1 var(--f-text);color:var(--soft);transition:background-color .25s,color .25s}
+.tabs button .ic{width:22px;height:22px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-current="page"]{background:var(--ink);color:var(--bg)}
+.rail .foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+.round{appearance:none;border:1px solid var(--line);background:var(--card);cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.planches{font:600 .75rem/1 var(--f-text);color:var(--soft);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:flex;align-items:center}
+
+.view{min-height:0;padding:22px clamp(18px,2.6vw,36px) 22px;overflow:hidden}
+.rv{animation:rise .75s var(--spring) both;animation-delay:calc(var(--i,0) * 80ms)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+
+.coord{font:500 .75rem/1 var(--f-mono);letter-spacing:.04em;color:var(--soft);text-transform:uppercase}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);min-height:0;overflow:hidden}
+
+/* ================= Aujourd'hui ================= */
+.today{height:100%;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr);grid-template-rows:auto minmax(0,1fr) auto;gap:18px 22px}
+.hello{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.hello h1{font:800 clamp(1.75rem,2.4vw,2.375rem)/1.05 var(--f-head);letter-spacing:-.02em}
+.hello p{margin-bottom:6px}
+.route{display:flex;flex-direction:column;padding:24px 26px 0}
+.route .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.route h2{font:800 clamp(2rem,3.4vw,3.25rem)/.98 var(--f-head);letter-spacing:-.03em;margin-top:8px}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);font:600 .875rem/1 var(--f-text);white-space:nowrap}
+.data{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:0;margin-top:18px}
+.data div{padding:0 24px 0 0;margin-right:24px;border-right:1px solid var(--line)}
+.data div:last-child{border:0}
+.data b{display:block;font:500 clamp(1.5rem,2.2vw,2.125rem)/1 var(--f-mono);letter-spacing:-.02em}
+.data span{font-size:.8125rem;color:var(--soft)}
+.profile{flex:1;min-height:90px;margin:14px -26px 0;position:relative}
+.profile svg{position:absolute;inset:0;width:100%;height:100%}
+.profile .ground{fill:var(--brand-wash)}
+.profile .ridge{fill:none;stroke:var(--trail);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.profile .km{position:absolute;left:26px;right:26px;bottom:10px;display:flex;justify-content:space-between;font:500 .75rem/1 var(--f-mono);color:var(--soft)}
+.profile .run{fill:none;stroke:var(--st-done);stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1.6s var(--ease) .15s forwards}
+.profile .run.planb{stroke:var(--st-planb)} .profile .run.adapted{stroke:var(--st-adapted)} .profile .run.rest{stroke:var(--st-rest);stroke-dasharray:4 8;animation:none;stroke-dashoffset:0}
+@keyframes draw{to{stroke-dashoffset:0}}
+.profile text{font:500 12px var(--f-mono);fill:var(--soft)}
+.profile .pin{fill:var(--card);stroke:var(--trail);stroke-width:2.5}
+.profile .flag{fill:var(--st-done)}
+
+.start{grid-row:3;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;gap:12px;align-items:stretch}
+.go{appearance:none;border:0;cursor:pointer;min-height:60px;border-radius:14px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;gap:12px;font:700 1.125rem/1 var(--f-head);transition:transform .15s var(--ease)}
+.go:active{transform:scale(.97)}
+.go .ic{width:24px;height:24px;stroke-width:2.4}
+.pb{appearance:none;border:0;cursor:pointer;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;min-height:60px;padding:8px 14px;border-radius:14px;background:var(--st-planb-wash);color:var(--st-planb)}
+.pb .ic{width:22px;height:22px}
+.pb b{display:block;font:700 .9375rem/1.2 var(--f-head)}
+.pb small{font:500 .75rem/1.3 var(--f-mono)}
+.sec{display:flex;gap:6px}
+.sec button{appearance:none;border:1px solid var(--line);background:none;cursor:pointer;width:64px;min-height:60px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 .6875rem/1.1 var(--f-text);color:var(--soft);transition:background-color .2s,color .2s}
+.sec button:hover{background:var(--bg);color:var(--ink)}
+.res{grid-column:1/3;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:8px 14px;border-radius:14px;min-height:60px;animation:rise .5s var(--spring) both}
+.res .b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff}
+[data-theme="night"] .res .b{color:#0d151a}
+.res b{display:block;font:800 1.25rem/1.1 var(--f-head)}
+.res p{font-size:.875rem;color:var(--soft)}
+.r-done{background:var(--st-done-wash)} .r-done .b{background:var(--st-done)}
+.r-planb{background:var(--st-planb-wash)} .r-planb .b{background:var(--st-planb)}
+.r-adapted{background:var(--st-adapted-wash)} .r-adapted .b{background:var(--st-adapted)}
+.r-rest{background:var(--st-rest-wash)} .r-rest .b{background:var(--st-rest)}
+.undo{appearance:none;border:1px solid var(--line);background:none;cursor:pointer;min-height:60px;padding:0 16px;border-radius:14px;font:600 .875rem/1.1 var(--f-text);color:var(--soft)}
+
+/* Sentier de la semaine : un trait, des balises */
+.trail{grid-row:2/4;grid-column:2;padding:22px 22px 18px;display:flex;flex-direction:column}
+.trail h2,.fond h2{font:800 1.375rem/1.1 var(--f-head);letter-spacing:-.01em;margin-top:6px}
+.trail ol{list-style:none;padding:0;margin:14px 0 0;position:relative;flex:1;min-height:0;display:grid}
+.trail ol::before{content:'';position:absolute;left:15px;top:14px;bottom:14px;border-left:2px dashed var(--line)}
+.trail li{position:relative;display:grid;grid-template-columns:32px 46px 1fr;gap:10px;align-items:center;min-height:0}
+.trail .wp{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:2px solid var(--line);color:#fff;z-index:1}
+[data-theme="night"] .trail .wp{color:#0d151a}
+.trail .wp .ic{width:16px;height:16px;stroke-width:2.6}
+.trail li.off .wp{width:12px;height:12px;margin-left:10px;border-width:2px}
+.trail li.now .wp{border-color:var(--trail);box-shadow:0 0 0 5px var(--brand-wash)}
+.trail .d{font:500 .8125rem/1.15 var(--f-mono);color:var(--soft);text-transform:uppercase}
+.trail .d b{display:block;color:var(--ink);font-weight:500;font-size:1rem}
+.trail .s{font:600 .9375rem/1.25 var(--f-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trail .s small{display:block;font:400 .75rem/1.3 var(--f-mono);color:var(--soft)}
+.trail li.off .s{font-weight:400;color:var(--soft)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:.75rem;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%}
+
+/* ================= Bilan ================= */
+.bilan{height:100%;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:18px 22px}
+.bilan .hello{grid-column:1/-1}
+.fond{grid-column:1;grid-row:2/4;padding:24px 26px 0;display:flex;flex-direction:column}
+.fond .big{display:flex;align-items:baseline;gap:14px;margin-top:10px}
+.fond .big b{font:500 clamp(3.25rem,6vw,5.5rem)/.9 var(--f-mono);letter-spacing:-.05em}
+.fond .big span{font-size:.9375rem;color:var(--soft);max-width:26ch;line-height:1.35}
+.climb{flex:1;min-height:0;position:relative;margin:10px -26px 0;overflow:hidden}
+.climb svg{position:absolute;inset:0;width:100%;height:100%}
+.climb .ground{fill:var(--brand-wash)}
+.climb .ridge{fill:none;stroke:var(--trail);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1600;stroke-dashoffset:1600;animation:draw 1.8s var(--ease) .2s forwards}
+.climb .camp{position:absolute;transform:translate(-50%,-100%);display:grid;justify-items:center;gap:6px;font:500 .8125rem/1.2 var(--f-mono);text-align:center;padding-bottom:0}
+.climb .camp small{display:block;color:var(--soft);font-size:.75rem}
+.climb .camp i{width:14px;height:14px;border-radius:50%;background:var(--card);border:2.5px solid var(--trail);margin-bottom:-7px}
+.saved{grid-column:2;grid-row:2;padding:22px;display:flex;flex-direction:column;gap:16px}
+.saved .row{display:flex;align-items:flex-end;gap:16px}
+.saved b{font:500 4.5rem/.85 var(--f-mono);color:var(--st-planb);letter-spacing:-.05em}
+.saved p{font-size:.9375rem;color:var(--soft)}
+.saved p strong{color:var(--ink);font-family:var(--f-head)}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin-top:14px}
+.split i{display:block;transform-origin:0 50%;animation:fill .9s var(--ease) both;animation-delay:calc(var(--i) * 90ms + .3s)}
+@keyframes fill{from{transform:scaleX(0)}}
+.flow{grid-column:2;grid-row:3;padding:18px 18px 8px;display:flex;flex-direction:column}
+.flow h2{font:800 1.125rem/1 var(--f-head)}
+.sankey{flex:1;min-height:0;width:100%;display:block}
+.sk-link{fill:none;stroke-opacity:.6;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 1.3s var(--ease) forwards;animation-delay:calc(var(--i) * 80ms + .3s)}
+.sk-link.st-clear,.sk-link.st-hurdles{stroke:var(--clear)} .sk-link.st-done{stroke:var(--st-done)} .sk-link.st-planb{stroke:var(--st-planb);stroke-opacity:.85}
+.sk-link.st-adapted{stroke:var(--st-adapted)} .sk-link.st-rest{stroke:var(--st-rest)} .sk-link.st-cancelled{stroke:var(--st-cancelled)}
+.sk-node{fill:var(--ink)} .sk-node.st-done{fill:var(--st-done)} .sk-node.st-planb{fill:var(--st-planb)} .sk-node.st-adapted{fill:var(--st-adapted)} .sk-node.st-rest{fill:var(--st-rest)} .sk-node.st-cancelled{fill:var(--st-cancelled)}
+.sk-label{font:500 12px var(--f-mono);fill:var(--soft)} .sk-num{fill:var(--ink)}
+
+/* ================= Sommets ================= */
+.goals,.circle{height:100%;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1.1fr) minmax(0,1fr);gap:18px 22px}
+.goals .hello,.circle .hello{grid-column:1/-1}
+.circle{grid-template-rows:auto auto minmax(0,1fr)}
+.peaks{grid-row:2/4;padding:24px 26px 22px;display:flex;flex-direction:column}
+.peaks h2,.alti h2,.body h2,.rope h2,.log h2,.call h2{font:800 1.375rem/1.1 var(--f-head);letter-spacing:-.01em;margin-top:6px}
+.pano{flex:1;min-height:0;position:relative;margin:14px 0 0}
+.pano svg{position:absolute;inset:0;width:100%;height:100%}
+.pano .mt{fill:var(--brand-wash)} .pano .mt.far{fill:color-mix(in srgb,var(--brand-wash) 50%,transparent)}
+.pano .path{fill:none;stroke:var(--soft);stroke-opacity:.5;stroke-width:2;stroke-dasharray:5 6;vector-effect:non-scaling-stroke}
+.pano .up{fill:none;stroke:var(--trail);stroke-width:3.5;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:3000;stroke-dashoffset:3000;animation:draw 1.4s var(--ease) forwards;animation-delay:calc(var(--i) * 160ms + .3s)}
+.pano .flag{position:absolute;transform:translate(-50%,-110%);color:var(--soft)}
+.pano .flag .ic{width:20px;height:20px}
+.pano .me{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--trail);border:3px solid var(--card);transform:translate(-50%,-50%);box-shadow:0 0 0 4px var(--brand-wash);animation:rise .6s var(--spring) both;animation-delay:calc(var(--i) * 160ms + 1.2s)}
+.caps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding-top:14px;border-top:1px solid var(--line)}
+.caps .k{font:500 .75rem/1 var(--f-mono);color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.caps b{display:block;font:700 1.0625rem/1.2 var(--f-head);margin:6px 0 4px}
+.caps .v{font:500 1.75rem/1 var(--f-mono);letter-spacing:-.03em}
+.caps .v small{font-size:.5em;color:var(--soft)}
+.alti{padding:22px 22px 14px;display:flex;flex-direction:column}
+.alti svg{flex:1;min-height:0;width:100%;margin-top:6px}
+.alti .ln{fill:none;stroke:var(--trail);stroke-width:3;stroke-linecap:round;stroke-dasharray:600;stroke-dashoffset:600;animation:draw 1.2s var(--ease) .3s forwards}
+.alti .tg{stroke:var(--soft);stroke-dasharray:4 5}
+.alti circle{fill:var(--card);stroke:var(--trail);stroke-width:2.5}
+.alti text{font:500 12px var(--f-mono);fill:var(--soft)} .alti text.v{fill:var(--ink);font-size:14px}
+.body{padding:22px;display:flex;flex-direction:column;gap:12px}
+.body .vals{display:grid;grid-template-columns:1fr 1fr;gap:14px;transition:filter .3s}
+.body .vals.hidden{filter:blur(9px);user-select:none}
+.body .vals b{display:block;font:500 1.875rem/1 var(--f-mono);letter-spacing:-.03em}
+.body .vals span{font-size:.8125rem;color:var(--soft)}
+.ghost{appearance:none;cursor:pointer;min-height:46px;border-radius:12px;border:1px solid var(--line);background:none;display:flex;align-items:center;justify-content:center;gap:8px;font:600 .9375rem/1 var(--f-text);color:var(--ink)}
+.fine{display:flex;gap:8px;font-size:.8125rem;color:var(--soft);margin-top:auto}
+.fine .ic{width:16px;height:16px;flex:none;margin-top:2px}
+
+/* ================= Cordée ================= */
+.call{grid-column:1;grid-row:2;padding:24px 26px;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-content:start;background:#3b2a9a;color:#fff}
+.call .coord{grid-column:1/-1;color:inherit;opacity:.75}
+.call .av{grid-row:2/5;width:64px;height:64px;font-size:1.125rem;background:#fff;border-color:#fff;color:#3b2a9a}
+.call h2{margin:0}
+.call q{font-size:1.125rem;line-height:1.45;quotes:'« ' ' »'}
+.call small{opacity:.75;font:500 .75rem/1.3 var(--f-mono)}
+.call .act{grid-column:1/-1;display:flex;gap:10px;margin-top:14px}
+.call .go{flex:1;background:#fff;color:#1f1650;min-height:54px;font-size:1rem}
+.call .sent{flex:1;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.14)}
+.log{grid-column:1;grid-row:3;padding:22px 26px;display:flex;flex-direction:column;min-height:0}
+.log ol{list-style:none;padding:0;margin:10px 0 0;display:grid;min-height:0;overflow:hidden}
+.log li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.log .t{font:500 .75rem/1.2 var(--f-mono);color:var(--soft);width:7ch}
+.log p{font-size:.9375rem;line-height:1.35} .log p b{font-family:var(--f-head)}
+.react{appearance:none;border:1px solid var(--line);background:none;cursor:pointer;min-height:46px;min-width:58px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:500 .875rem/1 var(--f-mono);color:var(--soft)}
+.react[aria-pressed="true"]{background:var(--brand-wash);border-color:transparent;color:var(--trail)}
+.react .ic{width:16px;height:16px}
+.rope{grid-column:2;grid-row:2/4;padding:22px;display:flex;flex-direction:column}
+.rope ol{list-style:none;padding:0;margin:14px 0 0;position:relative;display:grid;flex:1;align-content:space-around}
+.rope ol::before{content:'';position:absolute;left:21px;top:22px;bottom:22px;border-left:3px solid var(--trail);opacity:.35;border-radius:2px}
+.rope li{position:relative;display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center}
+.rope li small{display:block;font:500 .75rem/1.2 var(--f-mono);color:var(--soft)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:2px solid var(--trail);font:600 .8125rem/1 var(--f-mono);color:var(--ink);position:relative}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font:500 .75rem/1 var(--f-mono);white-space:nowrap}
+.tag .ic{width:14px;height:14px}
+.tag.t-done{background:var(--st-done-wash);color:var(--st-done)} .tag.t-planb{background:var(--st-planb-wash);color:var(--st-planb)}
+.tag.t-rest{background:var(--st-rest-wash);color:var(--st-rest)} .tag.t-sos{background:var(--brand-wash);color:var(--trail)} .tag.t-pending{border:1px dashed var(--line);color:var(--soft)}
+.club{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:.875rem;color:var(--soft)}
+.club b{display:block;color:var(--ink);font-family:var(--f-head);font-size:1rem}
+.seg{display:none}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20}
+.toast{display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:10px 10px 10px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 12px 30px -10px rgba(0,0,0,.45);animation:rise .4s var(--spring) both}
+.toast button{appearance:none;border:0;cursor:pointer;min-height:44px;padding:0 14px;border-radius:10px;background:var(--bg);color:var(--ink);font-weight:700}
+
+.only-m{display:none}
+@media (prefers-reduced-motion:reduce){.rv,.res,.toast,.split i,.topo g,.pano .me,.pano .up{animation:none}.profile .run,.climb .ridge,.sk-link,.alti .ln{animation:none;stroke-dashoffset:0}}
+
+/* ================= Mobile ================= */
+@media (max-width:899px){
+  .only-m{display:revert} .only-d{display:none!important}
+  .app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr)}
+  .rail{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:10;flex-direction:row;padding:6px;border:0;border-radius:22px;background:var(--card);box-shadow:0 10px 30px -12px rgba(0,0,0,.4);backdrop-filter:none}
+  .rail .mark,.rail .planches{display:none}
+  .tabs{flex-direction:row;flex:1;gap:6px} .tabs button{flex:1;width:auto;min-height:56px;flex-direction:row;font-size:.875rem;gap:8px}
+  .rail .foot{margin:0;flex-direction:row}
+  .view{padding:16px 14px 92px}
+  .today{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto;gap:12px}
+  .hello h1{font-size:1.625rem}
+  .strip{display:grid;grid-template-columns:repeat(7,1fr);list-style:none;padding:0;position:relative}
+  .strip::before{content:'';position:absolute;left:7%;right:7%;top:39px;border-top:2px dashed var(--line)}
+  .strip li{display:grid;justify-items:center;gap:4px;font:500 .6875rem/1 var(--f-mono);color:var(--soft);text-transform:uppercase}
+  .strip li b{font-size:.9375rem;color:var(--ink);font-weight:500}
+  .strip .wp{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--card);color:#fff;position:relative}
+  [data-theme="night"] .strip .wp{color:#0d151a}
+  .strip .wp .ic{width:13px;height:13px;stroke-width:3}
+  .strip li.off .wp{width:10px;height:10px;margin-top:7px}
+  .strip li.now .wp{border-color:var(--trail);box-shadow:0 0 0 4px var(--brand-wash)}
+  .route{padding:18px 18px 0} .route h2{font-size:2rem} .profile{margin:10px -18px 0}
+  .data{grid-template-columns:repeat(3,auto);margin-top:12px} .data div{padding-right:14px;margin-right:14px} .data div:nth-child(4){display:none}
+  .start{grid-row:auto;grid-template-columns:1fr;padding:12px} .start .pb{min-height:54px}
+  .sec{grid-column:1/-1} .sec button{flex:1;flex-direction:row;min-height:46px;font-size:.8125rem;gap:6px}
+  .res{grid-column:1/-1} .undo{grid-column:1/-1;min-height:46px}
+  .bilan{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px}
+  .fond{grid-row:auto;padding:18px 18px 0} .climb{margin:6px -18px 0}
+  .fond .big b{font-size:3.25rem} .fond .big span{font-size:.8125rem}
+  .saved{grid-column:1;grid-row:auto;padding:14px 16px} .saved b{font-size:3rem}
+  .flow{grid-column:1;grid-row:auto;height:250px}
+  #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+  .rail .tabs{flex:1;min-width:0;flex-direction:row;gap:2px}
+  .rail .tabs button{width:auto;flex:1;min-width:0;min-height:54px;padding:0 2px;font-size:.6875rem;flex-direction:column;gap:3px}
+  .rail .tabs button .ic{width:20px;height:20px}
+  .bilan{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr)}
+  .bilan > .card{display:none;grid-column:1;grid-row:3}
+  .bilan > .card.on{display:flex}
+  .bilan .fond.on{padding:18px 18px 0}
+  .flow{height:auto}
+  .goals,.circle{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);gap:12px}
+  .goals > .card,.circle > .card{display:none;grid-column:1;grid-row:3}
+  .goals > .card.on,.circle > .card.on{display:flex}
+  .circle > .call.on{display:grid;align-content:start}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+  .seg button{appearance:none;border:0;background:none;cursor:pointer;min-height:44px;border-radius:12px;font:600 .875rem/1 var(--f-text);color:var(--soft)}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  .caps{grid-template-columns:1fr;gap:10px} .caps > div{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px} .caps .v{grid-row:1/3;grid-column:2} .caps b{margin:2px 0}
+  .peaks,.call,.log,.rope,.alti,.body{padding:16px}
+  .call .av{width:52px;height:52px}
+}
+</style>
+</head>
+<body>
+<div class="topo" id="topo" aria-hidden="true"></div>
+<div class="app">
+  <nav class="rail" aria-label="Sections">
+    <span class="mark" aria-label="Myrte"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 24 L12 12 L17 19 L21 14 L28 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="21" cy="8" r="3.4" fill="#8f7cf0"/></svg></span>
+    <div class="tabs">
+      <button type="button" data-tab="today"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 L9 9 L13 15 L16 11 L21 19 Z"/></svg><span>Aujourd’hui</span></button>
+      <button type="button" data-tab="goals"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21 V4"/><path d="M5 4 h11 l-2.5 3.5 L16 11 H5"/></svg><span>Sommets</span></button>
+      <button type="button" data-tab="circle"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2.4"/><circle cx="17" cy="9" r="2.4"/><path d="M7 8.5 C7 14 17 11 17 16 V21"/><path d="M7 8.5 V21"/></svg><span>Cordée</span></button>
+      <button type="button" data-tab="bilan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20 h18"/><path d="M4 16 L9 11 L13 14 L20 6"/><path d="M16 6 h4 v4"/></svg><span>Bilan</span></button>
+    </div>
+    <div class="foot">
+      <a class="planches" href="../../planches.html">Planches</a>
+      <button class="round" type="button" data-act="theme" aria-pressed="false" aria-label="Passer en thème Soir"></button>
+    </div>
+  </nav>
+  <main class="view" id="view" aria-live="polite"></main>
+</div>
+<div id="toast"></div>
+<script src="../../explorations/shared/myrte-core.js"></script>
+<script src="../../explorations/shared/icons.js"></script>
+<script src="shell.js"></script>
+<script>
+(function () {
+  var I = window.IT3, ic = I.ic, esc = I.esc;
+  var ICO = { done: 'check', planb: 'branch', adapted: 'sliders', rest: 'moon', cancelled: 'x' };
+
+  /* Courbes de niveau générées une fois : trois reliefs, contours irréguliers. */
+  (function topo() {
+    var W = 1600, H = 1000, out = '', hills = [[1180, 300, 15], [380, 820, 12], [1450, 900, 8]];
+    hills.forEach(function (h, hi) {
+      for (var k = 1; k <= h[2]; k++) {
+        var r = k * 34, d = '';
+        for (var a = 0; a <= 64; a++) {
+          var t = a / 64 * Math.PI * 2, n = 1 + .16 * Math.sin(3 * t + hi + k * .35) + .09 * Math.sin(5 * t + k * .6) + .05 * Math.cos(7 * t + hi);
+          d += (a ? 'L' : 'M') + (h[0] + Math.cos(t) * r * n * 1.35).toFixed(0) + ' ' + (h[1] + Math.sin(t) * r * n).toFixed(0);
+        }
+        out += '<path class="' + (k % 5 === 0 ? 'k' : '') + '" d="' + d + 'Z"/>';
+      }
+    });
+    document.getElementById('topo').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice"><g>' + out + '</g></svg>';
+  })();
+
+  function wp(st, off) {
+    if (off) return '<span class="wp"></span>';
+    if (ICO[st]) return '<span class="wp" style="background:var(--st-' + st + ');border-color:var(--st-' + st + ')">' + ic(ICO[st]) + '</span>';
+    return '<span class="wp"></span>';
+  }
+
+  /* Profil du parcours du jour (Parc des Bosquets, boucle de 7 km). */
+  function profile(st) {
+    var W = 800, H = 160, pts = [], n = 40;
+    for (var i = 0; i <= n; i++) { var x = i / n, y = 92 - 26 * Math.sin(x * Math.PI * 1.1) - 14 * Math.sin(x * Math.PI * 3.3 + .6) - 6 * Math.sin(x * 13); pts.push([x * W, y]); }
+    var ridge = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(0) + ' ' + p[1].toFixed(1); }).join(' ');
+    var run = st !== 'pending' ? '<path class="run ' + st + '" d="' + ridge + '"/>' : '';
+    var end = pts[n];
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path class="ground" d="' + ridge + ' L' + W + ' ' + H + ' L0 ' + H + ' Z"/><path class="ridge" d="' + ridge + '"/>' + run + '</svg>' +
+      '<p class="km" aria-hidden="true">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<span>' + k + (k === 7 ? ' km' : '') + '</span>'; }).join('') + '</p>';
+  }
+
+  function today(c) {
+    var t = c.t, s = c.s, done = s.today !== 'pending';
+    var strip = '<ol class="strip only-m rv" style="--i:1" aria-label="Semaine 4">' + c.week.map(function (d) {
+      return '<li class="' + (d.isToday ? 'now ' : '') + (d.status === 'off' ? 'off' : '') + '" aria-label="' + d.dayShort + ' ' + d.date + ' : ' + (d.status === 'off' ? 'pas de séance' : (c.M.states[d.st] ? c.M.states[d.st].label : '')) + '"><span aria-hidden="true">' + d.dayShort + '</span>' + wp(d.st, d.status === 'off') + '<b aria-hidden="true">' + d.date + '</b></li>';
+    }).join('') + '</ol>';
+
+    var route = '<section class="card route rv" style="--i:2" aria-labelledby="rt"><div class="top"><div><p class="coord">48°35′ N · 6°29′ E · Parc des Bosquets</p><h2 id="rt">' + esc(t.title) + '</h2></div><span class="badge only-d">' + ic('run') + esc(t.sport) + ' · ' + esc(t.tag) + '</span></div>' +
+      '<div class="data"><div><b>' + t.time + '</b><span>départ</span></div><div><b>' + t.minutes + ':00</b><span>durée</span></div><div><b>' + String(t.km).replace('.', ',') + ' km</b><span>boucle</span></div><div><b>+40 m</b><span>dénivelé</span></div></div>' +
+      '<div class="profile">' + profile(s.today) + '</div></section>';
+
+    var start = done
+      ? '<div class="res r-' + s.today + '"><span class="b">' + ic(c.result.icon) + '</span><div><b>' + c.result.title + '</b><p>' + esc(c.result.text) + (c.conditions.length ? ' · ' + c.conditions.map(function (x) { return esc(x.label); }).join(', ') : '') + '</p></div></div><button class="undo" type="button" data-act="undo-inline">Revenir en arrière</button>'
+      : '<button class="go" type="button" data-act="done">' + ic('check') + 'Fait comme prévu</button>' +
+        '<button class="pb" type="button" data-act="sheet" data-kind="planB">' + ic('branch') + '<span><b>Plan B · ' + esc(t.planB.when) + '</b><small>' + esc(t.planB.title) + ' · ' + t.planB.minutes + ' min</small></span></button>' +
+        '<div class="sec"><button type="button" data-act="sheet" data-kind="adapt">' + ic('sliders') + 'Adapter</button><button type="button" data-act="sheet" data-kind="rest">' + ic('moon') + 'Repos</button><button type="button" data-act="sheet" data-kind="sos">' + ic('hand') + 'Coup de mou</button></div>';
+
+    var trail = '<section class="card trail rv only-d" style="--i:3" aria-labelledby="tr"><p class="coord">Semaine 4 · 7 → 13 déc.</p><h2 id="tr">Votre sentier de la semaine</h2><ol>' + c.week.map(function (d) {
+      return '<li class="' + (d.isToday ? 'now ' : '') + (d.status === 'off' ? 'off' : '') + '">' + wp(d.st, d.status === 'off') + '<span class="d">' + d.dayShort + '<b>' + d.date + '</b></span><span class="s">' + (d.status === 'off' ? 'Repos au plan' : esc(d.title) + '<small>' + esc(d.detail) + '</small>') + '</span></li>';
+    }).join('') + '</ol><p class="legend"><span><i style="background:var(--st-done)"></i>Fait</span><span><i style="background:var(--st-planb)"></i>Plan B</span><span><i style="background:var(--st-adapted)"></i>Adaptée</span><span><i style="background:var(--st-rest)"></i>Repos</span></p></section>';
+
+    return '<div class="today"><header class="hello rv" style="--i:0"><div><p class="coord">Mercredi 9 décembre · semaine 4</p><h1>Bonsoir, Axel. Le départ est à 18:30.</h1></div><p class="coord only-d">Lever 8:12 · coucher 16:36</p></header>' +
+      strip + route + '<div class="card start rv" style="--i:4">' + start + '</div>' + trail + '</div>';
+  }
+
+  function climb(c) {
+    var W = 800, H = 220, max = c.total || 1, xs = [60, 250, 440, 630, 770], pts = [[0, H - 6]];
+    c.weeks.forEach(function (w, i) { pts.push([xs[i + 1] - 40, H - 6 - w.cum / max * (H - 96)]); });
+    var d = 'M0 ' + (H - 6); pts.slice(1).forEach(function (p, i) { var q = pts[i]; d += ' C' + (q[0] + 60) + ' ' + q[1] + ' ' + (p[0] - 70) + ' ' + p[1] + ' ' + p[0] + ' ' + p[1]; });
+    var camps = pts.slice(1).map(function (p, i) { var w = c.weeks[i]; return '<span class="camp" style="left:' + (p[0] / W * 100).toFixed(2) + '%;top:' + (p[1] / H * 100).toFixed(2) + '%">' + w.label + '<small>' + I.fmt(w.cum) + '</small><i></i></span>'; }).join('');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Cumul de semaine en semaine : ' + c.weeks.map(function (w) { return w.label + ' ' + I.fmt(w.cum); }).join(', ') + '"><path class="ground" d="' + d + ' L' + W + ' ' + pts[pts.length - 1][1] + ' L' + W + ' ' + H + ' L0 ' + H + ' Z"/><path class="ridge" d="' + d + '"/></svg>' + camps;
+  }
+
+  function bilan(c) {
+    var h = Math.floor(c.total / 60), m = c.total % 60, f = c.flow, o = f.outcomes, tot = o.done + o.planb + o.adapted + o.rest + o.cancelled;
+    var split = ['done', 'planb', 'adapted', 'rest', 'cancelled'].map(function (k, i) { return '<i style="flex:' + o[k] + ';background:var(--st-' + k + ');--i:' + i + '" title="' + c.M.states[k].label + ' ' + o[k] + '"></i>'; }).join('');
+    return '<div class="bilan"><header class="hello rv" style="--i:0"><div><p class="coord">16 nov. → 9 déc. · 4 semaines</p><h1>Votre progression</h1></div></header>' +
+      seg('bilan', ['Cumul', 'Sauvées', 'Flux'], c) + '<section class="card fond rv' + on(c, 'bilan', 0) + '" style="--i:1" aria-labelledby="fd"><p class="coord">Altitude de vos efforts</p><h2 id="fd">Votre fond se construit</h2><p class="big"><b class="mono">' + h + 'h' + (m < 10 ? '0' : '') + m + '</b><span>en mouvement depuis le début. Comme un dénivelé cumulé : il ne redescend jamais.</span></p><div class="climb">' + climb(c) + '</div></section>' +
+      '<section class="card saved rv' + on(c, 'bilan', 1) + '" style="--i:2"><p class="coord">Ce qu’une appli classique aurait raté</p><div><div class="row"><b data-count="' + c.saved + '">' + c.saved + '</b><p><strong>séances sauvées</strong><br>par le Plan B ou adaptées</p></div><div class="split" role="img" aria-label="' + tot + ' séances : ' + o.done + ' faites, ' + o.planb + ' Plan B, ' + o.adapted + ' adaptées, ' + o.rest + ' repos, ' + o.cancelled + ' annulée">' + split + '</div></div></section>' +
+      '<section class="card flow rv' + on(c, 'bilan', 2) + '" style="--i:3" aria-labelledby="fl"><h2 id="fl">Du prévu au réel</h2><div id="sk" style="flex:1;min-height:0;display:flex"></div></section></div>';
+  }
+
+  function seg(key, labels, c) {
+    return '<div class="seg rv" style="--i:1" role="group" aria-label="Vue">' + labels.map(function (l, i) { return '<button type="button" data-act="seg" data-seg="' + key + '" data-i="' + i + '" aria-pressed="' + (c.seg[key] === i) + '">' + l + '</button>'; }).join('') + '</div>';
+  }
+  function on(c, key, i) { return c.seg[key] === i ? ' on' : ''; }
+
+  /* Sommets : chaque cap est un col ; Axel est placé sur le sentier à la hauteur de sa progression. */
+  function pano(c) {
+    var W = 900, H = 300, base = H - 4, peaks = [[160, 70, 150], [470, 30, 170], [770, 90, 140]], mts = '', ups = '', marks = '';
+    mts += '<path class="mt far" d="M0 ' + base + ' L90 150 L210 210 L330 120 L560 190 L690 110 L900 200 L900 ' + H + ' L0 ' + H + ' Z"/>';
+    c.goals.forEach(function (g, i) {
+      var p = peaks[i], x = p[0], top = p[1], w = p[2], k = g.value / g.target, hgt = base - top;
+      mts += '<path class="mt" d="M' + (x - w) + ' ' + base + ' Q' + (x - w * .45) + ' ' + (top + 70) + ' ' + x + ' ' + top + ' Q' + (x + w * .5) + ' ' + (top + 80) + ' ' + (x + w) + ' ' + base + ' Z"/>';
+      var pts = [[x - w * .8, base], [x - w * .35, base - hgt * .45], [x - w * .55, base - hgt * .66], [x, top]];
+      var path = pts.map(function (q, j) { return (j ? 'L' : 'M') + q[0].toFixed(0) + ' ' + q[1].toFixed(0); }).join(' ');
+      mts += '<path class="path" d="' + path + '"/>';
+      var lens = [], L = 0, j;
+      for (j = 1; j < pts.length; j++) { var l = Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]); lens.push(l); L += l; }
+      var d = L * k, px = pts[0][0], py = pts[0][1];
+      for (j = 1; j < pts.length; j++) { if (d <= lens[j - 1]) { var f = d / lens[j - 1]; px = pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * f; py = pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * f; break; } d -= lens[j - 1]; }
+      var part = pts.slice(0, j).concat([[px, py]]).map(function (q, n) { return (n ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
+      ups += '<path class="up" style="--i:' + i + '" d="' + part + '"/>';
+      marks += '<span class="flag" style="left:' + (x / W * 100).toFixed(2) + '%;top:' + (top / H * 100).toFixed(2) + '%">' + ic('mountain') + '</span><span class="me" style="--i:' + i + ';left:' + (px / W * 100).toFixed(2) + '%;top:' + (py / H * 100).toFixed(2) + '%"></span>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + mts + ups + '</svg>' + marks;
+  }
+  function goals(c) {
+    var peaks = '<section class="card peaks rv' + on(c, 'goals', 0) + '" style="--i:2" aria-labelledby="pk"><p class="coord">3 caps · à votre rythme, sans date butoir</p><h2 id="pk">Vos sommets</h2><div class="pano" role="img" aria-label="' + c.goals.map(function (g) { return esc(g.title) + ' : ' + g.value + ' sur ' + g.target; }).join(' ; ') + '">' + pano(c) + '</div>' +
+      '<div class="caps">' + c.goals.map(function (g) { return '<div><span class="k">' + esc(g.kind) + '</span><b>' + esc(g.title) + '</b><span class="v">' + g.value + '<small> / ' + g.target + ' ' + esc(g.unit) + '</small></span></div>'; }).join('') + '</div></section>';
+    var r = c.repere, W = 380, H = 170, X = function (d) { return 30 + d / 28 * (W - 60); }, Y = function (v) { return H - 24 - v / 10 * (H - 44); };
+    var alti = '<section class="card alti rv' + on(c, 'goals', 1) + '" style="--i:3" aria-labelledby="al"><p class="coord">Votre repère · sur 10</p><h2 id="al">' + esc(r.label) + '</h2><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="5 au départ, 7 au jour 14, 7,5 aujourd’hui ; objectif 8">' +
+      '<line class="tg" x1="30" x2="' + (W - 30) + '" y1="' + Y(r.target) + '" y2="' + Y(r.target) + '"/><text x="30" y="' + (Y(r.target) - 7) + '">objectif 8</text><path class="ln" d="' + r.pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p[0]).toFixed(0) + ' ' + Y(p[1]).toFixed(0); }).join(' ') + '"/>' +
+      r.pts.map(function (p, i) { return '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5"/><text class="v" x="' + X(p[0]) + '" y="' + (Y(p[1]) + 22) + '" text-anchor="middle">' + String(p[1]).replace('.', ',') + '</text><text x="' + X(p[0]) + '" y="' + (H - 2) + '" text-anchor="middle">' + (i === 2 ? 'auj.' : 'J' + p[0]) + '</text>'; }).join('') + '</svg></section>';
+    var hidden = !c.ui.showPrivate, b = c.body;
+    var body = '<section class="card body rv' + on(c, 'goals', 2) + '" style="--i:4" aria-labelledby="bd"><p class="coord">Facultatif · vous seul</p><h2 id="bd">Suivi du corps</h2><div class="vals' + (hidden ? ' hidden' : '') + '" aria-hidden="' + hidden + '"><div><b>' + b.kg + '</b><span>départ ' + b.kg0 + '</span></div><div><b>' + b.cm + '</b><span>taille · départ ' + b.cm0 + '</span></div></div>' +
+      '<button class="ghost" type="button" data-act="private" aria-pressed="' + !hidden + '">' + ic('lock') + (hidden ? 'Afficher mes valeurs' : 'Masquer') + '</button><p class="fine">' + ic('lock') + 'Vu seulement par vous. Masqué à chaque ouverture.</p></section>';
+    return '<div class="goals"><header class="hello rv" style="--i:0"><div><p class="coord">Objectifs · J0 → J28</p><h1>Ce que vous allez chercher là-haut.</h1></div></header>' + seg('goals', ['Sommets', 'Repère', 'Corps'], c) + peaks + alti + body + '</div>';
+  }
+
+  /* Cordée : on avance ensemble, sans classement. */
+  function circle(c) {
+    var sos = c.circle.sos, SC = { sos: ['hand', 'Coup de mou'], planb: ['branch', 'Plan B'], done: ['check', 'Séance faite'], pending: ['clock', 'Ce soir'], rest: ['moon', 'Repos choisi'] };
+    var call = '<section class="card call rv' + on(c, 'circle', 0) + '" style="--i:2" aria-labelledby="cl"><p class="coord">Appel de la cordée · ' + sos.ago + '</p><span class="av">PM</span><h2 id="cl">Prisca hésite à sortir</h2><q>' + esc(sos.text) + '</q><small>' + esc(sos.session) + '</small><div class="act">' +
+      (c.s.boostSent ? '<p class="sent">Vous : « ' + esc(c.s.boostSent) + ' »</p>' : '<button class="go" type="button" data-act="sheet" data-kind="sos-reply">' + ic('heart') + 'Lui écrire un mot</button>') + '</div></section>';
+    var log = '<section class="card log rv' + on(c, 'circle', 1) + '" style="--i:3" aria-labelledby="lg"><p class="coord">Carnet du refuge</p><h2 id="lg">Ce que la cordée a vécu</h2><ol>' + c.circle.feed.map(function (p, i) {
+      var r = !!c.ui.reacted[i];
+      return '<li><span class="t">' + esc(p.ago) + '</span><p><b>' + esc(p.who) + '</b> · ' + esc(p.text) + '</p><button class="react" type="button" data-act="react" data-id="' + i + '" aria-pressed="' + r + '" aria-label="Encourager ' + esc(p.who) + '">' + ic('heart') + (p.reactions + (r ? 1 : 0)) + '</button></li>';
+    }).join('') + '</ol></section>';
+    var rope = '<section class="card rope rv' + on(c, 'circle', 2) + '" style="--i:4" aria-labelledby="rp"><p class="coord">2 proches · 3 amis</p><h2 id="rp">Votre cordée</h2><ol>' + c.circle.friends.map(function (f) {
+      var st = SC[f.state];
+      return '<li><span class="av">' + f.initials + '</span><span><b>' + esc(f.who) + '</b><small>' + (f.close ? 'ami proche' : 'ami') + '</small></span><span class="tag t-' + f.state + '">' + ic(st[0]) + st[1] + '</span></li>';
+    }).join('') + '</ol><p class="club"><b>Lun&amp;Run · Lunéville</b>Blablarun chaque mercredi 18:30, parc des Bosquets.</p></section>';
+    return '<div class="circle"><header class="hello rv" style="--i:0"><div><p class="coord">Votre cercle · choisi par vous</p><h1>On avance encordés.</h1></div></header>' + seg('circle', ['Appel', 'Carnet', 'Cordée'], c) + call + log + rope + '</div>';
+  }
+
+  function after(c, tab) {
+    if (tab !== 'bilan') return;
+    var narrow = innerWidth < 900;
+    document.getElementById('sk').innerHTML = I.sankey({ w: narrow ? 360 : 480, h: narrow ? 170 : 240, left: narrow ? 96 : 104, right: narrow ? 104 : 112, node: 6, gap: 9 });
+  }
+  window.U = { today: today, goals: goals, circle: circle, bilan: bilan, after: after };
+})();
+</script>
+</body>
+</html>
