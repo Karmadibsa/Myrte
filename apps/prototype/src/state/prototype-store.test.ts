@@ -50,7 +50,7 @@ import {
   withdrawFromStudy,
   STORE_STORAGE_KEY,
 } from './prototype-store';
-import { buildAdminCohortCsv } from '../components/AdminDashboard';
+import { buildAdminCohortCsv } from '../analytics/admin-export';
 import { ADMIN_COHORT_SEED } from '../data/admin-cohort-seed';
 import { buildSessionsCsvString } from '../utils/personal-export';
 import type { StorageLike } from './prototype-state';

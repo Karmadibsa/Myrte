@@ -69,6 +69,27 @@
       <input type="text" name="app_version" />
     </form>
 
+    <!-- Missions de test (test d'utilisabilité non modéré) : résultats, UMUX-Lite, e-mail facultatif avec consentement -->
+    <form name="myrte-missions" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="text" name="bot-field" />
+      <textarea name="results"></textarea>
+      <input type="text" name="success_count" />
+      <input type="text" name="umux_needs" />
+      <input type="text" name="umux_easy" />
+      <textarea name="comment"></textarea>
+      <input type="email" name="email" />
+      <input type="text" name="recontact_consent" />
+      <input type="text" name="device" />
+      <input type="text" name="edition" />
+    </form>
+
+    <!-- Liste d'attente de la bêta (site vitrine) -->
+    <form name="myrte-waitlist" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="text" name="bot-field" />
+      <input type="email" name="email" />
+      <input type="text" name="consent" />
+    </form>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
