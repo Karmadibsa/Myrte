@@ -30,6 +30,12 @@
     heart: '<path d="M12 19.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z"/>',    sun: '<circle cx="12" cy="12" r="3.6"/><path d="M12 3v2"/><path d="M12 19v2"/><path d="M3 12h2"/><path d="M19 12h2"/><path d="M5.6 5.6l1.4 1.4"/><path d="M17 17l1.4 1.4"/><path d="M5.6 18.4L7 17"/><path d="M17 7l1.4-1.4"/>',
     leaf: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l8-8"/>',
     sprout: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 7-7 0 4-3 7-7 7z"/><path d="M12 15c0-3-2.5-5.5-6-5.5 0 3 2.5 5.5 6 5.5z"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    pause: '<path d="M8.5 5.5v13"/><path d="M15.5 5.5v13"/>',
+    run: '<circle cx="15" cy="4.6" r="1.9"/><path d="M5.5 11.5l3.2-2.6 4.3.4 2.6 3.2 3.4.6"/><path d="M13 9.3l-1.9 5 3.4 2.6-.9 4.6"/><path d="M11.1 14.3l-2.3 3.4-4.3.6"/>',
+    dumbbell: '<path d="M6.5 7.5v9"/><path d="M17.5 7.5v9"/><path d="M3.5 10v4"/><path d="M20.5 10v4"/><path d="M6.5 12h11"/>',
+    mountain: '<path d="M2.5 19.5l6.5-11 4 6.4 2.2-3.4 6.3 8z"/><path d="M7.2 11.4l1.8 1.4 1.6-1.6"/>',
+    walk: '<circle cx="12.5" cy="4.6" r="1.9"/><path d="M12 8.5l-1.2 6 2.6 2.4.6 4.1"/><path d="M10.8 14.5l-2.3 6.5"/><path d="M8 12.5l2.8-3.7 3.6 3.2 2.6.6"/>',
   };
   window.MYRTE_ICON = function (name, opts) {
     opts = opts || {};
