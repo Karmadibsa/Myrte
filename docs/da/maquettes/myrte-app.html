@@ -37,6 +37,7 @@
   --slate:#5f6b72; --slate-wash:#e5e9eb;
   --rust:#b2402f; --rust-wash:#f8e3de;
   --stem:#5e7a68; --petal:#ffffff; --stamen:#c9a63c; --fruit:#2f1f6e; --fruit-young:#9bb88a; --vein-b:#cfc4ff;
+  --plant:#4f7a5c; --plant-hi:#7ea487; --plant-wash:rgba(79,122,92,.10);
   --blob-1:#bfe0cb; --blob-2:#dcd3fa; --blob-3:#f3e5c4; --blob-o:.75;
   --veil:rgba(21,36,29,.28);
 }
@@ -54,6 +55,7 @@
   --slate:#9aa6ad; --slate-wash:rgba(154,166,173,.14);
   --rust:#e8806f; --rust-wash:rgba(232,128,111,.14);
   --stem:#6f8e7d; --petal:#f3f0ff; --stamen:#e2c56a; --fruit:#9d8cf0; --fruit-young:#6f8f69; --vein-b:#4a39a8;
+  --plant:#8cae95; --plant-hi:#b2cdb8; --plant-wash:rgba(140,174,149,.12);
   --blob-1:#1c3a2c; --blob-2:#2b2556; --blob-3:#26331f; --blob-o:.9;
   --veil:rgba(0,0,0,.55);
 }
@@ -225,13 +227,33 @@ button{font:inherit;color:inherit}
 @keyframes sway{from{transform:rotate(-1.1deg)}to{transform:rotate(1.3deg)}}
 .gl{width:16px;height:16px;flex:none}
 .plant-panel{align-items:stretch}
-.plant-panel .grow{display:grid;place-items:center;flex:1;min-height:0}
-.plant-panel .grow svg{width:100%;height:100%;max-width:none;margin:0}
+/* Le jardin : une plante par semaine, posées au même sol */
+.garden-bg{position:fixed;left:0;right:0;bottom:0;height:24vh;z-index:0;pointer-events:none;opacity:.22;filter:blur(1.2px)}
+.garden-bg svg{width:100%;height:100%;display:block}
+[data-theme="night"] .garden-bg{opacity:.16}
+.gw{display:flex;flex-direction:column;flex:1;min-height:0}
+.garden{flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;gap:var(--s2);margin-top:var(--s3);border-bottom:1px solid var(--line)}
+.bed{appearance:none;border:0;background:none;color:inherit;font:inherit;cursor:pointer;flex:1 1 0;max-width:170px;min-width:44px;min-height:0;display:flex;flex-direction:column;align-items:center;padding:var(--s2) 2px 0;border-radius:var(--r-m) var(--r-m) 0 0;transition:background-color .3s var(--ease)}
+.bed svg{flex:1;min-height:0;width:100%;display:block}
+.bed small{font:600 var(--t-xs)/1 var(--f-text);color:var(--faint);padding:6px 0 8px;font-variant-numeric:tabular-nums}
+.bed:hover{background:var(--plant-wash)}
+.bed[aria-pressed="true"]{background:var(--plant-wash)}
+.bed[aria-pressed="true"] small{color:var(--ink)}
+.year{flex:1;min-height:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-content:end;gap:0 2px;margin-top:var(--s3);border-bottom:1px solid var(--line)}
+.year svg{width:100%;height:auto;display:block}
+.year svg:nth-child(n){animation:grow .6s var(--spring) both}
+.gdetail{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);padding:var(--s3) 0}
+.gdetail .detail{flex:1 1 100%;font-size:var(--t-s);color:var(--soft);line-height:1.45}
+.plant-panel .big{font-size:clamp(1.5rem,2.2vw,2rem)}
+.gdetail .detail b{color:var(--ink);font-weight:650}
+.linkbtn{appearance:none;border:0;background:none;padding:0;min-height:44px;font:600 var(--t-xs)/1.2 var(--f-text);color:var(--berry-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.yearbtn{margin-left:auto;min-height:44px}
+.bloom-new{transform-box:fill-box;transform-origin:50% 100%;animation:grow 1s var(--spring) both}
 .plant-panel .big{margin-top:-4px}
 .scrub{display:grid;grid-template-columns:44px 1fr auto;gap:var(--s3);align-items:center}
 .scrub .range{margin:0}
-.scrub .range::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--leaf) var(--fill,100%),var(--sunk) var(--fill,100%))}
-.scrub .range::-moz-range-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--leaf) var(--fill,100%),var(--sunk) var(--fill,100%))}
+.scrub .range::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--plant) var(--fill,100%),var(--sunk) var(--fill,100%))}
+.scrub .range::-moz-range-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--plant) var(--fill,100%),var(--sunk) var(--fill,100%))}
 .scrub output{font:600 var(--t-xs)/1 var(--f-text);color:var(--soft);font-variant-numeric:tabular-nums;min-width:8.5ch;text-align:right}
 .rules{list-style:none;margin:0;padding:0;display:grid;gap:0}
 .rules li{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -256,7 +278,7 @@ button{font:inherit;color:inherit}
 .switch i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .3s var(--spring);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .switch[aria-checked="true"] i{background:var(--leaf)}
 .switch[aria-checked="true"] i::after{transform:translateX(18px)}
-@media (prefers-reduced-motion:reduce){.myrte .sway{animation:none}}
+@media (prefers-reduced-motion:reduce){.myrte .sway,.bloom-new,.year svg:nth-child(n){animation:none}}
 
 .new{transform-box:fill-box;transform-origin:0 50%;animation:grow .9s var(--spring) both}
 @keyframes grow{from{transform:scale(0);opacity:0}}
@@ -321,7 +343,9 @@ button{font:inherit;color:inherit}
 .bilan{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--s5);align-items:stretch;height:calc(100dvh - 190px);min-height:560px}
 .bilan .plant-panel{min-height:0}
 .bilan .seg{display:none}
-.bilan .right{display:grid;gap:var(--s5);grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:auto 1fr;min-height:0}
+.bilan .right{display:grid;gap:var(--s5);grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:auto minmax(0,1fr);min-height:0}
+.bilan .right > *{min-height:0}
+.bilan .right > .panel:last-child .l{display:none}
 .bilan .right > .panel:first-child{grid-column:1/-1}
 .fruits-card{padding:var(--s5);min-height:0;overflow:hidden}
 .fruits-card .l{margin:4px 0 var(--s2)}
@@ -336,14 +360,13 @@ button{font:inherit;color:inherit}
 .plant-panel .hint{font-size:var(--t-s);color:var(--berry-ink);font-weight:600;line-height:1.4}
 .big{font:700 clamp(2rem,1.5rem + 1.6vw,2.75rem)/1 var(--f-display);letter-spacing:-.03em}
 .big span{color:var(--berry-ink)}
-.plant-big{width:100%;max-width:340px;height:auto;display:block;margin:var(--s4) auto 0}
 .legend{display:grid;gap:2px;margin-top:var(--s3)}
 .legend div{display:grid;grid-template-columns:16px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:var(--t-s)}
 .legend i{width:12px;height:12px;border-radius:50%}
 .legend b{font:700 var(--t-s)/1 var(--f-display)}
 .weeks{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s4);align-items:end;margin-top:var(--s4)}
-.weeks div{display:flex;flex-direction:column-reverse;gap:4px;min-height:130px}
-.weeks i{display:block;height:22px;border-radius:8px}
+.weeks div{display:flex;flex-direction:column-reverse;gap:4px;min-height:110px}
+.weeks i{display:block;height:18px;border-radius:7px}
 .weeks span{order:-1;text-align:center;font-size:var(--t-xs);color:var(--faint);margin-top:6px}
 .sankey{width:100%;height:auto}
 
@@ -447,12 +470,13 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
   .friends,.group{display:none}
   .c-friends{display:flex;gap:var(--s3);margin-top:var(--s3);overflow-x:auto;scrollbar-width:none}
   .c-friends div{display:grid;justify-items:center;gap:4px;font-size:.6875rem;color:var(--soft);min-width:52px}
-  .plant-big{max-width:none}
   .bilan{height:auto;min-height:0}
   .bilan .plant-panel.on{height:calc(100dvh - 268px);gap:var(--s3)}
   .plant-panel h2{display:none}
   .plant-panel .big{font-size:1.5rem;margin:0}
-  .plant-panel #grow-sub{display:none}
+  .plant-panel .gw > .l{display:none}
+  .gdetail{padding:var(--s2) 0}
+  .gdetail .detail{font-size:var(--t-xs);min-height:0}
   .rules,.rules.only-m{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
   .rules li{grid-template-columns:auto 1fr;border:0;padding:6px 8px;border-radius:var(--r-s);background:var(--sunk)}
   .rules li span small{display:none}
@@ -471,6 +495,7 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
 </head>
 <body>
 <div class="canopy" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="garden-bg" id="garden-bg" aria-hidden="true"></div>
 <div class="app" id="app">
   <nav class="nav" aria-label="Navigation principale">
     <div class="brand">
@@ -498,7 +523,7 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
   'use strict';
   var M = MYRTE, ic = MYRTE_ICON, html = document.documentElement;
   var TABS = [['today', 'today', 'Aujourd’hui'], ['goals', 'target', 'Objectifs'], ['circle', 'users', 'Cercle'], ['bilan', 'flow', 'Bilan']];
-  var ui = { tab: 'today', goalsSeg: 0, bilanSeg: 0, sheet: null, grew: false, showPrivate: false, feelTouched: false };
+  var ui = { tab: 'today', goalsSeg: 0, bilanSeg: 0, sheet: null, grew: false, showPrivate: false, feelTouched: false, gardenSel: null, year: false };
   var condIcon = { weather: 'rain', work: 'clock', fatigue: 'battery', discomfort: 'bandage' };
   var adaptKinds = [['shorter', 'Plus courte'], ['softer', 'Plus douce'], ['place', 'Autre lieu'], ['sport', 'Autre activité']];
   var reduced = M.reducedMotion;
@@ -517,131 +542,186 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
     t.finished.finally(function () { delete html.dataset.move; });
   }
 
-  /* ---------- Le myrte : une plante qui ne fait que pousser ----------
+  /* ---------- Le myrte : une plante par semaine, un jardin qui s'étoffe ----------
      Inspiré du vrai myrte (Myrtus communis) : persistant, feuilles opposées,
      fleurs blanches à étamines, baies violet sombre qui mûrissent après la fleur.
-     Règles, sans culpabilité :
-     - une feuille par séance qui a eu lieu (faite, adaptée ou en Plan B), même vert pour toutes ;
-     - une fleur à la première séance, puis toutes les 4 séances ;
-     - une fleur devient baie en deux semaines : vos efforts portent leurs fruits plus tard,
-       comme l'entraînement, dont les effets se construisent sur plusieurs semaines ;
-     - une semaine légère n'efface rien : les baies des semaines d'avant mûrissent quand même ;
-     - un repos ou une annulation n'enlèvent rien. Le myrte garde ses feuilles toute l'année. */
-  var J1 = new Date(2026, 10, 16), TODAY_J = 24, FLOWER_EVERY = 4, SET_DAYS = 5, RIPE_DAYS = 14;
+     Décisions validées (issue #47, 14 déc. 2026), sans culpabilité :
+     - chaque semaine (lundi → dimanche 23 h 59) a sa plante ; chaque séance qui a eu lieu
+       (faite, adaptée ou sauvée par le Plan B) ajoute une paire de feuilles, toutes du même vert ;
+     - une seule fleur par semaine. Elle s'ouvre selon la part de la Semaine-Type tenue, plafonnée à 100 %
+       (même calcul que A_actif : Repos choisi et semaine allégée hors dénominateur, séances en plus sans dépassement).
+       2 séances sur 2 ou 4 sur 4 : même fleur. Ni pourcentage ni pétale manquant ;
+     - le dimanche soir, la plante rejoint le jardin. Deux semaines plus tard, sa fleur donne des baies,
+       sur elle et jamais sur la semaine en cours : vos efforts portent leurs fruits ;
+     - rien ne fane, aucune place vide pour une semaine sans séance, aucune notification,
+       jardin privé et masquable. */
+  var J1 = new Date(2026, 10, 16), TODAY_J = 24, PLAN = 4, SET_DAYS = 5, RIPE_DAYS = 14, BASE_PAIRS = 2;
   var HIST = [[1, 'done'], [3, 'planb'], [5, 'cancelled'], [6, 'done'], [8, 'done'], [10, 'adapted'], [12, 'done'], [13, 'done'], [15, 'done'], [17, 'planb'], [18, 'rest'], [19, 'adapted'], [20, 'done'], [22, 'done']];
   var GROWS = { done: 1, adapted: 1, planb: 1 };
   var MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   function dayLabel(j) { var d = new Date(J1); d.setDate(d.getDate() + j - 1); return d.getDate() + ' ' + MONTHS[d.getMonth()]; }
   function plural(n, w) { return n + ' ' + w + (n > 1 ? 's' : ''); }
+  var light = sessionStorage.getItem('myrte-light') === '1';
+  function activePlan(w, rests) { return Math.max(1, PLAN - rests - (w === Math.floor((TODAY_J - 1) / 7) && light ? 1 : 0)); }
 
-  function growth(s, day) {
+  function garden(s, day) {
     var ev = HIST.slice(); if (s.today !== 'pending') ev.push([TODAY_J, s.today]);
-    var leaves = [], fruits = [];
-    ev.forEach(function (e) {
-      if (e[0] > day || !GROWS[e[1]]) return;
-      leaves.push({ j: e[0], planb: e[1] === 'planb' });
-      if ((leaves.length - 1) % FLOWER_EVERY === 0) { var from = leaves.length === 1 ? 0 : leaves.length - FLOWER_EVERY; fruits.push({ j: e[0], node: leaves.length - 1, from: leaves[from].j, count: leaves.length - from }); }
+    var cw = Math.floor((TODAY_J - 1) / 7), last = Math.floor((day - 1) / 7), plants = [];
+    for (var w = 0; w <= last; w++) {
+      var a = w * 7 + 1, z = a + 6, leaves = [], rests = 0;
+      ev.forEach(function (e) {
+        if (e[0] < a || e[0] > z || e[0] > day) return;
+        if (GROWS[e[1]]) leaves.push({ j: e[0], planb: e[1] === 'planb' }); else if (e[1] === 'rest') rests++;
+      });
+      var open = day <= z;
+      if (!leaves.length && !open) continue; // une semaine sans séance ne laisse aucune place vide
+      var bloom = Math.min(1, leaves.length / activePlan(w, rests)), age = day - z;
+      plants.push({
+        w: w, from: a, to: z, leaves: leaves, bloom: bloom, open: open, current: w === cw,
+        stage: age <= SET_DAYS ? 'flower' : (age < RIPE_DAYS ? 'set' : 'berry'),
+        setDay: z + SET_DAYS + 1, ripeDay: z + RIPE_DAYS, berries: bloom < .5 ? 1 : (bloom < 1 ? 2 : 3),
+        planb: leaves.filter(function (l) { return l.planb; }).length
+      });
+    }
+    var focus = plants[plants.length - 1] || null, n = { weeks: plants.length, berries: 0, garden: 0, nextRipe: null, ripeToday: null };
+    plants.forEach(function (p) {
+      if (p.open) return;
+      n.garden++;
+      if (p.stage === 'berry') n.berries += p.berries;
+      else { var left = p.ripeDay - day; if (n.nextRipe == null || left < n.nextRipe) n.nextRipe = left; }
+      if (p.ripeDay === day) n.ripeToday = p;
     });
-    var n = { leaves: leaves.length, planb: 0, flowers: 0, berries: 0, nextBerry: null };
-    leaves.forEach(function (l) { if (l.planb) n.planb++; });
-    fruits.forEach(function (f) {
-      var age = day - f.j; f.stage = age >= RIPE_DAYS ? 'berry' : (age >= SET_DAYS ? 'set' : 'flower');
-      if (f.stage === 'berry') n.berries++; else { n.flowers++; var left = RIPE_DAYS - age; if (n.nextBerry == null || left < n.nextBerry) n.nextBerry = left; }
-    });
-    n.nextFlower = FLOWER_EVERY - ((leaves.length - 1) % FLOWER_EVERY + FLOWER_EVERY) % FLOWER_EVERY;
-    if (!leaves.length) n.nextFlower = 1;
-    n.flowerToday = fruits.some(function (f) { return f.j === day; });
-    n.ripeToday = fruits.filter(function (f) { return f.j + RIPE_DAYS === day; })[0] || null;
-    return { leaves: leaves, fruits: fruits, n: n, day: day };
+    return { plants: plants, focus: focus, day: day, n: n };
   }
 
-  /* Squelette fixe : la plante ne fait que s'étendre, rien ne bouge de place d'un jour à l'autre. */
+  /* Squelette fixe d'une pousse : tige, deux rameaux. Rien ne bouge de place d'un jour à l'autre. */
   var BR = [
-    { p: [[50, 117], [45, 88], [57, 52], [50, 12]], w: 3.2, len: 12.5 },
-    { from: 0, at: .30, d: [[10, -4], [22, -12], [33, -27]], w: 2, len: 11 },
-    { from: 0, at: .44, d: [[-10, -5], [-22, -14], [-32, -31]], w: 2, len: 11 },
-    { from: 0, at: .60, d: [[9, -5], [18, -14], [25, -28]], w: 1.7, len: 10 },
-    { from: 0, at: .73, d: [[-8, -5], [-16, -13], [-21, -26]], w: 1.5, len: 9.5 },
-    { from: 1, at: .55, d: [[6, -5], [11, -12], [13, -21]], w: 1.2, len: 8.5 },
-    { from: 2, at: .60, d: [[-6, -5], [-11, -12], [-14, -20]], w: 1.2, len: 8.5 }
+    { p: [[50, 117], [45, 88], [57, 52], [50, 12]], w: 3, len: 12.5 },
+    { from: 0, at: .30, d: [[10, -4], [22, -12], [33, -27]], w: 1.9, len: 11 },
+    { from: 0, at: .44, d: [[-10, -5], [-22, -14], [-32, -31]], w: 1.9, len: 11 }
   ];
-  var NODES = [[0, .13], [0, .25], [1, .28], [0, .37], [1, .52], [2, .26], [0, .49], [2, .52], [1, .76], [0, .6], [3, .32], [2, .76], [0, .7], [3, .62], [4, .36], [1, .95], [0, .8], [5, .5], [4, .7], [2, .95], [6, .5], [0, .9], [3, .92], [5, .95], [6, .95], [4, .95]];
+  var NODES = [[0, .12], [0, .25], [0, .38], [1, .5], [0, .5], [2, .5], [0, .62], [1, .9], [2, .9], [0, .74]];
+  var FULL_PAIRS = BASE_PAIRS + PLAN;
   function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
   function bzPt(p, t) { var a = lerp(p[0], p[1], t), b = lerp(p[1], p[2], t), c = lerp(p[2], p[3], t), d = lerp(a, b, t), e = lerp(b, c, t); return lerp(d, e, t); }
   function bzAng(p, t) { var u = 1 - t, dx = 3 * u * u * (p[1][0] - p[0][0]) + 6 * u * t * (p[2][0] - p[1][0]) + 3 * t * t * (p[3][0] - p[2][0]), dy = 3 * u * u * (p[1][1] - p[0][1]) + 6 * u * t * (p[2][1] - p[1][1]) + 3 * t * t * (p[3][1] - p[2][1]); return Math.atan2(dy, dx) * 180 / Math.PI; }
   function bzSplit(p, t) { var a = lerp(p[0], p[1], t), b = lerp(p[1], p[2], t), c = lerp(p[2], p[3], t), d = lerp(a, b, t), e = lerp(b, c, t); return [p[0], a, d, lerp(d, e, t)]; }
   BR.forEach(function (b) { if (b.d) { var o = bzPt(BR[b.from].p, b.at); b.p = [o].concat(b.d.map(function (q) { return [o[0] + q[0], o[1] + q[1]]; })); } });
   function f1(pt) { return pt[0].toFixed(1) + ' ' + pt[1].toFixed(1); }
-  function leafPath(L) { return 'M0 0 C' + (L * .22).toFixed(1) + ' ' + (-L * .2).toFixed(1) + ' ' + (L * .62).toFixed(1) + ' ' + (-L * .24).toFixed(1) + ' ' + L.toFixed(1) + ' 0 C' + (L * .62).toFixed(1) + ' ' + (L * .24).toFixed(1) + ' ' + (L * .22).toFixed(1) + ' ' + (L * .2).toFixed(1) + ' 0 0Z'; }
-
-  /* Cadre fixé sur la plante d'aujourd'hui : en relecture, on la voit grandir dans le même cadre. */
-  function frame() {
-    var used = Math.ceil(growth(M.state, TODAY_J).leaves.length / 2), minY = 117, minX = 50, maxX = 50;
-    for (var m = 0; m < used && m < NODES.length; m++) { var q = bzPt(BR[NODES[m][0]].p, NODES[m][1]); minY = Math.min(minY, q[1]); minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); }
-    var pad = 15, x0 = minX - pad, x1 = maxX + pad, y0 = Math.max(0, minY - pad - 4), w = Math.max(64, x1 - x0), cx = (x0 + x1) / 2;
-    return [cx - w / 2, y0, w, 122 - y0];
+  function leafPath(L) { return 'M0 0 C' + (L * .18).toFixed(1) + ' ' + (-L * .34).toFixed(1) + ' ' + (L * .66).toFixed(1) + ' ' + (-L * .36).toFixed(1) + ' ' + L.toFixed(1) + ' 0 C' + (L * .66).toFixed(1) + ' ' + (L * .36).toFixed(1) + ' ' + (L * .18).toFixed(1) + ' ' + (L * .34).toFixed(1) + ' 0 0Z'; }
+  function extOf(nPairs) {
+    var ext = [.1, 0, 0];
+    for (var k = 0; k < nPairs; k++) ext[NODES[k][0]] = Math.max(ext[NODES[k][0]], NODES[k][1]);
+    for (var b = BR.length - 1; b > 0; b--) if (ext[b]) ext[0] = Math.max(ext[0], BR[b].at);
+    ext[0] = Math.min(.92, ext[0] + .09); // la tige porte la fleur au-dessus des feuilles
+    return ext;
   }
-  function myrteSVG(g, o) {
-    o = o || {};
-    var used = Math.ceil(g.leaves.length / 2), ext = BR.map(function () { return 0; });
-    ext[0] = .08;
-    for (var k = 0; k < used && k < NODES.length; k++) ext[NODES[k][0]] = Math.max(ext[NODES[k][0]], NODES[k][1]);
-    for (var b = BR.length - 1; b > 0; b--) if (ext[b]) ext[BR[b].from] = Math.max(ext[BR[b].from], BR[b].at);
-    var c = { stem: cssVar('--stem'), leaf: cssVar('--leaf'), young: cssVar('--leaf-hi'), bg: cssVar('--bg'), vein: cssVar('--vein-b'), petal: cssVar('--petal'), stamen: cssVar('--stamen'), fruit: cssVar('--fruit'), fruitY: cssVar('--fruit-young') };
-    var nd = o.newDay, out = '<ellipse cx="50" cy="118" rx="18" ry="2" fill="' + c.stem + '" opacity=".16"/><g class="sway">';
+  /* Même cadre pour toutes les plantes : elles se posent au même sol, à la même taille. */
+  var FRAME = (function () {
+    var ext = extOf(FULL_PAIRS), minX = 50, maxX = 50, minY = bzPt(BR[0].p, ext[0])[1];
+    for (var k = 0; k < FULL_PAIRS; k++) { var q = bzPt(BR[NODES[k][0]].p, NODES[k][1]); minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); minY = Math.min(minY, q[1]); }
+    var x0 = minX - 13, x1 = maxX + 13, y0 = minY - 16;
+    return [x0, y0, x1 - x0, 121 - y0];
+  })();
+  function pairsOf(p, full) {
+    var base = { j: -99, planb: false, base: true }, pairs = [];
+    for (var k = 0; k < BASE_PAIRS; k++) pairs.push(base);
+    pairs = pairs.concat(p.leaves).slice(0, FULL_PAIRS); // une séance en plus ne fait pas dépasser
+    if (full) while (pairs.length < FULL_PAIRS) pairs.push(base);
+    return pairs;
+  }
+  function plantColors() { return { stem: cssVar('--stem'), leaf: cssVar('--plant'), young: cssVar('--plant-hi'), bg: cssVar('--bg'), vein: cssVar('--vein-b'), petal: cssVar('--petal'), stamen: cssVar('--stamen'), fruit: cssVar('--fruit'), fruitY: cssVar('--fruit-young') }; }
+  function flowerG(b, c) {
+    var d = .35 + 2.05 * b, r = 1.5 + .95 * b, out = '<path d="M-1.9 .8 Q-1 -.6 0 0 Q1 -.6 1.9 .8" fill="none" stroke="' + c.leaf + '" stroke-width=".9" stroke-linecap="round"/><g transform="translate(0 ' + (-r - .2).toFixed(2) + ')">';
+    for (var a = 0; a < 5; a++) { var t = (-90 + a * 72) * Math.PI / 180; out += '<circle cx="' + (Math.cos(t) * d).toFixed(2) + '" cy="' + (Math.sin(t) * d).toFixed(2) + '" r="' + r.toFixed(2) + '" fill="' + c.petal + '" stroke="' + c.stem + '" stroke-opacity=".18" stroke-width=".25"/>'; }
+    if (b > .2) for (var s2 = 0; s2 < 9; s2++) { var t2 = s2 * 40 * Math.PI / 180, L = .5 + 2.6 * b, x2 = Math.cos(t2) * L, y2 = Math.sin(t2) * L; out += '<path d="M0 0 L' + x2.toFixed(2) + ' ' + y2.toFixed(2) + '" stroke="' + c.stamen + '" stroke-width=".3" opacity="' + b.toFixed(2) + '"/><circle cx="' + x2.toFixed(2) + '" cy="' + y2.toFixed(2) + '" r=".42" fill="' + c.stamen + '" opacity="' + b.toFixed(2) + '"/>'; }
+    return out + '<circle r="' + (.6 + .5 * b).toFixed(2) + '" fill="' + c.stamen + '"/></g>';
+  }
+  function fruitG(stage, count, c) {
+    var pos = [[[0, 4.2]], [[-2.1, 3.9], [2.1, 4.3]], [[-2.6, 4], [2.6, 4.4], [0, 6.4]]][count - 1], out = '';
+    pos.forEach(function (q) {
+      var ripe = stage === 'berry', rx = ripe ? 2.5 : 1.6, col = ripe ? c.fruit : c.fruitY;
+      out += '<path d="M0 0 Q' + (q[0] * .3).toFixed(1) + ' ' + (q[1] * .4).toFixed(1) + ' ' + q[0] + ' ' + (q[1] - rx).toFixed(1) + '" fill="none" stroke="' + c.stem + '" stroke-width=".55"/>' +
+        '<ellipse cx="' + q[0] + '" cy="' + q[1] + '" rx="' + rx + '" ry="' + (rx * .9).toFixed(2) + '" fill="' + col + '"/>' +
+        '<path d="M' + (q[0] - .8) + ' ' + (q[1] + rx * .9 + .5).toFixed(1) + ' l.8 -.6 l.8 .6" fill="none" stroke="' + col + '" stroke-width=".55" stroke-linecap="round"/>' +
+        (ripe ? '<circle cx="' + (q[0] - .8) + '" cy="' + (q[1] - .9) + '" r=".7" fill="#fff" opacity=".4"/>' : '');
+    });
+    return '<g transform="rotate(180)">' + out + '</g>';
+  }
+  /* Une plante : o.full = taille uniforme du jardin ; o.newDay = ce qui vient de pousser s'anime. */
+  function plantInner(p, o, c) {
+    var pairs = pairsOf(p, o.full), ext = extOf(pairs.length), nd = o.newDay, out = '<ellipse cx="50" cy="118" rx="16" ry="2" fill="' + c.stem + '" opacity=".16"/><g class="sway">';
     BR.forEach(function (br, i) {
       if (!ext[i]) return;
-      var q = bzSplit(br.p, Math.min(1, ext[i] + .05));
+      var q = bzSplit(br.p, Math.min(1, i ? ext[i] + .05 : ext[i]));
       out += '<path d="M' + f1(q[0]) + ' C' + f1(q[1]) + ' ' + f1(q[2]) + ' ' + f1(q[3]) + '" fill="none" stroke="' + c.stem + '" stroke-width="' + br.w + '" stroke-linecap="round"/>';
     });
-    function at(idx) { var node = NODES[Math.floor(idx / 2) % NODES.length], br = BR[node[0]]; return { pt: bzPt(br.p, node[1]), a: bzAng(br.p, node[1]), side: idx % 2 ? 1 : -1, br: br }; }
-    g.leaves.forEach(function (lf, idx) {
-      if (idx >= NODES.length * 2) return;
-      var P = at(idx), L = P.br.len, young = g.day - lf.j < 3;
-      out += '<g transform="translate(' + f1(P.pt) + ') rotate(' + (P.a + P.side * 50).toFixed(1) + ')"><g' + (lf.j === nd ? ' class="new"' : '') + '>' +
-        '<path d="' + leafPath(L) + '" fill="' + (young ? c.young : c.leaf) + '"/>' +
-        '<path d="M' + (L * .1).toFixed(1) + ' 0 L' + (L * .78).toFixed(1) + ' 0" stroke="' + (lf.planb ? c.vein : c.bg) + '" stroke-opacity="' + (lf.planb ? 1 : .4) + '" stroke-width="' + (lf.planb ? 1.1 : .6) + '" stroke-linecap="round"/></g></g>';
+    pairs.forEach(function (lf, k) {
+      var node = NODES[k], br = BR[node[0]], pt = bzPt(br.p, node[1]), ang = bzAng(br.p, node[1]), L = br.len, young = !lf.base && (o.day - lf.j) < 3 && !o.full;
+      [-1, 1].forEach(function (side) {
+        out += '<g transform="translate(' + f1(pt) + ') rotate(' + (ang + side * 42).toFixed(1) + ')"><g' + (lf.j === nd ? ' class="new"' : '') + '>' +
+          '<path d="' + leafPath(L) + '" fill="' + (young ? c.young : c.leaf) + '"/>' +
+          '<path d="M' + (L * .1).toFixed(1) + ' 0 L' + (L * .78).toFixed(1) + ' 0" stroke="' + (lf.planb ? c.vein : c.bg) + '" stroke-opacity="' + (lf.planb ? 1 : .4) + '" stroke-width="' + (lf.planb ? 1.1 : .6) + '" stroke-linecap="round"/></g></g>';
+      });
     });
-    g.fruits.forEach(function (fr) {
-      var P = at(fr.node), inner, dir;
-      var fresh = nd != null && (fr.j === nd || (fr.stage === 'set' && fr.j + SET_DAYS === nd) || (fr.stage === 'berry' && fr.j + RIPE_DAYS === nd));
-      if (fr.stage === 'flower') {
-        dir = P.a + P.side * 18;
-        inner = '<path d="M0 0 L5.5 0" stroke="' + c.stem + '" stroke-width=".8"/>';
-        for (var a = 0; a < 5; a++) { var r = a * 72 * Math.PI / 180; inner += '<circle cx="' + (8.6 + Math.cos(r) * 2.1).toFixed(2) + '" cy="' + (Math.sin(r) * 2.1).toFixed(2) + '" r="2.2" fill="' + c.petal + '"/>'; }
-        for (var s2 = 0; s2 < 9; s2++) { var r2 = s2 * 40 * Math.PI / 180, x2 = 8.6 + Math.cos(r2) * 3, y2 = Math.sin(r2) * 3; inner += '<path d="M8.6 0 L' + x2.toFixed(2) + ' ' + y2.toFixed(2) + '" stroke="' + c.stamen + '" stroke-width=".35"/><circle cx="' + x2.toFixed(2) + '" cy="' + y2.toFixed(2) + '" r=".45" fill="' + c.stamen + '"/>'; }
-      } else {
-        var ripe = fr.stage === 'berry', rx = ripe ? 3.7 : 2.2, ry = ripe ? 3.1 : 1.9;
-        dir = P.a + P.side * (ripe ? 100 : 70);
-        inner = '<path d="M0 0 Q3 -1 5.5 0" fill="none" stroke="' + c.stem + '" stroke-width=".8"/>' +
-          '<ellipse cx="' + (5.5 + rx).toFixed(1) + '" cy="0" rx="' + rx + '" ry="' + ry + '" fill="' + (ripe ? c.fruit : c.fruitY) + '"/>' +
-          '<path d="M' + (5.5 + rx * 2 - .3).toFixed(1) + ' -1 l1 .4 M' + (5.5 + rx * 2 - .3).toFixed(1) + ' 1 l1 -.4" stroke="' + (ripe ? c.fruit : c.fruitY) + '" stroke-width=".7" stroke-linecap="round"/>' +
-          (ripe ? '<circle cx="' + (5.5 + rx * .8).toFixed(1) + '" cy="-1.2" r=".9" fill="#fff" opacity=".4"/>' : '');
-      }
-      out += '<g transform="translate(' + f1(P.pt) + ') rotate(' + dir.toFixed(1) + ')"><g' + (fresh ? ' class="new"' : '') + '>' + inner + '</g></g>';
-    });
-    out += '</g>';
-    var fr = frame();
-    var n = g.n, label = o.label || ('Votre myrte : ' + plural(n.leaves, 'feuille') + ', ' + plural(n.flowers, 'fleur') + ', ' + plural(n.berries, 'baie'));
-    return '<svg viewBox="' + fr.map(function (v) { return v.toFixed(1); }).join(' ') + '" class="myrte ' + (o.cls || '') + '" role="img" aria-label="' + esc(label) + '">' + out + '</svg>';
+    var tip = bzPt(BR[0].p, ext[0]), grewToday = nd != null && p.leaves.some(function (l) { return l.j === nd; }) || nd === p.setDay || nd === p.ripeDay;
+    var head = (p.open || p.stage === 'flower') ? flowerG(p.bloom, c) : fruitG(p.stage, p.berries, c);
+    out += '<g transform="translate(' + f1(tip) + ') scale(1.75)"><g' + (grewToday ? ' class="bloom-new"' : '') + '>' + head + '</g></g>';
+    return out + '</g>';
   }
+  function plantSVG(p, o) {
+    o = o || {}; o.day = o.day || TODAY_J;
+    return '<svg viewBox="' + FRAME.map(function (v) { return v.toFixed(1); }).join(' ') + '" preserveAspectRatio="xMidYMax meet" class="myrte ' + (o.cls || '') + '"' +
+      (o.label ? ' role="img" aria-label="' + esc(o.label) + '"' : ' aria-hidden="true"') + '>' + plantInner(p, o, plantColors()) + '</svg>';
+  }
+  function bloomTitle(b) { return b <= 0 ? 'Fleur en bouton' : (b < 1 ? 'Sa fleur s’ouvre' : 'Fleur épanouie'); }
+  function weekSpan(p) { var a = dayLabel(p.from), z = dayLabel(p.to); return 'du ' + (a.split(' ')[1] === z.split(' ')[1] ? a.split(' ')[0] : a) + ' au ' + z; }
   function glyph(kind) {
-    if (kind === 'leaf') return '<svg class="gl" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15 C4 7 9 3.5 17 3.5 C16.5 11 12 16 3 15Z" fill="var(--leaf)"/><path d="M5 13 L13 6.5" stroke="var(--bg)" stroke-opacity=".45" stroke-width="1"/></svg>';
+    if (kind === 'leaf') return '<svg class="gl" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15 C4 7 9 3.5 17 3.5 C16.5 11 12 16 3 15Z" fill="var(--plant)"/><path d="M5 13 L13 6.5" stroke="var(--bg)" stroke-opacity=".45" stroke-width="1"/></svg>';
+    if (kind === 'plant') return '<svg class="gl" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18 V6" stroke="var(--stem)" stroke-width="1.4" stroke-linecap="round"/><path d="M10 13 C6 13 4 11 3.5 8.5 C7 8.5 9 10.5 10 13Z M10 10 C14 10 16 8 16.5 5.5 C13 5.5 11 7.5 10 10Z" fill="var(--plant)"/><circle cx="10" cy="4.5" r="2.2" fill="var(--petal)" stroke="var(--faint)" stroke-width=".6"/></svg>';
     if (kind === 'flower') return '<svg class="gl" viewBox="0 0 20 20" aria-hidden="true">' + [0, 72, 144, 216, 288].map(function (a) { var r = a * Math.PI / 180; return '<circle cx="' + (10 + Math.cos(r) * 4).toFixed(1) + '" cy="' + (10 + Math.sin(r) * 4).toFixed(1) + '" r="3.9" fill="var(--petal)" stroke="var(--faint)" stroke-width=".6"/>'; }).join('') + '<circle cx="10" cy="10" r="2.2" fill="var(--stamen)"/></svg>';
     if (kind === 'set') return '<svg class="gl" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5 Q10.5 6 10 8.5" stroke="var(--stem)" stroke-width="1.2" fill="none"/><circle cx="10" cy="12.5" r="3.6" fill="var(--fruit-young)"/></svg>';
     return '<svg class="gl" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 Q10.5 5 10 7" stroke="var(--stem)" stroke-width="1.2" fill="none"/><circle cx="10" cy="12" r="5.5" fill="var(--fruit)"/><circle cx="8" cy="10.2" r="1.3" fill="#fff" opacity=".4"/></svg>';
   }
-  function span(f) { return f.from === f.j ? 'du ' + dayLabel(f.j) : 'du ' + dayLabel(f.from) + ' au ' + dayLabel(f.j); }
-  function plantHint(n) {
-    if (n.ripeToday) return 'Une baie a mûri aujourd’hui : vos séances ' + span(n.ripeToday) + ' portent leurs fruits.';
-    var a = n.flowerToday ? 'Une fleur vient de s’ouvrir.' : (n.nextFlower === 1 ? 'Prochaine fleur : à votre prochaine séance.' : 'Prochaine fleur dans ' + n.nextFlower + ' séances.');
-    var b = n.nextBerry == null ? '' : (n.nextBerry <= 1 ? ' Une baie mûrit demain.' : ' Une baie mûrit dans ' + n.nextBerry + ' jours.');
+  function plantHint(g) {
+    var n = g.n, p = g.focus;
+    if (n.ripeToday) return 'Les baies de votre semaine ' + weekSpan(n.ripeToday) + ' ont mûri : vos efforts portent leurs fruits.';
+    var a = !p || !p.open ? 'Une nouvelle pousse vous attend lundi.' : (p.bloom >= 1 ? 'Votre semaine-type est tenue.' : 'Chaque séance de la semaine l’ouvre un peu plus.');
+    var b = n.nextRipe == null ? '' : (n.nextRipe <= 1 ? ' Des baies mûrissent demain au jardin.' : ' Des baies mûrissent dans ' + n.nextRipe + ' jours au jardin.');
     return a + b;
   }
-  function growMsg(base) { var n = growth({ today: 'done' }, TODAY_J).n; return base + (n.flowerToday ? ' Une fleur s’ouvre sur votre myrte.' : ' Une feuille de plus.'); }
+  function growMsg(base) { var p = garden({ today: 'done' }, TODAY_J).focus; return base + (p && p.bloom >= 1 ? ' La fleur de votre myrte est épanouie.' : ' Votre myrte s’ouvre un peu plus.'); }
   var plantOn = localStorage.getItem('myrte-plant') !== 'off';
   function berrySVG() {
     return '<svg class="berries" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 6 C10 8 12 11 13 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15" cy="17" r="6" fill="currentColor"/><circle cx="21" cy="11" r="4.5" fill="currentColor" opacity=".6"/></svg>';
+  }
+
+  /* Aperçu « dans un an » : 52 semaines simulées, sans trou pour les semaines sans séance. */
+  var YEAR = (function () {
+    var out = [], skip = { 9: 1, 23: 1, 24: 1, 37: 1 };
+    for (var i = 0; i < 52; i++) {
+      if (skip[i]) continue;
+      var r = (i * 7 + 3) % 5, bloom = r === 0 ? .5 : (r === 1 ? .75 : 1), lv = [];
+      for (var k = 0; k < PLAN; k++) lv.push({ j: -99, planb: (i + k) % 6 === 0 });
+      out.push({ leaves: lv, bloom: bloom, open: false, stage: i > 49 ? 'flower' : (i > 48 ? 'set' : 'berry'), berries: bloom < .5 ? 1 : (bloom < 1 ? 2 : 3) });
+    }
+    return out;
+  })();
+
+  /* Jardin discret en fond d'écran : une plante par semaine passée, floue, même taille, sans date. */
+  function drawGardenBg() {
+    var host = document.getElementById('garden-bg'); if (!host) return;
+    if (!plantOn) { host.innerHTML = ''; return; }
+    var list = ui.year ? YEAR : garden(M.state, TODAY_J).plants.filter(function (p) { return !p.open; });
+    var c = plantColors(), W = 1000, out = '', rows = ui.year ? 3 : 1;
+    list.forEach(function (p, i) {
+      var row = i % rows, col = Math.floor(i / rows), per = Math.ceil(list.length / rows);
+      var h = (ui.year ? 70 : 120) * (1 - row * .18), w = h * FRAME[2] / FRAME[3];
+      var x = ui.year ? (col + .5 + (row % 2) * .5) / (per + 1) * W - w / 2 : W - 90 - i * 120 - w / 2 + (i % 2) * 18;
+      var y = 200 - h - row * 26;
+      out += '<svg x="' + x.toFixed(0) + '" y="' + y.toFixed(0) + '" width="' + w.toFixed(0) + '" height="' + h.toFixed(0) + '" viewBox="' + FRAME.join(' ') + '" preserveAspectRatio="xMidYMax meet">' + plantInner(p, { full: true, day: TODAY_J }, c) + '</svg>';
+    });
+    host.innerHTML = '<svg viewBox="0 0 1000 200" preserveAspectRatio="xMaxYMax meet">' + out + '</svg>';
   }
 
   /* ---------- Gabarits ---------- */
@@ -656,7 +736,7 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
     var marks = M.week.map(function (d) {
       var st = d.isToday ? s.today : d.status, mark;
       if (d.status === 'off') mark = '<span aria-hidden="true">·</span>';
-      else if (GROWS[st]) mark = '<svg viewBox="0 0 24 24"><path d="M4 20 C4 10 10 4 20 4 C20 14 14 20 4 20z" fill="' + cssVar('--leaf') + '"/><path d="M6.5 17.5 L16 8" stroke="' + cssVar(st === 'planb' ? '--vein-b' : '--bg') + '" stroke-opacity="' + (st === 'planb' ? 1 : .45) + '" stroke-width="' + (st === 'planb' ? 2 : 1.2) + '" stroke-linecap="round"/></svg>';
+      else if (GROWS[st]) mark = '<svg viewBox="0 0 24 24"><path d="M4 20 C4 10 10 4 20 4 C20 14 14 20 4 20z" fill="' + cssVar('--plant') + '"/><path d="M6.5 17.5 L16 8" stroke="' + cssVar(st === 'planb' ? '--vein-b' : '--bg') + '" stroke-opacity="' + (st === 'planb' ? 1 : .45) + '" stroke-width="' + (st === 'planb' ? 2 : 1.2) + '" stroke-linecap="round"/></svg>';
       else if (st === 'rest') mark = '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="7" ry="5" fill="none" stroke="' + cssVar('--slate') + '" stroke-width="2"/></svg>';
       else mark = '<svg viewBox="0 0 24 24"><path d="M4 20 C4 10 10 4 20 4 C20 14 14 20 4 20z" fill="none" stroke="' + cssVar('--faint') + '" stroke-width="1.6" stroke-dasharray="3 3"/></svg>';
       var lab = d.dayShort + ' ' + d.date + ' : ' + (d.status === 'off' ? 'pas de séance' : (M.states[st] ? M.states[st].label : 'prévue'));
@@ -691,13 +771,13 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
     }
     h += '</section>';
 
-    var g = growth(s, TODAY_J), gn = g.n;
+    var g = garden(s, TODAY_J), cur = g.focus, gn = g.n;
     var sos = M.circle.sos;
     h += '<div class="side">' + (plantOn ?
-      '<button class="card glass plant-card press" type="button" data-tab="bilan" aria-label="Votre myrte : ' + plural(gn.leaves, 'feuille') + ', ' + plural(gn.flowers, 'fleur') + ', ' + plural(gn.berries, 'baie') + '. Voir le bilan">' +
-        '<div><p class="k"><span>Votre myrte</span>' + ic('sprout') + '</p><h3>' + plural(gn.leaves, 'feuille') + '</h3><p>' + plantHint(gn) + '</p>' +
-        '<div class="counts"><span>' + glyph('flower') + plural(gn.flowers, 'fleur') + '</span><span>' + glyph('berry') + plural(gn.berries, 'baie') + '</span></div></div>' +
-        myrteSVG(g, { cls: 'sprig', newDay: ui.grew ? TODAY_J : null }) + '</button>' : '') +
+      '<button class="card glass plant-card press" type="button" data-tab="bilan" aria-label="Votre myrte de la semaine : ' + bloomTitle(cur.bloom).toLowerCase() + '. ' + esc(plantHint(g)) + ' Voir votre jardin">' +
+        '<div><p class="k"><span>Votre myrte</span>' + ic('sprout') + '</p><h3>' + bloomTitle(cur.bloom) + '</h3><p>' + plantHint(g) + '</p>' +
+        '<div class="counts"><span>' + glyph('plant') + plural(gn.garden, 'myrte') + '<span class="only-d">au jardin</span></span><span>' + glyph('berry') + plural(gn.berries, 'baie') + '</span></div></div>' +
+        plantSVG(cur, { cls: 'sprig', newDay: ui.grew ? TODAY_J : null }) + '</button>' : '') +
       '<button class="card glass circle-card press" type="button" data-tab="circle"><p class="k"><span>Votre cercle</span>' + ic('users') + '</p>' +
         '<div class="row"><span class="faces"><span class="av close">PM</span><span class="av">MA</span></span><p class="msg">' + (s.boostSent ? 'Vous avez écrit à <b>Prisca</b>.' : '<b>Prisca</b> a un coup de mou avant sa séance.') + '</p></div></button>' +
       '</div><section class="later glass only-d" aria-labelledby="lt"><h3 id="lt">Plus tard cette semaine</h3><ul>' + M.week.filter(function (d) { return d.status === 'planned'; }).map(function (d) {
@@ -754,34 +834,58 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
   }
 
   function fruitsHTML(g) {
-    var rows = g.fruits.slice().reverse().map(function (f) {
-      var age = g.day - f.j, st = f.stage, what, when;
-      if (st === 'berry') { what = 'Baie mûre'; when = age === RIPE_DAYS ? 'aujourd’hui' : 'depuis le ' + dayLabel(f.j + RIPE_DAYS); }
-      else if (st === 'set') { what = 'Fruit qui mûrit'; when = 'mûr le ' + dayLabel(f.j + RIPE_DAYS); }
-      else { what = 'Fleur'; when = age === 0 ? 'ouverte aujourd’hui' : 'ouverte le ' + dayLabel(f.j); }
-      return '<li class="f-' + st + '">' + glyph(st === 'berry' ? 'berry' : st === 'set' ? 'set' : 'flower') + '<span><b>' + what + ' <small class="w">' + when + '</small></b><small>née de ' + (f.count > 1 ? f.count + ' séances, ' : 'votre séance ') + span(f) + '</small></span></li>';
+    var rows = g.plants.filter(function (p) { return !p.open; }).reverse().map(function (p) {
+      var st = p.stage, what, when;
+      if (st === 'berry') { what = 'Baies mûres'; when = p.ripeDay === g.day ? 'aujourd’hui' : 'depuis le ' + dayLabel(p.ripeDay); }
+      else if (st === 'set') { what = 'Fruits qui mûrissent'; when = 'mûrs le ' + dayLabel(p.ripeDay); }
+      else { what = 'Fleur au jardin'; when = 'fruits dès le ' + dayLabel(p.setDay); }
+      return '<li class="f-' + st + '">' + glyph(st === 'berry' ? 'berry' : st === 'set' ? 'set' : 'flower') + '<span><b>' + what + ' <small class="w">' + when + '</small></b><small>de votre semaine ' + weekSpan(p) + '</small></span></li>';
     });
-    return rows.join('');
+    return rows.length ? rows.join('') : '<li>' + glyph('plant') + '<span><small>Votre première plante rejoint le jardin dimanche soir.</small></span></li>';
   }
-  function rulesHTML(n) {
-    return '<li data-k="feuilles">' + glyph('leaf') + '<span><b>Feuille</b><small>une séance qui a eu lieu : faite, adaptée ou Plan B</small></span><em>' + n.leaves + '</em></li>' +
-      '<li data-k="fleurs">' + glyph('flower') + '<span><b>Fleur</b><small>à la première séance, puis toutes les 4</small></span><em>' + n.flowers + '</em></li>' +
-      '<li data-k="baies">' + glyph('berry') + '<span><b>Baie</b><small>une fleur qui a mûri dix jours</small></span><em>' + n.berries + '</em></li>';
+  function rulesHTML(g) {
+    var p = g.focus;
+    return '<li data-k="feuilles">' + glyph('leaf') + '<span><b>Feuilles</b><small>une paire par séance qui a eu lieu, même adaptée ou en Plan B</small></span><em>' + (p ? Math.min(p.leaves.length, PLAN) * 2 : 0) + '</em></li>' +
+      '<li data-k="semaines">' + glyph('flower') + '<span><b>Fleur</b><small>une par semaine, elle s’ouvre selon votre semaine-type</small></span><em>' + g.n.weeks + '</em></li>' +
+      '<li data-k="baies">' + glyph('berry') + '<span><b>Baies</b><small>deux semaines après, sur la plante de leur semaine</small></span><em>' + g.n.berries + '</em></li>';
+  }
+  function detailHTML(g) {
+    if (ui.year) return '<p class="detail"><b>Aperçu simulé : un an d’usage.</b> ' + YEAR.length + ' semaines ont poussé. Les semaines sans séance ne laissent pas de trou.</p>' +
+      '<button class="btn btn-soft press yearbtn" type="button" data-act="year">' + ic('sprout') + 'Revenir à aujourd’hui</button>';
+    var p = g.plants.filter(function (x) { return x.w === ui.gardenSel; })[0] || g.focus;
+    if (!p) return '';
+    var t = '<b>Semaine ' + weekSpan(p) + '</b> · ';
+    if (p.open) t += bloomTitle(p.bloom) + (p.bloom >= 1 ? ' : votre semaine-type est tenue.' : ', un peu plus à chaque séance.');
+    else if (p.stage === 'flower') t += 'Au jardin, en fleur. Ses fruits se forment dès le ' + dayLabel(p.setDay) + '.';
+    else if (p.stage === 'set') t += 'Ses fruits mûrissent : baies le ' + dayLabel(p.ripeDay) + '.';
+    else t += 'Ses baies sont mûres : ces séances portent leurs fruits.';
+    if (p.planb) t += ' ' + (p.planb > 1 ? p.planb + ' séances sauvées' : 'Une séance sauvée') + ' par le Plan B, en nervure violette.';
+    var btn = p.current && !ui.scrubDay ? '<button class="linkbtn" type="button" data-act="light">' + (light ? 'Allégée à ' + (PLAN - 1) + ' séances · revenir à ' + PLAN : 'Alléger ma semaine') + '</button>' : '';
+    return '<p class="detail">' + t + '</p>' + btn + '<button class="btn btn-soft press yearbtn" type="button" data-act="year">' + ic('sprout') + 'Dans un an</button>';
+  }
+  function gardenHTML(g, nd) {
+    if (ui.year) return '<div class="year" role="img" aria-label="Aperçu simulé : ' + YEAR.length + ' myrtes après un an">' + YEAR.map(function (p) { return plantSVG(p, { full: true }); }).join('') + '</div>';
+    var sel = ui.gardenSel == null && g.focus ? g.focus.w : ui.gardenSel;
+    return '<div class="garden" role="group" aria-label="Votre jardin, une plante par semaine">' + g.plants.map(function (p) {
+      return '<button class="bed" type="button" data-act="plant-sel" data-w="' + p.w + '" aria-pressed="' + (p.w === sel) + '" aria-label="Semaine ' + (p.w + 1) + ', ' + weekSpan(p) + '">' +
+        plantSVG(p, { full: !p.open, newDay: nd, day: g.day }) + '<small>S' + (p.w + 1) + '</small></button>';
+    }).join('') + '</div>';
+  }
+  function gardenBlock(g, nd) {
+    return '<p class="big" id="grow-big"><span>' + g.n.weeks + '</span> ' + (g.n.weeks > 1 ? 'semaines' : 'semaine') + ' au jardin</p>' +
+      '<p class="l">Une plante par semaine. Touchez-en une pour la voir de près.</p>' + gardenHTML(g, nd) +
+      '<div class="gdetail">' + detailHTML(g) + '</div><ul class="rules only-m">' + rulesHTML(g) + '</ul>';
   }
   function vBilan() {
     var s = M.state, f = M.flow(), order = ['done', 'planb', 'adapted', 'rest', 'cancelled'];
     var col = { done: '--leaf', planb: '--berry', adapted: '--amber-hi', rest: '--slate', cancelled: '--rust' };
-    var day = ui.scrubDay || TODAY_J, g = growth(s, day), gn = g.n;
+    var day = ui.scrubDay || TODAY_J, g = garden(s, day);
     var plant = '<section class="panel glass plant-panel' + (ui.bilanSeg === 0 ? ' on' : '') + '" aria-labelledby="b1">' + (plantOn ?
-      '<h2 id="b1">Votre myrte</h2><p class="big" id="grow-big"><span>' + gn.leaves + '</span> séances ont poussé</p>' +
-      '<p class="l" id="grow-sub">' + (gn.planb ? 'Dont ' + gn.planb + ' sauvées par le Plan B, en nervure violette.' : 'Chaque séance qui a eu lieu donne une feuille.') + '</p>' +
-      '<div class="grow" id="grow">' + myrteSVG(g, { cls: 'plant-big', newDay: ui.grew ? TODAY_J : null }) + '</div>' +
-      '<div class="scrub"><button class="iconbtn press" type="button" data-act="replay" aria-label="Revoir la pousse depuis le début">' + ic('play') + '</button>' +
-        '<input class="range" type="range" id="scrub" min="1" max="' + TODAY_J + '" step="1" value="' + day + '" aria-label="Revoir votre myrte jour par jour" aria-valuetext="' + dayLabel(day) + '">' +
-        '<output id="scrub-out" for="scrub">' + (day === TODAY_J ? 'Aujourd’hui' : dayLabel(day)) + '</output></div>' +
-      '<ul class="rules only-m" id="rules">' + rulesHTML(gn) + '</ul>' +
-      '<p class="hint only-m">' + plantHint(gn) + '</p>' +
-      '<p class="calm">' + ic('leaf') + 'Une feuille par séance, une fleur toutes les quatre. Chaque fleur mûrit en baie deux semaines plus tard : une semaine plus calme n’efface rien.</p>'
+      '<h2 id="b1">Votre jardin</h2><div class="gw" id="gw">' + gardenBlock(g, ui.grew ? TODAY_J : null) + '</div>' +
+      (ui.year ? '' : '<div class="scrub"><button class="iconbtn press" type="button" data-act="replay" aria-label="Revoir la pousse depuis le début">' + ic('play') + '</button>' +
+        '<input class="range" type="range" id="scrub" min="1" max="' + TODAY_J + '" step="1" value="' + day + '" aria-label="Revoir votre jardin jour par jour" aria-valuetext="' + dayLabel(day) + '" style="--fill:' + ((day - 1) / (TODAY_J - 1) * 100) + '%">' +
+        '<output id="scrub-out" for="scrub">' + (day === TODAY_J ? 'Aujourd’hui' : dayLabel(day)) + '</output></div>') +
+      '<p class="calm">' + ic('leaf') + 'Sa fleur s’ouvre selon votre semaine-type, pas selon le nombre de séances : 2 sur 2 ou 4 sur 4, même fleur. Deux semaines plus tard, elle donne ses baies. Rien ne fane.</p>'
       : '<h2 id="b1">Votre myrte est masqué</h2><p class="l">Vous pouvez le réafficher depuis votre profil.</p><button class="btn btn-soft press" type="button" data-act="plant-on" style="margin-top:16px;align-self:flex-start">' + ic('sprout') + 'Réafficher mon myrte</button>') + '</section>';
     var flowP = '<section class="panel glass' + (ui.bilanSeg === 1 ? ' on' : '') + '" aria-labelledby="b2"><h2 id="b2">Du prévu au réel</h2><p class="l">Chaque séance suit son chemin. En violet, celles qu’une appli classique aurait comptées comme ratées.</p><svg class="sankey" id="sankey" role="img" aria-label="Flux des séances du mois"></svg></section>';
     var weeks = '<section class="panel glass' + (ui.bilanSeg === 2 ? ' on' : '') + '" aria-labelledby="b3"><h2 id="b3">Semaine par semaine</h2><p class="l">Pas de série à casser : chaque semaine repart de zéro.</p><div class="weeks">' + M.weeksBars.map(function (w, i) {
@@ -794,7 +898,7 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
     }).join('') + '</div></section>';
     return head('Semaines 1 à 4 · décembre', 'Bilan') + '<div class="bilan"><div class="seg only-m" role="group" aria-label="Vue du bilan" data-seg="bilanSeg" style="--i:' + ui.bilanSeg + ';--n:3">' +
       ['Plante', 'Flux', 'Semaines'].map(function (x, i) { return '<button type="button" data-segi="' + i + '" aria-pressed="' + (ui.bilanSeg === i) + '">' + x + '</button>'; }).join('') + '</div>' +
-      '<div data-panel class="bilan-panels" style="display:contents">' + plant + '<div class="right">' + flowP + (plantOn ? '<section class="glass fruits-card only-d" aria-labelledby="b4"><h2 id="b4">Vos efforts portent leurs fruits</h2><p class="l">Chaque baie vient de séances d’il y a deux semaines.</p><ul id="fruits">' + fruitsHTML(g) + '</ul></section>' : '') + weeks + '</div></div></div>';
+      '<div data-panel class="bilan-panels" style="display:contents">' + plant + '<div class="right">' + flowP + (plantOn ? '<section class="glass fruits-card only-d" aria-labelledby="b4"><h2 id="b4">Vos efforts portent leurs fruits</h2><ul id="fruits">' + fruitsHTML(g) + '</ul></section>' : '') + weeks + '</div></div></div>';
   }
 
   function drawSankey() {
@@ -823,6 +927,7 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
   function render() {
     inner.innerHTML = VIEWS[ui.tab]();
     drawSankey();
+    drawGardenBg();
     ui.grew = false;
     var feel = document.getElementById('feel');
     if (feel) feel.addEventListener('input', function () {
@@ -904,16 +1009,14 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
   /* ---------- Frise du myrte ---------- */
   var replayT = null;
   function setDay(day, animate) {
-    var host = document.getElementById('grow'); if (!host) return;
+    var host = document.getElementById('gw'); if (!host) return;
     ui.scrubDay = day === TODAY_J ? null : day;
-    var g = growth(M.state, day), gn = g.n;
-    host.innerHTML = myrteSVG(g, { cls: 'plant-big', newDay: animate ? day : null });
-    document.getElementById('grow-big').innerHTML = '<span>' + gn.leaves + '</span> séance' + (gn.leaves > 1 ? 's ont' : ' a') + ' poussé';
-    document.getElementById('rules').innerHTML = rulesHTML(gn);
-    var sub = document.getElementById('grow-sub'); if (sub) sub.textContent = gn.planb ? 'Dont ' + gn.planb + ' sauvée' + (gn.planb > 1 ? 's' : '') + ' par le Plan B, en nervure violette.' : 'Chaque séance qui a eu lieu donne une feuille.';
-    var hn = document.querySelector('.plant-panel .hint'); if (hn) hn.textContent = plantHint(gn);
+    var g = garden(M.state, day);
+    if (animate) ui.gardenSel = null;
+    host.innerHTML = gardenBlock(g, animate ? day : null);
     var fl = document.getElementById('fruits'); if (fl) fl.innerHTML = fruitsHTML(g);
     var out = document.getElementById('scrub-out'), sc = document.getElementById('scrub');
+    if (!sc) return;
     out.textContent = day === TODAY_J ? 'Aujourd’hui' : dayLabel(day);
     sc.value = day; sc.setAttribute('aria-valuetext', dayLabel(day)); sc.style.setProperty('--fill', ((day - 1) / (TODAY_J - 1) * 100) + '%');
   }
@@ -927,7 +1030,7 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
     var d = 1; setDay(d, true);
     btn.innerHTML = ic('pause'); btn.setAttribute('aria-label', 'Mettre en pause');
     replayT = setInterval(function () {
-      if (!document.getElementById('grow')) { stopReplay(); return; }
+      if (!document.getElementById('gw')) { stopReplay(); return; }
       d++; setDay(d, true); if (d >= TODAY_J) stopReplay();
     }, 230);
   }
@@ -981,6 +1084,9 @@ html[data-move]::view-transition-old(root),html[data-move]::view-transition-new(
     else if (a === 'private') { ui.showPrivate = !ui.showPrivate; render(); var p = inner.querySelector('[data-act="private"]'); if (p) p.focus(); }
     else if (a === 'profile') openProfile();
     else if (a === 'replay') replay(el);
+    else if (a === 'plant-sel') { stopReplay(); ui.gardenSel = Number(el.getAttribute('data-w')); setDay(ui.scrubDay || TODAY_J, false); var sb = inner.querySelector('[data-act="plant-sel"][data-w="' + ui.gardenSel + '"]'); if (sb) sb.focus(); }
+    else if (a === 'year') { stopReplay(); ui.year = !ui.year; ui.scrubDay = null; move('state', function () { render(); }); var yb = inner.querySelector('[data-act="year"]'); if (yb) yb.focus({ preventScroll: true }); }
+    else if (a === 'light') { light = !light; sessionStorage.setItem('myrte-light', light ? '1' : ''); render(); toast(light ? 'Semaine allégée : ' + (PLAN - 1) + ' séances suffisent pour ouvrir la fleur.' : 'Semaine-type rétablie à ' + PLAN + ' séances.'); var lb = inner.querySelector('[data-act="light"]'); if (lb) lb.focus(); }
     else if (a === 'plant-on' || a === 'plant-toggle') {
       plantOn = a === 'plant-on' ? true : !plantOn; localStorage.setItem('myrte-plant', plantOn ? 'on' : 'off');
       if (a === 'plant-toggle') { el.setAttribute('aria-checked', String(plantOn)); render(); } else render();
