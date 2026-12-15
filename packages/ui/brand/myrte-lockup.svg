@@ -1,21 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="140" height="32" viewBox="0 0 140 32" fill="none">
-  <rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="#4b2bb8" />
-  <path d="M16 24.5V12.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+  <circle cx="11.2" cy="20.4" r="6.3" fill="#5a3ce0" />
+  <circle cx="23.4" cy="16.8" r="3.9" fill="#7d62ff" />
   <path
-    d="M15.4 19.6C10.9 19.4 7.8 16.1 8 11.4C12.5 11.4 15.6 14.7 15.4 19.6Z"
-    fill="#ffffff"
-  />
-  <path
-    d="M16.6 16.8C21.1 16.6 24.2 13.3 24 8.6C19.5 8.6 16.4 11.9 16.6 16.8Z"
-    fill="#ffffff"
+    d="M13.2 10.6 C14.0 6.4 17.6 4.4 22.8 5.2 C21.8 9.2 18.2 11.2 13.2 10.6 Z"
+    fill="#1f7a52"
   />
   <text
-    x="41"
+    x="38"
     y="22.5"
-    fill="#16141f"
-    font-family="Plus Jakarta Sans, system-ui, -apple-system, Segoe UI, sans-serif"
+    fill="#1d1a26"
+    font-family="Hanken Grotesk, Plus Jakarta Sans, system-ui, -apple-system, Segoe UI, sans-serif"
     font-size="19"
-    font-weight="700"
+    font-weight="800"
     letter-spacing="-0.03em"
   >
     Myrte

@@ -108,7 +108,7 @@ export function InstallGate(): JSX.Element {
         <i />
       </div>
       <div className="gate-card glass rv">
-        <MyrteFlower size={56} />
+        <MyrteFlower size={56} anim="enter" />
         <h1 className="h1">Installe Myrte sur ton téléphone</h1>
         <p className="lead">
           Sur mobile, Myrte s’utilise comme une vraie appli : plein écran, sans réseau, avec les

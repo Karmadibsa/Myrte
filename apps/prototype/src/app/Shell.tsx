@@ -70,7 +70,7 @@ export function Shell(): JSX.Element {
       </div>
       <header className="top" data-myrte-label="Barre du haut">
         <span className="brand">
-          <MyrteFlower size={32} />
+          <MyrteFlower size={32} anim={tone === 'adapted' ? 'planb' : 'none'} />
           <span>Myrte</span>
         </span>
         <span className="grow" />

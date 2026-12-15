@@ -34,6 +34,9 @@
   --st-cancelled: #b93a28;
   --st-cancelled-wash: #f8dcd6;
   --flag: #f08a24;
+  --logo-a: #5a3ce0;
+  --logo-b: #7d62ff;
+  --logo-leaf: #1f7a52;
   --water-a: color-mix(in srgb, #7c5cff 24%, var(--bg));
   --water-b: color-mix(in srgb, #5fa77e 14%, var(--bg));
   --water-c: #e2def0;
@@ -107,6 +110,9 @@
   --st-rest-wash: #262a3a;
   --st-cancelled: #ff9189;
   --st-cancelled-wash: #3d2226;
+  --logo-a: #8b76e2;
+  --logo-b: #b3a3ff;
+  --logo-leaf: #4fc98f;
   --water-a: color-mix(in srgb, #7c5cff 17%, var(--bg));
   --water-b: color-mix(in srgb, #5fa77e 11%, var(--bg));
   --water-c: #231f38;
@@ -1039,7 +1045,176 @@
   fill: none;
 }
 
+/* ---------- Logo Myrte (5C · Le Duo de Baies) ---------- */
+.mv-logo .berry-a,
+.mv-logo .berry-b {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mv-logo .leaf {
+  transform-box: fill-box;
+  transform-origin: 6% 88%;
+}
+
+@keyframes mvLogoEnterA {
+  0% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes mvLogoEnterB {
+  0% {
+    opacity: 0;
+    transform: translate(-6px, 3px) scale(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+@keyframes mvLogoEnterLeaf {
+  0% {
+    opacity: 0;
+    transform: rotate(-26deg) scale(0.6);
+  }
+  72% {
+    opacity: 1;
+    transform: rotate(4deg) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+.mv-logo[data-anim='enter'] .berry-a {
+  opacity: 0;
+  animation: mvLogoEnterA 360ms cubic-bezier(0.34, 1.35, 0.64, 1) 0ms forwards;
+}
+.mv-logo[data-anim='enter'] .berry-b {
+  opacity: 0;
+  animation: mvLogoEnterB 360ms cubic-bezier(0.34, 1.35, 0.64, 1) 130ms forwards;
+}
+.mv-logo[data-anim='enter'] .leaf {
+  opacity: 0;
+  animation: mvLogoEnterLeaf 420ms cubic-bezier(0.22, 1, 0.36, 1) 240ms forwards;
+}
+
+@keyframes mvLogoPlanBA {
+  0% {
+    transform: scale(1) translateY(0);
+  }
+  38% {
+    transform: scale(0.92) translateY(1px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes mvLogoPlanBB {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-3.2px) scale(1.16);
+  }
+  76% {
+    transform: translateY(0.5px) scale(0.97);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes mvLogoPlanBLeaf {
+  0% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(12deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+.mv-logo[data-anim='planb'] .berry-a {
+  animation: mvLogoPlanBA 380ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards;
+}
+.mv-logo[data-anim='planb'] .berry-b {
+  animation: mvLogoPlanBB 420ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+.mv-logo[data-anim='planb'] .leaf {
+  animation: mvLogoPlanBLeaf 480ms cubic-bezier(0.22, 1, 0.36, 1) 140ms forwards;
+}
+
+@keyframes mvLogoOrbitA {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes mvLogoOrbitB {
+  0% {
+    opacity: 0;
+    transform: translate(-10px, 5px) scale(0.4);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-2px, -3px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+@keyframes mvLogoOrbitLeaf {
+  0% {
+    opacity: 0;
+    transform: translate(-4px, 4px) scale(0.6);
+  }
+  68% {
+    opacity: 1;
+    transform: translate(0.5px, -0.5px) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+.mv-logo[data-anim='orbit'] .berry-a {
+  opacity: 0;
+  animation: mvLogoOrbitA 380ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards;
+}
+.mv-logo[data-anim='orbit'] .berry-b {
+  opacity: 0;
+  animation: mvLogoOrbitB 480ms cubic-bezier(0.22, 1, 0.36, 1) 100ms forwards;
+}
+.mv-logo[data-anim='orbit'] .leaf {
+  opacity: 0;
+  animation: mvLogoOrbitLeaf 440ms cubic-bezier(0.22, 1, 0.36, 1) 220ms forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .mv-logo .berry-a,
+  .mv-logo .berry-b,
+  .mv-logo .leaf {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
   .mv *,
   .mv *::before,
   .mv *::after {

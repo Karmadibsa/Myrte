@@ -5,46 +5,64 @@ import { createPortal } from 'react-dom';
 
 /* ---------- Signes du myrte ---------- */
 
-/** Logo : fleur de myrte à cinq pétales et étamines. */
-export function MyrteFlower({ size = 32, title }: { size?: number; title?: string }): JSX.Element {
-  const petals = [0, 72, 144, 216, 288];
-  const stamens = Array.from({ length: 10 }, (_, i) => {
-    const a = ((i * 36 + 18) * Math.PI) / 180;
-    return { x: 17 + Math.cos(a) * 5.6, y: 17 + Math.sin(a) * 5.6 };
-  });
+export type MyrteLogoAnim = 'none' | 'enter' | 'planb' | 'orbit';
+export type MyrteLogoVariant = 'color' | 'tile' | 'mono';
+
+/** Logo Myrte (5C · Le Duo de Baies : baie Plan A, baie Plan B et feuille). */
+export function MyrteFlower({
+  size = 32,
+  title,
+  anim = 'none',
+  variant = 'color',
+}: {
+  size?: number;
+  title?: string;
+  anim?: MyrteLogoAnim;
+  variant?: MyrteLogoVariant;
+}): JSX.Element {
+  const fillA =
+    variant === 'tile' ? '#ffffff' : variant === 'mono' ? 'currentColor' : 'var(--logo-a, #5a3ce0)';
+  const fillB =
+    variant === 'tile' ? '#d5cbfd' : variant === 'mono' ? 'currentColor' : 'var(--logo-b, #7d62ff)';
+  const fillLeaf =
+    variant === 'tile'
+      ? '#7ae0ae'
+      : variant === 'mono'
+        ? 'currentColor'
+        : 'var(--logo-leaf, #1f7a52)';
+
+  const mark = (
+    <>
+      <circle className="berry-a" cx="11.2" cy="20.4" r="6.3" fill={fillA} />
+      <circle className="berry-b" cx="23.4" cy="16.8" r="3.9" fill={fillB} />
+      <path
+        className="leaf"
+        d="M13.2 10.6 C14.0 6.4 17.6 4.4 22.8 5.2 C21.8 9.2 18.2 11.2 13.2 10.6 Z"
+        fill={fillLeaf}
+      />
+    </>
+  );
+
   return (
     <svg
+      className="mv-logo"
+      data-anim={anim !== 'none' ? anim : undefined}
       width={size}
       height={size}
-      viewBox="0 0 34 34"
+      viewBox="0 0 32 32"
+      fill="none"
       role={title ? 'img' : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
-      <circle cx="17" cy="17" r="16" fill="var(--now)" />
-      {petals.map((r) => (
-        <ellipse
-          key={r}
-          cx="17"
-          cy="10.2"
-          rx="3.9"
-          ry="5.4"
-          fill="#fff"
-          transform={`rotate(${r} 17 17)`}
-        />
-      ))}
-      {stamens.map((p, i) => (
-        <g key={i}>
-          <path
-            d={`M17 17 L${p.x.toFixed(1)} ${p.y.toFixed(1)}`}
-            stroke="var(--now)"
-            strokeWidth=".9"
-            strokeLinecap="round"
-          />
-          <circle cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r="1" fill="var(--now)" />
-        </g>
-      ))}
-      <circle cx="17" cy="17" r="2.1" fill="var(--now)" />
+      {variant === 'tile' ? (
+        <>
+          <rect x="0" y="0" width="32" height="32" rx="8.5" fill="var(--now, #5a3ce0)" />
+          <g transform="translate(3.2 3.2) scale(0.8)">{mark}</g>
+        </>
+      ) : (
+        mark
+      )}
     </svg>
   );
 }

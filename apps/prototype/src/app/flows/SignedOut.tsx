@@ -19,7 +19,7 @@ export function SignedOut(): JSX.Element {
         <i />
       </div>
       <div className="gate-card glass rv">
-        <MyrteFlower size={48} />
+        <MyrteFlower size={48} anim="enter" />
         {deleted ? (
           <>
             <h1 className="h1">Ton compte est supprimé.</h1>

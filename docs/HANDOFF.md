@@ -81,30 +81,18 @@ Le prototype est une appli React 19 et Vite sans serveur. Ses données sont fict
 
 Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en plus des tests.
 
-## 5. Le logo est en cours de choix
+## 5. Logo validé et intégré (5C — Le Duo de Baies)
 
-- **Le constat d’Axel :** le logo actuel est trop générique et pas assez fort. C’est le composant `MyrteFlower` dans `packages/ui/src/mv.tsx` : un rond violet avec une fleur blanche à 5 pétales.
-- **Ce qui est proposé :** `docs/da/logo/pistes.html`, avec 4 pistes :
-  - A, la baie lancée ;
-  - B, le M en foulée ;
-  - C, le détour ;
-  - D, la fleur en élan.
-
-  Chacune est montrée en situation et passée aux tests de lisibilité (16 px, noir pur, flou, fond sombre).
-
-- **Ce qui va arriver :** Axel va aussi déposer des propositions faites par une autre IA dans `docs/da/logo/`, éventuellement dans un sous-dossier `propositions/`.
-- **Rien n’est choisi :** ne pas modifier `MyrteFlower`, le favicon ni les icônes de `apps/prototype/public/` avant le choix d’Axel.
-- **Une fois le logo choisi :**
-  1. remplacer le symbole dans `MyrteFlower`, en gardant le même nom de composant pour ne rien casser ;
-  2. régénérer `favicon.svg` et les icônes PWA (192, 512 et maskable) du manifeste ;
-  3. faire de même dans `apps/web` et `apps/admin` ;
-  4. vérifier à 16 px, en clair, en sombre et en monochrome.
-- **Règles d’un bon logo pour ce projet :**
-  - 2 à 3 formes, pas de trait fin, lisible à 16 px, et qui tient en noir pur ;
-  - pas d’initiale sur un carré en dégradé ;
-  - pas les logos habituels du sport : flamme, éclair, coureur, coche ;
-  - un registre doux, rien de viril ;
-  - le myrte doit être présent : baie, feuille ou fleur.
+- **Choix validé par Axel le 15 décembre 2026 :** piste **5C — « Le Duo de Baies »** (`3 primitives` sur `viewBox="0 0 32 32"` : grande baie Plan A `#5a3ce0`, petite baie Plan B `#7d62ff` et feuille de myrte `#1f7a52` en clair ; `#8b76e2` / `#b3a3ff` / `#4fc98f` en sombre ; `#ffffff` / `#d5cbfd` / `#7ae0ae` sur tuile PWA `#5a3ce0`).
+- **Animations retenues** (`packages/ui/src/myrte.css`, `transform` et `opacity` uniquement, désactivées sous `prefers-reduced-motion`) :
+  - `enter` (_Éclosion en Cadence_) à l’ouverture / vitrine / onboarding ;
+  - `planb` (_Relais Plan B_) dans la barre du haut lorsque la séance du jour est en Plan B / adaptée ;
+  - `orbit` (_Mise en Route_) disponible sur `MyrteFlower`.
+- **Actifs mis à jour :**
+  1. composant `MyrteFlower` dans `packages/ui/src/mv.tsx` (même nom conservé pour compatibilité, props `anim` et `variant`) ;
+  2. SVG de marque dans `packages/ui/brand/` (`myrte-mark.svg`, `myrte-mark-badge.svg`, `myrte-lockup.svg`) ;
+  3. `favicon.svg` adaptatif (`prefers-color-scheme: dark`), icônes PWA (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) et `theme-color` `#5a3ce0` dans `apps/prototype`, `apps/web` et `apps/admin`.
+- **Règles conservées :** 3 formes sans trait fin, lisible dès `16 px` et en monochrome pur, registre doux et végétal (baies + feuille de myrte).
 
 ## 6. Direction artistique retenue
 

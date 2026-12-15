@@ -195,7 +195,7 @@ export function Onboarding(): JSX.Element {
         <i />
       </div>
       <header className="onb-top">
-        <MyrteFlower size={32} />
+        <MyrteFlower size={32} anim="enter" />
         <ol className="dots" aria-label={`Étape ${idx + 1} sur ${order.length}`}>
           {order.map((s, i) => (
             <li key={s} className={i < idx ? 'done' : i === idx ? 'on' : ''} />

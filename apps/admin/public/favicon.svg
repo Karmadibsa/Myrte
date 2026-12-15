@@ -1,12 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-  <rect x="1.5" y="1.5" width="29" height="29" rx="8.5" fill="#4b2bb8" />
-  <path d="M16 24.5V12.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
-  <path
-    d="M15.4 19.6C10.9 19.4 7.8 16.1 8 11.4C12.5 11.4 15.6 14.7 15.4 19.6Z"
-    fill="#ffffff"
-  />
-  <path
-    d="M16.6 16.8C21.1 16.6 24.2 13.3 24 8.6C19.5 8.6 16.4 11.9 16.6 16.8Z"
-    fill="#ffffff"
-  />
+  <style>
+    .bg { fill: #f5f3fa; }
+    .a { fill: #5a3ce0; }
+    .b { fill: #7d62ff; }
+    .l { fill: #1f7a52; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #100e1a; }
+      .a { fill: #8b76e2; }
+      .b { fill: #b3a3ff; }
+      .l { fill: #4fc98f; }
+    }
+  </style>
+  <rect class="bg" width="32" height="32" rx="8" />
+  <circle class="a" cx="11.2" cy="20.4" r="6.3" />
+  <circle class="b" cx="23.4" cy="16.8" r="3.9" />
+  <path class="l" d="M13.2 10.6 C14.0 6.4 17.6 4.4 22.8 5.2 C21.8 9.2 18.2 11.2 13.2 10.6 Z" />
 </svg>

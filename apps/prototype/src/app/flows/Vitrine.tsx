@@ -30,7 +30,7 @@ export function Vitrine(): JSX.Element {
       </div>
       <header className="site-nav">
         <a className="brand" href="#top" aria-label="Myrte, accueil">
-          <MyrteFlower size={34} />
+          <MyrteFlower size={34} anim="enter" />
           <span>Myrte</span>
         </a>
         <nav aria-label="Sections de la page">
