@@ -167,7 +167,10 @@ async function submit(s: TestSession, beacon = false): Promise<boolean> {
       return navigator.sendBeacon(url, new Blob([body], { type }));
     }
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': type }, body });
-    return res.ok;
+    if (!res.ok) return false;
+    if (local && !(res.headers.get('content-type') ?? '').includes('application/json'))
+      return false;
+    return true;
   } catch {
     /* hors ligne : la session reste dans l'archive locale */
     return false;
@@ -186,13 +189,35 @@ const SCREEN_NAMES: Record<string, string> = {
 export function MissionsPanel(): JSX.Element | null {
   const { ui, onEvent, setUi, nm } = useMyrte();
   const [st, setSt] = useState<MissionState>(() => loadState(ui.edition));
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(
+    () => !(ui.screen === 'vitrine' && loadState(ui.edition).phase === 'welcome'),
+  );
   const stRef = useRef(st);
   stRef.current = st;
   const sentPartial = useRef(-1);
   /* Une seule avance par note, même si le testeur touche deux fois. */
   const advanceTimer = useRef<number | undefined>(undefined);
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    const onOpenMissions = (ev: Event): void => {
+      if (stRef.current.phase === 'welcome') {
+        ev.preventDefault();
+        setOpen(true);
+      }
+    };
+    window.addEventListener('myrte:open-missions', onOpenMissions);
+    return () => window.removeEventListener('myrte:open-missions', onOpenMissions);
+  }, []);
+
+  useEffect(() => {
+    if (!open || (st.phase !== 'welcome' && st.phase !== 'final')) return undefined;
+    const onKey = (ev: KeyboardEvent): void => {
+      if (ev.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, st.phase]);
 
   const tracking =
     !!st.session && (st.phase === 'doing' || st.phase === 'rate' || st.phase === 'free');
@@ -431,165 +456,180 @@ export function MissionsPanel(): JSX.Element | null {
     setOpen(true);
   };
 
+  const modal = open && (st.phase === 'welcome' || st.phase === 'final');
+
   return (
-    <aside
-      className={`missions glass${open ? ' open' : ''}`}
-      data-feedback-ignore="true"
-      aria-label="Missions de test"
-      aria-live="polite"
-    >
-      <button type="button" className="m-head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <FlagTaskIcon className="ic" size={18} />
-        <span className="m-title">
-          <small>
-            {st.phase === 'welcome'
-              ? 'Tester Myrte'
-              : st.phase === 'free'
-                ? 'Exploration libre · enregistrement en cours'
-                : st.phase === 'final' || st.phase === 'sent'
-                  ? free
-                    ? 'Exploration terminée'
-                    : 'Missions terminées'
-                  : `Mission ${st.index + 1} sur ${MISSIONS.length}`}
-          </small>
-          {st.phase === 'doing' && m && !open ? <b>{m.title}</b> : null}
-          {st.phase === 'free' && !open ? <b>Touche ici quand tu as fini</b> : null}
-        </span>
-        <span className="m-bar" aria-hidden="true">
-          <i
-            style={{ width: `${((st.session?.missions.length ?? 0) / MISSIONS.length) * 100}%` }}
-          />
-        </span>
-        <ChevronDownIcon className="ic chev" size={18} />
-      </button>
-      {open ? (
-        <div className="m-body fade" key={`${st.index}-${st.phase}`}>
-          {st.phase === 'welcome' ? (
-            <Welcome onStart={begin} />
-          ) : st.phase === 'free' ? (
-            <>
-              <p className="h3">Explore Myrte comme tu veux</p>
-              <p className="small">
-                Crée un compte, touche à tout, reviens en arrière : il n’y a pas de bonne façon de
-                faire. Ce que tu fais est enregistré pour le mémoire.
-              </p>
-              <p className="small">
-                Quand tu as fait le tour, réponds à quelques questions (2 minutes).
-              </p>
-              <button type="button" className="btn now wide" onClick={endFree}>
-                J’ai fini, répondre aux questions
-              </button>
-              <button type="button" className="btn soft wide" onClick={toGuided}>
-                Passer au test guidé (missions)
-              </button>
-            </>
-          ) : st.phase === 'doing' && m ? (
-            <>
-              <p className="h3">{m.title}</p>
-              {st.index === 0 ? (
-                <p className="small muted">
-                  C’est l’appli qui est testée, pas toi. Bloqué ? « Je n’y arrive pas » est une
-                  réponse utile.
-                </p>
-              ) : null}
-              {st.index === 1 ? (
-                <p className="small muted">
-                  Tu es maintenant {nm('Axel')}, qui utilise Myrte depuis 3 semaines.
-                </p>
-              ) : null}
-              <details
-                className="more"
-                onToggle={(e) => {
-                  if (e.currentTarget.open) log({ kind: 'hint', what: m.hint });
-                }}
-              >
-                <summary>
-                  <ChevronDownIcon className="ic" size={16} /> Un indice
-                </summary>
-                <div>
-                  <p className="small">{m.hint}</p>
-                </div>
-              </details>
-              <button type="button" className="link" onClick={giveUp}>
-                Je n’y arrive pas, passer
-              </button>
-            </>
-          ) : st.phase === 'rate' ? (
-            <>
-              <p className="h3">
-                {st.session?.missions.at(-1)?.success ? (
-                  <>
-                    <CheckIcon className="ic inline" size={18} /> Réussi !
-                  </>
-                ) : (
-                  'Noté, merci.'
-                )}{' '}
-                C’était facile ?
-              </p>
-              <ScalePicker
-                min={1}
-                max={7}
-                value={null}
-                onChange={rate}
-                label="Facilité de la mission, de 1 à 7"
-                lowLabel="Très difficile"
-                highLabel="Très facile"
-              />
-            </>
-          ) : st.phase === 'final' && st.session ? (
-            <FinalForm tester={st.session.tester} onSend={finish} />
-          ) : (
-            <>
-              {st.delivered === false ? (
-                <div className="m-info" role="status">
-                  {sending ? (
-                    <p className="small">Envoi en cours…</p>
-                  ) : (
-                    <>
-                      <p className="small">
-                        <b>L’envoi n’a pas abouti.</b> Tes réponses sont gardées sur cet appareil :
-                        vérifie ta connexion puis réessaie.
-                      </p>
-                      <button
-                        type="button"
-                        className="btn primary wide"
-                        onClick={() => st.session && void deliver(st.session)}
-                      >
-                        Réessayer l’envoi
-                      </button>
-                    </>
-                  )}
-                </div>
-              ) : null}
-              <p className="h3">
-                Merci {st.session?.tester.firstName}
-                {st.delivered === false ? '.' : ', c’est envoyé.'}
-              </p>
-              <p className="small">
-                Ton identifiant de test : <b className="num">{st.session?.id}</b>. Garde-le si tu
-                veux un jour faire effacer tes réponses.
-              </p>
-              <p className="small">
-                Tu peux continuer à explorer librement et signaler ce que tu veux avec « Bug ou idée
-                ? ».
-              </p>
-              <button
-                type="button"
-                className="btn soft wide"
-                onClick={() => setUi({ missions: false })}
-              >
-                Fermer ce panneau
-              </button>
-              {ui.edition === 'complete' ? (
-                <button type="button" className="link" onClick={restart}>
-                  Lancer un nouveau test
-                </button>
-              ) : null}
-            </>
-          )}
-        </div>
+    <>
+      {modal ? (
+        <div className="missions-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
       ) : null}
-    </aside>
+      <aside
+        className={`missions glass${open ? ' open' : ''}${modal ? ' modal' : ''}`}
+        data-feedback-ignore="true"
+        aria-label="Missions de test"
+        aria-live="polite"
+      >
+        <button
+          type="button"
+          className="m-head"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+        >
+          <FlagTaskIcon className="ic" size={18} />
+          <span className="m-title">
+            <small>
+              {st.phase === 'welcome'
+                ? 'Tester Myrte'
+                : st.phase === 'free'
+                  ? 'Exploration libre · enregistrement en cours'
+                  : st.phase === 'final' || st.phase === 'sent'
+                    ? free
+                      ? 'Exploration terminée'
+                      : 'Missions terminées'
+                    : `Mission ${st.index + 1} sur ${MISSIONS.length}`}
+            </small>
+            {st.phase === 'welcome' && !open ? (
+              <b>8 missions (10 min) ou exploration libre</b>
+            ) : null}
+            {st.phase === 'doing' && m && !open ? <b>{m.title}</b> : null}
+            {st.phase === 'free' && !open ? <b>Touche ici quand tu as fini</b> : null}
+          </span>
+          <span className="m-bar" aria-hidden="true">
+            <i
+              style={{ width: `${((st.session?.missions.length ?? 0) / MISSIONS.length) * 100}%` }}
+            />
+          </span>
+          <ChevronDownIcon className="ic chev" size={18} />
+        </button>
+        {open ? (
+          <div className="m-body fade" key={`${st.index}-${st.phase}`}>
+            {st.phase === 'welcome' ? (
+              <Welcome onStart={begin} />
+            ) : st.phase === 'free' ? (
+              <>
+                <p className="h3">Explore Myrte comme tu veux</p>
+                <p className="small">
+                  Crée un compte, touche à tout, reviens en arrière : il n’y a pas de bonne façon de
+                  faire. Ce que tu fais est enregistré pour le mémoire.
+                </p>
+                <p className="small">
+                  Quand tu as fait le tour, réponds à quelques questions (2 minutes).
+                </p>
+                <button type="button" className="btn now wide" onClick={endFree}>
+                  J’ai fini, répondre aux questions
+                </button>
+                <button type="button" className="btn soft wide" onClick={toGuided}>
+                  Passer au test guidé (missions)
+                </button>
+              </>
+            ) : st.phase === 'doing' && m ? (
+              <>
+                <p className="h3">{m.title}</p>
+                {st.index === 0 ? (
+                  <p className="small muted">
+                    C’est l’appli qui est testée, pas toi. Bloqué ? « Je n’y arrive pas » est une
+                    réponse utile.
+                  </p>
+                ) : null}
+                {st.index === 1 ? (
+                  <p className="small muted">
+                    Tu es maintenant {nm('Axel')}, qui utilise Myrte depuis 3 semaines.
+                  </p>
+                ) : null}
+                <details
+                  className="more"
+                  onToggle={(e) => {
+                    if (e.currentTarget.open) log({ kind: 'hint', what: m.hint });
+                  }}
+                >
+                  <summary>
+                    <ChevronDownIcon className="ic" size={16} /> Un indice
+                  </summary>
+                  <div>
+                    <p className="small">{m.hint}</p>
+                  </div>
+                </details>
+                <button type="button" className="link" onClick={giveUp}>
+                  Je n’y arrive pas, passer
+                </button>
+              </>
+            ) : st.phase === 'rate' ? (
+              <>
+                <p className="h3">
+                  {st.session?.missions.at(-1)?.success ? (
+                    <>
+                      <CheckIcon className="ic inline" size={18} /> Réussi !
+                    </>
+                  ) : (
+                    'Noté, merci.'
+                  )}{' '}
+                  C’était facile ?
+                </p>
+                <ScalePicker
+                  min={1}
+                  max={7}
+                  value={null}
+                  onChange={rate}
+                  label="Facilité de la mission, de 1 à 7"
+                  lowLabel="Très difficile"
+                  highLabel="Très facile"
+                />
+              </>
+            ) : st.phase === 'final' && st.session ? (
+              <FinalForm tester={st.session.tester} onSend={finish} />
+            ) : (
+              <>
+                {st.delivered === false ? (
+                  <div className="m-info" role="status">
+                    {sending ? (
+                      <p className="small">Envoi en cours…</p>
+                    ) : (
+                      <>
+                        <p className="small">
+                          <b>L’envoi n’a pas abouti.</b> Tes réponses sont gardées sur cet appareil
+                          : vérifie ta connexion puis réessaie.
+                        </p>
+                        <button
+                          type="button"
+                          className="btn primary wide"
+                          onClick={() => st.session && void deliver(st.session)}
+                        >
+                          Réessayer l’envoi
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ) : null}
+                <p className="h3">
+                  Merci {st.session?.tester.firstName}
+                  {st.delivered === false ? '.' : ', c’est envoyé.'}
+                </p>
+                <p className="small">
+                  Ton identifiant de test : <b className="num">{st.session?.id}</b>. Garde-le si tu
+                  veux un jour faire effacer tes réponses.
+                </p>
+                <p className="small">
+                  Tu peux continuer à explorer librement et signaler ce que tu veux avec « Bug ou
+                  idée ? ».
+                </p>
+                <button
+                  type="button"
+                  className="btn soft wide"
+                  onClick={() => setUi({ missions: false })}
+                >
+                  Fermer ce panneau
+                </button>
+                {ui.edition === 'complete' ? (
+                  <button type="button" className="link" onClick={restart}>
+                    Lancer un nouveau test
+                  </button>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : null}
+      </aside>
+    </>
   );
 }
 

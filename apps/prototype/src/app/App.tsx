@@ -53,7 +53,7 @@ function Root(): JSX.Element {
     document.documentElement.style.colorScheme = ui.theme;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', ui.theme === 'dark' ? '#14102b' : '#f6f3ff');
+      ?.setAttribute('content', ui.theme === 'dark' ? '#100e1a' : '#f5f3fa');
   }, [ui.theme]);
 
   const gated =

@@ -1,10 +1,19 @@
 /* Site vitrine : présente Myrte avec de vrais objets manipulables (carte de séance, Sankey),
    jamais une fausse capture d'écran. Liste d'attente via Netlify Forms. */
 import { useMemo, useState, type JSX } from 'react';
-import { BerryIcon, CheckIcon, MyrteFlower, RunIcon, SlidersIcon, UndoIcon } from '@myrte/ui';
+import {
+  BerryIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  MyrteFlower,
+  RunIcon,
+  SlidersIcon,
+  UndoIcon,
+} from '@myrte/ui';
 import { createInitialSessions } from '../../data/cercle-axel-seed';
 import { useMyrte, withViewTransition } from '../model';
 import { fictionalize } from '../fiction';
+import { saveWaitlistEntry } from '../research-inbox';
 import { SankeySvg } from '../screens/Bilan';
 import { sankeyStory, type SkNodeId } from '../sankey-model';
 
@@ -15,11 +24,16 @@ export function Vitrine(): JSX.Element {
     return ui.edition === 'public' ? fictionalize(list) : list;
   }, [ui.edition]);
   const [pick, setPick] = useState<SkNodeId | null>(null);
-  const start = (): void =>
+  const isPublic = ui.edition === 'public';
+  const start = (): void => {
+    if (isPublic && ui.missions) {
+      const ev = new CustomEvent('myrte:open-missions', { cancelable: true });
+      if (!window.dispatchEvent(ev)) return;
+    }
     withViewTransition(() => setUi({ screen: 'onboarding', persona: 'new_user' }));
+  };
   const demo = (): void =>
     withViewTransition(() => setUi({ screen: 'app', persona: 'axel', tab: 'today' }));
-  const isPublic = ui.edition === 'public';
 
   return (
     <div className="site" data-feedback-screen="Vitrine">
@@ -153,8 +167,31 @@ export function Vitrine(): JSX.Element {
         </section>
       </main>
       <footer className="site-foot">
-        <span>Myrte · maquette de test, données fictives</span>
-        <span>Aucun traceur, aucun cookie publicitaire</span>
+        <div className="foot-meta">
+          <span>Myrte · maquette de test, données fictives</span>
+          <span>Aucun traceur, aucun cookie publicitaire</span>
+        </div>
+        <details className="more site-legal">
+          <summary>
+            <ChevronDownIcon className="ic" size={16} /> Mentions légales et confidentialité
+          </summary>
+          <div className="stack">
+            <p className="small">
+              <b>Éditeur :</b> projet de mémoire MBA2 EPITECH porté par Axel Momper. Les profils et
+              séances présentés dans cette démonstration sont entièrement fictifs.
+            </p>
+            <p className="small">
+              <b>Tests d’utilisabilité :</b> avec ton accord explicite, seuls les écrans visités,
+              les boutons touchés, le temps passé et tes réponses aux questions sont enregistrés. Ce
+              que tu saisis dans les champs de l’application n’est jamais collecté.
+            </p>
+            <p className="small">
+              <b>Liste d’attente bêta :</b> ton e-mail sert uniquement à te prévenir du lancement de
+              la bêta, puis est supprimé. Droit d’accès, de rectification et d’effacement sur
+              demande (ou réclamation auprès de la CNIL).
+            </p>
+          </div>
+        </details>
       </footer>
     </div>
   );
@@ -227,15 +264,24 @@ function Waitlist(): JSX.Element {
       onSubmit={async (e) => {
         e.preventDefault();
         if (!valid || !ok) return;
+        const cleanEmail = email.trim().toLowerCase();
+        const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+        saveWaitlistEntry(cleanEmail, isLocalHost ? 'local' : 'vitrine');
         try {
-          if (!['localhost', '127.0.0.1'].includes(location.hostname)) {
+          if (isLocalHost) {
+            await fetch('/__local-waitlist', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: cleanEmail, consent: 'oui' }),
+            });
+          } else {
             const r = await fetch('/__forms.html', {
               method: 'POST',
               headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
               body: new URLSearchParams({
                 'form-name': 'myrte-waitlist',
                 'bot-field': '',
-                email,
+                email: cleanEmail,
                 consent: 'oui',
               }).toString(),
             });

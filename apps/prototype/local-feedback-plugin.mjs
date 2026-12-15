@@ -118,6 +118,22 @@ export function myrteLocalFeedbackPlugin() {
       });
 
       server.middlewares.use('/__local-feedback', (req, res) => {
+        const jsonPath = path.join(FEEDBACK_DIR, 'retours.json');
+        if (req.method === 'GET') {
+          let list = [];
+          if (fs.existsSync(jsonPath)) {
+            try {
+              const parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+              if (Array.isArray(parsed)) list = parsed;
+            } catch {
+              list = [];
+            }
+          }
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify(list));
+          return;
+        }
         if (req.method !== 'POST') {
           res.statusCode = 405;
           res.end('Method Not Allowed');
@@ -162,7 +178,6 @@ export function myrteLocalFeedbackPlugin() {
               ...(screenshotFile ? { screenshot_file: screenshotFile } : {}),
             };
 
-            const jsonPath = path.join(FEEDBACK_DIR, 'retours.json');
             let existing = [];
             if (fs.existsSync(jsonPath)) {
               try {
@@ -184,6 +199,73 @@ export function myrteLocalFeedbackPlugin() {
             res.statusCode = 200;
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
             res.end(JSON.stringify({ ok: true, file: '.local-feedback/retours.md' }));
+          } catch {
+            res.statusCode = 400;
+            res.end('Invalid payload');
+          }
+        });
+      });
+
+      const WAITLIST_JSON = path.join(FEEDBACK_DIR, 'waitlist.json');
+      server.middlewares.use('/__local-waitlist', (req, res) => {
+        if (req.method === 'GET') {
+          let list = [];
+          if (fs.existsSync(WAITLIST_JSON)) {
+            try {
+              const parsed = JSON.parse(fs.readFileSync(WAITLIST_JSON, 'utf-8'));
+              if (Array.isArray(parsed)) list = parsed;
+            } catch {
+              list = [];
+            }
+          }
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify(list));
+          return;
+        }
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end('Method Not Allowed');
+          return;
+        }
+        const chunks = [];
+        let total = 0;
+        req.on('data', (chunk) => {
+          total += chunk.length;
+          if (total <= 64 * 1024) chunks.push(chunk);
+        });
+        req.on('end', () => {
+          try {
+            if (total > 64 * 1024) throw new Error('too large');
+            const payload = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
+            const email =
+              typeof payload?.email === 'string' ? payload.email.trim().toLowerCase() : '';
+            const consent = payload?.consent === true || payload?.consent === 'oui';
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !consent) {
+              throw new Error('invalid');
+            }
+            fs.mkdirSync(FEEDBACK_DIR, { recursive: true });
+            let existing = [];
+            if (fs.existsSync(WAITLIST_JSON)) {
+              try {
+                const parsed = JSON.parse(fs.readFileSync(WAITLIST_JSON, 'utf-8'));
+                if (Array.isArray(parsed)) existing = parsed;
+              } catch {
+                existing = [];
+              }
+            }
+            const entry = {
+              id: `wl-${Date.now().toString(36)}`,
+              email,
+              consent: true,
+              createdAt: new Date().toISOString(),
+              source: 'vitrine',
+            };
+            const updated = [entry, ...existing.filter((item) => item.email !== email)];
+            fs.writeFileSync(WAITLIST_JSON, JSON.stringify(updated, null, 2), 'utf-8');
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ ok: true, file: '.local-feedback/waitlist.json' }));
           } catch {
             res.statusCode = 400;
             res.end('Invalid payload');

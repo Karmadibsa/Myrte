@@ -54,6 +54,7 @@
     </form>
     <!-- Missions de test (test d'utilisabilité non modéré) : résultats, UMUX-Lite, e-mail facultatif avec consentement -->
     <form name="myrte-missions" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="myrte-missions" />
       <input type="text" name="bot-field" />
       <input type="text" name="session_id" />
       <input type="text" name="status" />
@@ -79,6 +80,7 @@
 
     <!-- Liste d'attente de la bêta (site vitrine) -->
     <form name="myrte-waitlist" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="myrte-waitlist" />
       <input type="text" name="bot-field" />
       <input type="email" name="email" />
       <input type="text" name="consent" />

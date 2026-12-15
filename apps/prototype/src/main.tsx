@@ -3,6 +3,7 @@ import './app/app.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { MaquetteApp } from './app/App';
+import { ErrorBoundary } from './app/ErrorBoundary';
 import { registerServiceWorker } from './app/notifications';
 import { installFeedbackDiagnostics } from './feedback/feedback-diagnostics';
 import { missionsKey } from './app/flows/Missions';
@@ -36,6 +37,8 @@ registerServiceWorker();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <MaquetteApp />
+    <ErrorBoundary>
+      <MaquetteApp />
+    </ErrorBoundary>
   </React.StrictMode>,
 );

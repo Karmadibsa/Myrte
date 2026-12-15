@@ -201,6 +201,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   font: 800 1.375rem/1 var(--f-sport);
   letter-spacing: 0.01em;
   color: var(--ink);
@@ -295,7 +296,7 @@ body {
   min-height: 56px;
   padding: 6px 0 4px;
   border-radius: 22px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--soft);
   transition: color var(--d-view) var(--ease);
@@ -316,11 +317,12 @@ body {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--tab, 0) * 20%);
+  left: 0;
   width: 20%;
   border-radius: 22px;
   background: var(--now);
-  transition: left 560ms var(--spring);
+  transform: translateX(calc(var(--tab, 0) * 100%));
+  transition: transform 560ms var(--spring);
 }
 .mv .drop i:nth-child(2) {
   transition-duration: 680ms;
@@ -1525,7 +1527,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   font-size: var(--t-s);
@@ -1974,16 +1976,31 @@ body {
   padding: 20px;
 }
 .mv .site-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
+  display: grid;
+  gap: var(--s3);
   max-width: 1180px;
   margin: 0 auto;
   padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   font-size: var(--t-s);
   color: var(--soft);
+}
+.mv .site-foot .foot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mv .site-legal summary {
+  min-height: 44px;
+  color: var(--soft);
+  font-weight: 700;
+}
+.mv .site-legal .stack {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s2) 0 var(--s1);
+  color: var(--ink);
 }
 @container app (max-width: 699px) {
   .mv .site-nav nav {
@@ -2226,9 +2243,36 @@ body {
 .mv .sk-hit {
   outline: none;
 }
-/* Le panneau de missions reste lisible au-dessus de n'importe quel écran. */
+/* Le panneau de missions reste opaque et lisible au-dessus de n'importe quel écran. */
 .mv .missions.glass {
-  background: color-mix(in srgb, var(--card) 96%, transparent);
+  background: var(--card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.mv .missions-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 74;
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+  backdrop-filter: blur(4px);
+}
+.mv .missions.open.modal,
+.mv.is-phone .missions.open.modal {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: min(480px, calc(100vw - 24px));
+  z-index: 76;
+}
+.mv .missions.open.modal .m-body {
+  max-height: min(84dvh, 780px);
+}
+.mv .pii-warn {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
 }
 
 /* Résultats des tests (vue chercheur › Tests) */
@@ -2250,6 +2294,18 @@ body {
   align-items: end;
   justify-content: space-between;
   gap: var(--s3);
+}
+.mv .fb-bar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+.mv .fb-msg-cell {
+  max-width: 40ch;
+  white-space: normal;
 }
 .mv .row-actions {
   display: flex;
@@ -2351,6 +2407,10 @@ body {
 .mv .missions .check {
   font-size: 0.9375rem;
   line-height: 1.5;
+}
+.mv .missions .check {
+  min-height: 44px;
+  align-items: center;
 }
 .mv .missions .err {
   font-size: 0.875rem;

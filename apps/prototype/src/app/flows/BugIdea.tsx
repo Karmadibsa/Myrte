@@ -13,6 +13,8 @@ import {
 import {
   BUG_SEVERITY_OPTIONS,
   anonymizeFeedbackText,
+  clearFeedbackHistory,
+  detectSensitivePii,
   encodeNetlifyFormBody,
   exportFeedbackHistoryJson,
   loadFeedbackHistory,
@@ -32,30 +34,52 @@ export interface Target {
   rect: string;
 }
 
+const CHROME_TEXT_SELECTOR =
+  'button, a, summary, [role="button"], [role="tab"], [role="option"], [role="switch"], h1, h2, h3';
+
 export function describe(el: Element, root: Element): Target {
   const screen =
     el.closest('[data-feedback-screen]')?.getAttribute('data-feedback-screen') ?? 'Application';
   const zoneEl = el.closest('[data-myrte-label]');
   const zone = zoneEl?.getAttribute('data-myrte-label') ?? 'Écran';
   const tag = el.tagName.toLowerCase();
-  let element: string;
-  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
-    element = `Champ « ${el.closest('label')?.querySelector('span')?.textContent?.trim() ?? el.getAttribute('aria-label') ?? 'sans nom'} »`;
-  } else {
-    const own = el.closest('button, a, [role="button"], h1, h2, h3, label') ?? el;
-    const txt = (own.getAttribute('aria-label') ?? own.textContent ?? '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    element = txt ? txt.slice(0, 60) : own.tagName.toLowerCase();
-  }
   const r = el.getBoundingClientRect();
   const rr = root.getBoundingClientRect();
-  return {
-    screen,
-    zone,
-    element,
-    rect: `${Math.round(r.left - rr.left)},${Math.round(r.top - rr.top)} ${Math.round(r.width)}×${Math.round(r.height)}`,
-  };
+  const rect = `${Math.round(r.left - rr.left)},${Math.round(r.top - rr.top)} ${Math.round(r.width)}×${Math.round(r.height)}`;
+
+  if (el.closest('[data-myrte-private]')) {
+    return { screen, zone, element: 'Zone privée', rect };
+  }
+
+  let element: string;
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+    const labelSpan = el.closest('label')?.querySelector(':scope > span');
+    const safeSpan =
+      labelSpan && !labelSpan.closest('[data-myrte-private]')
+        ? labelSpan.textContent?.replace(/\s+/g, ' ').trim()
+        : undefined;
+    const raw =
+      el.getAttribute('data-myrte-label') ??
+      safeSpan ??
+      el.getAttribute('aria-label') ??
+      'sans nom';
+    element = `Champ « ${raw.slice(0, 50)} »`;
+  } else {
+    const own = el.closest(CHROME_TEXT_SELECTOR) ?? el;
+    const staticLabel =
+      own.getAttribute('data-myrte-label') ??
+      own.getAttribute('aria-label') ??
+      own.getAttribute('title');
+    if (staticLabel?.trim()) {
+      element = staticLabel.replace(/\s+/g, ' ').trim().slice(0, 60);
+    } else if (own.matches(CHROME_TEXT_SELECTOR) && !own.closest('[data-myrte-private]')) {
+      const txt = (own.textContent ?? '').replace(/\s+/g, ' ').trim();
+      element = txt ? txt.slice(0, 60) : `${zone} (${own.tagName.toLowerCase()})`;
+    } else {
+      element = zone !== 'Écran' ? `${zone} (${tag})` : tag;
+    }
+  }
+  return { screen, zone, element, rect };
 }
 
 export function BugIdea({
@@ -134,8 +158,8 @@ export function BugIdea({
   const fields = (): Record<string, string> => ({
     'bot-field': '',
     feedback_type: kind,
-    title: anonymizeFeedbackText(title.trim()),
-    description: anonymizeFeedbackText(msg.trim()),
+    title: title.trim(),
+    description: msg.trim(),
     details: '',
     severity:
       kind === 'bug' ? (BUG_SEVERITY_OPTIONS.find((o) => o.id === severity)?.label ?? '') : 'Idée',
@@ -181,7 +205,7 @@ export function BugIdea({
       app_version: f.app_version!,
     };
     let status: SubmittedFeedbackRecord['deliveryStatus'] = 'local-only';
-    const local = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
     try {
       if (local) {
         const r = await fetch('/__local-feedback', {
@@ -189,7 +213,9 @@ export function BugIdea({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ kind: 'feedback', record: base }),
         });
-        if (r.ok) status = 'local-file';
+        if (r.ok && (r.headers.get('content-type') ?? '').includes('application/json')) {
+          status = 'local-file';
+        }
       } else {
         const r = await fetch('/__forms.html', {
           method: 'POST',
@@ -238,6 +264,26 @@ export function BugIdea({
         ) : null}
       </>
     );
+
+  const pii = detectSensitivePii(`${title}\n${msg}`);
+  const hasPii = pii.hasEmail || pii.hasPhone;
+  const piiBanner = hasPii ? (
+    <div className="note warn pii-warn" role="status">
+      <p>
+        Ton message semble contenir un e-mail ou un numéro. Retire-le ou masque-le avant d’envoyer.
+      </p>
+      <button
+        type="button"
+        className="btn soft"
+        onClick={() => {
+          setTitle((t) => anonymizeFeedbackText(t));
+          setMsg((m) => anonymizeFeedbackText(m));
+        }}
+      >
+        Masquer automatiquement
+      </button>
+    </div>
+  ) : null;
 
   const crumb = target
     ? `${target.screen} → ${target.zone} → ${target.element}`
@@ -330,6 +376,7 @@ export function BugIdea({
                 />
                 <small>Tu peux dicter. N’écris ni mail, ni téléphone, ni donnée de santé.</small>
               </label>
+              {piiBanner}
               <details className="more">
                 <summary>
                   <ChevronDownIcon className="ic" size={18} /> Préciser (facultatif)
@@ -362,6 +409,7 @@ export function BugIdea({
                 Voici exactement ce qui sera envoyé. Aucune donnée saisie dans l’application n’est
                 jointe.
               </p>
+              {piiBanner}
               <dl className="preview">
                 <dt>Type</dt>
                 <dd>{kind === 'bug' ? 'Bug' : 'Idée'}</dd>
@@ -417,22 +465,37 @@ export function BugIdea({
                       </li>
                     ))}
                   </ul>
-                  <button
-                    type="button"
-                    className="btn soft"
-                    onClick={() => {
-                      const blob = new Blob([exportFeedbackHistoryJson(history)], {
-                        type: 'application/json',
-                      });
-                      const a = document.createElement('a');
-                      a.href = URL.createObjectURL(blob);
-                      a.download = 'myrte-retours.json';
-                      a.click();
-                      URL.revokeObjectURL(a.href);
-                    }}
-                  >
-                    <DownloadIcon className="ic" size={16} /> Exporter en JSON
-                  </button>
+                  <div className="row-actions">
+                    <button
+                      type="button"
+                      className="btn soft"
+                      disabled={!history.length}
+                      onClick={() => {
+                        const blob = new Blob([exportFeedbackHistoryJson(history)], {
+                          type: 'application/json',
+                        });
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = 'myrte-retours.json';
+                        a.click();
+                        URL.revokeObjectURL(a.href);
+                      }}
+                    >
+                      <DownloadIcon className="ic" size={16} /> Exporter en JSON
+                    </button>
+                    {history.length ? (
+                      <button
+                        type="button"
+                        className="btn line"
+                        onClick={() => {
+                          clearFeedbackHistory();
+                          setHistory([]);
+                        }}
+                      >
+                        Effacer l’historique local
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </details>
             </>
