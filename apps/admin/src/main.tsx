@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthProvider';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import '@myrte/ui/tokens.css';
 import '@myrte/ui/primitives.css';
+import '@myrte/ui/myrte.css';
 import './styles/global.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

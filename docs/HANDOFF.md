@@ -43,7 +43,7 @@
   - `pnpm format:check` (Prettier sur tout le dépôt ; `docs/da/` et la présentation L2 sont exclus) ;
   - `pnpm lint` (0 erreur ; 24 avertissements anciens dans `apps/web`) ;
   - `pnpm typecheck` ;
-  - `pnpm unit` (55 tests dans le prototype) ;
+  - `pnpm unit` (58 tests dans le prototype) ;
   - `pnpm build`.
 - **Si `pnpm` ne répond pas** (Volta absent dans certains terminaux) : `npx prettier`, `npx eslint`, `npx tsc -p apps/prototype --noEmit`, `npx vitest run` dans `apps/prototype`, puis `npx vite build`.
 
@@ -66,11 +66,17 @@ Le prototype est une appli React 19 et Vite sans serveur. Ses données sont fict
   - en local, un fichier JSON par testeur dans `.local-feedback/tests/` (plugin `local-feedback-plugin.mjs`) ;
   - en ligne, le formulaire Netlify `myrte-missions`, avec la session complète dans le champ `session_json` ;
   - un envoi partiel part si le testeur quitte l’appli en cours de route.
-- **Vue des résultats :** l’onglet Tests de la vue chercheur (`src/app/flows/TestsResults.tsx`) :
-  - indicateurs, tableau par mission, tableau par testeur, journal détaillé ;
-  - import d’un export Netlify (CSV) ou de fichiers JSON ;
-  - export en CSV ou en JSON.
-- **« Bug ou idée ? »** (`src/app/flows/BugIdea.tsx`) : on sélectionne un élément à l’écran, puis un formulaire Netlify `myrte-feedback` s’ouvre.
+- **Vue des résultats :** l’onglet Tests de la vue chercheur (`src/app/flows/TestsResults.tsx`) unifie les 3 flux de retours :
+  - **Missions** : indicateurs, tableau par mission, tableau par testeur, journal détaillé, import/export CSV & JSON ;
+  - **Bug ou idée** : tickets localisés (`/__local-feedback` en dev, `localStorage` et import CSV Netlify `myrte-feedback`), filtres bug/idée, export CSV & Markdown ;
+  - **Liste d’attente** : adresses collectées via la vitrine (`myrte-waitlist` / `/__local-waitlist`) et les testeurs ayant consenti au recontact, dédupliquées avec export CSV bêta.
+- **« Bug ou idée ? »** (`src/app/flows/BugIdea.tsx`) : sélection visuelle d’un élément (sans lire `.value` ni les zones `[data-myrte-private]`), alerte non bloquante si un e-mail ou numéro est détecté (avec masquage manuel en un clic), aperçu transparent, purge locale et envoi Netlify `myrte-feedback`.
+
+### Audit 360° et consolidation (15 décembre 2026) — Lots A, B et C
+
+- **Lot A (Fiabilisation testeurs, formulaires et RGPD) :** garde-fou `ErrorBoundary` sur le prototype, garde `application/json` + `try/catch` sur `/__local-missions` (corrige la page blanche sur `/?admin&tests` en prévisualisation), champ caché `form-name` ajouté sur `myrte-missions` et `myrte-waitlist` dans `public/__forms.html` (source unique), endpoints locaux `GET /__local-feedback` et `GET/POST /__local-waitlist`, panneau d’accueil des missions replié sur la vitrine et modale opaque centrée à l’ouverture, mention légale et RGPD en pied de vitrine, durcissement vie privée de « Bug ou idée ? ».
+- **Lot B (Finitions mobile/desktop 1:1 et hygiène) :** cibles tactiles `>= 44 px` (réactions Cercle, marque, cases à cocher), libellés de barre mobile à `12 px`, préchargement des polices `Hanken` et `Barlow Condensed 700`, indicateur de navigation par `transform` GPU, contrôle `.env` basé sur le suivi Git dans `scripts/static-audit.mjs`.
+- **Lot C (Console chercheur unifiée et alignement `apps/admin`) :** boîte de réception unifiée (Missions + Bug/Idée + Liste d’attente) dans `TestsResults.tsx` et `research-inbox.ts`, et alignement visuel de `apps/admin` sur `@myrte/ui/myrte.css` (`SignInPage`, `Shell`, thème clair/sombre, tokens et contrastes AA) sans modification des gardes serveur Supabase/AAL2.
 
 ### Corrigé le 15 décembre, suite à la revue de la PR #49
 
@@ -110,15 +116,14 @@ Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en
 
 ## 7. Prochaines étapes, dans l’ordre
 
-1. **Retours d’Axel en local.** Il teste avec `LANCER-MAQUETTE.bat` et fait remonter ses retours. Les traiter sur une branche courte issue de `dev`.
-2. **Choix du logo**, puis application (section 5).
-3. **Fusion de la PR #49** dans `dev` une fois les retours intégrés. La PR #48 (une mise à jour de dépendance) a une CI en échec : la regarder à part.
-4. **Mise en ligne de la version test sur Netlify**, seulement avec le feu vert d’Axel :
+1. **Revue locale par Axel.** Tester la vitrine, les missions, « Bug ou idée ? », `/?admin&tests` (avec `LANCER-MAQUETTE.bat`) et l’apparence de `apps/admin` en local (`pnpm --filter @myrte/admin dev`).
+2. **Fusion de la PR #49** dans `dev` une fois la revue validée. La PR #48 (une mise à jour de dépendance) a une CI en échec : la regarder à part.
+3. **Mise en ligne de la version test sur Netlify**, seulement avec le feu vert d’Axel :
    - configuration dans `netlify.prototype.toml` ;
-   - activer les notifications des formulaires `myrte-missions` et `myrte-feedback` ;
+   - activer les notifications des formulaires `myrte-missions`, `myrte-feedback` et `myrte-waitlist` ;
    - vérifier les coordonnées légales du compte.
-5. **Étape 3 du projet** (voir `CLAUDE.md`) : porter le design system et les écrans V2 dans `apps/web` et `apps/admin`, puis écrire les migrations Supabase V2 après `0099`, avec leurs tests pgTAP.
-6. **Avant J0 :**
+4. **Étape 3 du projet** (voir `CLAUDE.md`) : porter le design system et les écrans V2 dans `apps/web` et `apps/admin`, puis écrire les migrations Supabase V2 après `0099`, avec leurs tests pgTAP.
+5. **Avant J0 :**
    - Supabase de production en région UE ;
    - contrats de sous-traitance (DPA) archivés ;
    - AIPD complète ;
