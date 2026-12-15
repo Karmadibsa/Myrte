@@ -56,7 +56,12 @@ function Root(): JSX.Element {
       ?.setAttribute('content', ui.theme === 'dark' ? '#14102b' : '#f6f3ff');
   }, [ui.theme]);
 
-  const gated = phone && !isStandalone() && !ui.installBypass && ui.screen !== 'vitrine';
+  const gated =
+    phone &&
+    !isStandalone() &&
+    !ui.installBypass &&
+    ui.screen !== 'vitrine' &&
+    ui.screen !== 'admin';
   const screen = gated ? <InstallGate /> : <ScreenSwitch />;
 
   if (phone) {

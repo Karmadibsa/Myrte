@@ -25,14 +25,14 @@ import { useMyrte } from '../model';
 
 const APP_VERSION = 'maquette-v4.0';
 
-interface Target {
+export interface Target {
   screen: string;
   zone: string;
   element: string;
   rect: string;
 }
 
-function describe(el: Element, root: Element): Target {
+export function describe(el: Element, root: Element): Target {
   const screen =
     el.closest('[data-feedback-screen]')?.getAttribute('data-feedback-screen') ?? 'Application';
   const zoneEl = el.closest('[data-myrte-label]');
@@ -121,7 +121,10 @@ export function BugIdea({
     root.addEventListener('pointerover', over as EventListener);
     root.addEventListener('click', click as EventListener, true);
     window.addEventListener('keydown', key);
+    /* Signale le mode sélection au suivi des tests : ces touchers ne sont pas des zones inertes. */
+    document.documentElement.dataset.fbSelect = '1';
     return () => {
+      delete document.documentElement.dataset.fbSelect;
       root.removeEventListener('pointerover', over as EventListener);
       root.removeEventListener('click', click as EventListener, true);
       window.removeEventListener('keydown', key);

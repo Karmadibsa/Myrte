@@ -1,10 +1,24 @@
 /* Missions de test : test d'utilisabilité par tâches, non modéré, à distance.
-   Chaque mission se valide toute seule quand l'action est faite dans l'appli ;
-   on mesure la réussite, le temps, et la facilité perçue (SEQ, 1 à 7 ; Sauro et Dumas, 2009).
-   À la fin : UMUX-Lite (2 questions ; Lewis et al., 2013) et e-mail facultatif pour la bêta. */
+   Procédure : accueil (prénom, e-mail facultatif, consentement) → 8 missions détectées
+   automatiquement → facilité perçue après chaque mission (SEQ, 1 à 7 ; Sauro et Dumas, 2009)
+   → UMUX-Lite (Lewis et al., 2013) et questions ouvertes → envoi.
+   Tout au long : journal horodaté des gestes (élément touché, jamais le texte tapé), des écrans,
+   des indices, des abandons et des erreurs. Le module de calcul est `../tracking.ts`. */
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { CheckIcon, ChevronDownIcon, FlagTaskIcon, ScalePicker } from '@myrte/ui';
-import { useMyrte, type AppEvent } from '../model';
+import { TABS, useMyrte, type AppEvent } from '../model';
+import {
+  addEntry,
+  closeMission,
+  createSession,
+  summarize,
+  umuxLite,
+  type FinalAnswers,
+  type TestSession,
+  type Tester,
+  type TrackEntry,
+} from '../tracking';
+import { describe } from './BugIdea';
 
 interface Mission {
   id: string;
@@ -63,83 +77,311 @@ export const MISSIONS: readonly Mission[] = [
   },
 ];
 
-interface Result {
-  id: string;
-  success: boolean;
-  seconds: number;
-  seq?: number;
-}
+type Phase = 'welcome' | 'doing' | 'rate' | 'final' | 'sent';
 interface MissionState {
+  phase: Phase;
   index: number;
-  startedAt: number;
-  results: Result[];
-  phase: 'intro' | 'doing' | 'rate' | 'final' | 'sent';
+  session: TestSession | null;
 }
-const KEY = 'myrte.maquette.missions.v1';
-const load = (): MissionState => {
+
+/** Archive de toutes les sessions passées sur ce navigateur (lue par la vue « Tests »). */
+export const TESTS_ARCHIVE_KEY = 'myrte.maquette.tests.sessions';
+export const missionsKey = (edition: string): string =>
+  `myrte.maquette.missions.v2${edition === 'public' ? '.public' : ''}`;
+
+function loadState(edition: string): MissionState {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as MissionState | null;
-    if (s && typeof s.index === 'number') return s;
+    const s = JSON.parse(
+      localStorage.getItem(missionsKey(edition)) ?? 'null',
+    ) as MissionState | null;
+    if (s && typeof s.index === 'number' && s.phase) return s;
   } catch {
     /* rien */
   }
-  return { index: 0, startedAt: Date.now(), results: [], phase: 'intro' };
+  return { phase: 'welcome', index: 0, session: null };
+}
+
+export function readArchive(): TestSession[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(TESTS_ARCHIVE_KEY) ?? '[]') as unknown;
+    return Array.isArray(list) ? (list as TestSession[]) : [];
+  } catch {
+    return [];
+  }
+}
+function archive(session: TestSession): void {
+  try {
+    const list = readArchive().filter((s) => s.id !== session.id);
+    localStorage.setItem(TESTS_ARCHIVE_KEY, JSON.stringify([session, ...list].slice(0, 200)));
+  } catch {
+    /* stockage plein : l'envoi distant reste la source */
+  }
+}
+
+const isLocal = (): boolean => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+
+/** Champs du formulaire Netlify `myrte-missions` : une synthèse lisible + la session complète. */
+export function netlifyFields(s: TestSession): Record<string, string> {
+  const sum = summarize(s);
+  return {
+    'form-name': 'myrte-missions',
+    'bot-field': '',
+    session_id: s.id,
+    status: s.status,
+    first_name: s.tester.firstName,
+    email: s.tester.email,
+    research_consent: s.tester.researchConsent ? 'oui' : 'non',
+    recontact_consent: s.tester.recontactConsent ? 'oui' : 'non',
+    device: `${s.device.type} ${s.device.width}×${s.device.height}${s.device.standalone ? ' installée' : ''}`,
+    edition: s.edition,
+    started_at: s.startedAt,
+    total_seconds: String(sum.totalSeconds),
+    success_count: `${sum.successCount}/${MISSIONS.length}`,
+    seq_mean: sum.meanSeq === null ? '' : String(sum.meanSeq),
+    umux_needs: String(s.final?.umuxNeeds ?? ''),
+    umux_easy: String(s.final?.umuxEasy ?? ''),
+    umux_score: sum.umux === null ? '' : String(sum.umux),
+    liked: s.final?.liked ?? '',
+    disliked: s.final?.disliked ?? '',
+    comment: s.final?.comment ?? '',
+    session_json: JSON.stringify(s),
+  };
+}
+
+/** Envoi : serveur local (un fichier par session) en local, Netlify Forms en ligne. */
+async function submit(s: TestSession, beacon = false): Promise<void> {
+  archive(s);
+  try {
+    const local = isLocal();
+    const url = local ? '/__local-missions' : '/__forms.html';
+    const body = local
+      ? JSON.stringify({ session: s })
+      : new URLSearchParams(netlifyFields(s)).toString();
+    const type = local ? 'application/json' : 'application/x-www-form-urlencoded';
+    if (beacon && typeof navigator.sendBeacon === 'function') {
+      navigator.sendBeacon(url, new Blob([body], { type }));
+      return;
+    }
+    await fetch(url, { method: 'POST', headers: { 'Content-Type': type }, body });
+  } catch {
+    /* hors ligne : la session reste dans l'archive locale */
+  }
+}
+
+const INTERACTIVE =
+  'button, a, input, select, textarea, label, summary, [role="button"], [role="tab"], [role="switch"], [role="radio"], [role="checkbox"], [role="option"], [tabindex="0"]';
+
+const SCREEN_NAMES: Record<string, string> = {
+  vitrine: 'Accueil du site',
+  onboarding: 'Inscription',
+  admin: 'Vue chercheur',
 };
 
 export function MissionsPanel(): JSX.Element | null {
   const { ui, onEvent, setUi, nm } = useMyrte();
-  const [st, setSt] = useState<MissionState>(load);
+  const [st, setSt] = useState<MissionState>(() => loadState(ui.edition));
   const [open, setOpen] = useState(true);
   const stRef = useRef(st);
   stRef.current = st;
-  useEffect(() => localStorage.setItem(KEY, JSON.stringify(st)), [st]);
+  const sentPartial = useRef(-1);
+
+  const tracking = !!st.session && (st.phase === 'doing' || st.phase === 'rate');
+  const log = (entry: Omit<TrackEntry, 't' | 'mission'>): void => {
+    setSt((s) =>
+      s.session
+        ? {
+            ...s,
+            session: addEntry(s.session, {
+              ...entry,
+              mission: s.phase === 'doing' ? (MISSIONS[s.index]?.id ?? null) : null,
+            }),
+          }
+        : s,
+    );
+  };
+  const logRef = useRef(log);
+  logRef.current = log;
+  const screenRef = useRef('');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(missionsKey(ui.edition), JSON.stringify(st));
+    } catch {
+      /* rien */
+    }
+  }, [st, ui.edition]);
+
+  /* Écran courant. */
+  const screenName =
+    ui.screen === 'app'
+      ? (TABS.find((t) => t.id === ui.tab)?.label ?? ui.tab)
+      : (SCREEN_NAMES[ui.screen] ?? ui.screen);
+  screenRef.current = screenName;
+  useEffect(() => {
+    if (tracking) logRef.current({ kind: 'screen', what: screenName });
+  }, [screenName, tracking]);
+  /* Chaque mission commence par l'écran où se trouve le testeur. */
+  const startMission = (s: TestSession, mission: Mission): TestSession =>
+    addEntry(addEntry(s, { kind: 'mission.start', mission: mission.id, what: mission.title }), {
+      kind: 'screen',
+      mission: mission.id,
+      what: screenRef.current,
+    });
+
+  /* Événements de l'appli et détection de fin de mission. */
   useEffect(
     () =>
       onEvent((e, d) => {
         const cur = stRef.current;
+        if (!cur.session || (cur.phase !== 'doing' && cur.phase !== 'rate')) return;
+        if (e === 'tab.change') return;
+        logRef.current({ kind: 'event', what: d ? `${e} (${d})` : e });
         const m = MISSIONS[cur.index];
         if (cur.phase !== 'doing' || !m || !m.done(e, d)) return;
-        setSt({
-          ...cur,
-          phase: 'rate',
-          results: [
-            ...cur.results,
-            { id: m.id, success: true, seconds: Math.round((Date.now() - cur.startedAt) / 1000) },
-          ],
+        setSt((s) => {
+          if (!s.session || s.phase !== 'doing') return s;
+          const withLog = addEntry(s.session, {
+            kind: 'mission.success',
+            mission: m.id,
+            what: m.title,
+          });
+          return {
+            ...s,
+            phase: 'rate',
+            session: {
+              ...withLog,
+              missions: [...withLog.missions, closeMission(withLog, m, true)],
+            },
+          };
         });
         setOpen(true);
       }),
     [onEvent],
   );
+
+  /* Gestes : chaque toucher est noté avec son écran, sa zone et l'élément ; un toucher sur
+     une zone qui ne réagit pas (« zone inerte ») révèle une affordance trompeuse. */
+  useEffect(() => {
+    if (!tracking) return undefined;
+    const onClick = (ev: MouseEvent): void => {
+      const el = ev.target instanceof Element ? ev.target : null;
+      if (!el || el.closest('.missions, .demobar')) return;
+      const hit = el.closest(INTERACTIVE);
+      const target = describe(hit ?? el, document.body);
+      const selecting = document.documentElement.dataset.fbSelect === '1';
+      logRef.current({
+        kind: hit || selecting ? 'click' : 'dead-click',
+        what: selecting ? `Bug ou idée, élément choisi : ${target.element}` : target.element,
+        where: `${target.screen} › ${target.zone}`,
+      });
+    };
+    const onError = (ev: ErrorEvent): void =>
+      logRef.current({ kind: 'error', what: String(ev.message).slice(0, 160) });
+    const onVis = (): void => {
+      const hidden = document.visibilityState === 'hidden';
+      logRef.current({
+        kind: hidden ? 'hidden' : 'visible',
+        what: hidden ? 'Quitte l’appli' : 'Revient',
+      });
+      /* Abandon possible : on envoie l'état en cours, une fois par mission franchie. */
+      const s = stRef.current.session;
+      if (hidden && s && sentPartial.current !== s.missions.length) {
+        sentPartial.current = s.missions.length;
+        void submit(s, true);
+      }
+    };
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('error', onError);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('error', onError);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [tracking]);
+
   if (!ui.missions) return null;
   const m = MISSIONS[st.index];
-  /* Pendant une mission, le panneau se replie : la consigne reste lisible dans la barre, l'écran reste libre. */
+
+  const begin = (tester: Tester): void => {
+    const s = createSession({
+      tester,
+      edition: ui.edition,
+      device: {
+        type: ui.viewport === 'phone' || innerWidth < 900 ? 'téléphone' : 'ordinateur',
+        width: innerWidth,
+        height: innerHeight,
+        standalone: matchMedia('(display-mode: standalone)').matches,
+      },
+    });
+    const first = MISSIONS[0]!;
+    setSt({
+      phase: 'doing',
+      index: 0,
+      session: startMission(s, first),
+    });
+    setOpen(false);
+  };
   const nextMission = (): void => {
-    const last = st.index + 1 >= MISSIONS.length;
-    setSt((s) =>
-      s.index + 1 >= MISSIONS.length
-        ? { ...s, phase: 'final' }
-        : { ...s, index: s.index + 1, startedAt: Date.now(), phase: 'doing' },
-    );
+    const last = stRef.current.index + 1 >= MISSIONS.length;
+    setSt((s) => {
+      if (!s.session) return s;
+      if (s.index + 1 >= MISSIONS.length) return { ...s, phase: 'final' };
+      const next = MISSIONS[s.index + 1]!;
+      return {
+        ...s,
+        index: s.index + 1,
+        phase: 'doing',
+        session: startMission(s.session, next),
+      };
+    });
     setOpen(last);
   };
   const giveUp = (): void => {
     if (!m) return;
-    setSt((s) => ({
-      ...s,
-      phase: 'rate',
-      results: [
-        ...s.results,
-        { id: m.id, success: false, seconds: Math.round((Date.now() - s.startedAt) / 1000) },
-      ],
-    }));
+    setSt((s) => {
+      if (!s.session) return s;
+      const withLog = addEntry(s.session, { kind: 'mission.giveup', mission: m.id, what: m.title });
+      return {
+        ...s,
+        phase: 'rate',
+        session: {
+          ...withLog,
+          missions: [...withLog.missions, closeMission(withLog, m, false)],
+        },
+      };
+    });
   };
   const rate = (v: number): void => {
-    setSt((s) => ({
-      ...s,
-      results: s.results.map((r, i) => (i === s.results.length - 1 ? { ...r, seq: v } : r)),
-    }));
+    setSt((s) => {
+      if (!s.session) return s;
+      const last = s.session.missions.length - 1;
+      const ms = s.session.missions.map((r, i) => (i === last ? { ...r, seq: v } : r));
+      const withLog = addEntry(s.session, {
+        kind: 'mission.rated',
+        mission: ms.at(-1)?.id ?? null,
+        what: `Facilité ${v}/7`,
+      });
+      return { ...s, session: { ...withLog, missions: ms } };
+    });
     window.setTimeout(nextMission, 420);
+  };
+  const finish = (final: FinalAnswers, extra: Partial<Tester>): void => {
+    const s0 = stRef.current.session;
+    if (!s0) return;
+    const done: TestSession = {
+      ...addEntry(s0, { kind: 'finish', mission: null, what: 'Réponses envoyées' }),
+      tester: { ...s0.tester, ...extra },
+      final,
+      status: 'terminée',
+      finishedAt: new Date().toISOString(),
+    };
+    setSt((s) => ({ ...s, phase: 'sent', session: done }));
+    void submit(done);
+  };
+  const restart = (): void => {
+    setSt({ phase: 'welcome', index: 0, session: null });
+    setOpen(true);
   };
 
   return (
@@ -153,38 +395,25 @@ export function MissionsPanel(): JSX.Element | null {
         <FlagTaskIcon className="ic" size={18} />
         <span className="m-title">
           <small>
-            {st.phase === 'final' || st.phase === 'sent'
-              ? 'Missions terminées'
-              : `Mission ${st.index + 1} sur ${MISSIONS.length}`}
+            {st.phase === 'welcome'
+              ? 'Test de Myrte · 10 min'
+              : st.phase === 'final' || st.phase === 'sent'
+                ? 'Missions terminées'
+                : `Mission ${st.index + 1} sur ${MISSIONS.length}`}
           </small>
           {st.phase === 'doing' && m && !open ? <b>{m.title}</b> : null}
         </span>
         <span className="m-bar" aria-hidden="true">
-          <i style={{ width: `${(st.results.length / MISSIONS.length) * 100}%` }} />
+          <i
+            style={{ width: `${((st.session?.missions.length ?? 0) / MISSIONS.length) * 100}%` }}
+          />
         </span>
         <ChevronDownIcon className="ic chev" size={18} />
       </button>
       {open ? (
         <div className="m-body fade" key={`${st.index}-${st.phase}`}>
-          {st.phase === 'intro' ? (
-            <>
-              <p className="h3">Merci de tester Myrte !</p>
-              <p className="small">
-                8 petites missions, 10 minutes. Fais comme tu le sentirais, sans aide : c’est
-                l’appli qui est testée, pas toi. Bloqué ? « Je n’y arrive pas » est une réponse
-                utile.
-              </p>
-              <button
-                type="button"
-                className="btn now wide"
-                onClick={() => {
-                  setSt({ ...st, phase: 'doing', startedAt: Date.now() });
-                  setOpen(false);
-                }}
-              >
-                Commencer
-              </button>
-            </>
+          {st.phase === 'welcome' ? (
+            <Welcome onStart={begin} onSkip={() => setUi({ missions: false })} />
           ) : st.phase === 'doing' && m ? (
             <>
               <p className="h3">{m.title}</p>
@@ -193,7 +422,12 @@ export function MissionsPanel(): JSX.Element | null {
                   Tu es maintenant {nm('Axel')}, qui utilise Myrte depuis 3 semaines.
                 </p>
               ) : null}
-              <details className="more">
+              <details
+                className="more"
+                onToggle={(e) => {
+                  if (e.currentTarget.open) log({ kind: 'hint', what: m.hint });
+                }}
+              >
                 <summary>
                   <ChevronDownIcon className="ic" size={16} /> Un indice
                 </summary>
@@ -208,7 +442,7 @@ export function MissionsPanel(): JSX.Element | null {
           ) : st.phase === 'rate' ? (
             <>
               <p className="h3">
-                {st.results.at(-1)?.success ? (
+                {st.session?.missions.at(-1)?.success ? (
                   <>
                     <CheckIcon className="ic inline" size={18} /> Réussi !
                   </>
@@ -227,14 +461,18 @@ export function MissionsPanel(): JSX.Element | null {
                 highLabel="Très facile"
               />
             </>
-          ) : st.phase === 'final' ? (
-            <FinalForm results={st.results} onSent={() => setSt({ ...st, phase: 'sent' })} />
+          ) : st.phase === 'final' && st.session ? (
+            <FinalForm tester={st.session.tester} onSend={finish} />
           ) : (
             <>
-              <p className="h3">Merci, c’est envoyé.</p>
+              <p className="h3">Merci {st.session?.tester.firstName}, c’est envoyé.</p>
               <p className="small">
-                Tu peux continuer à explorer librement, et signaler ce que tu veux avec « Bug ou
-                idée ? ».
+                Ton identifiant de test : <b className="num">{st.session?.id}</b>. Garde-le si tu
+                veux un jour faire effacer tes réponses.
+              </p>
+              <p className="small">
+                Tu peux continuer à explorer librement et signaler ce que tu veux avec « Bug ou idée
+                ? ».
               </p>
               <button
                 type="button"
@@ -243,6 +481,11 @@ export function MissionsPanel(): JSX.Element | null {
               >
                 Fermer les missions
               </button>
+              {ui.edition === 'complete' ? (
+                <button type="button" className="link" onClick={restart}>
+                  Lancer un nouveau test
+                </button>
+              ) : null}
             </>
           )}
         </div>
@@ -251,48 +494,134 @@ export function MissionsPanel(): JSX.Element | null {
   );
 }
 
-function FinalForm({ results, onSent }: { results: Result[]; onSent: () => void }): JSX.Element {
-  const { ui } = useMyrte();
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function Welcome({
+  onStart,
+  onSkip,
+}: {
+  onStart: (t: Tester) => void;
+  onSkip: () => void;
+}): JSX.Element {
+  const [firstName, setFirstName] = useState('');
+  const [email, setEmail] = useState('');
+  const [research, setResearch] = useState(false);
+  const [recontact, setRecontact] = useState(false);
+  const [tried, setTried] = useState(false);
+  const errs = {
+    firstName: firstName.trim().length < 2 ? 'Indique ton prénom.' : '',
+    email: email.trim() && !EMAIL.test(email.trim()) ? 'Cette adresse semble incomplète.' : '',
+    research: research ? '' : 'Coche cette case pour commencer le test.',
+  };
+  const ok = !errs.firstName && !errs.email && !errs.research;
+  return (
+    <form
+      className="stack"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        setTried(true);
+        if (!ok) return;
+        onStart({
+          firstName: firstName.trim().slice(0, 40),
+          email: email.trim().slice(0, 120),
+          researchConsent: true,
+          recontactConsent: !!email.trim() && recontact,
+        });
+      }}
+    >
+      <p className="h3">Merci de tester Myrte !</p>
+      <p className="small">
+        8 petites missions, une dizaine de minutes. Fais comme tu le sentirais, sans aide : c’est
+        l’appli qui est testée, pas toi. Bloqué ? « Je n’y arrive pas » est une réponse utile.
+      </p>
+      <label className="field">
+        <span className="small">Ton prénom</span>
+        <input
+          className="input"
+          value={firstName}
+          onChange={(e) => setFirstName(e.target.value)}
+          autoComplete="given-name"
+          aria-invalid={tried && !!errs.firstName}
+        />
+      </label>
+      {tried && errs.firstName ? <p className="err small">{errs.firstName}</p> : null}
+      <label className="field">
+        <span className="small">Ton e-mail (facultatif)</span>
+        <input
+          className="input"
+          type="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          aria-invalid={tried && !!errs.email}
+        />
+      </label>
+      {tried && errs.email ? <p className="err small">{errs.email}</p> : null}
+      {email.trim() ? (
+        <label className="check small">
+          <input
+            type="checkbox"
+            checked={recontact}
+            onChange={(e) => setRecontact(e.target.checked)}
+          />
+          <span>On peut me recontacter pour la bêta ou un court échange sur mon test.</span>
+        </label>
+      ) : null}
+      <label className="check small">
+        <input type="checkbox" checked={research} onChange={(e) => setResearch(e.target.checked)} />
+        <span>
+          J’accepte que mon test soit enregistré pour le mémoire : écrans visités, boutons touchés,
+          temps et réponses. Jamais ce que je tape dans l’appli.
+        </span>
+      </label>
+      {tried && errs.research ? <p className="err small">{errs.research}</p> : null}
+      <p className="small muted">
+        Responsable : Axel Momper, mémoire MBA2 EPITECH. Données gardées jusqu’à la fin de l’étude,
+        puis supprimées. Tu peux demander leur effacement à tout moment.
+      </p>
+      <button type="submit" className="btn now wide">
+        Commencer les missions
+      </button>
+      <button type="button" className="link" onClick={onSkip}>
+        Explorer sans les missions
+      </button>
+    </form>
+  );
+}
+
+function FinalForm({
+  tester,
+  onSend,
+}: {
+  tester: Tester;
+  onSend: (f: FinalAnswers, extra: Partial<Tester>) => void;
+}): JSX.Element {
   const [u1, setU1] = useState<number | null>(null);
   const [u2, setU2] = useState<number | null>(null);
+  const [liked, setLiked] = useState('');
+  const [disliked, setDisliked] = useState('');
   const [comment, setComment] = useState('');
   const [email, setEmail] = useState('');
-  const [consent, setConsent] = useState(false);
-  const send = async (): Promise<void> => {
-    const fields: Record<string, string> = {
-      'form-name': 'myrte-missions',
-      'bot-field': '',
-      results: JSON.stringify(results),
-      success_count: String(results.filter((r) => r.success).length),
-      umux_needs: String(u1 ?? ''),
-      umux_easy: String(u2 ?? ''),
-      comment: comment.trim().slice(0, 800),
-      email: consent ? email.trim() : '',
-      recontact_consent: consent ? 'oui' : 'non',
-      device: ui.viewport === 'phone' || innerWidth < 900 ? 'téléphone' : 'ordinateur',
-      edition: ui.edition,
-    };
-    try {
-      localStorage.setItem(
-        'myrte.maquette.missions.result',
-        JSON.stringify({ ...fields, at: new Date().toISOString() }),
-      );
-      if (!['localhost', '127.0.0.1'].includes(location.hostname)) {
-        await fetch('/__forms.html', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams(fields).toString(),
-        });
-      }
-    } catch {
-      /* gardé en local */
-    }
-    onSent();
-  };
-  const ok = u1 !== null && u2 !== null && (!consent || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+  const [recontact, setRecontact] = useState(false);
+  const needEmail = !tester.email;
+  const emailOk = !email.trim() || EMAIL.test(email.trim());
+  const ok = u1 !== null && u2 !== null && emailOk;
+  const area = (label: string, value: string, set: (v: string) => void): JSX.Element => (
+    <label className="field">
+      <span className="small">{label}</span>
+      <textarea
+        className="input"
+        value={value}
+        onChange={(e) => set(e.target.value)}
+        maxLength={600}
+      />
+    </label>
+  );
   return (
     <>
-      <p className="h3">Deux dernières questions</p>
+      <p className="h3">Dernières questions</p>
       <p className="small">Myrte répond à ce dont j’ai besoin.</p>
       <ScalePicker
         min={1}
@@ -313,35 +642,56 @@ function FinalForm({ results, onSent }: { results: Result[]; onSent: () => void 
         lowLabel="Pas du tout d’accord"
         highLabel="Tout à fait d’accord"
       />
-      <label className="field">
-        <span className="small">Un mot de plus ? (facultatif)</span>
-        <textarea
-          className="input"
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          maxLength={800}
-        />
-      </label>
-      <label className="check small">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>
-          Je veux être prévenu de la bêta (mon e-mail sert uniquement à ça, puis il est supprimé).
-        </span>
-      </label>
-      {consent ? (
-        <label className="field">
-          <span className="small">E-mail</span>
-          <input
-            className="input"
-            type="email"
-            inputMode="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-          />
-        </label>
+      {area('Ce qui t’a plu (facultatif)', liked, setLiked)}
+      {area('Ce qui t’a gêné ou manqué (facultatif)', disliked, setDisliked)}
+      {area('Autre chose ? (facultatif)', comment, setComment)}
+      {needEmail ? (
+        <>
+          <label className="field">
+            <span className="small">Ton e-mail pour la bêta (facultatif)</span>
+            <input
+              className="input"
+              type="email"
+              inputMode="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+            />
+          </label>
+          {email.trim() ? (
+            <label className="check small">
+              <input
+                type="checkbox"
+                checked={recontact}
+                onChange={(e) => setRecontact(e.target.checked)}
+              />
+              <span>On peut me recontacter pour la bêta ou un court échange.</span>
+            </label>
+          ) : null}
+        </>
       ) : null}
-      <button type="button" className="btn now wide" disabled={!ok} onClick={() => void send()}>
+      {u1 !== null && u2 !== null ? (
+        <p className="small muted">Ta note globale : {umuxLite(u1, u2)} sur 100.</p>
+      ) : null}
+      <button
+        type="button"
+        className="btn now wide"
+        disabled={!ok}
+        onClick={() =>
+          onSend(
+            {
+              umuxNeeds: u1 ?? 1,
+              umuxEasy: u2 ?? 1,
+              liked: liked.trim(),
+              disliked: disliked.trim(),
+              comment: comment.trim(),
+            },
+            needEmail && email.trim()
+              ? { email: email.trim().slice(0, 120), recontactConsent: recontact }
+              : {},
+          )
+        }
+      >
         Envoyer mes réponses
       </button>
     </>

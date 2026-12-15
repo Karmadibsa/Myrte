@@ -13,6 +13,7 @@ import { createInitialSessions } from '../../data/cercle-axel-seed';
 import { buildAdminCohortCsv } from '../../analytics/admin-export';
 import { useMyrte, withViewTransition } from '../model';
 import { SankeySvg } from '../screens/Bilan';
+import { TestsResults } from './TestsResults';
 import { type SkNodeId } from '../sankey-model';
 
 const H1_LABEL: Record<H1Classification, { t: string; d: string; cls: string }> = {
@@ -32,7 +33,9 @@ const H1_LABEL: Record<H1Classification, { t: string; d: string; cls: string }> 
 
 export function AdminDashboard(): JSX.Element {
   const { setUi, store } = useMyrte();
-  const [view, setView] = useState<'overview' | 'h1' | 'h2'>('overview');
+  const [view, setView] = useState<'overview' | 'h1' | 'h2' | 'tests'>(() =>
+    new URLSearchParams(location.search).has('tests') ? 'tests' : 'overview',
+  );
   const [pick, setPick] = useState<SkNodeId | null>(null);
   const rows = ADMIN_COHORT_SEED;
   const verdict = evaluateH1CohortVerdict(rows);
@@ -95,41 +98,45 @@ export function AdminDashboard(): JSX.Element {
         </button>
       </header>
       <main className="view admin-view">
-        <header className="head rv">
-          <div>
-            <p className="lead">
-              Cohorte fictive · {rows.length} participants · identifiants P01 à P
-              {String(rows.length).padStart(2, '0')}
-            </p>
-            <h1 className="h1">
-              H1{' '}
-              {verdict.meetsPilotThreshold && verdict.majorityFavorable
-                ? 'soutenue'
-                : 'non soutenue'}{' '}
-              sur ce pilote
-            </h1>
-          </div>
-        </header>
-        <ul className="kpirow rv" style={{ ['--i' as string]: 1 }}>
-          <li className="glass">
-            <b className="num">{avg('aInitialPct')} %</b>
-            <span>A initial (contrat du lundi)</span>
-          </li>
-          <li className="glass">
-            <b className="num">{avg('aActifPct')} %</b>
-            <span>A actif</span>
-          </li>
-          <li className="glass">
-            <b className="num">{avg('dAdaptPct')} %</b>
-            <span>D adapt</span>
-          </li>
-          <li className="glass">
-            <b className="num">
-              {verdict.evaluableCount}/{rows.length}
-            </b>
-            <span>cas évaluables H1 (seuil 5)</span>
-          </li>
-        </ul>
+        {view === 'tests' ? null : (
+          <>
+            <header className="head rv">
+              <div>
+                <p className="lead">
+                  Cohorte fictive · {rows.length} participants · identifiants P01 à P
+                  {String(rows.length).padStart(2, '0')}
+                </p>
+                <h1 className="h1">
+                  H1{' '}
+                  {verdict.meetsPilotThreshold && verdict.majorityFavorable
+                    ? 'soutenue'
+                    : 'non soutenue'}{' '}
+                  sur ce pilote
+                </h1>
+              </div>
+            </header>
+            <ul className="kpirow rv" style={{ ['--i' as string]: 1 }}>
+              <li className="glass">
+                <b className="num">{avg('aInitialPct')} %</b>
+                <span>A initial (contrat du lundi)</span>
+              </li>
+              <li className="glass">
+                <b className="num">{avg('aActifPct')} %</b>
+                <span>A actif</span>
+              </li>
+              <li className="glass">
+                <b className="num">{avg('dAdaptPct')} %</b>
+                <span>D adapt</span>
+              </li>
+              <li className="glass">
+                <b className="num">
+                  {verdict.evaluableCount}/{rows.length}
+                </b>
+                <span>cas évaluables H1 (seuil 5)</span>
+              </li>
+            </ul>
+          </>
+        )}
         <Segmented
           className="rv"
           value={view}
@@ -139,9 +146,12 @@ export function AdminDashboard(): JSX.Element {
             { id: 'overview', label: 'Ensemble' },
             { id: 'h1', label: 'H1 · Plan B' },
             { id: 'h2', label: 'H2 · Social' },
+            { id: 'tests', label: 'Tests' },
           ]}
         />
-        {view === 'overview' ? (
+        {view === 'tests' ? (
+          <TestsResults />
+        ) : view === 'overview' ? (
           <div className="admin-grid" key="o">
             <section
               className="glass pad rv"

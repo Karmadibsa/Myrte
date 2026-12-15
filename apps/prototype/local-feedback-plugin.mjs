@@ -62,6 +62,61 @@ export function myrteLocalFeedbackPlugin() {
   return {
     name: 'myrte-local-feedback',
     configureServer(server) {
+      /* Sessions de test (missions) : un fichier JSON par session, réécrit à chaque envoi. */
+      const TESTS_DIR = path.join(FEEDBACK_DIR, 'tests');
+      server.middlewares.use('/__local-missions', (req, res) => {
+        if (req.method === 'GET') {
+          const list = [];
+          if (fs.existsSync(TESTS_DIR)) {
+            for (const f of fs.readdirSync(TESTS_DIR)) {
+              if (!f.endsWith('.json')) continue;
+              try {
+                list.push(JSON.parse(fs.readFileSync(path.join(TESTS_DIR, f), 'utf-8')));
+              } catch {
+                /* fichier illisible ignoré */
+              }
+            }
+          }
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify(list));
+          return;
+        }
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end('Method Not Allowed');
+          return;
+        }
+        const chunks = [];
+        let total = 0;
+        req.on('data', (chunk) => {
+          total += chunk.length;
+          if (total <= 2 * 1024 * 1024) chunks.push(chunk);
+        });
+        req.on('end', () => {
+          try {
+            if (total > 2 * 1024 * 1024) throw new Error('too large');
+            const session = JSON.parse(Buffer.concat(chunks).toString('utf-8'))?.session;
+            if (!session || typeof session.id !== 'string' || !Array.isArray(session.log)) {
+              throw new Error('invalid');
+            }
+            const id = safeId(session.id);
+            fs.mkdirSync(TESTS_DIR, { recursive: true });
+            fs.writeFileSync(
+              path.join(TESTS_DIR, `${id}.json`),
+              JSON.stringify({ ...session, id }, null, 2),
+              'utf-8',
+            );
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ ok: true, file: `.local-feedback/tests/${id}.json` }));
+          } catch {
+            res.statusCode = 400;
+            res.end('Invalid payload');
+          }
+        });
+      });
+
       server.middlewares.use('/__local-feedback', (req, res) => {
         if (req.method !== 'POST') {
           res.statusCode = 405;
