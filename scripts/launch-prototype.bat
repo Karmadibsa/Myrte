@@ -45,8 +45,21 @@ if "%PICK%"=="5" (
 echo.
 echo  Pour arreter : ferme cette fenetre.
 echo.
-call "%CD%\node_modules\.bin\vite.cmd" apps\prototype --port 5175 --strictPort %HOSTARG% --open "%OPENPATH%"
-exit /b %ERRORLEVEL%
+rem Maquette deja lancee (autre fenetre) : on ouvre simplement la bonne page.
+netstat -ano | findstr /r /c:":5175 .*LISTENING" >nul 2>&1
+if not errorlevel 1 if not "%PICK%"=="5" (
+  echo  La maquette tourne deja : ouverture dans le navigateur.
+  start "" "http://localhost:5175%OPENPATH%"
+  exit /b 0
+)
+rem --bypass-lock : un verrou peut rester apres une fermeture brutale ; le port reste exclusif.
+call "%CD%\node_modules\.bin\vite.cmd" apps\prototype --port 5175 --strictPort --bypass-lock %HOSTARG% --open "%OPENPATH%"
+if errorlevel 1 (
+  echo.
+  echo [ERREUR] La maquette n'a pas pu demarrer. Copie le message ci-dessus et envoie-le moi.
+  goto :error
+)
+exit /b 0
 
 :error
 pause
