@@ -14,6 +14,7 @@ import {
   summarize,
   umuxLite,
   type FinalAnswers,
+  type TestMode,
   type TestSession,
   type Tester,
   type TrackEntry,
@@ -77,7 +78,7 @@ export const MISSIONS: readonly Mission[] = [
   },
 ];
 
-type Phase = 'welcome' | 'doing' | 'rate' | 'final' | 'sent';
+type Phase = 'welcome' | 'free' | 'doing' | 'rate' | 'final' | 'sent';
 interface MissionState {
   phase: Phase;
   index: number;
@@ -128,6 +129,7 @@ export function netlifyFields(s: TestSession): Record<string, string> {
     'bot-field': '',
     session_id: s.id,
     status: s.status,
+    mode: s.mode ?? 'guidé',
     first_name: s.tester.firstName,
     email: s.tester.email,
     research_consent: s.tester.researchConsent ? 'oui' : 'non',
@@ -185,7 +187,8 @@ export function MissionsPanel(): JSX.Element | null {
   stRef.current = st;
   const sentPartial = useRef(-1);
 
-  const tracking = !!st.session && (st.phase === 'doing' || st.phase === 'rate');
+  const tracking =
+    !!st.session && (st.phase === 'doing' || st.phase === 'rate' || st.phase === 'free');
   const log = (entry: Omit<TrackEntry, 't' | 'mission'>): void => {
     setSt((s) =>
       s.session
@@ -233,7 +236,7 @@ export function MissionsPanel(): JSX.Element | null {
     () =>
       onEvent((e, d) => {
         const cur = stRef.current;
-        if (!cur.session || (cur.phase !== 'doing' && cur.phase !== 'rate')) return;
+        if (!cur.session || !['doing', 'rate', 'free'].includes(cur.phase)) return;
         if (e === 'tab.change') return;
         logRef.current({ kind: 'event', what: d ? `${e} (${d})` : e });
         const m = MISSIONS[cur.index];
@@ -303,9 +306,10 @@ export function MissionsPanel(): JSX.Element | null {
   if (!ui.missions) return null;
   const m = MISSIONS[st.index];
 
-  const begin = (tester: Tester): void => {
+  const begin = (tester: Tester, mode: TestMode): void => {
     const s = createSession({
       tester,
+      mode,
       edition: ui.edition,
       device: {
         type: ui.viewport === 'phone' || innerWidth < 900 ? 'téléphone' : 'ordinateur',
@@ -314,6 +318,15 @@ export function MissionsPanel(): JSX.Element | null {
         standalone: matchMedia('(display-mode: standalone)').matches,
       },
     });
+    if (mode === 'libre') {
+      setSt({
+        phase: 'free',
+        index: 0,
+        session: addEntry(s, { kind: 'screen', mission: null, what: screenRef.current }),
+      });
+      setOpen(false);
+      return;
+    }
     const first = MISSIONS[0]!;
     setSt({
       phase: 'doing',
@@ -322,6 +335,26 @@ export function MissionsPanel(): JSX.Element | null {
     });
     setOpen(false);
   };
+  /* Depuis l'exploration libre : on passe aux missions (sans refaire l'inscription si elle est faite). */
+  const toGuided = (): void => {
+    setSt((s) => {
+      if (!s.session) return s;
+      const signedUp = s.session.log.some((e) => e.what === 'onboarding.done');
+      const index = signedUp ? 1 : 0;
+      return {
+        phase: 'doing',
+        index,
+        session: { ...startMission(s.session, MISSIONS[index]!), mode: 'libre puis guidé' },
+      };
+    });
+    setOpen(false);
+  };
+  const endFree = (): void => {
+    log({ kind: 'event', what: 'Fin de l’exploration libre' });
+    setSt((s) => ({ ...s, phase: 'final' }));
+    setOpen(true);
+  };
+  const free = st.session?.mode === 'libre';
   const nextMission = (): void => {
     const last = stRef.current.index + 1 >= MISSIONS.length;
     setSt((s) => {
@@ -396,12 +429,17 @@ export function MissionsPanel(): JSX.Element | null {
         <span className="m-title">
           <small>
             {st.phase === 'welcome'
-              ? 'Test de Myrte · 10 min'
-              : st.phase === 'final' || st.phase === 'sent'
-                ? 'Missions terminées'
-                : `Mission ${st.index + 1} sur ${MISSIONS.length}`}
+              ? 'Tester Myrte'
+              : st.phase === 'free'
+                ? 'Exploration libre · enregistrement en cours'
+                : st.phase === 'final' || st.phase === 'sent'
+                  ? free
+                    ? 'Exploration terminée'
+                    : 'Missions terminées'
+                  : `Mission ${st.index + 1} sur ${MISSIONS.length}`}
           </small>
           {st.phase === 'doing' && m && !open ? <b>{m.title}</b> : null}
+          {st.phase === 'free' && !open ? <b>Touche ici quand tu as fini</b> : null}
         </span>
         <span className="m-bar" aria-hidden="true">
           <i
@@ -413,10 +451,33 @@ export function MissionsPanel(): JSX.Element | null {
       {open ? (
         <div className="m-body fade" key={`${st.index}-${st.phase}`}>
           {st.phase === 'welcome' ? (
-            <Welcome onStart={begin} onSkip={() => setUi({ missions: false })} />
+            <Welcome onStart={begin} />
+          ) : st.phase === 'free' ? (
+            <>
+              <p className="h3">Explore Myrte comme tu veux</p>
+              <p className="small">
+                Crée un compte, touche à tout, reviens en arrière : il n’y a pas de bonne façon de
+                faire. Ce que tu fais est enregistré pour le mémoire.
+              </p>
+              <p className="small">
+                Quand tu as fait le tour, réponds à quelques questions (2 minutes).
+              </p>
+              <button type="button" className="btn now wide" onClick={endFree}>
+                J’ai fini, répondre aux questions
+              </button>
+              <button type="button" className="btn soft wide" onClick={toGuided}>
+                Passer au test guidé (missions)
+              </button>
+            </>
           ) : st.phase === 'doing' && m ? (
             <>
               <p className="h3">{m.title}</p>
+              {st.index === 0 ? (
+                <p className="small muted">
+                  C’est l’appli qui est testée, pas toi. Bloqué ? « Je n’y arrive pas » est une
+                  réponse utile.
+                </p>
+              ) : null}
               {st.index === 1 ? (
                 <p className="small muted">
                   Tu es maintenant {nm('Axel')}, qui utilise Myrte depuis 3 semaines.
@@ -479,7 +540,7 @@ export function MissionsPanel(): JSX.Element | null {
                 className="btn soft wide"
                 onClick={() => setUi({ missions: false })}
               >
-                Fermer les missions
+                Fermer ce panneau
               </button>
               {ui.edition === 'complete' ? (
                 <button type="button" className="link" onClick={restart}>
@@ -496,13 +557,7 @@ export function MissionsPanel(): JSX.Element | null {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function Welcome({
-  onStart,
-  onSkip,
-}: {
-  onStart: (t: Tester) => void;
-  onSkip: () => void;
-}): JSX.Element {
+function Welcome({ onStart }: { onStart: (t: Tester, mode: TestMode) => void }): JSX.Element {
   const [firstName, setFirstName] = useState('');
   const [email, setEmail] = useState('');
   const [research, setResearch] = useState(false);
@@ -511,32 +566,42 @@ function Welcome({
   const errs = {
     firstName: firstName.trim().length < 2 ? 'Indique ton prénom.' : '',
     email: email.trim() && !EMAIL.test(email.trim()) ? 'Cette adresse semble incomplète.' : '',
-    research: research ? '' : 'Coche cette case pour commencer le test.',
+    research: research ? '' : 'Coche cette case pour commencer.',
   };
   const ok = !errs.firstName && !errs.email && !errs.research;
+  const start = (mode: TestMode): void => {
+    setTried(true);
+    if (!ok) return;
+    onStart(
+      {
+        firstName: firstName.trim().slice(0, 40),
+        email: email.trim().slice(0, 120),
+        researchConsent: true,
+        recontactConsent: !!email.trim() && recontact,
+      },
+      mode,
+    );
+  };
   return (
-    <form
-      className="stack"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        setTried(true);
-        if (!ok) return;
-        onStart({
-          firstName: firstName.trim().slice(0, 40),
-          email: email.trim().slice(0, 120),
-          researchConsent: true,
-          recontactConsent: !!email.trim() && recontact,
-        });
-      }}
-    >
+    <div className="stack">
       <p className="h3">Merci de tester Myrte !</p>
       <p className="small">
-        8 petites missions, une dizaine de minutes. Fais comme tu le sentirais, sans aide : c’est
-        l’appli qui est testée, pas toi. Bloqué ? « Je n’y arrive pas » est une réponse utile.
+        Myrte aide à garder le rythme en sport, sans culpabiliser. Ton avis sert à l’améliorer avant
+        la vraie version.
       </p>
+      <div className="m-info">
+        <p className="small">
+          <b>Ce qu’on enregistre pendant le test :</b> les écrans que tu visites, les boutons que tu
+          touches, le temps passé et tes réponses. Jamais ce que tu tapes dans les champs de
+          l’appli.
+        </p>
+        <p className="small muted">
+          Pour le mémoire MBA2 EPITECH d’Axel Momper. Gardé jusqu’à la fin de l’étude, puis
+          supprimé. Tu peux demander l’effacement à tout moment.
+        </p>
+      </div>
       <label className="field">
-        <span className="small">Ton prénom</span>
+        <span>Ton prénom</span>
         <input
           className="input"
           value={firstName}
@@ -545,9 +610,9 @@ function Welcome({
           aria-invalid={tried && !!errs.firstName}
         />
       </label>
-      {tried && errs.firstName ? <p className="err small">{errs.firstName}</p> : null}
+      {tried && errs.firstName ? <p className="err">{errs.firstName}</p> : null}
       <label className="field">
-        <span className="small">Ton e-mail (facultatif)</span>
+        <span>Ton e-mail (facultatif)</span>
         <input
           className="input"
           type="email"
@@ -558,9 +623,9 @@ function Welcome({
           aria-invalid={tried && !!errs.email}
         />
       </label>
-      {tried && errs.email ? <p className="err small">{errs.email}</p> : null}
+      {tried && errs.email ? <p className="err">{errs.email}</p> : null}
       {email.trim() ? (
-        <label className="check small">
+        <label className="check">
           <input
             type="checkbox"
             checked={recontact}
@@ -569,25 +634,23 @@ function Welcome({
           <span>On peut me recontacter pour la bêta ou un court échange sur mon test.</span>
         </label>
       ) : null}
-      <label className="check small">
+      <label className="check">
         <input type="checkbox" checked={research} onChange={(e) => setResearch(e.target.checked)} />
-        <span>
-          J’accepte que mon test soit enregistré pour le mémoire : écrans visités, boutons touchés,
-          temps et réponses. Jamais ce que je tape dans l’appli.
-        </span>
+        <span>J’ai compris et j’accepte que mon test soit enregistré.</span>
       </label>
-      {tried && errs.research ? <p className="err small">{errs.research}</p> : null}
-      <p className="small muted">
-        Responsable : Axel Momper, mémoire MBA2 EPITECH. Données gardées jusqu’à la fin de l’étude,
-        puis supprimées. Tu peux demander leur effacement à tout moment.
-      </p>
-      <button type="submit" className="btn now wide">
-        Commencer les missions
+      {tried && errs.research ? <p className="err">{errs.research}</p> : null}
+      <p className="m-ask">Comment veux-tu tester ?</p>
+      <button type="button" className="m-choice primary" onClick={() => start('guidé')}>
+        <b>Test guidé</b>
+        <span>
+          8 petites missions, environ 10 minutes. On te dit quoi faire, une étape à la fois.
+        </span>
       </button>
-      <button type="button" className="link" onClick={onSkip}>
-        Explorer sans les missions
+      <button type="button" className="m-choice" onClick={() => start('libre')}>
+        <b>Exploration libre</b>
+        <span>Tu découvres l’appli à ta façon, puis tu donnes ton avis.</span>
       </button>
-    </form>
+    </div>
   );
 }
 

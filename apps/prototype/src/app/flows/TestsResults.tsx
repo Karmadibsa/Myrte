@@ -257,7 +257,7 @@ export function TestsResults(): JSX.Element {
             <thead>
               <tr>
                 <th scope="col">Testeur</th>
-                <th scope="col">Appareil</th>
+                <th scope="col">Appareil · mode</th>
                 <th scope="col">Réussies</th>
                 <th scope="col">Durée</th>
                 <th scope="col">UMUX</th>
@@ -283,7 +283,10 @@ export function TestsResults(): JSX.Element {
                         {s.tester.recontactConsent ? ' · recontact ok' : ''}
                       </small>
                     </th>
-                    <td>{s.device.type}</td>
+                    <td>
+                      {s.device.type}
+                      <small className="muted block">{s.mode ?? 'guidé'}</small>
+                    </td>
                     <td className="num">
                       {sum.successCount}/{MISSIONS.length}
                     </td>

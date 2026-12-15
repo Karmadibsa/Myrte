@@ -2331,3 +2331,84 @@ body {
 .mv .missions .err {
   margin: -4px 0 0;
 }
+
+/* Panneau de test : texte confortable (lu en marchant, sur téléphone), choix du mode. */
+.mv .missions {
+  width: min(420px, calc(100vw - 32px));
+}
+.mv .missions .m-body {
+  gap: var(--s3);
+  font-size: 1rem;
+  line-height: 1.5;
+  max-height: min(72vh, 640px);
+}
+.mv .missions .h3 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.mv .missions .small,
+.mv .missions .field > span,
+.mv .missions .check {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.mv .missions .err {
+  font-size: 0.875rem;
+}
+.mv .m-title small {
+  font-size: 0.8125rem;
+}
+.mv .m-title b {
+  font-size: 1rem;
+}
+.mv .m-info {
+  display: grid;
+  gap: var(--s2);
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--now) 8%, transparent);
+}
+.mv .m-info p {
+  margin: 0;
+}
+.mv .m-ask {
+  margin: var(--s2) 0 0;
+  font-weight: 800;
+  font-size: 1.0625rem;
+}
+.mv .m-choice {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  text-align: left;
+  transition:
+    border-color 160ms var(--ease),
+    transform 160ms var(--ease);
+}
+.mv .m-choice b {
+  font-size: 1.0625rem;
+}
+.mv .m-choice span {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.mv .m-choice.primary {
+  border-color: var(--now);
+  background: color-mix(in srgb, var(--now) 10%, var(--card));
+}
+.mv .m-choice:hover {
+  border-color: var(--now);
+}
+.mv .m-choice:active {
+  transform: scale(0.98);
+}
+.mv .m-choice:focus-visible {
+  outline: 2px solid var(--now);
+  outline-offset: 2px;
+}

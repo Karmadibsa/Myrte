@@ -63,9 +63,13 @@ export interface FinalAnswers {
   comment: string;
 }
 
+/** Test guidé (missions) ou exploration libre ; « libre puis guidé » si le testeur bascule. */
+export type TestMode = 'guidé' | 'libre' | 'libre puis guidé';
+
 export interface TestSession {
   id: string;
   version: 1;
+  mode?: TestMode;
   startedAt: string;
   finishedAt: string | null;
   status: 'en cours' | 'terminée' | 'abandonnée';
@@ -93,11 +97,13 @@ export function createSession(input: {
   device: TestSession['device'];
   now?: number;
   id?: string;
+  mode?: TestMode;
 }): TestSession {
   const now = input.now ?? Date.now();
   return {
     id: input.id ?? newSessionId(now),
     version: 1,
+    mode: input.mode ?? 'guidé',
     startedAt: new Date(now).toISOString(),
     finishedAt: null,
     status: 'en cours',
@@ -241,6 +247,7 @@ export function sessionsToCsv(sessions: readonly TestSession[]): string {
     'E-mail',
     'Recontact',
     'Appareil',
+    'Mode',
     'Statut',
     'Début',
     'Mission',
@@ -265,6 +272,7 @@ export function sessionsToCsv(sessions: readonly TestSession[]): string {
       s.tester.email,
       s.tester.recontactConsent,
       s.device.type,
+      s.mode ?? 'guidé',
       s.status,
       s.startedAt,
     ];
