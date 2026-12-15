@@ -15,17 +15,17 @@ Le but est d'avoir une maquette 100 % fonctionnelle sans serveur, déployée sur
 
 ## 1. Règles communes à tous les écrans
 
-| Règle | Ce que ça veut dire concrètement |
-| :-- | :-- |
-| Une action principale par écran | Un seul bouton plein par zone. Le reste est secondaire ou dans un tiroir (CDC §12.2, règle 7). |
-| 3 à 5 repères en haut, pas plus | Niveau 1 de la divulgation progressive (CDC §12.1). |
+| Règle                                     | Ce que ça veut dire concrètement                                                                                                                                            |
+| :---------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Une action principale par écran           | Un seul bouton plein par zone. Le reste est secondaire ou dans un tiroir (CDC §12.2, règle 7).                                                                              |
+| 3 à 5 repères en haut, pas plus           | Niveau 1 de la divulgation progressive (CDC §12.1).                                                                                                                         |
 | Pas de défilement sur l'écran Aujourd'hui | PC et téléphone, de 360×640 à 1440×900. On change la forme, pas l'information. Les autres écrans peuvent défiler s'il le faut, mais on vise des sous-onglets sur téléphone. |
-| PC et téléphone sont deux mises en page | Pas un téléphone posé au milieu d'un écran PC : sur PC, on occupe la largeur. |
-| Couleurs = sens | Violet = maintenant et Plan B ; vert = fait ; ambre = adapté ; ardoise = repos ; corail = annulé. Toujours avec une icône et un mot. |
-| Le myrte dans les signes | Baie = Plan B ; fleur de myrte = logo. Pas de plante qui pousse (retirée de la version étude). |
-| Zéro culpabilité | Aucun texte qui reproche, aucun compteur qui redescend, pas de classement. |
-| Accessibilité | Cibles ≥ 44 px, contraste ≥ 4,5:1, focus visible, clavier, `prefers-reduced-motion`. |
-| Données de santé | Poids et mensurations privés, masqués par défaut, avec une phrase de confidentialité à l'endroit de la saisie. |
+| PC et téléphone sont deux mises en page   | Pas un téléphone posé au milieu d'un écran PC : sur PC, on occupe la largeur.                                                                                               |
+| Couleurs = sens                           | Violet = maintenant et Plan B ; vert = fait ; ambre = adapté ; ardoise = repos ; corail = annulé. Toujours avec une icône et un mot.                                        |
+| Le myrte dans les signes                  | Baie = Plan B ; fleur de myrte = logo. Pas de plante qui pousse (retirée de la version étude).                                                                              |
+| Zéro culpabilité                          | Aucun texte qui reproche, aucun compteur qui redescend, pas de classement.                                                                                                  |
+| Accessibilité                             | Cibles ≥ 44 px, contraste ≥ 4,5:1, focus visible, clavier, `prefers-reduced-motion`.                                                                                        |
+| Données de santé                          | Poids et mensurations privés, masqués par défaut, avec une phrase de confidentialité à l'endroit de la saisie.                                                              |
 
 ### Ce qui est toujours visible
 
@@ -56,15 +56,15 @@ Elle est séparée de l'appli et repliable :
 
 **But :** comprendre Myrte en 10 secondes, puis entrer dans la démo ou laisser son e-mail.
 
-| Bloc | Contenu | Action |
-| :-- | :-- | :-- |
-| Accroche | « Votre semaine a un Plan B(aies) », plus une phrase sur ce que fait Myrte | **Essayer la démo** (bouton principal) |
-| Comment ça marche | 3 temps : on prévoit sa semaine et son Plan B, on s'adapte le jour J, on voit ce qu'on a sauvé | Aucune |
-| Aperçu vivant | Une vraie carte de séance qui se valide, et un Sankey qui se dessine | Cliquable |
-| Le cercle | « On se pousse, on ne se classe pas » | Aucune |
-| L'étude | MBA EPITECH, 4 semaines, facultatif, ce qui est collecté et ce qui ne l'est pas | Lien vers la notice |
-| Liste d'attente | Champ e-mail avec consentement explicite | Netlify Forms `myrte-waitlist` |
-| Pied de page | Mentions légales, confidentialité, contact | Liens |
+| Bloc              | Contenu                                                                                        | Action                                 |
+| :---------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------- |
+| Accroche          | « Votre semaine a un Plan B(aies) », plus une phrase sur ce que fait Myrte                     | **Essayer la démo** (bouton principal) |
+| Comment ça marche | 3 temps : on prévoit sa semaine et son Plan B, on s'adapte le jour J, on voit ce qu'on a sauvé | Aucune                                 |
+| Aperçu vivant     | Une vraie carte de séance qui se valide, et un Sankey qui se dessine                           | Cliquable                              |
+| Le cercle         | « On se pousse, on ne se classe pas »                                                          | Aucune                                 |
+| L'étude           | MBA EPITECH, 4 semaines, facultatif, ce qui est collecté et ce qui ne l'est pas                | Lien vers la notice                    |
+| Liste d'attente   | Champ e-mail avec consentement explicite                                                       | Netlify Forms `myrte-waitlist`         |
+| Pied de page      | Mentions légales, confidentialité, contact                                                     | Liens                                  |
 
 - **États :** envoi en cours, envoi réussi (« C'est noté »), erreur réseau (on garde la saisie et on propose de réessayer).
 - **PC :** l'accroche et l'aperçu vivant côte à côte, puis les sections en largeur.
@@ -74,15 +74,15 @@ Elle est séparée de l'appli et repliable :
 
 **But :** créer un compte en 2 minutes, ou en 4 à 5 minutes si la personne accepte l'étude. Le compte et l'étude sont séparés (CDC §9.2). Les étapes sont numérotées, avec Retour et Continuer, et chacune se reprend si on quitte.
 
-| Étape | Contenu | Règles |
-| :-- | :-- | :-- |
-| 1. Compte | Prénom, nom, e-mail, mot de passe, photo facultative | Erreurs sous le champ concerné, jamais en haut |
-| 2. Étude | Notice courte et lien vers la notice complète, puis **2 cases non cochées** | Si une case n'est pas cochée, on saute l'étape 3 et toutes les relances de questionnaires |
-| 3. Questionnaire T0 | Profil (Q1–Q4), puis les 7 affirmations A1–A7, notées de 1 à 5 | Consigne neutre en haut : « Il n'y a ni bonne ni mauvaise réponse ». Une question par écran sur téléphone, 3 à 4 sur PC. Barre de progression. |
-| 4. Objectifs | Au moins un objectif : régularité, cap sportif ou repère sur 10 ; poids et mensurations facultatifs. Puis l'échéance (à mon rythme, période souple ou date précise), et B1–B3 si étude. | Poids : consentement explicite, privé par défaut |
-| 5. Semaine-type | Sports, créneaux (jour fixe ou flottant ; moment relatif ou heure précise), avec qui, et le Plan B de chaque créneau | « Je compléterai plus tard » est possible |
-| 6. Cercle | Demande d'ami pré-remplie si la personne arrive par un lien d'invitation, puis son propre lien à partager | Aucun lien d'ami sans acceptation |
-| Fin | « Ta semaine est prête » : on arrive sur Aujourd'hui | Aucune |
+| Étape               | Contenu                                                                                                                                                                                 | Règles                                                                                                                                         |
+| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Compte           | Prénom, nom, e-mail, mot de passe, photo facultative                                                                                                                                    | Erreurs sous le champ concerné, jamais en haut                                                                                                 |
+| 2. Étude            | Notice courte et lien vers la notice complète, puis **2 cases non cochées**                                                                                                             | Si une case n'est pas cochée, on saute l'étape 3 et toutes les relances de questionnaires                                                      |
+| 3. Questionnaire T0 | Profil (Q1–Q4), puis les 7 affirmations A1–A7, notées de 1 à 5                                                                                                                          | Consigne neutre en haut : « Il n'y a ni bonne ni mauvaise réponse ». Une question par écran sur téléphone, 3 à 4 sur PC. Barre de progression. |
+| 4. Objectifs        | Au moins un objectif : régularité, cap sportif ou repère sur 10 ; poids et mensurations facultatifs. Puis l'échéance (à mon rythme, période souple ou date précise), et B1–B3 si étude. | Poids : consentement explicite, privé par défaut                                                                                               |
+| 5. Semaine-type     | Sports, créneaux (jour fixe ou flottant ; moment relatif ou heure précise), avec qui, et le Plan B de chaque créneau                                                                    | « Je compléterai plus tard » est possible                                                                                                      |
+| 6. Cercle           | Demande d'ami pré-remplie si la personne arrive par un lien d'invitation, puis son propre lien à partager                                                                               | Aucun lien d'ami sans acceptation                                                                                                              |
+| Fin                 | « Ta semaine est prête » : on arrive sur Aujourd'hui                                                                                                                                    | Aucune                                                                                                                                         |
 
 ## 4. Aujourd'hui
 
@@ -115,12 +115,12 @@ La carte passe au vert et demande « C'était comme prévu ? » avec 3 réponses
 
 ### « Pas ce soir » : 4 choix, sans culpabilité
 
-| Choix | Effet |
-| :-- | :-- |
+| Choix             | Effet                                                                                                              |
+| :---------------- | :----------------------------------------------------------------------------------------------------------------- |
 | **Plan B** (baie) | Active le créneau de secours prévu, par exemple « Jeudi 7:00, footing souple 30 min ». La séance part sur ce jour. |
-| **Décaler** | On choisit un autre jour de la semaine. |
-| **Repos choisi** | Écouter son corps fait partie du plan. Sort du calcul de la régularité. |
-| **Annuler** | Sans motif obligatoire. Le motif est une case facultative. |
+| **Décaler**       | On choisit un autre jour de la semaine.                                                                            |
+| **Repos choisi**  | Écouter son corps fait partie du plan. Sort du calcul de la régularité.                                            |
+| **Annuler**       | Sans motif obligatoire. Le motif est une case facultative.                                                         |
 
 Chaque choix propose les conditions du jour, facultatives. Coup de mou n'est pas dans cette liste : il est dans la barre du haut.
 
@@ -152,12 +152,12 @@ Chaque choix propose les conditions du jour, facultatives. Coup de mou n'est pas
 
 **But :** voir qui a bougé et s'encourager, sans jamais se classer. Le cercle est facultatif. Sur PC, les sous-onglets sont des colonnes ou des onglets ; sur téléphone, des sous-onglets en haut.
 
-| Sous-onglet | Contenu | Actions |
-| :-- | :-- | :-- |
-| **Le fil** | Cartes de séances, bilans de semaine, caps franchis, posts libres avec photo | Publier (visibilité : tous mes amis ou amis proches), réagir (Ça me motive, Solide la régularité, Bien joué d'avoir adapté), commenter, modifier ou supprimer son commentaire |
-| **Défis** | Défi en cours : effort relatif plafonné à 110 ou 115 %, bingo 5 cases, caps croisés, équipe contre équipe, défi communautaire | Rejoindre, voir sa part, quitter. Toujours en % de son propre contrat, jamais en volume brut. |
-| **Sorties** | Sorties locales par ville et rayon en km, sans GPS (par exemple Lun&Run, mercredi 18:30) | Choisir ville et rayon, « Je participe » (la sortie s'ajoute à la semaine) |
-| **Amis** | Amis et amis proches ★, demandes reçues | Rechercher par nom, lien d'invitation, QR code, suggestions, mettre ou retirer l'étoile (réciproque) |
+| Sous-onglet | Contenu                                                                                                                       | Actions                                                                                                                                                                       |
+| :---------- | :---------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Le fil**  | Cartes de séances, bilans de semaine, caps franchis, posts libres avec photo                                                  | Publier (visibilité : tous mes amis ou amis proches), réagir (Ça me motive, Solide la régularité, Bien joué d'avoir adapté), commenter, modifier ou supprimer son commentaire |
+| **Défis**   | Défi en cours : effort relatif plafonné à 110 ou 115 %, bingo 5 cases, caps croisés, équipe contre équipe, défi communautaire | Rejoindre, voir sa part, quitter. Toujours en % de son propre contrat, jamais en volume brut.                                                                                 |
+| **Sorties** | Sorties locales par ville et rayon en km, sans GPS (par exemple Lun&Run, mercredi 18:30)                                      | Choisir ville et rayon, « Je participe » (la sortie s'ajoute à la semaine)                                                                                                    |
+| **Amis**    | Amis et amis proches ★, demandes reçues                                                                                       | Rechercher par nom, lien d'invitation, QR code, suggestions, mettre ou retirer l'étoile (réciproque)                                                                          |
 
 - **États :** cercle vide pour un nouvel inscrit (avec le lien d'invitation mis en avant), aucune réaction, demande en attente.
 
@@ -165,11 +165,11 @@ Chaque choix propose les conditions du jour, facultatives. Coup de mou n'est pas
 
 **But :** voir où on en est par rapport à soi, et régler sa semaine-type.
 
-| Sous-onglet | Contenu | Actions |
-| :-- | :-- | :-- |
-| **Objectifs** | Régularité, caps sportifs (par exemple 2 tractions sur 3, 8 km sur 10), repère sur 10 avec sa courbe J0 → J14 → J28 | Créer, modifier, archiver, changer l'échéance, choisir la visibilité (privé, amis proches, amis) |
-| **Corps** | Poids et mensurations, masqués par défaut | Afficher ou masquer, ajouter une mesure, tout supprimer |
-| **Semaine-type** | Les créneaux de la semaine, chacun avec son Plan B | Ajouter ou modifier un créneau : sport (7), étiquettes, durée, distance, D+, avec qui, moment, Plan B |
+| Sous-onglet      | Contenu                                                                                                             | Actions                                                                                               |
+| :--------------- | :------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------- |
+| **Objectifs**    | Régularité, caps sportifs (par exemple 2 tractions sur 3, 8 km sur 10), repère sur 10 avec sa courbe J0 → J14 → J28 | Créer, modifier, archiver, changer l'échéance, choisir la visibilité (privé, amis proches, amis)      |
+| **Corps**        | Poids et mensurations, masqués par défaut                                                                           | Afficher ou masquer, ajouter une mesure, tout supprimer                                               |
+| **Semaine-type** | Les créneaux de la semaine, chacun avec son Plan B                                                                  | Ajouter ou modifier un créneau : sport (7), étiquettes, durée, distance, D+, avec qui, moment, Plan B |
 
 - **États :** aucun objectif (proposition guidée), objectif atteint (« Cap franchi », avec le choix de le relever ou de l'archiver).
 
@@ -205,12 +205,12 @@ Chaque choix propose les conditions du jour, facultatives. Coup de mou n'est pas
 
 ## 9. Questionnaires de l'étude (seulement si `study_opt_in`)
 
-| Moment | Contenu | Durée | Entrée |
-| :-- | :-- | :-- | :-- |
-| J14 à J18 | Volets A, B et C | 4 à 5 min | Carte douce sur Aujourd'hui, « Me le rappeler demain » une fois |
-| J28 à J32 | Volets A, B, C et D (D2 : 4 situations face à un imprévu) | 5 à 8 min | Même carte |
-| Tous les 14 jours ensuite | Volets A, B et C | 4 min | Même carte |
-| Volet E | 1 question, 6 choix, après 14 jours sans connexion | 30 s | Au retour dans l'appli, en priorité |
+| Moment                    | Contenu                                                   | Durée     | Entrée                                                          |
+| :------------------------ | :-------------------------------------------------------- | :-------- | :-------------------------------------------------------------- |
+| J14 à J18                 | Volets A, B et C                                          | 4 à 5 min | Carte douce sur Aujourd'hui, « Me le rappeler demain » une fois |
+| J28 à J32                 | Volets A, B, C et D (D2 : 4 situations face à un imprévu) | 5 à 8 min | Même carte                                                      |
+| Tous les 14 jours ensuite | Volets A, B et C                                          | 4 min     | Même carte                                                      |
+| Volet E                   | 1 question, 6 choix, après 14 jours sans connexion        | 30 s      | Au retour dans l'appli, en priorité                             |
 
 - **Règles :**
   - la consigne neutre en haut ;
@@ -270,14 +270,14 @@ Ce module suit le CDC §14 et le skill `ux-feedback-module`. Il est accessible d
 
 ## 14. Ordre de construction (lots)
 
-| Lot | Contenu | Livré quand |
-| :-- | :-- | :-- |
-| 1 | Jetons et composants de base dans `@myrte/ui` (verre, boutons, carte, tiroir, toast, nav, marques d'état, icônes, baie, logo), coque de l'appli, barre de démo | La coque tourne sur PC et téléphone |
-| 2 | Aujourd'hui complet : J'ai bougé et sa question, Pas ce soir, tous les tiroirs, Coup de mou, ajouter une séance, alléger la semaine, rattrapage, modifier | 0 défilement de 360×640 à 1440×900 |
-| 3 | Bilan avec le Sankey expliqué et filtrant, puis Objectifs et routine | Idem |
-| 4 | Cercle : fil, défis, sorties, amis | Idem |
-| 5 | Vitrine, inscription J0 et questionnaires | Parcours « Nouvel inscrit » de bout en bout |
-| 6 | Bug ou idée, Profil, vue chercheur | Un retour envoyé et visible dans « Mes retours » |
-| 7 | Recette (tailles, thèmes, clavier, contrastes, tests), puis mise en ligne Netlify **avec ton feu vert** | URL partageable |
+| Lot | Contenu                                                                                                                                                        | Livré quand                                      |
+| :-- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------- |
+| 1   | Jetons et composants de base dans `@myrte/ui` (verre, boutons, carte, tiroir, toast, nav, marques d'état, icônes, baie, logo), coque de l'appli, barre de démo | La coque tourne sur PC et téléphone              |
+| 2   | Aujourd'hui complet : J'ai bougé et sa question, Pas ce soir, tous les tiroirs, Coup de mou, ajouter une séance, alléger la semaine, rattrapage, modifier      | 0 défilement de 360×640 à 1440×900               |
+| 3   | Bilan avec le Sankey expliqué et filtrant, puis Objectifs et routine                                                                                           | Idem                                             |
+| 4   | Cercle : fil, défis, sorties, amis                                                                                                                             | Idem                                             |
+| 5   | Vitrine, inscription J0 et questionnaires                                                                                                                      | Parcours « Nouvel inscrit » de bout en bout      |
+| 6   | Bug ou idée, Profil, vue chercheur                                                                                                                             | Un retour envoyé et visible dans « Mes retours » |
+| 7   | Recette (tailles, thèmes, clavier, contrastes, tests), puis mise en ligne Netlify **avec ton feu vert**                                                        | URL partageable                                  |
 
 Chaque lot passe par une branche courte depuis `dev`, une PR vers `dev`, une recette en captures, puis un retour.

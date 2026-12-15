@@ -7,15 +7,15 @@
 
 ## Vérifications
 
-| Contrôle | Statut | Preuve |
-| --- | --- | --- |
-| Détecteur sur `apps/prototype/src` | Exécuté | 85 signaux : 29 `J-3a` padding serré, 19 `B-1` hex bruts (SVG de `CircleTab`, `StoryCardGenerator`), 15 `J-5` texte < 14 px, 6 `J-4`, 3 `E-5`, 2 `C-6`, 2 `E-8`, 2 `G-5`, 2 `G-6`, 2 `H-1`, 1 `J-10` (pas d'échelle typographique), 1 `J-6`, 1 `B-6a` |
-| Détecteur sur `packages/ui/src` | Exécuté | 9 signaux : 4 `E-8` ombres hors système, 1 `DS-2a` (`primitives.css:198`), 2 `J-4`, 1 `J-3a`, 1 `J-5` |
-| Métriques CSS | Exécuté | `prototype.css` 6 111 lignes ; **36 valeurs `font-size` distinctes** (le CDC en prévoit 4 niveaux) ; 13 rayons hors tokens (`10px`, `9px`, `8px`, `6px`) ; 28 `box-shadow` ; 11 `backdrop-filter` ; 160 classes `*card*` ; 53 badges/puces ; 32 `style={{}}` |
-| Rendu réel desktop 1440×900 clair + sombre | Exécuté | Vitrine, Aujourd'hui, Objectifs, Cercle, Bilan, Profil, Onboarding J0, « Bug ou idée ? », Console chercheur |
-| Rendu réel mobile 375×812 | Exécuté | Vitrine, Aujourd'hui, Bilan |
-| Clavier, lecteur d'écran, contrastes mesurés | Non fait | Hors de cette passe ; à refaire sur la version refondue |
-| Repère de niveau (projet parallèle cité) | Non fait | Dossier non identifié sur le disque, nom à confirmer |
+| Contrôle                                     | Statut   | Preuve                                                                                                                                                                                                                                                       |
+| -------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Détecteur sur `apps/prototype/src`           | Exécuté  | 85 signaux : 29 `J-3a` padding serré, 19 `B-1` hex bruts (SVG de `CircleTab`, `StoryCardGenerator`), 15 `J-5` texte < 14 px, 6 `J-4`, 3 `E-5`, 2 `C-6`, 2 `E-8`, 2 `G-5`, 2 `G-6`, 2 `H-1`, 1 `J-10` (pas d'échelle typographique), 1 `J-6`, 1 `B-6a`        |
+| Détecteur sur `packages/ui/src`              | Exécuté  | 9 signaux : 4 `E-8` ombres hors système, 1 `DS-2a` (`primitives.css:198`), 2 `J-4`, 1 `J-3a`, 1 `J-5`                                                                                                                                                        |
+| Métriques CSS                                | Exécuté  | `prototype.css` 6 111 lignes ; **36 valeurs `font-size` distinctes** (le CDC en prévoit 4 niveaux) ; 13 rayons hors tokens (`10px`, `9px`, `8px`, `6px`) ; 28 `box-shadow` ; 11 `backdrop-filter` ; 160 classes `*card*` ; 53 badges/puces ; 32 `style={{}}` |
+| Rendu réel desktop 1440×900 clair + sombre   | Exécuté  | Vitrine, Aujourd'hui, Objectifs, Cercle, Bilan, Profil, Onboarding J0, « Bug ou idée ? », Console chercheur                                                                                                                                                  |
+| Rendu réel mobile 375×812                    | Exécuté  | Vitrine, Aujourd'hui, Bilan                                                                                                                                                                                                                                  |
+| Clavier, lecteur d'écran, contrastes mesurés | Non fait | Hors de cette passe ; à refaire sur la version refondue                                                                                                                                                                                                      |
+| Repère de niveau (projet parallèle cité)     | Non fait | Dossier non identifié sur le disque, nom à confirmer                                                                                                                                                                                                         |
 
 ## Verdict
 
