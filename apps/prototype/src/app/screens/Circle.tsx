@@ -613,7 +613,7 @@ function Outings(): JSX.Element {
 
 /* ---------- Amis ---------- */
 function Friends(): JSX.Element {
-  const { store, persona, apply, toast } = useMyrte();
+  const { store, persona, apply, toast, nm } = useMyrte();
   const members = [
     ...CIRCLE_MEMBERS.filter((m) => m.id !== persona && m.relation !== 'self'),
     ...store.acceptedExternalFriends,
@@ -691,9 +691,9 @@ function Friends(): JSX.Element {
             const pending = store.pendingCloseFriendIds.includes(m.id);
             return (
               <li key={m.id}>
-                <span className="av">{initials(m.name)}</span>
+                <span className="av">{initials(nm(m.name))}</span>
                 <span>
-                  <b>{m.name}</b>
+                  <b>{nm(m.name)}</b>
                   <small className="muted block">
                     {m.city} · {m.sessionsPerWeek} séances par semaine
                   </small>
@@ -705,17 +705,17 @@ function Friends(): JSX.Element {
                   onClick={() => {
                     if (close)
                       apply((s) => toggleCloseFriendReciprocal(s, m.id, 'confirm_remove'), {
-                        toast: `${m.name} n’est plus ami proche.`,
+                        toast: `${nm(m.name)} n’est plus ami proche.`,
                         undo: true,
                       });
                     else if (pending)
                       apply((s) => toggleCloseFriendReciprocal(s, m.id, 'simulate_accept'), {
-                        toast: `${m.name} a accepté (simulation).`,
+                        toast: `${nm(m.name)} a accepté (simulation).`,
                         event: 'friend.close',
                       });
                     else
                       apply((s) => toggleCloseFriendReciprocal(s, m.id, 'propose'), {
-                        toast: `Proposition envoyée à ${m.name}.`,
+                        toast: `Proposition envoyée à ${nm(m.name)}.`,
                         undo: true,
                         event: 'friend.close',
                       });

@@ -120,9 +120,24 @@ function readSavedUi(edition: Edition): Partial<UiState> {
 }
 
 /* L'édition vient de l'adresse (?v=public pour les testeurs) ; chaque édition garde ses réglages à part. */
+/* L'appli installée s'ouvre sur « / » : elle reprend l'édition dans laquelle elle a été installée. */
+const INSTALLED_EDITION_KEY = 'myrte.maquette.edition';
+
 function readInitialUi(): UiState {
   const params = new URLSearchParams(window.location.search);
-  const edition: Edition = params.get('v') === 'public' ? 'public' : 'complete';
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
+  let remembered: string | null = null;
+  try {
+    if (params.get('v') === 'public') localStorage.setItem(INSTALLED_EDITION_KEY, 'public');
+    else if (params.get('v') === 'complete') localStorage.removeItem(INSTALLED_EDITION_KEY);
+    remembered = localStorage.getItem(INSTALLED_EDITION_KEY);
+  } catch {
+    /* stockage indisponible : on reste sur l'adresse */
+  }
+  const edition: Edition =
+    params.get('v') === 'public' || (standalone && !params.get('v') && remembered === 'public')
+      ? 'public'
+      : 'complete';
   const saved = readSavedUi(edition);
   const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   const persona: PersonaChoice =

@@ -83,6 +83,8 @@ interface MissionState {
   phase: Phase;
   index: number;
   session: TestSession | null;
+  /** Faux tant que l'envoi final n'a pas été confirmé par le serveur. */
+  delivered?: boolean;
 }
 
 /** Archive de toutes les sessions passées sur ce navigateur (lue par la vue « Tests »). */
@@ -151,7 +153,8 @@ export function netlifyFields(s: TestSession): Record<string, string> {
 }
 
 /** Envoi : serveur local (un fichier par session) en local, Netlify Forms en ligne. */
-async function submit(s: TestSession, beacon = false): Promise<void> {
+/** Envoie la session ; renvoie vrai seulement si le serveur a confirmé la réception. */
+async function submit(s: TestSession, beacon = false): Promise<boolean> {
   archive(s);
   try {
     const local = isLocal();
@@ -161,12 +164,13 @@ async function submit(s: TestSession, beacon = false): Promise<void> {
       : new URLSearchParams(netlifyFields(s)).toString();
     const type = local ? 'application/json' : 'application/x-www-form-urlencoded';
     if (beacon && typeof navigator.sendBeacon === 'function') {
-      navigator.sendBeacon(url, new Blob([body], { type }));
-      return;
+      return navigator.sendBeacon(url, new Blob([body], { type }));
     }
-    await fetch(url, { method: 'POST', headers: { 'Content-Type': type }, body });
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': type }, body });
+    return res.ok;
   } catch {
     /* hors ligne : la session reste dans l'archive locale */
+    return false;
   }
 }
 
@@ -186,6 +190,9 @@ export function MissionsPanel(): JSX.Element | null {
   const stRef = useRef(st);
   stRef.current = st;
   const sentPartial = useRef(-1);
+  /* Une seule avance par note, même si le testeur touche deux fois. */
+  const advanceTimer = useRef<number | undefined>(undefined);
+  const [sending, setSending] = useState(false);
 
   const tracking =
     !!st.session && (st.phase === 'doing' || st.phase === 'rate' || st.phase === 'free');
@@ -397,7 +404,8 @@ export function MissionsPanel(): JSX.Element | null {
       });
       return { ...s, session: { ...withLog, missions: ms } };
     });
-    window.setTimeout(nextMission, 420);
+    window.clearTimeout(advanceTimer.current);
+    advanceTimer.current = window.setTimeout(nextMission, 420);
   };
   const finish = (final: FinalAnswers, extra: Partial<Tester>): void => {
     const s0 = stRef.current.session;
@@ -409,8 +417,14 @@ export function MissionsPanel(): JSX.Element | null {
       status: 'terminée',
       finishedAt: new Date().toISOString(),
     };
-    setSt((s) => ({ ...s, phase: 'sent', session: done }));
-    void submit(done);
+    setSt((s) => ({ ...s, phase: 'sent', session: done, delivered: false }));
+    void deliver(done);
+  };
+  const deliver = async (s: TestSession): Promise<void> => {
+    setSending(true);
+    const ok = await submit(s);
+    setSending(false);
+    setSt((cur) => (cur.session?.id === s.id ? { ...cur, delivered: ok } : cur));
   };
   const restart = (): void => {
     setSt({ phase: 'welcome', index: 0, session: null });
@@ -526,7 +540,31 @@ export function MissionsPanel(): JSX.Element | null {
             <FinalForm tester={st.session.tester} onSend={finish} />
           ) : (
             <>
-              <p className="h3">Merci {st.session?.tester.firstName}, c’est envoyé.</p>
+              {st.delivered === false ? (
+                <div className="m-info" role="status">
+                  {sending ? (
+                    <p className="small">Envoi en cours…</p>
+                  ) : (
+                    <>
+                      <p className="small">
+                        <b>L’envoi n’a pas abouti.</b> Tes réponses sont gardées sur cet appareil :
+                        vérifie ta connexion puis réessaie.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn primary wide"
+                        onClick={() => st.session && void deliver(st.session)}
+                      >
+                        Réessayer l’envoi
+                      </button>
+                    </>
+                  )}
+                </div>
+              ) : null}
+              <p className="h3">
+                Merci {st.session?.tester.firstName}
+                {st.delivered === false ? '.' : ', c’est envoyé.'}
+              </p>
               <p className="small">
                 Ton identifiant de test : <b className="num">{st.session?.id}</b>. Garde-le si tu
                 veux un jour faire effacer tes réponses.
