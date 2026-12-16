@@ -46,6 +46,17 @@
   --dur-base: 260ms;
   --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
 
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-feedback: 100;
+
+  --color-qr-paper: #ffffff;
+  --color-on-solid-accent: #ffffff;
+  --color-brand-ink-dark: color-mix(in oklab, var(--color-brand) 36%, var(--color-text-primary));
+
   --color-bg-canvas: #f7f6f3;
   --color-bg-surface: #ffffff;
   --color-bg-subtle: #efede7;
@@ -229,6 +240,12 @@ button {
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
+  scroll-margin-top: 76px;
+  scroll-margin-bottom: 84px;
+}
+
+:target {
+  scroll-margin-top: 76px;
 }
 
 [tabindex='-1']:focus:not(:focus-visible) {

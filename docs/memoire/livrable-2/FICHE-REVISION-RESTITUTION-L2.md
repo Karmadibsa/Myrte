@@ -1,7 +1,7 @@
 # Fiche de révision — Restitution Livrable 2 (Myrte)
 
 **Candidat** : Axel Momper (MBA2 — IA & Transformation des organisations, EPITECH Nancy)  
-**Objet** : Restitution du **Livrable 2** (*Revue de littérature, cadre théorique et protocole méthodologique*)  
+**Objet** : Restitution du **Livrable 2** (_Revue de littérature, cadre théorique et protocole méthodologique_)  
 **Dépôt officiel EPITECH** : `EpitechMscProPromo2027/D-CPM-900-NCY-9-1-cpm-1` (43 pages PDF : 21 pages de corps + 18 pages d’annexes)
 
 ---
@@ -10,22 +10,22 @@
 
 1. **Le problème terrain** : se remettre au sport est facile sur un coup de motivation ; tenir dans la durée face aux horaires tardifs, à la fatigue ou aux vacances est beaucoup plus dur.
 2. **Les constats du L1 (N = 19 adultes)** : besoin de réalisme (12/19), besoin de souplesse face aux imprévus (11/19), rejet des saisies longues (11/19) et notifications culpabilisantes (9/19), et soutien social jugé utile mais **non prioritaire** (15/19 vs 1/19 en priorité).
-3. **La problématique** : *« Dans quelle mesure une application numérique peut-elle aider des adultes qui démarrent ou reprennent une activité physique à construire une pratique plus régulière et compatible avec leur quotidien ? »*
+3. **La problématique** : _« Dans quelle mesure une application numérique peut-elle aider des adultes qui démarrent ou reprennent une activité physique à construire une pratique plus régulière et compatible avec leur quotidien ? »_
 4. **L’Approche Projet (MVP)** : je conçois une PWA sobre et non prescriptive (**Myrte**) — objectifs choisis, semaine-type avec **Plan B en 1 clic**, observation en < 1 min, bilan lisible prévu vs réalisé, et couche sociale facultative sur accord mutuel — pour observer l’usage réel sur **4 semaines (J1–J28)** puis un suivi tous les **14 jours jusqu’au 30 avril 2027**.
 
 ---
 
 ## 2. Les études & chiffres clés à avoir en tête
 
-| Thème | Auteurs clés | Ce qu’il faut retenir en 1 phrase |
-|---|---|---|
-| **Maintien = adaptation** | **Rhodes & Sui (2021)** | Sortir du « tout ou rien » : maintenir, c’est traverser les imprévus et reprendre sans tout arrêter. |
-| **Temps d’habitude** | **Singh et al. (2024)** / **Lally et al. (2010)** | Médiane de **59 à 66 jours** (≈ 2 mois), mais énorme dispersion (4 à 335 j ; 18 à 254 j chez Lally). Un écart isolé ne casse pas l’habitude. |
-| **Motivation & plaisir** | **Teixeira et al. (2012)** (66 études) ; **Rhodes & Kates (2015)** (24 études) | La motivation **choisie** (plaisir + sens personnel) dure ; le ressenti agréable **pendant un effort modéré** favorise la reprise. D’où la **Feeling Scale (-5 à +5)**. |
-| **Plan d’action vs Plan B** | **Scholz et al. (2008)** ; **Peng et al. (2022)** (41 essais) ; **Braun et al. (2023)** (359 étudiants, 5 252 stratégies) | Planifier aide modestement (**SMD = 0,35**), mais la valeur ajoutée du **Plan B reste à prouver** (0,30 vs 0,41). Chez Braun, les ajustements directs de séance sont minoritaires (moment 4,4 %, activité 3,3 %, lieu 2,4 %, durée 0,1 %). **Myrte ajoute « baisser l’intensité »** (cohérent avec Rhodes & Kates, 2015). |
-| **Usage des applis & abandon** | **Lee & Park (2025)** (18 ECR) ; **Kidman et al. (2024)** (18 études, 525 824 util.) | Applis autonomes : effet faible à modéré (**SMD ≈ 0,32**, niveau de preuve faible). **Dans la moitié des études Kidman, ≥ 7 utilisateurs sur 10 abandonnent avant 3 mois (taux médian 70 % < 100 j)** à cause de la saisie lourde et des notifs agaçantes. |
-| **Auto-suivi & stress chiffré** | **Krukowski et al. (2024)** ; **Werner & Bischof (2024)** | L’auto-suivi aide modestement (**d de Cohen = 0,29**), mais **le meilleur format de bilan reste indéterminé**. Trop de métriques génère du stress → zéro score punitif ni série cassée dans Myrte. |
-| **Soutien social & défis** | **Kritz et al. (2026)** (71 études) ; **Shameli et al. (2017)** (2 432 défis de pas) ; **Stevens et al. (2019)** (289 coureurs) | Écart faible et **non significatif** entre formats collectif et individuel (**g = 0,086 ; p = 0,249**). Les défis motivent (+23 %) sauf quand les niveaux sont trop inégaux → **défis en % du contrat** dans Myrte (inspiré de Motion). **parkrun** montre le lien groupe ↔ assiduité (transposé localement sur le modèle de **Blablarun à Nancy**). |
+| Thème                           | Auteurs clés                                                                                                                    | Ce qu’il faut retenir en 1 phrase                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Maintien = adaptation**       | **Rhodes & Sui (2021)**                                                                                                         | Sortir du « tout ou rien » : maintenir, c’est traverser les imprévus et reprendre sans tout arrêter.                                                                                                                                                                                                                                                 |
+| **Temps d’habitude**            | **Singh et al. (2024)** / **Lally et al. (2010)**                                                                               | Médiane de **59 à 66 jours** (≈ 2 mois), mais énorme dispersion (4 à 335 j ; 18 à 254 j chez Lally). Un écart isolé ne casse pas l’habitude.                                                                                                                                                                                                         |
+| **Motivation & plaisir**        | **Teixeira et al. (2012)** (66 études) ; **Rhodes & Kates (2015)** (24 études)                                                  | La motivation **choisie** (plaisir + sens personnel) dure ; le ressenti agréable **pendant un effort modéré** favorise la reprise. D’où la **Feeling Scale (-5 à +5)**.                                                                                                                                                                              |
+| **Plan d’action vs Plan B**     | **Scholz et al. (2008)** ; **Peng et al. (2022)** (41 essais) ; **Braun et al. (2023)** (359 étudiants, 5 252 stratégies)       | Planifier aide modestement (**SMD = 0,35**), mais la valeur ajoutée du **Plan B reste à prouver** (0,30 vs 0,41). Chez Braun, les ajustements directs de séance sont minoritaires (moment 4,4 %, activité 3,3 %, lieu 2,4 %, durée 0,1 %). **Myrte ajoute « baisser l’intensité »** (cohérent avec Rhodes & Kates, 2015).                            |
+| **Usage des applis & abandon**  | **Lee & Park (2025)** (18 ECR) ; **Kidman et al. (2024)** (18 études, 525 824 util.)                                            | Applis autonomes : effet faible à modéré (**SMD ≈ 0,32**, niveau de preuve faible). **Dans la moitié des études Kidman, ≥ 7 utilisateurs sur 10 abandonnent avant 3 mois (taux médian 70 % < 100 j)** à cause de la saisie lourde et des notifs agaçantes.                                                                                           |
+| **Auto-suivi & stress chiffré** | **Krukowski et al. (2024)** ; **Werner & Bischof (2024)**                                                                       | L’auto-suivi aide modestement (**d de Cohen = 0,29**), mais **le meilleur format de bilan reste indéterminé**. Trop de métriques génère du stress → zéro score punitif ni série cassée dans Myrte.                                                                                                                                                   |
+| **Soutien social & défis**      | **Kritz et al. (2026)** (71 études) ; **Shameli et al. (2017)** (2 432 défis de pas) ; **Stevens et al. (2019)** (289 coureurs) | Écart faible et **non significatif** entre formats collectif et individuel (**g = 0,086 ; p = 0,249**). Les défis motivent (+23 %) sauf quand les niveaux sont trop inégaux → **défis en % du contrat** dans Myrte (inspiré de Motion). **parkrun** montre le lien groupe ↔ assiduité (transposé localement sur le modèle de **Blablarun à Nancy**). |
 
 ---
 
@@ -39,14 +39,14 @@
 
 ## 4. Positionnement, Modèle et Hypothèses (Figures 1 à 4)
 
-- **6 applis analysées + Carte 2D (Tableau 1 & Figure 2)** : *Goals* (capteur + pénalité financière), *Gentler Streak* (guidage doux par algorithme), *Iterofit*, *DOZ* (plans adaptables + amis), *WeSweat*, *Motion* (défis en % + Bingo). **Positionnement unique de Myrte** : *non prescriptif + Plan B pré-configuré en 1 clic + bilan prévu/réalisé/contexte sans pénalité + cercle mutuel & défis en %*.
-- **Modèle en 5 étapes (H1, Figure 3)** : **(1)** Initialisation sens & objectifs (3 familles libres) → **(2)** Planification, Plan B & fiches repères → **(3)** Observation du réel (< 1 min, 5 états finaux + *Décalé* + *Spontanée*, imprévus, Feeling Scale) → **(4)** Espace Bilan lisible → **(5)** Ajustement autonome S+1. **Couche sociale (H2)** en appui transversal facultatif.
+- **6 applis analysées + Carte 2D (Tableau 1 & Figure 2)** : _Goals_ (capteur + pénalité financière), _Gentler Streak_ (guidage doux par algorithme), _Iterofit_, _DOZ_ (plans adaptables + amis), _WeSweat_, _Motion_ (défis en % + Bingo). **Positionnement unique de Myrte** : _non prescriptif + Plan B pré-configuré en 1 clic + bilan prévu/réalisé/contexte sans pénalité + cercle mutuel & défis en %_.
+- **Modèle en 5 étapes (H1, Figure 3)** : **(1)** Initialisation sens & objectifs (3 familles libres) → **(2)** Planification, Plan B & fiches repères → **(3)** Observation du réel (< 1 min, 5 états finaux + _Décalé_ + _Spontanée_, imprévus, Feeling Scale) → **(4)** Espace Bilan lisible → **(5)** Ajustement autonome S+1. **Couche sociale (H2)** en appui transversal facultatif.
 - **Hypothèse H1 (ajustement individuel, Figure 4 & Annexe E.2)** — classement strict **0 → 4** :
   - **(0) Exclu et purgé** : retrait du consentement.
   - **(1) Non évaluable** : arrêt avant J14 hors lourdeur de saisie, ou 0 imprévu sur 4 semaines.
-  - **(2) Cas favorable** : imprévu suivi d’un ajustement tracé (*Adapté, Décalé, Repos choisi, Plan B ou semaine-type*) + retour positif + saisie acceptable (`≤ 3/5`), sans contradiction.
+  - **(2) Cas favorable** : imprévu suivi d’un ajustement tracé (_Adapté, Décalé, Repos choisi, Plan B ou semaine-type_) + retour positif + saisie acceptable (`≤ 3/5`), sans contradiction.
   - **(3) Cas défavorable** : imprévu non géré avec retour négatif, ou abandon parce que la saisie est trop lourde (critère `E1` strict sur la saisie), sans retour positif.
-  - **(4) Cas mixte (résiduel)** : signaux partagés, écart traces/bilan, avis neutre, ou **bilan T1 manquant après J14** (*Option A verrouillée*).
+  - **(4) Cas mixte (résiduel)** : signaux partagés, écart traces/bilan, avis neutre, ou **bilan T1 manquant après J14** (_Option A verrouillée_).
   - **Verdict pilote (`≥ 5` évaluables)** : H1 soutenue si `favorables > 50 %`, non soutenue si `défavorables ≥ favorables` (**avec au moins 1 cas défavorable**), sinon non tranchée.
 - **Hypothèse H2 (volet social exploratoire, 5 mécanismes évalués à part)** : encourageant si **`≥ 3` utilisateurs effectifs**, **`> 50 %` d’effet Favorable** (motivation ou maintien sans Défavorable sur l’autre) et **0 pression sociale négative**.
 
@@ -74,4 +74,4 @@
 5. **« Où est la preuve de faisabilité technique et de sécurité de votre MVP au L2 ? »**  
    → Architecture PWA React/TypeScript déjà amorcée (livrée en V2 au L3 le 10 février) avec socle déjà vérifié sur `99/99` suites RLS (811 tests d’isolation), `7/7` parcours 2FA admin et `0` alerte critique axe-core sur 13 écrans prototypes ; RGAA manuel, confirmation région UE et AIPD complète sont planifiés avant J0.
 6. **« Quelle est votre contribution personnelle face aux IA déclarées en Annexe H ? »**  
-   → Problématique, terrain exploratoire (N = 19), modèle H1/H2 en 5 étapes, arbitrage *non prescriptif + zéro pénalité*, conception des règles H1/H2, vérification directe de toutes les sources (37 DOI Crossref + 20 textes intégraux OA + relecture croisée externe) et contrôle permanent de chaque ligne produite.
+   → Problématique, terrain exploratoire (N = 19), modèle H1/H2 en 5 étapes, arbitrage _non prescriptif + zéro pénalité_, conception des règles H1/H2, vérification directe de toutes les sources (37 DOI Crossref + 20 textes intégraux OA + relecture croisée externe) et contrôle permanent de chaque ligne produite.

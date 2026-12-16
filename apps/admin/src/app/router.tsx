@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { createBrowserRouter, Link, Outlet, useNavigate } from 'react-router';
+import { createBrowserRouter, Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { signOut } from '@myrte/database';
+import { MoonIcon, MyrteFlower, SunIcon } from '@myrte/ui';
 import { supabase } from '../lib/supabase';
+import { useAdminTheme } from './useAdminTheme';
 import { AdminAal2Gate, AdminRoleGate, useAdminRoles } from '../auth/AdminAal2Gate';
 import { SignInPage } from '../pages/SignInPage';
 import { MfaPage } from '../pages/MfaPage';
@@ -24,6 +26,8 @@ function RoleAwareHome() {
 function Shell() {
   const roles = useAdminRoles();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { theme, toggle } = useAdminTheme();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const researcher = roles.includes('researcher_admin');
@@ -48,40 +52,80 @@ function Shell() {
     }
   }
 
+  const navLinkClass = (to: string): string | undefined =>
+    location.pathname === to || (to !== '/' && location.pathname.startsWith(`${to}/`))
+      ? 'is-active'
+      : undefined;
+
   return (
-    <main id="main-content">
-      <nav aria-label="Administration Myrte">
-        <Link to="/">Accueil</Link>
-        {researcher ? (
-          <>
-            {' · '}
-            <Link to="/participants">Participants</Link>
-            {' · '}
-            <Link to="/h1">H1</Link>
-            {' · '}
-            <Link to="/h2">H2</Link>
-            {' · '}
-            <Link to="/etude">Étude</Link>
-            {' · '}
-            <Link to="/exports">Exports</Link>
-          </>
-        ) : null}
-        {technical ? (
-          <>
-            {' · '}
-            <Link to="/technique">Technique</Link>
-          </>
-        ) : null}
-        {' · '}
-        <Link to="/parametres">Paramètres</Link>
-        {' · '}
-        <button type="button" onClick={() => void onSignOut()} disabled={signingOut}>
-          {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
-        </button>
-      </nav>
-      {signOutError ? <p role="alert">{signOutError}</p> : null}
-      <Outlet />
-    </main>
+    <div className="mv admin-shell" data-theme={theme}>
+      <header className="admin-top">
+        <Link to="/" className="admin-brand">
+          <MyrteFlower size={30} />
+          <span>
+            Myrte <small>Administration</small>
+          </span>
+        </Link>
+        <nav className="admin-nav" aria-label="Administration Myrte">
+          <Link to="/" className={navLinkClass('/')}>
+            Accueil
+          </Link>
+          {researcher ? (
+            <>
+              <Link to="/participants" className={navLinkClass('/participants')}>
+                Participants
+              </Link>
+              <Link to="/h1" className={navLinkClass('/h1')}>
+                H1
+              </Link>
+              <Link to="/h2" className={navLinkClass('/h2')}>
+                H2
+              </Link>
+              <Link to="/etude" className={navLinkClass('/etude')}>
+                Étude
+              </Link>
+              <Link to="/exports" className={navLinkClass('/exports')}>
+                Exports
+              </Link>
+            </>
+          ) : null}
+          {technical ? (
+            <Link to="/technique" className={navLinkClass('/technique')}>
+              Technique
+            </Link>
+          ) : null}
+          <Link to="/parametres" className={navLinkClass('/parametres')}>
+            Paramètres
+          </Link>
+        </nav>
+        <div className="admin-top-actions">
+          <button
+            type="button"
+            className="iconbtn"
+            onClick={toggle}
+            aria-label={theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'}
+          >
+            {theme === 'dark' ? (
+              <SunIcon className="ic" size={18} />
+            ) : (
+              <MoonIcon className="ic" size={18} />
+            )}
+          </button>
+          <button
+            type="button"
+            className="btn line"
+            onClick={() => void onSignOut()}
+            disabled={signingOut}
+          >
+            {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
+          </button>
+        </div>
+      </header>
+      <main id="main-content" className="admin-main">
+        {signOutError ? <p role="alert">{signOutError}</p> : null}
+        <Outlet />
+      </main>
+    </div>
   );
 }
 

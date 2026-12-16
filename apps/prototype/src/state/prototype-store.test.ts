@@ -1,25 +1,58 @@
 import { describe, expect, it } from 'vitest';
 import {
+  acceptFriendRequest,
   activatePlanB,
   adaptSession,
+  addBodyMetricEntry,
   addFeedComment,
   addGoal,
   addRoutineSlot,
   addSundaySession,
+  blockMember,
   computeWeeklyKpis,
+  createCustomChallenge,
   createInitialPrototypeStore,
+  createLocalOuting,
+  deferQuestionnaireBanner,
+  deleteAccountDemo,
+  deleteBodyMetricEntry,
   deleteGoal,
+  deleteSession,
+  editGoal,
+  editSession,
+  getPersonaStudy,
   incrementAxelPullups,
+  joinOutingInRoutine,
+  leaveOutingInRoutine,
   loadPrototypeStore,
   markSessionRestOrCancel,
   publishStoryCardToFeed,
+  reEnrollInStudy,
+  removeFriend,
+  restoreRemovedFriend,
   revertSessionToPlanned,
   savePrototypeStore,
+  saveQuestionnaireSubmission,
+  saveWeeklyReview,
+  setBodyMetricsConsent,
+  setPersonaStudyEnrollment,
   setWeekMode,
+  signInDemo,
+  signOutDemo,
+  toggleCloseFriendReciprocal,
   toggleFeedReaction,
+  triggerUserSos,
+  unblockMember,
+  updateProfileIdentity,
+  updateSessionFeeling,
   validateSessionAsPlanned,
+  voteOnTrend,
+  withdrawFromStudy,
   STORE_STORAGE_KEY,
 } from './prototype-store';
+import { buildAdminCohortCsv } from '../analytics/admin-export';
+import { ADMIN_COHORT_SEED } from '../data/admin-cohort-seed';
+import { buildSessionsCsvString } from '../utils/personal-export';
 import type { StorageLike } from './prototype-state';
 
 function createMemoryStorage(): StorageLike {
@@ -277,6 +310,7 @@ describe('prototype-store', () => {
     expect(hydrated.bingoCells.length).toBeGreaterThan(0);
     expect(hydrated.challengeCounters.axelEffortKm).toBe(21);
     expect(hydrated.notificationPrefs).toEqual({
+      webPushEnabled: false,
       sosCloseFriends: true,
       sundayWrapUp: true,
       gentleSlotReminder: false,
@@ -311,5 +345,240 @@ describe('prototype-store', () => {
       isPrivateForAuthor: false,
     });
     expect(store.feedPosts[0]?.comments).toHaveLength(1);
+  });
+
+  it('supports study withdrawal, account sign-out/deletion, and questionnaires persistence', () => {
+    let store = createInitialPrototypeStore();
+    store = saveQuestionnaireSubmission(store, 'j14', {
+      submittedAt: '2026-12-04T18:00:00Z',
+      voletA: { A1: 4 },
+      b1Score: 8,
+      c1Load: 2,
+      c2aPlanB: '5',
+      c2bGuides: '4',
+      c3SocialEffect: { circle: '4' },
+      c4Pressure: 1,
+      c5OpenNote: 'Très utile',
+    });
+    expect(store.questionnaires.j14?.b1Score).toBe(8);
+
+    store = deferQuestionnaireBanner(store);
+    expect(store.questionnaires.deferredUntil).toBeTruthy();
+
+    store = saveQuestionnaireSubmission(store, 'voletE', {
+      submittedAt: '2026-12-04T18:05:00Z',
+      selectedReasons: ['L’application ne me convenait pas (phrase optionnelle)'],
+      reasonOtherText: 'Trop occupé en décembre',
+    });
+    expect(store.questionnaires.voletE?.reasonOtherText).toBe('Trop occupé en décembre');
+
+    store = withdrawFromStudy(store, 'purge_before_publication', 'Pause perso');
+    expect(store.studyOptIn).toBe(false);
+    expect(store.studyStatus).toBe('withdrawn');
+    expect(store.questionnaires.j14).toBeUndefined();
+
+    store = reEnrollInStudy(store);
+    expect(store.studyOptIn).toBe(true);
+    expect(store.studyStatus).toBe('active');
+
+    store = signOutDemo(store);
+    expect(store.authDemo.status).toBe('signed_out');
+    store = signInDemo(store, 'testeur@myrte.fr');
+    expect(store.authDemo.status).toBe('signed_in');
+    expect(store.authDemo.email).toBe('testeur@myrte.fr');
+
+    store = deleteAccountDemo(store);
+    expect(store.authDemo.status).toBe('account_deleted');
+    expect(store.studyOptIn).toBe(false);
+  });
+
+  it('handles -5..+5 Feeling Scale, CRUD sessions/goals/body metrics, social reciprocity, outings, and CSV export', () => {
+    let store = createInitialPrototypeStore();
+    store = updateSessionFeeling(store, 'ax-s4-1', -4);
+    expect(store.sessions.find((s) => s.id === 'ax-s4-1')?.feelingScale).toBe(-4);
+
+    store = editSession(store, 'ax-s4-3', { title: 'Footing ajusté', plannedMinutes: 35 });
+    expect(store.sessions.find((s) => s.id === 'ax-s4-3')?.title).toBe('Footing ajusté');
+    const countBeforeDel = store.sessions.length;
+    store = deleteSession(store, 'ax-s4-4');
+    expect(store.sessions).toHaveLength(countBeforeDel - 1);
+
+    store = editGoal(store, 'goal-axel-pullups', { targetValue: 5 });
+    expect(store.goals.find((g) => g.id === 'goal-axel-pullups')?.targetValue).toBe(5);
+
+    store = setBodyMetricsConsent(store, 'prisca', true);
+    store = addBodyMetricEntry(store, 'prisca', { label: '04/12', weightKg: 61.2, waistCm: 71 });
+    expect(store.bodyMetrics.prisca.weightKg).toHaveLength(1);
+    store = deleteBodyMetricEntry(store, 'prisca', 'weight', 0);
+    expect(store.bodyMetrics.prisca.weightKg).toHaveLength(0);
+
+    const firstReq = store.friendRequests[0]!;
+    store = acceptFriendRequest(store, firstReq.id);
+    expect(store.closeFriendIds).toContain(firstReq.memberId);
+
+    store = toggleCloseFriendReciprocal(store, 'marie', 'propose');
+    expect(store.pendingCloseFriendIds).toContain('marie');
+    store = toggleCloseFriendReciprocal(store, 'marie', 'simulate_accept');
+    expect(store.closeFriendIds).toContain('marie');
+    store = toggleCloseFriendReciprocal(store, 'marie', 'confirm_remove');
+    expect(store.closeFriendIds).not.toContain('marie');
+
+    store = blockMember(store, 'thomas');
+    expect(store.blockedMemberIds).toContain('thomas');
+    store = unblockMember(store, 'thomas');
+    expect(store.blockedMemberIds).not.toContain('thomas');
+
+    store = createLocalOuting(store, {
+      title: 'Marche canal test',
+      city: 'Nancy',
+      dayLabel: 'Samedi',
+      fixedTime: '10:00',
+      sportId: 'walking',
+      sportLabel: 'Marche active / Rando',
+      minutes: 45,
+      km: 5,
+      organizer: 'Axel M.',
+    });
+    const customOutId = store.customOutings[0]!.id;
+    store = joinOutingInRoutine(store, 'axel', {
+      id: 'out-canal-marne',
+      title: 'Marche Canal',
+      dayLabel: 'Dimanche',
+      fixedTime: '09:30',
+      sportId: 'walking',
+      sportLabel: 'Marche',
+      minutes: 50,
+      km: 5,
+      socialContext: 'group',
+    });
+    expect(store.joinedOutingIds).toContain('out-canal-marne');
+    store = leaveOutingInRoutine(store, 'out-canal-marne');
+    expect(store.joinedOutingIds).not.toContain('out-canal-marne');
+    expect(customOutId).toBeTruthy();
+
+    store = createCustomChallenge(store, {
+      title: 'Relais décembre',
+      format: 'relay',
+      duration: '4w',
+      startMode: 'today',
+      targetSummary: 'Relais de constance',
+      participantIds: ['axel', 'prisca'],
+      createdByPersona: 'axel',
+    });
+    expect(store.customChallenges).toHaveLength(1);
+
+    store = saveWeeklyReview(store, 'axel', {
+      weekLabel: 'Semaine S4',
+      whatHelped: 'Plan B',
+      whatComplicated: 'Pluie',
+      wantsChange: 'no',
+    });
+    store = voteOnTrend(store, 'trend-social', 'relevant');
+    expect(store.trendVotes['trend-social']).toBe('relevant');
+
+    const csv = buildSessionsCsvString('axel', store);
+    expect(csv).toContain('Semaine;Jour;Sport');
+    expect(csv).toContain('Footing ajusté');
+  });
+
+  it('guarantees V3.3 regressions: new_user isolation, SOS senderId, signOut purge, regularity addGoal, outing participants, and per-persona study', () => {
+    let store = createInitialPrototypeStore();
+
+    // 1. new_user isolation from Axel
+    const axelWeightBefore = store.bodyMetrics.axel.weightKg.length;
+    store = updateProfileIdentity(store, 'new_user', { firstName: 'Nadia', city: 'Nancy' });
+    store = setBodyMetricsConsent(store, 'new_user', false);
+    store = setPersonaStudyEnrollment(store, 'new_user', true);
+    expect(store.profileOverrides.axel.firstName).toBe('Axel');
+    expect(store.bodyMetrics.axel.weightKg).toHaveLength(axelWeightBefore);
+    expect(getPersonaStudy(store, 'new_user').optIn).toBe(true);
+
+    // 2. SOS records senderId cleanly
+    store = triggerUserSos(store, 'axel', 'Axel', 'Sortie Mercredi', 'Petite baisse d’élan');
+    expect(store.sosAlerts[0]?.senderId).toBe('axel');
+
+    // 3. signOutDemo purges offline drafts flags cleanly
+    store = {
+      ...store,
+      offlineDemo: { ...store.offlineDemo, simulatedOffline: true, pendingSyncCount: 3 },
+      authDemo: { ...store.authDemo, hasUnsyncedDrafts: true },
+    };
+    store = signOutDemo(store);
+    expect(store.authDemo.status).toBe('signed_out');
+    expect(store.authDemo.hasUnsyncedDrafts).toBe(false);
+    expect(store.offlineDemo.simulatedOffline).toBe(false);
+    expect(store.offlineDemo.pendingSyncCount).toBe(0);
+
+    // 4. Adding a regularity goal syncs progress immediately
+    store = addGoal(store, {
+      personaId: 'axel',
+      category: 'regularity',
+      title: 'Objectif régularité secondaire',
+      currentValue: 0,
+      targetValue: 16,
+      unit: 'séances',
+      deadlineMode: 'free',
+      deadlineLabel: 'À mon rythme',
+      visibility: 'friends',
+    });
+    const addedReg = store.goals.find((g) => g.title === 'Objectif régularité secondaire');
+    expect(addedReg?.currentValue).toBeGreaterThan(0);
+
+    // 5. createLocalOuting starts at 1 participant and creates routine + S4 session
+    const slotsBefore = store.routineSlots.length;
+    const sessBefore = store.sessions.length;
+    store = createLocalOuting(
+      store,
+      {
+        title: 'Marche test P1',
+        city: 'Lunéville',
+        dayLabel: 'Dimanche',
+        fixedTime: '09:00',
+        sportId: 'walking',
+        sportLabel: 'Marche active / Rando',
+        minutes: 40,
+        km: 4,
+        organizer: 'Axel M.',
+      },
+      'axel',
+    );
+    expect(store.customOutings[0]?.participantsCount).toBe(1);
+    expect(store.joinedOutingIds).toContain(store.customOutings[0]!.id);
+    expect(store.routineSlots).toHaveLength(slotsBefore + 1);
+    expect(store.sessions).toHaveLength(sessBefore + 1);
+
+    // 6. Per-persona study withdrawal does not silently overwrite other personas
+    store = withdrawFromStudy(store, 'keep_anonymized', 'Pause', 'prisca');
+    expect(getPersonaStudy(store, 'prisca').status).toBe('withdrawn');
+    expect(getPersonaStudy(store, 'stephane').status).toBe('active');
+
+    // 7. External friend request acceptance & removed friend restoration
+    const ninaReq = store.friendRequests.find((r) => r.memberId === 'nina');
+    expect(ninaReq).toBeTruthy();
+    store = acceptFriendRequest(store, ninaReq!.id);
+    expect(store.acceptedExternalFriends.some((m) => m.id === 'nina')).toBe(true);
+
+    store = removeFriend(store, 'florian');
+    expect(store.removedFriendIds).toContain('florian');
+    store = restoreRemovedFriend(store, 'florian');
+    expect(store.removedFriendIds).not.toContain('florian');
+  });
+
+  it('exports a pseudonymized UTF-8 semicolon CSV for the H1 cohort without personal identifiers', () => {
+    const csv = buildAdminCohortCsv(ADMIN_COHORT_SEED);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+
+    const lines = csv.replace(/^\uFEFF/, '').split('\r\n');
+    expect(lines).toHaveLength(11);
+    expect(lines[0]).toBe(
+      'ID;Jalon;A_initial_pct;A_actif_pct;D_adapt_pct;M_adapt_min;Obstacles;Ajustements_traces;C1_charge;C2a_planB;D1_global;D2_positif;D3_ajuste;J14;J28;Volet_E;Classification_H1',
+    );
+    expect(lines[1]?.startsWith('P01;')).toBe(true);
+    expect(lines[10]?.startsWith('P10;')).toBe(true);
+
+    expect(csv).not.toContain('@');
+    expect(csv).not.toContain('Axel');
+    expect(csv).not.toContain('Prisca');
+    expect(csv).not.toContain('Stéphane');
   });
 });

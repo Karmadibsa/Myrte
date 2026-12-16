@@ -18,8 +18,8 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo [Myrte] Serveur local de la maquette V3 sur http://localhost:5175
+echo [Myrte] Serveur local de la maquette V3 sur http://127.0.0.1:5175 (retours -> .local-feedback\retours.md)
 echo [Myrte] Appuyez sur Ctrl+C pour arreter le serveur apres la presentation.
-start "" "http://localhost:5175"
-python -m http.server 5175 --bind 127.0.0.1 --directory "%DIST_DIR%"
+start "" "http://127.0.0.1:5175"
+python "%REPO_ROOT%\scripts\serve-prototype-local.py" --port 5175
 endlocal

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
 import process from 'node:process';
@@ -559,7 +560,16 @@ for (const file of files.filter(
     );
 }
 
-if (files.some((file) => relative(root, file) === '.env')) {
+let envTracked = false;
+try {
+  execFileSync('git', ['ls-files', '--error-unmatch', '.env'], { cwd: root, stdio: 'ignore' });
+  envTracked = true;
+} catch (cause) {
+  if (cause && typeof cause === 'object' && 'code' in cause && cause.code === 'ENOENT') {
+    envTracked = files.some((file) => relative(root, file) === '.env');
+  }
+}
+if (envTracked) {
   failures.push('.env: real environment file must never be committed');
 }
 

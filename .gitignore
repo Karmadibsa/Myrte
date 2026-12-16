@@ -19,3 +19,4 @@ Thumbs.db
 .vscode/
 # Diagnostics are local artifacts, never source-controlled.
 reports/
+.local-feedback/

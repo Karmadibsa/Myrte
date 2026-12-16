@@ -1,0 +1,328 @@
+/* Site vitrine : présente Myrte avec de vrais objets manipulables (carte de séance, Sankey),
+   jamais une fausse capture d'écran. Liste d'attente via Netlify Forms. */
+import { useMemo, useState, type JSX } from 'react';
+import {
+  BerryIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  MyrteFlower,
+  RunIcon,
+  SlidersIcon,
+  UndoIcon,
+} from '@myrte/ui';
+import { createInitialSessions } from '../../data/cercle-axel-seed';
+import { useMyrte, withViewTransition } from '../model';
+import { fictionalize } from '../fiction';
+import { saveWaitlistEntry } from '../research-inbox';
+import { SankeySvg } from '../screens/Bilan';
+import { sankeyStory, type SkNodeId } from '../sankey-model';
+
+export function Vitrine(): JSX.Element {
+  const { setUi, ui, nm } = useMyrte();
+  const axel = useMemo(() => {
+    const list = createInitialSessions().filter((s) => s.personaId === 'axel');
+    return ui.edition === 'public' ? fictionalize(list) : list;
+  }, [ui.edition]);
+  const [pick, setPick] = useState<SkNodeId | null>(null);
+  const isPublic = ui.edition === 'public';
+  const start = (): void => {
+    if (isPublic && ui.missions) {
+      const ev = new CustomEvent('myrte:open-missions', { cancelable: true });
+      if (!window.dispatchEvent(ev)) return;
+    }
+    withViewTransition(() => setUi({ screen: 'onboarding', persona: 'new_user' }));
+  };
+  const demo = (): void =>
+    withViewTransition(() => setUi({ screen: 'app', persona: 'axel', tab: 'today' }));
+
+  return (
+    <div className="site" data-feedback-screen="Vitrine">
+      <div className="lagoon" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <header className="site-nav">
+        <a className="brand" href="#top" aria-label="Myrte, accueil">
+          <MyrteFlower size={34} anim="enter" />
+          <span>Myrte</span>
+        </a>
+        <nav aria-label="Sections de la page">
+          <a href="#principe">Le principe</a>
+          <a href="#bilan">Le bilan</a>
+          <a href="#etude">L’étude</a>
+        </nav>
+        <button type="button" className="btn now" onClick={isPublic ? start : demo}>
+          {isPublic ? 'Tester Myrte' : 'Explorer la démo'}
+        </button>
+      </header>
+
+      <main id="top">
+        <section className="hero">
+          <div className="hero-txt">
+            <p className="kick rv">Sport et régularité · sans culpabilité</p>
+            <h1 className="display rv" style={{ ['--i' as string]: 1 }}>
+              Bouger à son rythme.
+            </h1>
+            <p className="hero-sub rv" style={{ ['--i' as string]: 2 }}>
+              Observer, comprendre, ajuster. Myrte garde ta semaine de sport debout quand la vie
+              déborde : un Plan B préparé à froid, des séances adaptées qui comptent, un cercle de
+              proches qui encourage sans classer.
+            </p>
+            <div className="hero-cta rv" style={{ ['--i' as string]: 3 }}>
+              <button type="button" className="btn now big" onClick={isPublic ? start : demo}>
+                {isPublic ? 'Tester Myrte (10 min)' : 'Explorer la démo'}
+              </button>
+              {isPublic ? null : (
+                <button type="button" className="btn line big" onClick={start}>
+                  Parcours d’inscription
+                </button>
+              )}
+              {isPublic ? null : (
+                <button
+                  type="button"
+                  className="btn line big only-d"
+                  onClick={() => {
+                    setUi({ viewport: 'phone' });
+                    demo();
+                  }}
+                >
+                  Vue téléphone
+                </button>
+              )}
+            </div>
+          </div>
+          <HeroCard />
+        </section>
+
+        <section className="principles" id="principe" aria-labelledby="pr">
+          <h2 className="h2 sec-title" id="pr">
+            Trois idées simples
+          </h2>
+          <ol>
+            <li className="rv" style={{ ['--i' as string]: 1 }}>
+              <span className="pnum num">01</span>
+              <div>
+                <h3 className="h3">
+                  <BerryIcon size={20} /> Un Plan B pour chaque créneau
+                </h3>
+                <p>
+                  Préparé à froid, quand tout va bien. Le soir où le travail déborde, il est là, en
+                  un geste.
+                </p>
+              </div>
+            </li>
+            <li className="rv" style={{ ['--i' as string]: 2 }}>
+              <span className="pnum num">02</span>
+              <div>
+                <h3 className="h3">
+                  <SlidersIcon className="ic" size={20} /> Adapter, c’est tenir
+                </h3>
+                <p>
+                  Vingt minutes au lieu de quarante comptent. Un repos choisi aussi. Ailleurs, ce
+                  serait un échec ; ici, c’est une séance sauvée.
+                </p>
+              </div>
+            </li>
+            <li className="rv" style={{ ['--i' as string]: 3 }}>
+              <span className="pnum num">03</span>
+              <div>
+                <h3 className="h3">Un cercle, pas un classement</h3>
+                <p>
+                  Tes proches voient que tu as bougé, pas qui est premier. Un coup de mou ? Un
+                  bouton, et ils t’envoient un mot.
+                </p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section className="site-bilan glass" id="bilan" aria-labelledby="sb">
+          <div>
+            <p className="kick">Le bilan du mois, tel quel</p>
+            <h2 className="h2" id="sb">
+              Du prévu au réel
+            </h2>
+            <p className="lead">
+              {sankeyStory(axel)} Lis le schéma de gauche à droite et touche un ruban : ce sont les
+              données de {nm('Axel')}, personnage fictif de la démo.
+            </p>
+          </div>
+          <SankeySvg sessions={axel} active={pick} onPick={setPick} />
+        </section>
+
+        <section className="study" id="etude" aria-labelledby="et">
+          <div>
+            <p className="kick">Mémoire MBA2 · Epitech</p>
+            <h2 className="h2" id="et">
+              Une étude de quatre semaines, facultative
+            </h2>
+            <p className="lead">
+              Myrte cherche à savoir si un Plan B préparé à l’avance et un cercle de proches aident
+              à garder un rythme. La participation est volontaire, pseudonymisée et révocable en un
+              clic.
+            </p>
+          </div>
+          <Waitlist />
+        </section>
+      </main>
+      <footer className="site-foot">
+        <div className="foot-meta">
+          <span>Myrte · maquette de test, données fictives</span>
+          <span>Aucun traceur, aucun cookie publicitaire</span>
+        </div>
+        <details className="more site-legal">
+          <summary>
+            <ChevronDownIcon className="ic" size={16} /> Mentions légales et confidentialité
+          </summary>
+          <div className="stack">
+            <p className="small">
+              <b>Éditeur :</b> projet de mémoire MBA2 EPITECH porté par Axel Momper. Les profils et
+              séances présentés dans cette démonstration sont entièrement fictifs.
+            </p>
+            <p className="small">
+              <b>Tests d’utilisabilité :</b> avec ton accord explicite, seuls les écrans visités,
+              les boutons touchés, le temps passé et tes réponses aux questions sont enregistrés. Ce
+              que tu saisis dans les champs de l’application n’est jamais collecté.
+            </p>
+            <p className="small">
+              <b>Liste d’attente bêta :</b> ton e-mail sert uniquement à te prévenir du lancement de
+              la bêta, puis est supprimé. Droit d’accès, de rectification et d’effacement sur
+              demande (ou réclamation auprès de la CNIL).
+            </p>
+          </div>
+        </details>
+      </footer>
+    </div>
+  );
+}
+
+/* Une vraie carte de séance, manipulable. */
+function HeroCard(): JSX.Element {
+  const { nm } = useMyrte();
+  const [st, setSt] = useState<'pending' | 'done' | 'planb'>('pending');
+  return (
+    <div className="hero-obj rv" style={{ ['--i' as string]: 4 }}>
+      <section className={`session s-${st}`} aria-label="Exemple de séance">
+        {st !== 'pending' ? <span className="flood" aria-hidden="true" /> : null}
+        <div className="txt">
+          <p className="kick">
+            {st === 'pending'
+              ? 'Ce soir · 18 h 30'
+              : st === 'done'
+                ? 'Faite comme prévu'
+                : 'Sauvée par le Plan B'}
+          </p>
+          <p className="poster">{st === 'planb' ? 'Footing 25 min' : nm('Sortie Blablarun')}</p>
+          <p className="meta">
+            <span>
+              <RunIcon className="ic" size={15} /> Course
+            </span>
+            <span>7 km</span>
+          </p>
+        </div>
+        <p className="big num">
+          {st === 'planb' ? 25 : 45}
+          <small>min</small>
+        </p>
+      </section>
+      <div className="hero-act">
+        {st === 'pending' ? (
+          <>
+            <button type="button" className="go" onClick={() => setSt('done')}>
+              <i>
+                <CheckIcon />
+              </i>
+              <span>J’ai bougé</span>
+            </button>
+            <button type="button" className="later glass" onClick={() => setSt('planb')}>
+              <BerryIcon size={18} />
+              <b>Prendre mon Plan B</b>
+            </button>
+          </>
+        ) : (
+          <button type="button" className="later glass" onClick={() => setSt('pending')}>
+            <UndoIcon className="ic" size={18} />
+            <b>Revenir en arrière</b>
+          </button>
+        )}
+      </div>
+      <p className="hint">Essaie : c’est la vraie carte de l’application.</p>
+    </div>
+  );
+}
+
+function Waitlist(): JSX.Element {
+  const [email, setEmail] = useState('');
+  const [ok, setOk] = useState(false);
+  const [state, setState] = useState<'idle' | 'sent' | 'error'>('idle');
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return (
+    <form
+      className="waitlist glass"
+      name="myrte-waitlist"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!valid || !ok) return;
+        const cleanEmail = email.trim().toLowerCase();
+        const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+        saveWaitlistEntry(cleanEmail, isLocalHost ? 'local' : 'vitrine');
+        try {
+          if (isLocalHost) {
+            await fetch('/__local-waitlist', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: cleanEmail, consent: 'oui' }),
+            });
+          } else {
+            const r = await fetch('/__forms.html', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({
+                'form-name': 'myrte-waitlist',
+                'bot-field': '',
+                email: cleanEmail,
+                consent: 'oui',
+              }).toString(),
+            });
+            if (!r.ok) throw new Error('envoi');
+          }
+          setState('sent');
+        } catch {
+          setState('error');
+        }
+      }}
+    >
+      {state === 'sent' ? (
+        <p className="note ok" role="status">
+          C’est noté. Tu seras prévenu de l’ouverture de la bêta, puis ton adresse sera supprimée.
+        </p>
+      ) : (
+        <>
+          <label className="field">
+            <span>Être prévenu de la bêta</span>
+            <input
+              className="input"
+              type="email"
+              inputMode="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              placeholder="ton@email.fr"
+            />
+          </label>
+          <label className="check small">
+            <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+            <span>Mon e-mail sert uniquement à me prévenir de la bêta.</span>
+          </label>
+          {state === 'error' ? (
+            <p className="err">L’envoi n’a pas marché. Réessaie dans un instant.</p>
+          ) : null}
+          <button type="submit" className="btn now" disabled={!valid || !ok}>
+            Me prévenir
+          </button>
+        </>
+      )}
+    </form>
+  );
+}
