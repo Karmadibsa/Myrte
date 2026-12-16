@@ -75,6 +75,7 @@ export function SignedOut(): JSX.Element {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
+                placeholder="ton@email.fr"
               />
             </label>
             <label className="field">

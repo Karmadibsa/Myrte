@@ -55,7 +55,7 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'sankey',
     title: 'Dans ton bilan, affiche les séances sauvées par le Plan B.',
-    hint: 'Le schéma « Du prévu au réel » se touche.',
+    hint: 'Sur téléphone, ouvre « Flux », puis touche « Plan B » sur le schéma « Du prévu au réel ».',
     done: (e, d) => e === 'sankey.filter' && d === 'plan_b_rescheduled',
   },
   {
@@ -187,17 +187,28 @@ const SCREEN_NAMES: Record<string, string> = {
 };
 
 export function MissionsPanel(): JSX.Element | null {
-  const { ui, onEvent, setUi, nm } = useMyrte();
+  const { ui, onEvent, setUi, nm, toast } = useMyrte();
   const [st, setSt] = useState<MissionState>(() => loadState(ui.edition));
   const [open, setOpen] = useState(
     () => !(ui.screen === 'vitrine' && loadState(ui.edition).phase === 'welcome'),
   );
+  const [ping, setPing] = useState(false);
   const stRef = useRef(st);
   stRef.current = st;
   const sentPartial = useRef(-1);
   /* Une seule avance par note, même si le testeur touche deux fois. */
   const advanceTimer = useRef<number | undefined>(undefined);
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (st.phase !== 'doing' || open) return undefined;
+    const t0 = window.setTimeout(() => setPing(true), 16);
+    const t1 = window.setTimeout(() => setPing(false), 960);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearTimeout(t1);
+    };
+  }, [st.phase, st.index, open]);
 
   useEffect(() => {
     const onOpenMissions = (ev: Event): void => {
@@ -388,7 +399,8 @@ export function MissionsPanel(): JSX.Element | null {
   };
   const free = st.session?.mode === 'libre';
   const nextMission = (): void => {
-    const last = stRef.current.index + 1 >= MISSIONS.length;
+    const prevIdx = stRef.current.index;
+    const last = prevIdx + 1 >= MISSIONS.length;
     setSt((s) => {
       if (!s.session) return s;
       if (s.index + 1 >= MISSIONS.length) return { ...s, phase: 'final' };
@@ -400,6 +412,9 @@ export function MissionsPanel(): JSX.Element | null {
         session: startMission(s.session, next),
       };
     });
+    if (prevIdx === 0) {
+      toast(`Mission 2 : tu es maintenant dans le compte de ${nm('Axel')} (3 semaines d’usage).`);
+    }
     setOpen(last);
   };
   const giveUp = (): void => {
@@ -464,7 +479,7 @@ export function MissionsPanel(): JSX.Element | null {
         <div className="missions-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
       ) : null}
       <aside
-        className={`missions glass${open ? ' open' : ''}${modal ? ' modal' : ''}`}
+        className={`missions glass${open ? ' open' : ''}${modal ? ' modal' : ''}${ping ? ' ping' : ''}`}
         data-feedback-ignore="true"
         aria-label="Missions de test"
         aria-live="polite"
@@ -494,6 +509,9 @@ export function MissionsPanel(): JSX.Element | null {
             {st.phase === 'doing' && m && !open ? <b>{m.title}</b> : null}
             {st.phase === 'free' && !open ? <b>Touche ici quand tu as fini</b> : null}
           </span>
+          {!open && (st.phase === 'doing' || st.phase === 'welcome') ? (
+            <span className="m-cue">{st.phase === 'doing' ? 'Aide' : 'Ouvrir'}</span>
+          ) : null}
           <span className="m-bar" aria-hidden="true">
             <i
               style={{ width: `${((st.session?.missions.length ?? 0) / MISSIONS.length) * 100}%` }}

@@ -381,6 +381,10 @@ body {
   .mv .only-d {
     display: none !important;
   }
+  .mv .pane.on.rv {
+    animation-delay: 0ms;
+    animation-duration: 220ms;
+  }
 }
 .mv .seg.only-m,
 .mv .rv.only-m.seg {
@@ -1787,6 +1791,53 @@ body {
   bottom: auto;
   top: max(6px, env(safe-area-inset-top));
 }
+.mv.is-phone .m-head {
+  min-height: 46px;
+  padding: 6px 12px;
+}
+.mv.is-phone .m-title b {
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+@media (max-width: 1359px) {
+  .mv.is-desk .missions:not(.modal) {
+    bottom: 84px;
+  }
+}
+.mv .m-cue {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--flag) 16%, transparent);
+  color: #7a3a00;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.mv[data-theme='dark'] .m-cue {
+  color: #ffc58f;
+}
+.mv .missions.ping {
+  animation: mv-mission-ping 900ms var(--ease);
+}
+@keyframes mv-mission-ping {
+  0% {
+    box-shadow:
+      var(--lift),
+      0 0 0 2px var(--flag),
+      0 0 0 0 color-mix(in srgb, var(--flag) 55%, transparent);
+  }
+  70% {
+    box-shadow:
+      var(--lift),
+      0 0 0 2px var(--flag),
+      0 0 0 12px transparent;
+  }
+  100% {
+    box-shadow:
+      var(--lift),
+      0 0 0 2px var(--flag);
+  }
+}
 .mv .m-head {
   position: relative;
   width: 100%;
@@ -2236,9 +2287,9 @@ body {
   display: grid;
   gap: 2px;
 }
-/* Sur téléphone, le panneau de missions a sa place réservée en haut : il ne cache jamais l'écran. */
+/* Sur téléphone, le panneau de missions a sa place réservée en haut : il ne cache jamais l'écran ni la barre du haut. */
 .mv.is-phone.has-missions > :is(.mv-app, .site, .onb, .gate) {
-  padding-top: 64px;
+  padding-top: calc(96px + env(safe-area-inset-top));
 }
 .mv .sk-hit {
   outline: none;
