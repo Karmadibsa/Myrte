@@ -1,5 +1,7 @@
-import { createBrowserRouter, Link, Navigate, Outlet } from 'react-router';
+import { useState } from 'react';
+import { createBrowserRouter, Link, Navigate, Outlet, useLocation } from 'react-router';
 import { MoonIcon, MyrteFlower, SunIcon } from '@myrte/ui';
+import { useAuth } from '../auth/AuthProvider';
 import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
 import { SignInPage } from '../pages/SignInPage';
@@ -27,6 +29,7 @@ import { HelpPage } from '../pages/HelpPage';
 import { LegalNoticePage } from '../pages/LegalNoticePage';
 import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
 import { TermsPage } from '../pages/TermsPage';
+import { WebBugIdeaModal } from '../feedback/WebBugIdeaModal';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
 import { AppNavigation } from './AppNavigation';
@@ -34,6 +37,9 @@ import { useWebTheme } from './useWebTheme';
 
 function Shell() {
   const { theme, toggle } = useWebTheme();
+  const { user } = useAuth();
+  const location = useLocation();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   return (
     <div className="mv web-shell" data-theme={theme}>
@@ -46,21 +52,33 @@ function Shell() {
             <MyrteFlower size={30} />
             <span>Myrte</span>
           </Link>
-          <button
-            type="button"
-            className="iconbtn web-theme-btn"
-            onClick={toggle}
-            aria-label={theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'}
-          >
-            {theme === 'dark' ? (
-              <SunIcon className="ic" size={18} />
-            ) : (
-              <MoonIcon className="ic" size={18} />
-            )}
-          </button>
+          <div className="web-top-actions">
+            {user ? (
+              <button type="button" className="web-bug-btn" onClick={() => setFeedbackOpen(true)}>
+                Bug ou idée ?
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="iconbtn web-theme-btn"
+              onClick={toggle}
+              aria-label={theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'}
+            >
+              {theme === 'dark' ? (
+                <SunIcon className="ic" size={18} />
+              ) : (
+                <MoonIcon className="ic" size={18} />
+              )}
+            </button>
+          </div>
         </div>
         <AppNavigation />
       </header>
+      <WebBugIdeaModal
+        open={feedbackOpen}
+        routePath={location.pathname}
+        onClose={() => setFeedbackOpen(false)}
+      />
       <main id="main-content" className="web-main" tabIndex={-1}>
         <PwaUpdatePrompt />
         <OfflineSyncStatus />

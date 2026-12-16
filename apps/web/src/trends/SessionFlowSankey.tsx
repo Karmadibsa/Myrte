@@ -1,0 +1,154 @@
+import { useEffect, useState } from 'react';
+import { getMySessionFlowSummary, type SessionFlowSummary } from '@myrte/database';
+import { useAuth } from '../auth/AuthProvider';
+import { supabase } from '../lib/supabase';
+import { publicErrorMessage } from '../lib/user-errors';
+import { buildSessionFlowSankey } from './flow-sankey';
+
+const WINDOWS = [14, 28, 90] as const;
+
+export function SessionFlowSankey() {
+  const { user } = useAuth();
+  const [days, setDays] = useState<number>(28);
+  const [summary, setSummary] = useState<SessionFlowSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    void (async () => {
+      try {
+        const result = await getMySessionFlowSummary(supabase, days);
+        if (cancelled) return;
+        if (result.error) throw result.error;
+        setSummary(result.data as SessionFlowSummary);
+      } catch (cause) {
+        if (cancelled) return;
+        setError(publicErrorMessage(cause, 'trends'));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [days, user?.id]);
+
+  const layout = summary ? buildSessionFlowSankey(summary) : null;
+  const selectedNode = layout?.nodes.find((node) => node.id === selectedId) ?? null;
+
+  return (
+    <section className="sk-card" aria-labelledby="sankey-flow-title">
+      <div className="sk-head">
+        <div>
+          <h2 id="sankey-flow-title">Du prévu au réel</h2>
+          <p className="muted">
+            Visualisez comment vos séances prévues se transforment : comme prévu, via un Plan B ou
+            adaptées selon la journée.
+          </p>
+        </div>
+        <div className="sk-window-pills" role="group" aria-label="Fenêtre d’analyse">
+          {WINDOWS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              className={days === option ? 'pill active' : 'pill'}
+              aria-pressed={days === option}
+              onClick={() => setDays(option)}
+            >
+              {option} j
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? <p role="status">Chargement de votre flux d’adaptation…</p> : null}
+      {error ? <p role="alert">{error}</p> : null}
+
+      {!loading && !error && summary && summary.saved_counterfactual > 0 ? (
+        <p className="sk-saved-badge" role="status">
+          {summary.saved_counterfactual} séance{summary.saved_counterfactual > 1 ? 's' : ''} sauvée
+          {summary.saved_counterfactual > 1 ? 's' : ''} grâce au Plan B sur {days} jours.
+        </p>
+      ) : null}
+
+      {!loading && !error && layout && !layout.hasData ? (
+        <p className="muted">
+          Aucune séance enregistrée sur les {days} derniers jours. Planifiez ou notez une séance
+          pour voir apparaître le diagramme.
+        </p>
+      ) : null}
+
+      {!loading && !error && layout && layout.hasData ? (
+        <>
+          <div className="sk-scroll">
+            <svg
+              className="sk-svg"
+              viewBox={`0 0 ${layout.width} ${layout.height}`}
+              role="img"
+              aria-label={`Flux des séances sur ${days} jours : ${summary?.completed_total ?? 0} réalisées dont ${summary?.plan_b ?? 0} via Plan B`}
+            >
+              {layout.links.map((link) => {
+                const active = !selectedId || link.from === selectedId || link.to === selectedId;
+                return (
+                  <path
+                    key={link.id}
+                    d={link.d}
+                    className={`sk-link tone-${link.tone}${active ? '' : ' is-dim'}`}
+                    strokeWidth={link.strokeWidth}
+                  />
+                );
+              })}
+
+              {layout.nodes.map((node) => {
+                const isSelected = selectedId === node.id;
+                const alignEnd = node.column === 2;
+                const labelX =
+                  node.column === 0 ? node.x + 24 : alignEnd ? node.x - 10 : node.x + 24;
+                return (
+                  <g
+                    key={node.id}
+                    className={`sk-node tone-${node.tone}${isSelected ? ' is-selected' : ''}`}
+                    tabIndex={0}
+                    role="button"
+                    aria-pressed={isSelected}
+                    aria-label={`${node.label} : ${node.count}`}
+                    onClick={() => setSelectedId((prev) => (prev === node.id ? null : node.id))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedId((prev) => (prev === node.id ? null : node.id));
+                      }
+                    }}
+                  >
+                    <rect x={node.x} y={node.y} width={16} height={node.height} rx={6} />
+                    <text
+                      x={labelX}
+                      y={node.y + node.height / 2 + 4}
+                      textAnchor={alignEnd ? 'end' : 'start'}
+                      className="sk-label"
+                    >
+                      {node.label} ({node.count})
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          <p className="sk-caption" aria-live="polite">
+            {selectedNode
+              ? `${selectedNode.label} : ${selectedNode.count} séance${selectedNode.count > 1 ? 's' : ''} (${Math.round((selectedNode.count / layout.totalSessions) * 100)} % du total). Cliquez à nouveau pour tout afficher.`
+              : 'Touchez ou cliquez sur une étape du diagramme pour mettre son trajet en évidence.'}
+          </p>
+        </>
+      ) : null}
+    </section>
+  );
+}
