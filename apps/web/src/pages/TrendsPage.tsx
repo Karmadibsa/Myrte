@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { visibleAccountState } from '../lib/account-state';
 import { publicErrorMessage } from '../lib/user-errors';
+import { SessionFlowSankey } from '../trends/SessionFlowSankey';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import {
   requireOwnTrends,
@@ -299,6 +300,8 @@ function AccountTrendsPage() {
       >
         {busy ? 'Recalcul en cours…' : 'Recalculer les tendances'}
       </button>
+      <SessionFlowSankey />
+
       {loading ? <p role="status">Chargement des tendances…</p> : null}
       {error ? (
         <div>
