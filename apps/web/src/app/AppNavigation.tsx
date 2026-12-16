@@ -34,11 +34,15 @@ export function AppNavigation() {
   if (!user || publicRoutes.has(pathname)) return null;
 
   return (
-    <nav aria-label="Navigation principale">
+    <nav className="web-nav" aria-label="Navigation principale">
       <ul>
         {links.map((link) => (
           <li key={link.to}>
-            <NavLink to={link.to} end={link.to === '/accueil'}>
+            <NavLink
+              to={link.to}
+              end={link.to === '/accueil'}
+              className={({ isActive }) => (isActive ? 'is-active' : undefined)}
+            >
               {link.label}
             </NavLink>
           </li>

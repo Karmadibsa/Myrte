@@ -1,4 +1,5 @@
 import { createBrowserRouter, Link, Navigate, Outlet } from 'react-router';
+import { MoonIcon, MyrteFlower, SunIcon } from '@myrte/ui';
 import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
 import { SignInPage } from '../pages/SignInPage';
@@ -29,33 +30,51 @@ import { TermsPage } from '../pages/TermsPage';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
 import { AppNavigation } from './AppNavigation';
+import { useWebTheme } from './useWebTheme';
 
 function Shell() {
+  const { theme, toggle } = useWebTheme();
+
   return (
-    <>
+    <div className="mv web-shell" data-theme={theme}>
       <a className="skip-link" href="#main-content">
         Aller au contenu principal
       </a>
-      <header>
+      <header className="web-top">
+        <div className="web-top-row">
+          <Link to="/accueil" className="web-brand">
+            <MyrteFlower size={30} />
+            <span>Myrte</span>
+          </Link>
+          <button
+            type="button"
+            className="iconbtn web-theme-btn"
+            onClick={toggle}
+            aria-label={theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'}
+          >
+            {theme === 'dark' ? (
+              <SunIcon className="ic" size={18} />
+            ) : (
+              <MoonIcon className="ic" size={18} />
+            )}
+          </button>
+        </div>
         <AppNavigation />
       </header>
-      <main id="main-content" tabIndex={-1}>
+      <main id="main-content" className="web-main" tabIndex={-1}>
         <PwaUpdatePrompt />
         <OfflineSyncStatus />
         <Outlet />
       </main>
-      <footer aria-label="Informations légales">
+      <footer className="web-foot" aria-label="Informations légales">
         <nav aria-label="Liens légaux">
           <Link to="/mentions-legales">Mentions légales</Link>
-          {' · '}
           <Link to="/confidentialite">Confidentialité</Link>
-          {' · '}
           <Link to="/cgu">CGU</Link>
-          {' · '}
           <Link to="/aide">Aide</Link>
         </nav>
       </footer>
-    </>
+    </div>
   );
 }
 
