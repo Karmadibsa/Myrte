@@ -5,3 +5,5 @@ playwright-report
 supabase/.temp
 pnpm-lock.yaml
 
+docs/da/
+docs/memoire/livrable-2/presentation-l2.html

@@ -10,7 +10,8 @@ import {
   type SessionStatus,
 } from './cercle-axel-seed';
 
-const ACTIVE_PERSONAS: readonly ActivePersonaId[] = ['axel', 'prisca', 'stephane'];
+type SeededPersonaId = Extract<ActivePersonaId, 'axel' | 'prisca' | 'stephane'>;
+const ACTIVE_PERSONAS: readonly SeededPersonaId[] = ['axel', 'prisca', 'stephane'];
 const DONE_STATUSES = new Set<SessionStatus>([
   'completed_as_planned',
   'completed_plus',
@@ -37,7 +38,7 @@ describe('cercle-axel-seed coherence', () => {
   });
 
   it('matches initial contract session counts to regularity targets and syncs initial store goals', () => {
-    const expectedTargets: Record<ActivePersonaId, number> = {
+    const expectedTargets: Record<SeededPersonaId, number> = {
       axel: 16,
       prisca: 12,
       stephane: 8,

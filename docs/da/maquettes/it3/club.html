@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Myrte · Club de quartier (itération 3)</title>
+<style>
+@font-face{font-family:'Barlow Condensed';src:url(../../explorations/fonts/barlow-condensed-700.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Barlow Condensed';src:url(../../explorations/fonts/barlow-condensed-800.woff2) format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:'Barlow Condensed';src:url(../../explorations/fonts/barlow-condensed-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Barlow';src:url(../../explorations/fonts/barlow-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Barlow';src:url(../../explorations/fonts/barlow-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Barlow';src:url(../../explorations/fonts/barlow-600.woff2) format('woff2');font-weight:600;font-display:swap}
+
+/* Club de quartier : l'affiche de Lun&Run, le tableau du club, le tampon quand c'est fait. */
+:root{
+  --paper:#f3eee4; --card:#fbf8f2; --ink:#1d2433; --soft:#545b69; --line:rgba(29,36,51,.14);
+  --club:#4a2fb6; --club-deep:#33208a; --on-club:#ffffff; --club-wash:#e9e4f8;
+  --st-done:#1d7f53; --st-planb:#5a3fd0; --st-adapted:#c27a12; --st-rest:#5f6b76; --st-cancelled:#c8463b;
+  --st-done-wash:#dff0e6; --st-planb-wash:#e7e2fa; --st-adapted-wash:#f6e8d2; --st-rest-wash:#e6e9ec;
+  --clear:#c9c3b6; --shadow:0 1px 0 rgba(29,36,51,.06),0 10px 30px -18px rgba(29,36,51,.35);
+  --f-poster:'Barlow Condensed',Impact,sans-serif; --f-head:var(--f-poster); --f-text:'Barlow',system-ui,sans-serif;
+  --r:14px; --spring:cubic-bezier(.34,1.4,.5,1); --ease:cubic-bezier(.2,.8,.2,1);
+}
+[data-theme="night"]{
+  --paper:#13161d; --card:#1b1f28; --ink:#f2ede3; --soft:#a9adb8; --line:rgba(242,237,227,.12);
+  --club:#6d55e0; --club-deep:#4a35b4; --club-wash:rgba(109,85,224,.18);
+  --st-done:#4cc08a; --st-planb:#9d8cf4; --st-adapted:#e7a54a; --st-rest:#98a4ae; --st-cancelled:#ec7166;
+  --st-done-wash:rgba(76,192,138,.14); --st-planb-wash:rgba(157,140,244,.16); --st-adapted-wash:rgba(231,165,74,.14); --st-rest-wash:rgba(152,164,174,.14);
+  --clear:#3a3f4b; --shadow:0 12px 30px -18px rgba(0,0,0,.7);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--f-text);-webkit-font-smoothing:antialiased;overflow:hidden;transition:background-color .4s,color .4s}
+button{font:inherit;color:inherit}
+.ic{width:20px;height:20px;stroke-width:2;flex:none}
+:focus-visible{outline:3px solid var(--club);outline-offset:3px;border-radius:6px}
+
+/* Coquille : bandeau de club en haut, pas de barre latérale */
+.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;align-items:center;gap:24px;padding:14px clamp(16px,3vw,40px);border-bottom:2px solid var(--ink)}
+.logo{display:flex;align-items:center;gap:10px;font:800 1.75rem/1 var(--f-poster);letter-spacing:.01em;text-transform:uppercase}
+.logo svg{width:30px;height:30px}
+.club-tag{font:600 .8125rem/1 var(--f-text);color:var(--soft);padding-left:14px;border-left:1px solid var(--line)}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tabs button{appearance:none;border:2px solid transparent;background:none;cursor:pointer;min-height:44px;padding:0 16px;border-radius:999px;font:700 1rem/1 var(--f-poster);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:8px;color:var(--soft);transition:color .2s,border-color .2s,background-color .2s}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-current="page"]{color:var(--on-club);background:var(--ink);}
+[data-theme="night"] .tabs button[aria-current="page"]{color:var(--paper)}
+.tools{display:flex;gap:8px}
+.round{appearance:none;border:1.5px solid var(--line);background:var(--card);cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 .8125rem/1 var(--f-text);background:var(--club-wash);color:var(--club);flex:none}
+[data-theme="night"] .av{color:#cfc5ff}
+.planches{font:600 .8125rem/1 var(--f-text);color:var(--soft);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:flex;align-items:center}
+
+.view{min-height:0;padding:20px clamp(16px,3vw,40px) 22px;overflow:hidden}
+
+/* Entrées : chaque bloc monte et se pose, en décalé */
+.rv{animation:rise .7s var(--spring) both;animation-delay:calc(var(--i,0) * 70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+
+/* ================= Aujourd'hui ================= */
+.today{height:100%;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr) minmax(0,.95fr);gap:20px}
+.poster{position:relative;overflow:hidden;border-radius:var(--r);background:var(--club);color:var(--on-club);display:flex;flex-direction:column;min-height:0;box-shadow:var(--shadow)}
+.poster::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(-58deg,transparent 0 46px,rgba(255,255,255,.06) 46px 92px);pointer-events:none}
+.p-head{position:relative;padding:22px 26px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.p-date{font:800 clamp(2.75rem,4.6vw,4.5rem)/.86 var(--f-poster);text-transform:uppercase;letter-spacing:-.005em}
+.p-date small{display:block;font:700 1rem/1 var(--f-poster);letter-spacing:.14em;opacity:.8;margin-bottom:8px}
+.p-sport{display:flex;align-items:center;gap:8px;font:700 .9375rem/1 var(--f-poster);letter-spacing:.1em;text-transform:uppercase;padding:10px 14px;border:2px solid rgba(255,255,255,.55);border-radius:999px;white-space:nowrap}
+.p-title{position:relative;padding:14px 26px 0;font:800 clamp(2.25rem,3.6vw,3.5rem)/.92 var(--f-poster);text-transform:uppercase}
+.p-facts{position:relative;display:flex;gap:0;margin:18px 26px 0;border-top:2px solid rgba(255,255,255,.35)}
+.p-facts div{flex:1;padding:12px 0 0}
+.p-facts div+div{padding-left:16px;border-left:2px solid rgba(255,255,255,.35)}
+.p-facts b{display:block;font:800 2rem/1 var(--f-poster);font-variant-numeric:tabular-nums}
+.p-facts span{font:500 .875rem/1.3 var(--f-text);opacity:.85}
+.bib{position:relative;flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:0 26px 18px}
+.bib .num{font:800 clamp(6rem,11vw,10rem)/.8 var(--f-poster);color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.55);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bib .num small{display:block;-webkit-text-stroke:0;color:rgba(255,255,255,.8);font:700 .875rem/1 var(--f-poster);letter-spacing:.16em;margin-bottom:10px}
+.who-go{display:flex;align-items:center;gap:10px;font:500 .9375rem/1.3 var(--f-text);text-align:right}
+.who-go .av{width:38px;height:38px;margin-left:-12px;box-shadow:0 0 0 3px var(--club);background:#fff;color:var(--club);font-size:.75rem}
+.who-go .faces{display:flex;padding-left:12px}
+.p-act{position:relative;margin-top:0;background:var(--card);color:var(--ink);padding:18px 22px 16px;display:grid;gap:10px;border-radius:var(--r) var(--r) 0 0}
+.go{appearance:none;border:0;cursor:pointer;min-height:56px;border-radius:12px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;gap:10px;font:800 1.375rem/1 var(--f-poster);letter-spacing:.08em;text-transform:uppercase;transition:transform .15s var(--ease)}
+.go:active{transform:scale(.97)}
+.go .ic{width:24px;height:24px;stroke-width:2.6}
+.stub{appearance:none;border:0;cursor:pointer;text-align:left;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;min-height:58px;padding:10px 16px;background:var(--st-planb-wash);color:var(--st-planb);border-radius:12px;position:relative;
+  -webkit-mask:radial-gradient(circle 7px at 0 50%,transparent 6.5px,#000 7px) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,transparent 6.5px,#000 7px) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 7px at 0 50%,transparent 6.5px,#000 7px) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,transparent 6.5px,#000 7px) right/51% 100% no-repeat}
+.stub .tag{font:800 1rem/1 var(--f-poster);letter-spacing:.08em;text-transform:uppercase;padding-right:14px;border-right:2px dashed currentColor}
+.stub b{display:block;font-weight:600;font-size:.9375rem}
+.stub small{font-size:.8125rem;opacity:.9}
+.sec{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sec button{appearance:none;border:1.5px solid var(--line);background:none;cursor:pointer;min-height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px;font:600 .9375rem/1.1 var(--f-text);color:var(--soft);transition:background-color .2s,color .2s}
+.sec button:hover{background:var(--paper);color:var(--ink)}
+.sec .ic{width:18px;height:18px}
+
+/* Tampon du club, posé quand la séance est réglée */
+.stamp{position:absolute;right:34px;top:41%;z-index:2;display:grid;place-items:center;width:150px;height:150px;border-radius:50%;border:5px double currentColor;transform:rotate(-14deg);font:800 2rem/.9 var(--f-poster);text-transform:uppercase;text-align:center;letter-spacing:.04em;background:color-mix(in srgb,var(--card) 82%,transparent);animation:stamp .55s var(--spring) both}
+.stamp small{display:block;font:700 .75rem/1.2 var(--f-poster);letter-spacing:.16em;margin-top:6px}
+.stamp.done{color:var(--st-done)} .stamp.planb{color:var(--st-planb)} .stamp.adapted{color:var(--st-adapted)} .stamp.rest{color:var(--st-rest)}
+@keyframes stamp{from{opacity:0;transform:rotate(-30deg) scale(1.9)}}
+.res{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:12px 14px;border-radius:12px}
+.res .b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff}
+[data-theme="night"] .res .b{color:#11141a}
+.res b{display:block;font:800 1.5rem/1 var(--f-poster);text-transform:uppercase;letter-spacing:.03em}
+.res p{font-size:.9375rem;color:var(--soft)}
+.r-done{background:var(--st-done-wash)} .r-done .b{background:var(--st-done)}
+.r-planb{background:var(--st-planb-wash)} .r-planb .b{background:var(--st-planb)}
+.r-adapted{background:var(--st-adapted-wash)} .r-adapted .b{background:var(--st-adapted)}
+.r-rest{background:var(--st-rest-wash)} .r-rest .b{background:var(--st-rest)}
+.undo{appearance:none;border:0;background:none;cursor:pointer;justify-self:start;min-height:44px;font:600 .9375rem/1 var(--f-text);color:var(--soft);text-decoration:underline;text-underline-offset:4px}
+
+.col{display:grid;gap:20px;min-height:0;align-content:stretch}
+.box{background:var(--card);border-radius:var(--r);padding:20px 22px;box-shadow:var(--shadow);min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.kicker{font:700 .9375rem/1 var(--f-poster);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);display:flex;justify-content:space-between;align-items:center}
+.box h2{font:800 1.75rem/1 var(--f-poster);text-transform:uppercase;margin-top:8px}
+.runners{list-style:none;padding:0;margin:14px 0 0;display:grid}
+.runners li{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.runners b{font-weight:600}
+.runners small{display:block;color:var(--soft);font-size:.8125rem}
+.pill{font:700 .75rem/1 var(--f-poster);letter-spacing:.1em;text-transform:uppercase;padding:6px 9px;border-radius:999px;background:var(--club-wash);color:var(--club)}
+[data-theme="night"] .pill{color:#cfc5ff}
+.sos q{display:block;margin-top:10px;font-size:1rem;line-height:1.45;quotes:'« ' ' »'}
+.sos .who{display:flex;gap:12px;align-items:center;margin-top:12px}
+.sos .who small{display:block;color:var(--soft);font-size:.8125rem}
+.btn2{appearance:none;cursor:pointer;margin-top:auto;min-height:46px;border-radius:10px;border:2px solid var(--club);background:none;color:var(--club);font:800 1rem/1 var(--f-poster);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px}
+[data-theme="night"] .btn2{color:#cfc5ff;border-color:#9d8cf4}
+
+/* Tableau de la semaine, façon panneau d'affichage du club */
+.board ol{list-style:none;padding:0;margin:12px 0 0;display:grid;flex:1;min-height:0}
+.board li{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;border-top:1px solid var(--line);min-height:0}
+.board .d{font:800 1.25rem/1 var(--f-poster);text-transform:uppercase}
+.board .d small{display:block;font:600 .75rem/1.2 var(--f-text);color:var(--soft);text-transform:none}
+.board .s{font-weight:600;font-size:.9375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board .s small{display:block;font-weight:400;color:var(--soft);font-size:.8125rem}
+.board li.off .s{color:var(--soft);font-weight:400}
+.board li.now{background:linear-gradient(90deg,var(--club-wash),transparent);margin:0 -22px;padding:0 22px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:700 .8125rem/1 var(--f-text);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.chip .ic{width:15px;height:15px;stroke-width:2.4}
+.c-done{background:var(--st-done-wash);color:var(--st-done)} .c-planb{background:var(--st-planb-wash);color:var(--st-planb)}
+.c-adapted{background:var(--st-adapted-wash);color:var(--st-adapted)} .c-rest{background:var(--st-rest-wash);color:var(--st-rest)}
+.c-pending,.c-planned{border:1.5px dashed var(--line);color:var(--soft)}
+.cumul{display:flex;align-items:baseline;gap:12px;padding-top:12px;margin-top:8px;border-top:2px solid var(--ink)}
+.cumul b{font:800 2.5rem/1 var(--f-poster);font-variant-numeric:tabular-nums}
+.cumul span{font-size:.875rem;color:var(--soft);line-height:1.3}
+
+/* ================= Bilan ================= */
+.bilan{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:auto minmax(0,1fr);gap:20px}
+.season{grid-row:1/3;background:var(--ink);color:var(--paper);border-radius:var(--r);padding:26px 28px;display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden}
+.season::after{content:'';position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;border:40px solid var(--club);opacity:.9}
+.season .kicker{color:inherit;opacity:.75;position:relative}
+.big{position:relative;font:800 clamp(4rem,7.5vw,7rem)/.86 var(--f-poster);margin-top:14px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.big small{font-size:.38em;letter-spacing:.04em;margin-left:6px}
+.season p{position:relative;max-width:30ch;margin-top:12px;opacity:.85}
+.climb{position:relative;flex:1;min-height:0;margin:14px 0 16px;display:block;width:100%}
+.climb .area{fill:var(--club);opacity:.35}
+.climb .line{fill:none;stroke:#fff;stroke-width:3;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1.4s var(--ease) .3s forwards}
+.climb text{font:700 13px var(--f-poster);letter-spacing:.08em;fill:currentColor;opacity:.75}
+.climb circle{fill:var(--paper)}
+[data-theme="night"] .climb .line{stroke:var(--paper)}
+.tickets{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;position:relative}
+.tickets li{background:var(--card);color:var(--ink);border-radius:10px;padding:12px 12px 10px;display:grid;gap:8px;transform-origin:50% 100%}
+.tickets .w{font:800 1.25rem/1 var(--f-poster);display:flex;justify-content:space-between;align-items:baseline}
+.tickets .w small{font:600 .75rem/1 var(--f-text);color:var(--soft)}
+.tickets .dots{display:flex;flex-wrap:wrap;gap:4px;min-height:20px}
+.tickets .dots i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff}
+[data-theme="night"] .tickets .dots i{color:#11141a}
+.tickets .dots i .ic{width:12px;height:12px;stroke-width:3}
+.tickets .dots .x{background:none;border:2px solid var(--st-cancelled);color:var(--st-cancelled)}
+.tickets .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.tickets .bar span{display:block;height:100%;background:var(--club);transform-origin:0 50%;animation:fill .9s var(--ease) both;animation-delay:calc(var(--i) * 90ms + .3s)}
+@keyframes fill{from{transform:scaleX(0)}}
+.saved-box{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+.saved-box b{font:800 4rem/.9 var(--f-poster);color:var(--st-planb);font-variant-numeric:tabular-nums}
+.saved-box p{font-size:1rem;color:var(--soft);max-width:44ch}
+.saved-box p strong{color:var(--ink)}
+.flow{min-height:0}
+.sankey{width:100%;height:100%;min-height:0;display:block;margin-top:8px}
+.sk-link{fill:none;stroke-opacity:.55;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 1.2s var(--ease) forwards;animation-delay:calc(var(--i) * 80ms + .2s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.sk-link.st-clear,.sk-link.st-hurdles{stroke:var(--clear)} .sk-link.st-done{stroke:var(--st-done)} .sk-link.st-planb{stroke:var(--st-planb);stroke-opacity:.85}
+.sk-link.st-adapted{stroke:var(--st-adapted)} .sk-link.st-rest{stroke:var(--st-rest)} .sk-link.st-cancelled{stroke:var(--st-cancelled)}
+.sk-node{fill:var(--ink)} .sk-node.st-done{fill:var(--st-done)} .sk-node.st-planb{fill:var(--st-planb)} .sk-node.st-adapted{fill:var(--st-adapted)} .sk-node.st-rest{fill:var(--st-rest)} .sk-node.st-cancelled{fill:var(--st-cancelled)}
+.sk-label{font:600 13px var(--f-text);fill:var(--soft)} .sk-num{font-weight:700;fill:var(--ink)}
+
+/* Résultat : conditions du jour, message envoyé */
+.conds{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.conds span{display:inline-flex;align-items:center;gap:5px;font-size:.8125rem;padding:4px 8px;border-radius:999px;background:var(--card);color:var(--soft)}
+.conds .ic{width:14px;height:14px}
+.sent{margin-top:auto;padding:12px 14px;border-radius:10px;background:var(--club-wash);color:var(--club);font-weight:500}
+[data-theme="night"] .sent{color:#cfc5ff}
+
+/* ================= Objectifs : le tableau des records du club ================= */
+.goals{height:100%;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr);gap:20px}
+.records{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:14px;min-height:0}
+.rec{background:var(--card);border-radius:var(--r);padding:18px 22px;box-shadow:var(--shadow);display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;gap:2px 16px;min-height:0;overflow:hidden}
+.rec .kicker{grid-column:1/-1}
+.rec h3{font:800 1.625rem/1 var(--f-poster);text-transform:uppercase;align-self:center}
+.rec .val{grid-row:2;grid-column:2;font:800 2.75rem/1 var(--f-poster);font-variant-numeric:tabular-nums;align-self:center}
+.rec .val small{font-size:.45em;color:var(--soft)}
+.lane{grid-column:1/-1;position:relative;height:14px;border-radius:7px;background:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 10%);background-color:var(--paper);overflow:hidden}
+.lane span{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--club);transform-origin:0 50%;animation:fill 1s var(--ease) both;animation-delay:calc(var(--i) * 120ms + .2s)}
+.rec .unit{grid-column:1/-1;font-size:.8125rem;color:var(--soft);margin-top:6px}
+.repere{display:flex;flex-direction:column}
+.repere .curve{flex:1;min-height:0;width:100%;margin-top:12px}
+.curve .ln{fill:none;stroke:var(--club);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:700;stroke-dashoffset:700;animation:draw 1.2s var(--ease) .3s forwards}
+.curve .tg{stroke:var(--ink);stroke-dasharray:6 6;stroke-width:1.5}
+.curve circle{fill:var(--card);stroke:var(--club);stroke-width:3}
+.curve text{font:700 13px var(--f-poster);letter-spacing:.06em;fill:var(--soft)}
+.curve .big-t{font-size:15px;fill:var(--ink)}
+.note{display:flex;gap:8px;align-items:flex-start;font-size:.875rem;color:var(--soft);margin-top:12px}
+.note .ic{width:18px;height:18px;margin-top:2px}
+.private .vals{display:grid;gap:14px;margin:16px 0;transition:filter .3s}
+.private .vals.hidden{filter:blur(9px);user-select:none}
+.private .vals b{display:block;font:800 2.5rem/1 var(--f-poster);font-variant-numeric:tabular-nums}
+.private .vals span{font-size:.875rem;color:var(--soft)}
+.btn3{appearance:none;cursor:pointer;min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:none;display:flex;align-items:center;justify-content:center;gap:8px;font:600 .9375rem/1 var(--f-text);color:var(--ink)}
+
+/* ================= Cercle : le mur du club ================= */
+.circle{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.85fr);gap:20px}
+.sos-big{background:var(--club);color:var(--on-club);border-radius:var(--r);padding:24px 26px;display:flex;flex-direction:column;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.sos-big::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(-58deg,transparent 0 46px,rgba(255,255,255,.06) 46px 92px)}
+.sos-big > *{position:relative}
+.sos-big .kicker{color:inherit;opacity:.8}
+.sos-big h2{font:800 3rem/.9 var(--f-poster);text-transform:uppercase;margin-top:12px}
+.sos-big q{display:block;font-size:1.25rem;line-height:1.45;margin-top:16px;quotes:'« ' ' »'}
+.sos-big small{display:block;margin-top:10px;opacity:.8}
+.sos-big .btn2,.sos-big .sent{border-color:#fff;color:#fff;background:none}
+.sos-big .sent{background:rgba(255,255,255,.14)}
+.wall ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:0;flex:1;min-height:0;align-content:start}
+.wall li{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.wall .h{display:flex;justify-content:space-between;gap:8px;font-size:.8125rem;color:var(--soft)}
+.wall .h b{color:var(--ink);font-size:.9375rem}
+.wall p{font-size:.9375rem}
+.react{appearance:none;border:1.5px solid var(--line);background:none;cursor:pointer;min-height:46px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;margin-top:8px;font:600 .875rem/1 var(--f-text);color:var(--soft)}
+.react[aria-pressed="true"]{background:var(--club-wash);border-color:transparent;color:var(--club)}
+[data-theme="night"] .react[aria-pressed="true"]{color:#cfc5ff}
+.react .ic{width:16px;height:16px}
+.friends ul{list-style:none;padding:0;margin:12px 0 0;display:grid}
+.friends li{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.friends small{display:block;color:var(--soft);font-size:.8125rem}
+.group{margin-top:auto;padding-top:14px;border-top:2px solid var(--ink)}
+.group b{font:800 1.5rem/1 var(--f-poster);text-transform:uppercase}
+.group p{font-size:.875rem;color:var(--soft);margin-top:4px}
+.seg{display:none}
+.c-sos{background:var(--club-wash);color:var(--club)}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20}
+.toast{display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:10px 10px 10px 18px;border-radius:12px;background:var(--ink);color:var(--paper);font-weight:600;box-shadow:0 12px 30px -10px rgba(0,0,0,.45);animation:rise .4s var(--spring) both}
+.toast button{appearance:none;border:0;cursor:pointer;min-height:44px;padding:0 14px;border-radius:9px;background:var(--paper);color:var(--ink);font-weight:700}
+
+.only-m{display:none}
+@media (prefers-reduced-motion:reduce){.rv,.stamp,.toast,.tickets .bar span,.lane span{animation:none}.sk-link,.curve .ln{animation:none;stroke-dashoffset:0}}
+
+/* ================= Mobile ================= */
+@media (max-width:899px){
+  .only-m{display:revert} .only-d{display:none!important}
+  .top{padding:10px 16px;gap:12px;border-bottom-width:1.5px}
+  .logo{font-size:1.5rem} .club-tag,.planches{display:none}
+  .tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:10;margin:0;padding:6px;background:var(--card);border-radius:999px;box-shadow:0 10px 30px -12px rgba(0,0,0,.4);justify-content:stretch}
+  .tabs button{flex:1;justify-content:center;min-height:48px;padding:0 4px;font-size:.8125rem;letter-spacing:.03em}
+  .view{padding:12px 14px 86px}
+  .today{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:12px}
+  .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;list-style:none;padding:0}
+  .strip li{display:grid;justify-items:center;gap:3px;padding:6px 0;border-radius:10px;font:700 .75rem/1 var(--f-poster);letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+  .strip li b{font:800 1.125rem/1 var(--f-poster);color:var(--ink)}
+  .strip li.now{background:var(--card);box-shadow:var(--shadow)}
+  .strip i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff}
+  [data-theme="night"] .strip i{color:#11141a}
+  .strip i .ic{width:13px;height:13px;stroke-width:3}
+  .strip i.e{border:1.5px dashed var(--line)} .strip i.o{background:none}
+  .p-head{padding:16px 18px 0} .p-title{padding:10px 18px 0;font-size:2.25rem} .p-facts{margin:12px 18px 0}
+  .p-date{font-size:2.75rem} .p-facts b{font-size:1.625rem}
+  .p-act{padding:14px 14px 12px;gap:8px}
+  .stamp{width:116px;height:116px;font-size:1.5rem;top:42%;right:22px}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .bilan{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);gap:12px}
+  .season{grid-row:auto;padding:18px 18px}
+  .big{font-size:4rem;margin-top:8px} .season p{display:none}
+  .tickets{margin-top:14px;gap:6px} .tickets li{padding:8px}
+  .saved-box{padding:14px 16px;gap:14px} .saved-box b{font-size:3rem} .saved-box p{font-size:.875rem}
+  .flow{padding:14px 12px 8px}
+  .flow h2{display:none}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:999px;background:var(--card);box-shadow:var(--shadow)}
+  .seg button{appearance:none;border:0;background:none;cursor:pointer;min-height:44px;border-radius:999px;font:700 .9375rem/1 var(--f-poster);letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+  .goals,.circle{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:12px}
+  .goals > .pane,.circle > .pane{display:none}
+  .goals > .pane.on,.circle > .pane.on{display:flex}
+  .records.pane.on{display:grid}
+  .rec{padding:14px 16px} .rec h3{font-size:1.375rem} .rec .val{font-size:2.25rem}
+  .sos-big h2{font-size:2.25rem} .sos-big q{font-size:1.0625rem}
+}
+/* Écrans moins hauts (leçon de PLS) : on resserre la forme, on garde l'information. */
+@media (max-width:899px) and (max-height:700px){
+  .view{padding-top:8px}
+  .today{gap:8px} .strip li{padding:3px 0}
+  .p-head{padding:10px 14px 0} .p-title{padding:4px 14px 0;font-size:1.625rem} .p-facts{margin:6px 14px 0}
+  .p-date{font-size:2rem} .p-facts b{font-size:1.25rem}
+  .p-act{padding:10px;gap:6px}
+  .wall li{padding:8px 0;gap:10px} .wall p{font-size:.875rem;line-height:1.3} .wall .react{margin-top:4px}
+  .wall li:nth-child(n+3){display:none}
+  .bib{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 27 C12 19 17 13 26 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="21" cy="21" r="5" fill="#5a3fd0"/><circle cx="12.5" cy="15" r="3.2" fill="#5a3fd0" opacity=".55"/></svg>Myrte</span>
+    <span class="club-tag">Lun&amp;Run · Lunéville</span>
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" data-tab="today"><span>Aujourd’hui</span></button>
+      <button type="button" data-tab="goals"><span>Objectifs</span></button>
+      <button type="button" data-tab="circle"><span>Cercle</span></button>
+      <button type="button" data-tab="bilan"><span>Bilan</span></button>
+    </nav>
+    <div class="tools">
+      <a class="planches" href="../../planches.html">Planches</a>
+      <button class="round" type="button" data-act="theme" aria-pressed="false" aria-label="Passer en thème Soir"></button>
+      <span class="av" aria-label="Axel">AM</span>
+    </div>
+  </header>
+  <main class="view" id="view" aria-live="polite"></main>
+</div>
+<div id="toast"></div>
+<script src="../../explorations/shared/myrte-core.js"></script>
+<script src="../../explorations/shared/icons.js"></script>
+<script src="shell.js"></script>
+<script>
+(function () {
+  var I = window.IT3, ic = I.ic, esc = I.esc;
+  var CH = { done: ['check', 'Fait'], planb: ['branch', 'Plan B'], adapted: ['sliders', 'Adaptée'], rest: ['moon', 'Repos'], pending: ['clock', 'Ce soir'], planned: ['clock', 'Prévue'] };
+  var STAMP = { done: ['Fait', 'comme prévu'], planb: ['Sauvée', 'par le Plan B'], adapted: ['Adaptée', 'et comptée'], rest: ['Repos', 'choisi'] };
+  function chip(st) { var c = CH[st]; return c ? '<span class="chip c-' + st + '">' + ic(c[0]) + c[1] + '</span>' : ''; }
+
+  function today(c) {
+    var t = c.t, s = c.s, done = s.today !== 'pending';
+    var strip = '<ol class="strip only-m rv" style="--i:0" aria-label="Semaine 4">' + c.week.map(function (d) {
+      var dot = d.status === 'off' ? '<i class="o"></i>' : (CH[d.st] && d.st !== 'pending' && d.st !== 'planned' ? '<i style="background:var(--st-' + d.st + ')">' + ic(CH[d.st][0]) + '</i>' : '<i class="e"></i>');
+      return '<li class="' + (d.isToday ? 'now' : '') + '" aria-label="' + d.dayShort + ' ' + d.date + ' : ' + (d.status === 'off' ? 'pas de séance' : (CH[d.st] ? CH[d.st][1] : '')) + '"><span aria-hidden="true">' + d.dayShort + '</span><b aria-hidden="true">' + d.date + '</b>' + dot + '</li>';
+    }).join('') + '</ol>';
+
+    var act = done
+      ? '<div class="res r-' + s.today + '"><span class="b">' + ic(c.result.icon) + '</span><div><b>' + c.result.title + '</b><p>' + esc(c.result.text) + '</p>' + (c.conditions.length ? '<p class="conds">' + c.conditions.map(function (x) { return '<span>' + ic(x.icon) + esc(x.label) + '</span>'; }).join('') + '</p>' : '') + '</div></div><button class="undo" type="button" data-act="undo-inline">Revenir en arrière</button>'
+      : '<button class="go" type="button" data-act="done">' + ic('check') + 'Fait comme prévu</button>' +
+        '<button class="stub" type="button" data-act="sheet" data-kind="planB"><span class="tag">Plan B</span><span><b>' + esc(t.planB.when) + ' · ' + esc(t.planB.title) + '</b><small>' + t.planB.minutes + ' min · ' + esc(t.planB.note) + '</small></span>' + ic('arrowRight') + '</button>' +
+        '<div class="sec"><button type="button" data-act="sheet" data-kind="adapt">' + ic('sliders') + 'Adapter</button><button type="button" data-act="sheet" data-kind="rest">' + ic('moon') + 'Repos choisi</button><button type="button" data-act="sheet" data-kind="sos">' + ic('hand') + 'Coup de mou</button></div>';
+
+    var poster = '<section class="poster rv" style="--i:1" aria-labelledby="pt">' +
+      (done ? '<div class="stamp ' + s.today + '" aria-hidden="true"><span>' + STAMP[s.today][0] + '<small>' + STAMP[s.today][1] + '</small></span></div>' : '') +
+      '<div class="p-head"><p class="p-date"><small>Rendez-vous du club</small>Mer 9 · ' + t.time + '</p><span class="p-sport only-d">' + ic('run') + esc(t.sport) + '</span></div>' +
+      '<h1 class="p-title" id="pt">' + esc(t.title) + '</h1>' +
+      '<div class="p-facts"><div><b>' + t.minutes + ' min</b><span>allure conversation</span></div><div><b>' + String(t.km).replace('.', ',') + ' km</b><span>' + esc(t.place) + '</span></div></div>' +
+      '<div class="bib"><p class="num" aria-label="Deuxième séance sur quatre cette semaine"><small>Séance de la semaine</small>2/4</p><p class="who-go only-d"><span>Prisca, Thomas, Marie<br>et 3 autres viennent</span><span class="faces" aria-hidden="true"><span class="av">PM</span><span class="av">TH</span><span class="av">MA</span></span></p></div>' +
+      '<div class="p-act">' + act + '</div></section>';
+
+    var runners = '<section class="box rv only-d" style="--i:2" aria-labelledby="rn"><p class="kicker"><span>Ce soir avec vous</span>' + ic('users') + '</p><h2 id="rn">6 coureurs</h2><ul class="runners">' +
+      [['PM', 'Prisca', 'Amie proche · 40 min souple', 'Proche'], ['TH', 'Thomas', 'Vient du boulot à pied', ''], ['MA', 'Marie', 'Première fois au Blablarun', 'Bienvenue']].map(function (r) {
+        return '<li><span class="av">' + r[0] + '</span><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' + (r[3] ? '<span class="pill">' + r[3] + '</span>' : '') + '</li>';
+      }).join('') + '</ul></section>';
+    var sos = c.M.circle.sos;
+    var sosBox = '<section class="box sos rv only-d" style="--i:3" aria-labelledby="sx"><p class="kicker"><span>Coup de mou</span>' + ic('hand') + '</p><div class="who"><span class="av">' + sos.initials + '</span><span><b id="sx">' + sos.who + '</b><small>' + sos.ago + ' · ' + esc(sos.session) + '</small></span></div><q>' + esc(sos.text) + '</q>' +
+      (c.s.boostSent ? '<p class="sent">Vous : « ' + esc(c.s.boostSent) + ' »</p>' : '<button class="btn2" type="button" data-act="sheet" data-kind="sos-reply">' + ic('heart') + 'Lui écrire un mot</button>') + '</section>';
+
+    var board = '<section class="box board rv only-d" style="--i:4" aria-labelledby="bd"><p class="kicker"><span>Semaine 4</span><span>7 → 13 déc.</span></p><h2 id="bd">Votre semaine</h2><ol>' + c.week.map(function (d) {
+      return '<li class="' + (d.isToday ? 'now' : '') + (d.status === 'off' ? ' off' : '') + '"><span class="d">' + d.dayShort + '<small>' + d.date + ' déc.</small></span><span class="s">' + (d.status === 'off' ? 'Repos au plan' : esc(d.title) + '<small>' + esc(d.detail) + '</small>') + '</span>' + (d.status === 'off' ? '' : chip(d.st)) + '</li>';
+    }).join('') + '</ol><div class="cumul"><b data-count="' + Math.floor(c.total / 60) + '" data-suffix=" h">' + Math.floor(c.total / 60) + ' h</b><span>en mouvement depuis le 16 nov.<br>Ce cumul ne redescend jamais.</span></div></section>';
+
+    return '<div class="today">' + strip + poster + '<div class="col only-d" style="grid-template-rows:minmax(0,1.1fr) minmax(0,1fr)">' + runners + sosBox + '</div>' + board + '</div>';
+  }
+
+  function bilan(c) {
+    var DOT = { done: 'check', planb: 'branch', adapted: 'sliders', rest: 'moon', cancelled: 'x' };
+    var max = Math.max.apply(null, c.weeks.map(function (w) { return w.min; }));
+    var tickets = '<ol class="tickets">' + c.weeks.map(function (w, i) {
+      return '<li class="rv" style="--i:' + (i + 2) + '"><span class="w">' + w.label + '<small>' + w.min + ' min</small></span><span class="dots">' + w.list.map(function (x) {
+        return '<i class="' + (x.st === 'cancelled' ? 'x' : '') + '" style="' + (x.st === 'cancelled' ? '' : 'background:var(--st-' + x.st + ')') + '" title="' + c.M.states[x.st].label + '">' + ic(DOT[x.st]) + '</i>';
+      }).join('') + '</span><span class="bar"><span style="width:' + Math.round(w.min / max * 100) + '%;--i:' + i + '"></span></span></li>';
+    }).join('') + '</ol>';
+    var h = Math.floor(c.total / 60), m = c.total % 60;
+    return '<div class="bilan">' +
+      '<section class="season rv" style="--i:0" aria-labelledby="ss"><p class="kicker" id="ss">Votre saison · 16 nov. → aujourd’hui</p><p class="big"><span data-count="' + h + '">' + h + '</span><small>h</small> <span data-count="' + m + '">' + m + '</span><small>min</small></p>' +
+      '<p>En mouvement depuis le début. Une semaine calme n’enlève rien : ce cumul ne fait que monter.</p>' + climb(c) + tickets + '</section>' +
+      '<section class="box saved-box rv" style="--i:1"><b data-count="' + c.saved + '">' + c.saved + '</b><p><strong>Séances sauvées</strong> par le Plan B ou adaptées. Une appli classique les aurait comptées comme ratées.</p></section>' +
+      '<section class="box flow rv" style="--i:2" aria-labelledby="fl"><p class="kicker only-d"><span>Décembre</span>' + ic('flow') + '</p><h2 id="fl">Du prévu au réel</h2><div id="sk" style="flex:1;min-height:0"></div></section>' +
+      '</div>';
+  }
+
+  function seg(key, labels, c) {
+    return '<div class="seg" role="group" aria-label="Vue">' + labels.map(function (l, i) { return '<button type="button" data-act="seg" data-seg="' + key + '" data-i="' + i + '" aria-pressed="' + (c.seg[key] === i) + '">' + l + '</button>'; }).join('') + '</div>';
+  }
+  function pane(c, key, i) { return ' pane' + (c.seg[key] === i ? ' on' : ''); }
+
+  function goals(c) {
+    var recs = '<div class="records rv' + pane(c, 'goals', 0) + '" style="--i:1">' + c.goals.map(function (g, i) {
+      var pct = Math.round(g.value / g.target * 100);
+      return '<article class="rec"><p class="kicker"><span>' + esc(g.kind) + '</span><span>' + pct + ' %</span></p><h3>' + esc(g.title) + '</h3><p class="val">' + g.value + '<small> / ' + g.target + '</small></p><div class="lane" role="img" aria-label="' + g.value + ' sur ' + g.target + '"><span style="width:' + pct + '%;--i:' + i + '"></span></div><p class="unit">' + esc(g.unit) + ' · à votre rythme, sans date butoir</p></article>';
+    }).join('') + '</div>';
+    var r = c.repere, W = 360, H = 220, X = function (d) { return 24 + d / 28 * (W - 48); }, Y = function (v) { return H - 30 - v / 10 * (H - 60); };
+    var line = r.pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p[0]).toFixed(0) + ' ' + Y(p[1]).toFixed(0); }).join(' ');
+    var curve = '<svg class="curve" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Repère : 5 au départ, 7 au jour 14, 7,5 aujourd’hui. Objectif 8."><line class="tg" x1="24" x2="' + (W - 24) + '" y1="' + Y(r.target) + '" y2="' + Y(r.target) + '"/><text x="24" y="' + (Y(r.target) - 8) + '">OBJECTIF 8</text><path class="ln" d="' + line + '"/>' +
+      r.pts.map(function (p, i) { return '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="6"/><text class="big-t" x="' + X(p[0]) + '" y="' + (Y(p[1]) - 14) + '" text-anchor="middle">' + String(p[1]).replace('.', ',') + '</text><text x="' + X(p[0]) + '" y="' + (H - 6) + '" text-anchor="middle">' + (i === 2 ? 'AUJ.' : 'J' + p[0]) + '</text>'; }).join('') + '</svg>';
+    var rep = '<section class="box repere rv' + pane(c, 'goals', 1) + '" style="--i:2" aria-labelledby="rp"><p class="kicker"><span>Votre repère · sur 10</span>' + ic('target') + '</p><h2 id="rp">' + esc(r.label) + '</h2>' + curve + '<p class="note">' + ic('lock') + 'Noté au départ, à mi-parcours et à la fin. Jamais comparé aux autres.</p></section>';
+    var hidden = !c.ui.showPrivate, b = c.body;
+    var priv = '<section class="box private rv' + pane(c, 'goals', 2) + '" style="--i:3" aria-labelledby="pv"><p class="kicker"><span>Facultatif · vous seul</span>' + ic('lock') + '</p><h2 id="pv">Suivi du corps</h2>' +
+      '<div class="vals' + (hidden ? ' hidden' : '') + '" aria-hidden="' + hidden + '"><div><b>' + b.kg + '</b><span>départ : ' + b.kg0 + '</span></div><div><b>' + b.cm + '</b><span>tour de taille · départ : ' + b.cm0 + '</span></div></div>' +
+      '<button class="btn3" type="button" data-act="private" aria-pressed="' + !hidden + '">' + ic('lock') + (hidden ? 'Afficher mes valeurs' : 'Masquer') + '</button><p class="note">Jamais partagé avec votre cercle. Masqué à chaque ouverture.</p></section>';
+    return '<div class="goals">' + seg('goals', ['Caps', 'Repère', 'Corps'], c) + recs + rep + priv + '</div>';
+  }
+
+  function circle(c) {
+    var sos = c.circle.sos, SC = { sos: ['hand', 'Coup de mou'], planb: ['branch', 'Plan B'], done: ['check', 'Séance faite'], pending: ['clock', 'Ce soir'], rest: ['moon', 'Repos choisi'] };
+    var big = '<section class="sos-big rv' + pane(c, 'circle', 0) + '" style="--i:1" aria-labelledby="sb"><p class="kicker"><span>Coup de mou · ' + sos.ago + '</span>' + ic('hand') + '</p><h2 id="sb">' + sos.who + ' a besoin d’un mot</h2><q>' + esc(sos.text) + '</q><small>Amie proche · ' + esc(sos.session) + '</small><div style="margin-top:auto;padding-top:18px;display:grid">' +
+      (c.s.boostSent ? '<p class="sent">Vous : « ' + esc(c.s.boostSent) + ' »</p>' : '<button class="btn2" type="button" data-act="sheet" data-kind="sos-reply">' + ic('heart') + 'Lui écrire un mot</button>') + '</div></section>';
+    var wall = '<section class="box wall rv' + pane(c, 'circle', 1) + '" style="--i:2" aria-labelledby="wl"><p class="kicker"><span>Le mur du club</span>' + ic('users') + '</p><h2 id="wl">Cette semaine</h2><ul>' + c.circle.feed.map(function (p, i) {
+      var on = !!c.ui.reacted[i];
+      return '<li><span class="av">' + p.initials + '</span><div><p class="h"><b>' + esc(p.who) + '</b><span>' + esc(p.ago) + '</span></p><p>' + esc(p.text) + '</p><button class="react" type="button" data-act="react" data-id="' + i + '" aria-pressed="' + on + '">' + ic('heart') + (p.reactions + (on ? 1 : 0)) + '</button></div></li>';
+    }).join('') + '</ul></section>';
+    var fr = '<section class="box friends rv' + pane(c, 'circle', 2) + '" style="--i:3" aria-labelledby="fp"><p class="kicker"><span>2 proches · 3 amis</span>' + ic('users') + '</p><h2 id="fp">Vos proches</h2><ul>' + c.circle.friends.map(function (f) {
+      var st = SC[f.state];
+      return '<li><span class="av">' + f.initials + '</span><span><b>' + esc(f.who) + '</b><small>' + (f.close ? 'Ami proche' : 'Ami') + '</small></span><span class="chip c-' + (f.state === 'pending' ? 'pending' : f.state) + '">' + ic(st[0]) + st[1] + '</span></li>';
+    }).join('') + '</ul><div class="group"><b>Lun&amp;Run</b><p>Blablarun chaque mercredi 18:30, parc des Bosquets. Allure conversation, tout le monde est bienvenu.</p></div></section>';
+    return '<div class="circle">' + seg('circle', ['Coup de mou', 'Le mur', 'Proches'], c) + big + wall + fr + '</div>';
+  }
+
+  function climb(c) {
+    var W = 400, H = 150, max = c.total || 1, pts = [[0, H]].concat(c.weeks.map(function (w, i) { return [(i + 1) / 4 * W, H - w.cum / max * (H - 18)]; }));
+    var step = 'M0 ' + H; pts.slice(1).forEach(function (p, i) { step += ' L' + p[0].toFixed(0) + ' ' + pts[i][1].toFixed(0) + ' L' + p[0].toFixed(0) + ' ' + p[1].toFixed(0); });
+    return '<svg class="climb only-d" viewBox="0 0 ' + W + ' ' + (H + 4) + '" preserveAspectRatio="none" role="img" aria-label="Cumul par semaine : ' + c.weeks.map(function (w) { return w.label + ' ' + w.cum + ' min'; }).join(', ') + '">' +
+      '<path class="area" d="' + step + ' L' + W + ' ' + H + ' Z"/><path class="line" d="' + step + '"/></svg>';
+  }
+  function after(c, tab) {
+    if (tab !== 'bilan') return;
+    var host = document.getElementById('sk'), narrow = innerWidth < 900;
+    host.innerHTML = I.sankey({ w: narrow ? 360 : 640, h: narrow ? 200 : 330, left: narrow ? 78 : 92, right: narrow ? 96 : 120, node: 7, gap: narrow ? 8 : 11 });
+  }
+  window.U = { today: today, goals: goals, circle: circle, bilan: bilan, after: after };
+})();
+</script>
+</body>
+</html>

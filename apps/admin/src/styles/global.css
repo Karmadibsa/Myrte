@@ -1,14 +1,55 @@
+/* Styles unifiés pour l'administration Myrte (alignés sur @myrte/ui/myrte.css). */
 :root {
-  font-family: system-ui, sans-serif;
   color-scheme: light dark;
-  --color-bg-canvas: Canvas;
-  --color-text-primary: CanvasText;
-  --color-focus-ring: Highlight;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  --radius-md: 0.5rem;
+  --admin-bg: #f5f3fa;
+  --admin-ink: #1d1a26;
+  --admin-soft: #595565;
+  --admin-card: #ffffff;
+  --admin-line: #dedbe6;
+  --admin-off: #ebe8f2;
+  --admin-now: #5a3ce0;
+  --admin-now-line: #4a2fc4;
+  --admin-now-wash: #e6e0fb;
+  --admin-danger: #b93a28;
+  --admin-danger-wash: #f8dcd6;
+  --admin-ok: #1f7a52;
+  --admin-ok-wash: #d3efe0;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --admin-bg: #100e1a;
+  --admin-ink: #f6f3fb;
+  --admin-soft: #bab3cc;
+  --admin-card: #211c30;
+  --admin-line: #ffffff24;
+  --admin-off: #2a2440;
+  --admin-now: #7d62ff;
+  --admin-now-line: #b3a3ff;
+  --admin-now-wash: #2c2552;
+  --admin-danger: #ff9189;
+  --admin-danger-wash: #3d2226;
+  --admin-ok: #5cd8a0;
+  --admin-ok-wash: #1c3d38;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --admin-bg: #100e1a;
+    --admin-ink: #f6f3fb;
+    --admin-soft: #bab3cc;
+    --admin-card: #211c30;
+    --admin-line: #ffffff24;
+    --admin-off: #2a2440;
+    --admin-now: #7d62ff;
+    --admin-now-line: #b3a3ff;
+    --admin-now-wash: #2c2552;
+    --admin-danger: #ff9189;
+    --admin-danger-wash: #3d2226;
+    --admin-ok: #5cd8a0;
+    --admin-ok-wash: #1c3d38;
+  }
 }
 
 * {
@@ -17,14 +58,313 @@
 
 body {
   margin: 0;
-  background: var(--color-bg-canvas);
-  color: var(--color-text-primary);
-  font-family: var(--font-sans, system-ui, sans-serif);
+  min-height: 100dvh;
+  background: var(--admin-bg);
+  color: var(--admin-ink);
+  font:
+    500 1rem / 1.5 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: 3px;
+  outline: 3px solid var(--admin-now-line);
+  outline-offset: 2px;
+}
+
+.mv.admin-shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.admin-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 12px 24px;
+  background: color-mix(in srgb, var(--bg, var(--admin-bg)) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line, var(--admin-line));
+}
+
+.admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink, var(--admin-ink));
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+
+.admin-brand small {
+  font-weight: 600;
+  color: var(--soft, var(--admin-soft));
+  margin-left: 4px;
+}
+
+.admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.admin-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--soft, var(--admin-soft));
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+
+.admin-nav a:hover {
+  color: var(--ink, var(--admin-ink));
+  background: var(--off, var(--admin-off));
+}
+
+.admin-nav a.is-active {
+  color: var(--now-line, var(--admin-now-line));
+  background: var(--now-wash, var(--admin-now-wash));
+}
+
+.admin-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-main {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+/* Auth screens (/connexion, /mfa) */
+.mv.admin-auth {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(60vw 50vh at 85% 15%, var(--water-a, #e6e0fb), transparent 70%),
+    radial-gradient(50vw 45vh at 10% 85%, var(--water-b, #d3efe0), transparent 70%),
+    var(--bg, var(--admin-bg));
+}
+
+.admin-auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px 24px;
+  display: grid;
+  gap: 20px;
+}
+
+.admin-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1.0625rem;
+}
+
+/* Bare <main id="main-content"> fallback (e.g., MfaPage, ErrorBoundary) */
+main#main-content:not(.admin-main):not(.admin-auth-card) {
+  max-width: 560px;
+  margin: 48px auto;
+  padding: 24px;
+}
+
+/* Shared semantic typography, cards, grids, forms, tables across all admin pages */
+#main-content.admin-main section {
+  background: var(--card, var(--admin-card));
+  border: 1px solid var(--line, var(--admin-line));
+  border-radius: 18px;
+  padding: 22px 24px;
+  display: grid;
+  gap: 16px;
+}
+
+#main-content.admin-auth-card > section {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  display: grid;
+  gap: 16px;
+}
+
+#main-content.admin-main section > section {
+  background: color-mix(in srgb, var(--bg, var(--admin-bg)) 55%, var(--card, var(--admin-card)));
+}
+
+#main-content h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+#main-content h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+#main-content h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 750;
+}
+
+#main-content p {
+  margin: 0;
+  color: var(--soft, var(--admin-soft));
+}
+
+#main-content a {
+  color: var(--now-line, var(--admin-now-line));
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+#main-content dl {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto;
+  gap: 0 20px;
+  align-items: baseline;
+  margin: 0;
+}
+
+#main-content dt {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, var(--admin-line));
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--soft, var(--admin-soft));
+}
+
+#main-content dd {
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, var(--admin-line));
+  text-align: right;
+  font-size: 1.125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink, var(--admin-ink));
+}
+
+#main-content form {
+  display: grid;
+  gap: 12px;
+}
+
+#main-content label {
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+#main-content input,
+#main-content select,
+#main-content textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line, var(--admin-line));
+  background: var(--bg, var(--admin-bg));
+  color: var(--ink, var(--admin-ink));
+  font: inherit;
+}
+
+#main-content input:focus,
+#main-content select:focus,
+#main-content textarea:focus {
+  outline: none;
+  border-color: var(--now, var(--admin-now));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--now, var(--admin-now)) 24%, transparent);
+}
+
+#main-content button:not(.btn):not(.iconbtn) {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--now, var(--admin-now));
+  color: #ffffff;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  justify-self: start;
+}
+
+#main-content button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#main-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  display: block;
+  overflow-x: auto;
+}
+
+#main-content th,
+#main-content td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line, var(--admin-line));
+  vertical-align: top;
+}
+
+#main-content thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--soft, var(--admin-soft));
+}
+
+#main-content [role='alert'] {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--st-cancelled-wash, var(--admin-danger-wash));
+  color: var(--st-cancelled, var(--admin-danger));
+  font-weight: 650;
+}
+
+#main-content [role='status'] {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--st-done-wash, var(--admin-ok-wash));
+  color: var(--st-done, var(--admin-ok));
+  font-weight: 650;
 }
 
 @media (prefers-reduced-motion: reduce) {

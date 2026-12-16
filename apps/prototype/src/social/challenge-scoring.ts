@@ -1,3 +1,5 @@
+import type { SportId } from '../data/cercle-axel-seed';
+
 export type LorraineCity = 'Lunéville' | 'Nancy' | 'Toul' | 'Baccarat' | 'Saint-Dié' | 'Épinal';
 
 export const LORRAINE_CITIES: readonly LorraineCity[] = [
@@ -111,7 +113,7 @@ export function dispatchBalancedTeams(
   teamCount = 2,
 ): DispatchedTeam[] {
   const count = Math.max(2, teamCount);
-  const sorted = [...participants].sort((a, b) => b.rhythmSessions - a.rhythmSessions);
+  const sorted = participants.toSorted((a, b) => b.rhythmSessions - a.rhythmSessions);
   const buckets: TeamParticipant[][] = Array.from({ length: count }, () => []);
 
   sorted.forEach((p, idx) => {
@@ -190,7 +192,7 @@ export interface LocalOuting {
   city: LorraineCity;
   dayLabel: string;
   fixedTime: string;
-  sportId: 'running' | 'trail' | 'walking' | 'cycling';
+  sportId: SportId;
   sportLabel: string;
   minutes: number;
   km: number;

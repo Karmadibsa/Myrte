@@ -56,10 +56,16 @@ export interface FeedbackContextMeta {
   appVersion: string;
 }
 
+export interface FeedbackRuntimeDiagnostics {
+  errors: string[];
+  networkFailures: string[];
+  userBreadcrumbs: string[];
+}
+
 export interface SubmittedFeedbackRecord {
   id: string;
   createdAt: string;
-  deliveryStatus: 'netlify' | 'local-only';
+  deliveryStatus: 'netlify' | 'local-file' | 'local-only';
   feedback_type: FeedbackKind;
   title: string;
   description: string;
@@ -78,6 +84,7 @@ export interface SubmittedFeedbackRecord {
   viewport_mode: string;
   theme: ThemeMode;
   persona: PersonaId;
+  diagnostics?: FeedbackRuntimeDiagnostics;
   app_version: string;
 }
 
@@ -603,10 +610,20 @@ export function formatViewportLabel(mode: ViewportMode): string {
   return mode === 'mobile' ? 'Mobile 390x844' : 'Desktop 1440x900';
 }
 
+const EMAIL_PII_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+const PHONE_PII_RE = /\b(?:\+?\d[\d\s.-]{7,}\d|\d{8,})\b/g;
+
+export function detectSensitivePii(value: string): { hasEmail: boolean; hasPhone: boolean } {
+  const email = new RegExp(EMAIL_PII_RE.source);
+  const phone = new RegExp(PHONE_PII_RE.source);
+  return {
+    hasEmail: email.test(value),
+    hasPhone: phone.test(value),
+  };
+}
+
 export function anonymizeFeedbackText(value: string): string {
-  return value
-    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[adresse]')
-    .replace(/\b(?:\+?\d[\d\s.-]{7,}\d|\d{8,})\b/g, '[nombre]');
+  return value.replace(EMAIL_PII_RE, '[adresse]').replace(PHONE_PII_RE, '[nombre]');
 }
 
 export function buildNetlifyPayloadFields(

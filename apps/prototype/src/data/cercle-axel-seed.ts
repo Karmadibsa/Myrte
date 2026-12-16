@@ -1,6 +1,6 @@
 import type { PersonaId } from '../state/prototype-state';
 
-export type ActivePersonaId = Extract<PersonaId, 'axel' | 'prisca' | 'stephane'>;
+export type ActivePersonaId = Extract<PersonaId, 'axel' | 'prisca' | 'stephane' | 'new_user'>;
 
 export type SportId =
   'running' | 'trail' | 'walking' | 'cycling' | 'swimming' | 'strength' | 'other';
@@ -89,6 +89,9 @@ export interface SessionRecord {
   actualElevationM: number;
   feelingScale?: number;
   note?: string;
+  visibility?: VisibilityScope;
+  photoDataUrl?: string;
+  customSportName?: string;
 }
 
 export type GoalCategory = 'regularity' | 'sport_cap' | 'wellbeing';
@@ -97,6 +100,11 @@ export type VisibilityScope = 'private' | 'close_friends' | 'friends';
 
 export interface GoalHistoryPoint {
   label: 'J0' | 'J14' | 'J28';
+  value: number;
+}
+
+export interface BodyMetricPoint {
+  label: string;
   value: number;
 }
 
@@ -134,6 +142,7 @@ export interface RoutineSlot {
 
 export interface SosAlertItem {
   id: string;
+  senderId?: ActivePersonaId;
   senderName: string;
   senderRole: string;
   timeLabel: string;
@@ -145,8 +154,8 @@ export interface SosAlertItem {
 
 export interface BodyMetricsTrack {
   showPrivateMetrics: boolean;
-  weightKg: GoalHistoryPoint[];
-  waistCm: GoalHistoryPoint[];
+  weightKg: BodyMetricPoint[];
+  waistCm: BodyMetricPoint[];
 }
 
 export const TIME_CUE_OPTIONS: readonly { id: TimeCueId; label: string }[] = [
@@ -204,7 +213,7 @@ export const SPORTS_CATALOG: readonly SportDefinition[] = [
     defaultMinutes: 40,
     defaultKm: 4.5,
     tags: ['Marche active', 'Randonnée', 'Balade / Récup'],
-    guideId: 'progressivity',
+    guideId: 'walking',
   },
   {
     id: 'cycling',
@@ -214,7 +223,7 @@ export const SPORTS_CATALOG: readonly SportDefinition[] = [
     defaultMinutes: 55,
     defaultKm: 20,
     tags: ['Endurance / Plat', 'Bosses / Grimpe', 'Sortie longue', 'Home-trainer'],
-    guideId: 'progressivity',
+    guideId: 'cycling',
   },
   {
     id: 'swimming',
@@ -224,7 +233,7 @@ export const SPORTS_CATALOG: readonly SportDefinition[] = [
     defaultMinutes: 40,
     defaultKm: 1.5,
     tags: ['Endurance', 'Fractionné', 'Technique / Éducatifs', 'Détente / Récup'],
-    guideId: 'progressivity',
+    guideId: 'swimming',
   },
   {
     id: 'strength',
@@ -318,6 +327,40 @@ export const KNOWLEDGE_GUIDES: readonly KnowledgeGuide[] = [
       'Les rendez-vous collectifs réguliers soutiennent la présence sans dépendre uniquement de la volonté individuelle (Stevens et al., 2019).',
     fieldTip:
       'Filtrez les sorties autour de votre ville par rayon en km, sans activer aucune puce GPS.',
+  },
+  {
+    id: 'walking',
+    sportBadge: 'Marche / Récupération',
+    title: 'Marche active & Randonnée souple',
+    oneLineGoal:
+      'Entretenir le rythme cardio-respiratoire sans choc articulaire ni fatigue excessive.',
+    concreteCue: 'Pas dynamique en pouvant tenir une conversation fluide, seul ou en binôme.',
+    whyItHelps:
+      'Remplacer une course annulée par 30 à 45 min de marche active maintient la continuité hebdomadaire sans surcharger les tendons.',
+    fieldTip: 'Option idéale un soir de fatigue ou le week-end en sortie partagée.',
+  },
+  {
+    id: 'cycling',
+    sportBadge: 'Vélo / Endurance',
+    title: 'Vélo d’endurance & Souplesse articulaire',
+    oneLineGoal:
+      'Développer l’endurance aérobie avec un impact minimal sur les genoux et chevilles.',
+    concreteCue: 'Privilégiez une cadence fluide plutôt que de forcer sur un gros braquet.',
+    whyItHelps:
+      'En transfert croisé ou en Plan B home-trainer, le vélo entretient le souffle tout en laissant récupérer la foulée.',
+    fieldTip:
+      'En cas d’intempéries, 25–30 min de home-trainer ou vélo d’appartement gardent le cap.',
+  },
+  {
+    id: 'swimming',
+    sportBadge: 'Natation / Récupération',
+    title: 'Natation & Glisse respiratoire',
+    oneLineGoal: 'Travailler le souffle et la mobilité globale en décharge complète.',
+    concreteCue:
+      'Alternez brasse/crawl à allure calme avec des pauses régulières en bout de ligne.',
+    whyItHelps:
+      'L’eau soulage le dos et les appuis après une semaine exigeante tout en offrant une vraie séance cardio.',
+    fieldTip: 'Gardez une version courte 25 min en Plan B si le bassin ferme tôt.',
   },
 ];
 
@@ -772,6 +815,11 @@ export function createInitialBodyMetrics(): Record<ActivePersonaId, BodyMetricsT
       waistCm: [],
     },
     stephane: {
+      showPrivateMetrics: false,
+      weightKg: [],
+      waistCm: [],
+    },
+    new_user: {
       showPrivateMetrics: false,
       weightKg: [],
       waistCm: [],
@@ -1704,6 +1752,7 @@ export function createInitialSosAlerts(): SosAlertItem[] {
   return [
     {
       id: 'sos-prisca-1',
+      senderId: 'prisca',
       senderName: 'Prisca M.',
       senderRole: 'Ami proche',
       timeLabel: 'Il y a 18 min',
@@ -1713,6 +1762,7 @@ export function createInitialSosAlerts(): SosAlertItem[] {
     },
     {
       id: 'sos-stephane-1',
+      senderId: 'stephane',
       senderName: 'Stéphane S.',
       senderRole: 'Ami proche · Collègue',
       timeLabel: 'Hier soir',
