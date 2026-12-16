@@ -59,6 +59,9 @@ function Shell() {
 
   return (
     <div className="mv admin-shell" data-theme={theme}>
+      <a className="skip-link" href="#main-content">
+        Aller au contenu principal
+      </a>
       <header className="admin-top">
         <Link to="/" className="admin-brand">
           <MyrteFlower size={30} />
