@@ -16,6 +16,7 @@ import { StudyAdminPage } from '../pages/StudyAdminPage';
 import { TechnicalPage } from '../pages/TechnicalPage';
 import { ExportsPage } from '../pages/ExportsPage';
 import { AdminSettingsPage } from '../pages/AdminSettingsPage';
+import { FeedbackTriagePage } from '../pages/FeedbackTriagePage';
 
 function RoleAwareHome() {
   const roles = useAdminRoles();
@@ -95,6 +96,11 @@ function Shell() {
           {technical ? (
             <Link to="/technique" className={navLinkClass('/technique')}>
               Technique
+            </Link>
+          ) : null}
+          {researcher || technical ? (
+            <Link to="/retours" className={navLinkClass('/retours')}>
+              Retours
             </Link>
           ) : null}
           <Link to="/parametres" className={navLinkClass('/parametres')}>
@@ -209,6 +215,7 @@ export const router = createBrowserRouter([
           </AdminRoleGate>
         ),
       },
+      { path: '/retours', element: <FeedbackTriagePage /> },
       { path: '/parametres', element: <AdminSettingsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

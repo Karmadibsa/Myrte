@@ -1,9 +1,9 @@
 # Passation projet — Myrte (`docs/HANDOFF.md`)
 
-- **Dernière mise à jour :** 16 décembre 2026
+- **Dernière mise à jour :** 17 décembre 2026
 - **Pour :** l’agent qui reprend le travail (Antigravity ou autre)
-- **Branche active :** `feat/v2-admin-ui-and-custom-tags` (issue de `dev` après fusion de la PR #52)
-- **Promotions terminées :** PR #49 (`ui/maquette-fonctionnelle → dev`), PR #50 (`dev → main`), PR #51 (`ui/web-design-system-v2 → dev`, `3cd596d`) et PR #52 (`feat/v2-planb-sankey-feedback → dev`, `52c41ab`) fusionnées après CI verte (`static-audit`, `quality`, `database` pgTAP)
+- **Branche active :** `feat/v2-admin-feedback-triage` (issue de `dev` après fusion de la PR #53 et promotion PR #54 dans `main`)
+- **Promotions terminées :** PR #49 (`ui/maquette-fonctionnelle → dev`), PR #50 (`dev → main`), PR #51 (`ui/web-design-system-v2 → dev`), PR #52 (`feat/v2-planb-sankey-feedback → dev`), PR #53 (`feat/v2-admin-ui-and-custom-tags → dev`) et PR #54 (`dev → main`, `bd684f4`) fusionnées après CI verte (`static-audit`, `quality`, `database` pgTAP)
 - **Profil projet :** `.agents/profile.md` (rigueur stricte, données personnelles, budget 0 €/mois)
 
 ## 1. À lire avant d’écrire une ligne
@@ -122,9 +122,9 @@ Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en
    - activer les notifications des formulaires `myrte-missions`, `myrte-feedback` et `myrte-waitlist` ;
    - vérifier les coordonnées légales du compte.
 3. **Étape 3 du projet** (voir `CLAUDE.md`) :
-   - alignement visuel de `apps/web` (`PR #51`), refonte V2 métier + migrations Supabase `0100`–`0101` (`PR #52`) fusionnés dans `dev` ;
-   - finitions V2 sur `feat/v2-admin-ui-and-custom-tags` : alignement visuel, contrastes AA sombre/clair, lien d’évitement et grille KPI sur `apps/admin`, plus gestion des tags personnels (`user_custom_tags`) dans `apps/web` (`/parametres/activites`) ;
-   - suite : branchement optionnel des tags personnalisés sur le formulaire de création/résultat de séance si souhaité lors des retours de test.
+   - alignement visuel V2 de `apps/web` et `apps/admin`, tags personnels (`user_custom_tags`), module « Bug ou idée ? », Plan B, Sankey 28 j et migrations `0100`–`0101` promus dans `main` (PR #54) ;
+   - boucle de triage des retours en cours sur `feat/v2-admin-feedback-triage` : migration Supabase `0102` (`admin_list_feedback_reports`, `admin_update_feedback_report_status` + journalisation `private.admin_audit_log`) et test pgTAP `0102`, wrappers `@myrte/database`, écran `/retours` (`FeedbackTriagePage`) dans `apps/admin` ;
+   - suite : revue fonctionnelle locale par Axel puis préparation avant J0.
 4. **Avant J0 :**
    - Supabase de production en région UE ;
    - contrats de sous-traitance (DPA) archivés ;

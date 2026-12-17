@@ -446,3 +446,110 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
     scroll-behavior: auto !important;
   }
 }
+
+/* --- V2 Admin: File de triage des retours testeurs (/retours) --- */
+.admin-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#main-content .admin-pill {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line, var(--admin-line));
+  background: var(--card, var(--admin-card));
+  color: var(--ink, var(--admin-ink));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#main-content .admin-pill.active {
+  background: var(--admin-btn);
+  border-color: var(--admin-btn);
+  color: #ffffff;
+}
+
+.admin-feedback-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.admin-feedback-item {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line, var(--admin-line));
+  background: var(--card, var(--admin-card));
+}
+
+.admin-feedback-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--off, var(--admin-off));
+  color: var(--ink, var(--admin-ink));
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.admin-badge.kind-bug {
+  background: var(--admin-danger-wash);
+  color: var(--admin-danger);
+}
+
+.admin-badge.kind-idea {
+  background: var(--admin-now-wash);
+  color: var(--admin-now-line);
+}
+
+.admin-feedback-route {
+  color: var(--soft, var(--admin-soft));
+  font-weight: 600;
+}
+
+.admin-feedback-date {
+  margin-left: auto;
+  color: var(--soft, var(--admin-soft));
+  font-size: 0.8125rem;
+}
+
+#main-content .admin-feedback-summary {
+  color: var(--ink, var(--admin-ink));
+  font-weight: 500;
+}
+
+.admin-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#main-content .admin-action-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#main-content .admin-action-btn.line {
+  border: 1.5px solid var(--line, var(--admin-line));
+  background: transparent;
+  color: var(--ink, var(--admin-ink));
+}
