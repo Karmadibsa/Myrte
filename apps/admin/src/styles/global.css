@@ -10,6 +10,7 @@
   --admin-now: #5a3ce0;
   --admin-now-line: #4a2fc4;
   --admin-now-wash: #e6e0fb;
+  --admin-btn: #5a3ce0;
   --admin-danger: #b93a28;
   --admin-danger-wash: #f8dcd6;
   --admin-ok: #1f7a52;
@@ -27,6 +28,7 @@
   --admin-now: #7d62ff;
   --admin-now-line: #b3a3ff;
   --admin-now-wash: #2c2552;
+  --admin-btn: #6042ec;
   --admin-danger: #ff9189;
   --admin-danger-wash: #3d2226;
   --admin-ok: #5cd8a0;
@@ -45,6 +47,7 @@
     --admin-now: #7d62ff;
     --admin-now-line: #b3a3ff;
     --admin-now-wash: #2c2552;
+    --admin-btn: #6042ec;
     --admin-danger: #ff9189;
     --admin-danger-wash: #3d2226;
     --admin-ok: #5cd8a0;
@@ -73,6 +76,23 @@ body {
 :focus-visible {
   outline: 3px solid var(--admin-now-line);
   outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 50;
+  padding: 12px 16px;
+  border-radius: 0 0 12px 0;
+  background: var(--admin-btn);
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 0;
 }
 
 .mv.admin-shell {
@@ -310,13 +330,18 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--now, var(--admin-now)) 24%, transparent);
 }
 
+#main-content button:not(.btn):not(.iconbtn),
+.mv.admin-shell .btn.now,
+.mv.admin-auth .btn.now {
+  background: var(--admin-btn);
+  color: #ffffff;
+}
+
 #main-content button:not(.btn):not(.iconbtn) {
   min-height: 44px;
   padding: 0 18px;
   border-radius: 12px;
   border: 0;
-  background: var(--now, var(--admin-now));
-  color: #ffffff;
   font: inherit;
   font-weight: 750;
   cursor: pointer;
@@ -365,6 +390,50 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
   background: var(--st-done-wash, var(--admin-ok-wash));
   color: var(--st-done, var(--admin-ok));
   font-weight: 650;
+}
+
+#main-content dl.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.admin-kpi-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line, var(--admin-line));
+  background: var(--card, var(--admin-card));
+}
+
+#main-content .admin-kpi-card dt {
+  padding: 0;
+  border-bottom: 0;
+  font-size: 0.875rem;
+}
+
+#main-content .admin-kpi-card dd {
+  padding: 0;
+  border-bottom: 0;
+  text-align: left;
+  font-size: 1.375rem;
+}
+
+@media (max-width: 640px) {
+  .admin-top {
+    padding: 10px 14px;
+  }
+
+  .admin-main {
+    padding: 16px 14px 40px;
+  }
+
+  #main-content.admin-main section {
+    padding: 16px 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

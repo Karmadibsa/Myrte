@@ -1,9 +1,9 @@
 # Passation projet — Myrte (`docs/HANDOFF.md`)
 
-- **Dernière mise à jour :** 15 décembre 2026
+- **Dernière mise à jour :** 16 décembre 2026
 - **Pour :** l’agent qui reprend le travail (Antigravity ou autre)
-- **Branche active :** `ui/maquette-fonctionnelle`, entièrement poussée
-- **Pull request ouverte :** [Karmadibsa/Myrte#49](https://github.com/Karmadibsa/Myrte/pull/49), vers `dev`, CI au vert, fusionnable
+- **Branche active :** `feat/v2-admin-ui-and-custom-tags` (issue de `dev` après fusion de la PR #52)
+- **Promotions terminées :** PR #49 (`ui/maquette-fonctionnelle → dev`), PR #50 (`dev → main`), PR #51 (`ui/web-design-system-v2 → dev`, `3cd596d`) et PR #52 (`feat/v2-planb-sankey-feedback → dev`, `52c41ab`) fusionnées après CI verte (`static-audit`, `quality`, `database` pgTAP)
 - **Profil projet :** `.agents/profile.md` (rigueur stricte, données personnelles, budget 0 €/mois)
 
 ## 1. À lire avant d’écrire une ligne
@@ -116,14 +116,16 @@ Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en
 
 ## 7. Prochaines étapes, dans l’ordre
 
-1. **Revue locale par Axel.** Tester la vitrine, les missions, « Bug ou idée ? », `/?admin&tests` (avec `LANCER-MAQUETTE.bat`) et l’apparence de `apps/admin` en local (`pnpm --filter @myrte/admin dev`).
-2. **Fusion de la PR #49** dans `dev` une fois la revue validée. La PR #48 (une mise à jour de dépendance) a une CI en échec : la regarder à part.
-3. **Mise en ligne de la version test sur Netlify**, seulement avec le feu vert d’Axel :
+1. **Revue locale par Axel.** Tester la vitrine, les missions, « Bug ou idée ? », `/?admin&tests` (avec `LANCER-MAQUETTE.bat`) et l’apparence de `apps/web` et `apps/admin` en local.
+2. **Mise en ligne de la version test sur Netlify**, seulement avec le feu vert d’Axel :
    - configuration dans `netlify.prototype.toml` ;
    - activer les notifications des formulaires `myrte-missions`, `myrte-feedback` et `myrte-waitlist` ;
    - vérifier les coordonnées légales du compte.
-4. **Étape 3 du projet** (voir `CLAUDE.md`) : porter le design system et les écrans V2 dans `apps/web` et `apps/admin`, puis écrire les migrations Supabase V2 après `0099`, avec leurs tests pgTAP.
-5. **Avant J0 :**
+3. **Étape 3 du projet** (voir `CLAUDE.md`) :
+   - alignement visuel de `apps/web` (`PR #51`), refonte V2 métier + migrations Supabase `0100`–`0101` (`PR #52`) fusionnés dans `dev` ;
+   - finitions V2 sur `feat/v2-admin-ui-and-custom-tags` : alignement visuel, contrastes AA sombre/clair, lien d’évitement et grille KPI sur `apps/admin`, plus gestion des tags personnels (`user_custom_tags`) dans `apps/web` (`/parametres/activites`) ;
+   - suite : branchement optionnel des tags personnalisés sur le formulaire de création/résultat de séance si souhaité lors des retours de test.
+4. **Avant J0 :**
    - Supabase de production en région UE ;
    - contrats de sous-traitance (DPA) archivés ;
    - AIPD complète ;

@@ -20,3 +20,5 @@ export * from './study';
 export * from './dataExports';
 
 export * from './push';
+
+export * from './v2';

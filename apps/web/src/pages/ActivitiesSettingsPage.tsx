@@ -19,6 +19,7 @@ import {
 } from '../activities/settings-read';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { CustomTagsSection } from '../activities/CustomTagsSection';
 
 type Activity = OwnedActivity;
 type Preference = OwnedActivityPreference;
@@ -328,6 +329,7 @@ function ScopedActivitiesSettingsPage() {
           Ajouter
         </button>
       </form>
+      <CustomTagsSection />
     </section>
   );
 }
