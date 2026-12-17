@@ -27,6 +27,7 @@ export interface SessionFlowSummary {
 
 export type FeedbackKind = 'bug' | 'idea';
 export type FeedbackSeverity = 'blocking' | 'annoying' | 'minor' | 'suggestion';
+export type FeedbackStatus = 'new' | 'triaged' | 'resolved' | 'wontfix';
 
 export interface FeedbackReportRow {
   id: string;
@@ -35,7 +36,7 @@ export interface FeedbackReportRow {
   category: string;
   severity: FeedbackSeverity;
   summary: string;
-  status: 'new' | 'triaged' | 'resolved' | 'wontfix';
+  status: FeedbackStatus;
   created_at: string;
 }
 
@@ -128,4 +129,26 @@ export async function deleteCustomTag(client: SupabaseClient, tagId: string) {
 /** Lists all custom personal tags owned by the authenticated user. */
 export async function getMyCustomTags(client: SupabaseClient) {
   return client.rpc('get_my_custom_tags');
+}
+
+/** Lists bug and idea reports for an AAL2 researcher or technical administrator. */
+export async function getAdminFeedbackReports(
+  client: SupabaseClient,
+  input?: { status?: FeedbackStatus | null; limit?: number },
+) {
+  return client.rpc('admin_list_feedback_reports', {
+    p_status: input?.status ?? null,
+    p_limit: input?.limit ?? 50,
+  });
+}
+
+/** Updates a feedback report triage status for an AAL2 administrator. */
+export async function updateAdminFeedbackReportStatus(
+  client: SupabaseClient,
+  input: { reportId: string; status: FeedbackStatus },
+) {
+  return client.rpc('admin_update_feedback_report_status', {
+    p_report_id: input.reportId,
+    p_status: input.status,
+  });
 }

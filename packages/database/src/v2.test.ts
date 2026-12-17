@@ -4,11 +4,13 @@ import {
   activateSessionPlanB,
   createCustomTag,
   deleteCustomTag,
+  getAdminFeedbackReports,
   getMyCustomTags,
   getMyFeedbackReports,
   getMySessionFlowSummary,
   setSessionPlanB,
   submitFeedbackReport,
+  updateAdminFeedbackReportStatus,
 } from './v2';
 
 function makeRpcClient() {
@@ -105,5 +107,30 @@ describe('V2 database RPC wrappers', () => {
 
     await deleteCustomTag(client, 'tag-1');
     expect(rpc).toHaveBeenCalledWith('delete_custom_tag', { p_tag_id: 'tag-1' });
+  });
+
+  it('calls admin feedback triage RPCs with defaults and explicit filters', async () => {
+    const { client, rpc } = makeRpcClient();
+
+    await getAdminFeedbackReports(client);
+    expect(rpc).toHaveBeenCalledWith('admin_list_feedback_reports', {
+      p_status: null,
+      p_limit: 50,
+    });
+
+    await getAdminFeedbackReports(client, { status: 'triaged', limit: 25 });
+    expect(rpc).toHaveBeenCalledWith('admin_list_feedback_reports', {
+      p_status: 'triaged',
+      p_limit: 25,
+    });
+
+    await updateAdminFeedbackReportStatus(client, {
+      reportId: 'rep-1',
+      status: 'resolved',
+    });
+    expect(rpc).toHaveBeenCalledWith('admin_update_feedback_report_status', {
+      p_report_id: 'rep-1',
+      p_status: 'resolved',
+    });
   });
 });
