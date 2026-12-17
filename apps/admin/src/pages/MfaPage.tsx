@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Navigate, useNavigate } from 'react-router';
 import {
@@ -8,9 +8,11 @@ import {
   unenrollMfaFactor,
   verifyTotpFactor,
 } from '@myrte/database';
+import { MoonIcon, MyrteFlower, SunIcon } from '@myrte/ui';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
 import { useAuth } from '../auth/AuthProvider';
+import { useAdminTheme } from '../app/useAdminTheme';
 import { safeMfaQrCodeSrc } from '../auth/mfa-qr';
 import {
   isCurrentMfaPageScope,
@@ -31,6 +33,39 @@ type ReadyState =
   | { kind: 'enroll'; enrollment: Enrollment }
   | { kind: 'error' };
 
+function MfaAuthShell({ children }: { children: ReactNode }) {
+  const { theme, toggle } = useAdminTheme();
+
+  return (
+    <div className="mv admin-auth" data-theme={theme}>
+      <main id="main-content" className="admin-auth-card glass pad">
+        <div
+          className="admin-auth-brand"
+          style={{ justifyContent: 'space-between', width: '100%' }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <MyrteFlower size={32} />
+            <span>Myrte · Administration</span>
+          </span>
+          <button
+            type="button"
+            className="iconbtn"
+            onClick={toggle}
+            aria-label={theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'}
+          >
+            {theme === 'dark' ? (
+              <SunIcon className="ic" size={18} />
+            ) : (
+              <MoonIcon className="ic" size={18} />
+            )}
+          </button>
+        </div>
+        {children}
+      </main>
+    </div>
+  );
+}
+
 export function MfaPage() {
   const { loading, session, user } = useAuth();
   const [scope, setScope] = useState<MfaPageScope>({
@@ -45,24 +80,24 @@ export function MfaPage() {
 
   if (loading)
     return (
-      <main id="main-content">
+      <MfaAuthShell>
         <p role="status">Chargement…</p>
-      </main>
+      </MfaAuthShell>
     );
   if (!user || !session) return <Navigate to="/connexion" replace />;
   // Hide the old QR/secret synchronously on the FIRST render after a changed
   // account OR refreshed session, before the effect installs the new child.
   if (!isCurrentMfaPageScope(scope, user.id, session)) {
     return (
-      <main id="main-content">
+      <MfaAuthShell>
         <p role="status">Préparation du deuxième facteur…</p>
-      </main>
+      </MfaAuthShell>
     );
   }
   return (
-    <main id="main-content">
+    <MfaAuthShell>
       <AccountMfaPage key={scope.revision} userId={user.id} authSession={session} />
-    </main>
+    </MfaAuthShell>
   );
 }
 

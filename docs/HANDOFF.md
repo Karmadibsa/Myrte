@@ -2,8 +2,8 @@
 
 - **Dernière mise à jour :** 16 décembre 2026
 - **Pour :** l’agent qui reprend le travail (Antigravity ou autre)
-- **Branche active :** `feat/v2-planb-sankey-feedback` (issue de `dev` après fusion de la PR #51)
-- **Promotions terminées :** PR #49 (`ui/maquette-fonctionnelle → dev`), PR #50 (`dev → main`) et PR #51 (`ui/web-design-system-v2 → dev`, `3cd596d`) fusionnées après CI verte (`static-audit`, `quality`, `database` pgTAP)
+- **Branche active :** `feat/v2-admin-ui-and-custom-tags` (issue de `dev` après fusion de la PR #52)
+- **Promotions terminées :** PR #49 (`ui/maquette-fonctionnelle → dev`), PR #50 (`dev → main`), PR #51 (`ui/web-design-system-v2 → dev`, `3cd596d`) et PR #52 (`feat/v2-planb-sankey-feedback → dev`, `52c41ab`) fusionnées après CI verte (`static-audit`, `quality`, `database` pgTAP)
 - **Profil projet :** `.agents/profile.md` (rigueur stricte, données personnelles, budget 0 €/mois)
 
 ## 1. À lire avant d’écrire une ligne
@@ -122,9 +122,9 @@ Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en
    - activer les notifications des formulaires `myrte-missions`, `myrte-feedback` et `myrte-waitlist` ;
    - vérifier les coordonnées légales du compte.
 3. **Étape 3 du projet** (voir `CLAUDE.md`) :
-   - alignement visuel initial de `apps/web` sur `@myrte/ui/myrte.css` et le logo 5C fusionné dans `dev` (PR #51) ;
-   - refonte V2 métier et base engagée sur `feat/v2-planb-sankey-feedback` : migrations Supabase `0100`–`0101` (Plan B, flux Sankey 28 j, retours `feedback_reports`, tags personnels `user_custom_tags`) + tests pgTAP `0100`–`0101`, wrappers `@myrte/database` (`v2.ts`), panneau Plan B sur `/accueil`, Sankey interactif sur `/suivi/tendances`, mise en page Cercle, modale « Bug ou idée ? » authentifiée ;
-   - suite : aligner `apps/admin` si nécessaire et ajouter la gestion des tags personnalisés dans les réglages/séances de `apps/web`.
+   - alignement visuel de `apps/web` (`PR #51`), refonte V2 métier + migrations Supabase `0100`–`0101` (`PR #52`) fusionnés dans `dev` ;
+   - finitions V2 sur `feat/v2-admin-ui-and-custom-tags` : alignement visuel, contrastes AA sombre/clair, lien d’évitement et grille KPI sur `apps/admin`, plus gestion des tags personnels (`user_custom_tags`) dans `apps/web` (`/parametres/activites`) ;
+   - suite : branchement optionnel des tags personnalisés sur le formulaire de création/résultat de séance si souhaité lors des retours de test.
 4. **Avant J0 :**
    - Supabase de production en région UE ;
    - contrats de sous-traitance (DPA) archivés ;
