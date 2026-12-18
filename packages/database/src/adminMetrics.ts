@@ -100,3 +100,14 @@ export type AdminH2Mechanisms = {
 export async function getAdminH2Mechanisms(client: SupabaseClient) {
   return client.rpc('admin_h2_mechanisms');
 }
+
+export type AdminGroupSankey = {
+  sessions: number;
+  rest_available: boolean;
+  source_to_context: Array<{ source: string; context: string; count: number }>;
+  context_to_outcome: Array<{ context: string; outcome: string; count: number }>;
+};
+
+export async function getAdminGroupSankey(client: SupabaseClient) {
+  return client.rpc('admin_group_sankey');
+}
