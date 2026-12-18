@@ -9,7 +9,8 @@ import {
 } from '../../analytics/bilan-metrics';
 import { computeWeeklyKpis } from '../../state/prototype-store';
 import type { SessionRecord } from '../../data/cercle-axel-seed';
-import { MARK_LABEL, fmtKm, fmtMinutes, isDone, markOf, sessionsOf, useMyrte } from '../model';
+import { MARK_LABEL, fmtMinutes, markOf, sessionsOf, useMyrte } from '../model';
+import { MetricItems, MetricsButton, useMetricPrefs } from './MetricsPicker';
 import { ShareButton } from '../../share/ShareSheet';
 import { monthCard, weekCard } from '../../share/share-card';
 import { SK_LABEL, buildSankey, sankeyStory, type SkLayout, type SkNodeId } from '../sankey-model';
@@ -23,8 +24,6 @@ export function BilanScreen(): JSX.Element {
   const [filter, setFilter] = useState<SkNodeId | null>(null);
   const kpiMonth = computeWeeklyKpis(all, 'normal');
   const flows = useMemo(() => computeSankeyFlows(all), [all]);
-  const total = all.filter(isDone).reduce((n, s) => n + s.actualMinutes, 0);
-  const km = all.filter(isDone).reduce((n, s) => n + s.actualKm, 0);
   const slots = store.routineSlots.filter((s) => s.personaId === persona).length || 4;
   const weeks = computeWeeklySeries(all, slots);
   const ctx = computeSocialContextRetention(all);
@@ -33,6 +32,7 @@ export function BilanScreen(): JSX.Element {
     ...all.filter((s) => s.status !== 'planned').map((s) => s.weekIndex),
   );
   const goals = store.goals.filter((g) => g.personaId === persona);
+  const prefs = useMetricPrefs(goals);
   const pc = (p: Pane): string => `pane${pane === p ? ' on' : ''}`;
 
   return (
@@ -43,6 +43,12 @@ export function BilanScreen(): JSX.Element {
           <h1 className="h1">Tu as tenu, à ta façon.</h1>
         </div>
         <div className="head-actions">
+          <MetricsButton
+            ids={prefs.ids}
+            custom={prefs.custom}
+            onSave={prefs.save}
+            onReset={prefs.reset}
+          />
           <ShareButton
             build={() => weekCard(all, lastWeek, slots)}
             label="Partager ma semaine"
@@ -57,25 +63,13 @@ export function BilanScreen(): JSX.Element {
       </header>
 
       <ul className="kpirow rv" style={{ ['--i' as string]: 1 }} aria-label="Repères du mois">
-        <li className="glass">
-          <b className="num">{kpiMonth.regularityActivePct ?? 0} %</b>
-          <span>régularité</span>
-        </li>
-        <li className="glass planb">
-          <b className="num">
-            <BerryIcon size={20} />
-            {flows.savedFromObstacleCount}
-          </b>
-          <span>séances sauvées</span>
-        </li>
-        <li className="glass">
-          <b className="num">{fmtMinutes(total)}</b>
-          <span>en mouvement</span>
-        </li>
-        <li className="glass">
-          <b className="num">{fmtKm(km)}</b>
-          <span>parcourus</span>
-        </li>
+        <MetricItems
+          ids={prefs.ids}
+          sessions={all}
+          goals={goals}
+          regularityPct={kpiMonth.regularityActivePct ?? null}
+          savedCount={flows.savedFromObstacleCount}
+        />
       </ul>
 
       <Segmented
