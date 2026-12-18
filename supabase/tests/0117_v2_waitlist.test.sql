@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(10);
 
 select has_function('public', 'join_waitlist', array['text', 'boolean', 'text', 'text', 'boolean'], 'join_waitlist exists');
 
