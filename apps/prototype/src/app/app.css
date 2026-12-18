@@ -2659,3 +2659,16 @@ body {
   font-size: 13px;
   color: var(--soft);
 }
+
+/* Lien d'invitation : QR code. */
+.mv .qr-box {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1, 8px);
+}
+.mv .qr {
+  width: 176px;
+  height: 176px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
