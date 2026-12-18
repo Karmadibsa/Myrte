@@ -16,6 +16,11 @@ export function FunnelPage() {
     <section aria-labelledby="funnel-title">
       <h1 id="funnel-title">Entonnoir de l’étude</h1>
       <p>
+        <strong>Décision liée :</strong> repérer l’étape où l’on perd le plus de monde pour décider
+        où relancer (rappel, e-mail, simplification du questionnaire). Avec moins de 30 inscrits,
+        lire les effectifs, pas les pourcentages.
+      </p>
+      <p>
         Participants avec données de recherche autorisées, hors retrait. Une personne compte dans
         une étape dès qu’elle l’a franchie ; le compte du créateur est exclu.
       </p>
@@ -54,7 +59,8 @@ export function FunnelPage() {
                     </span>
                     <span className="funnel-count">
                       {step.count}
-                      {kept !== null ? ` (${kept} % de l’étape précédente)` : ''}
+                      {` sur ${data.enrolled}`}
+                      {kept !== null ? ` · ${kept} % de l’étape précédente` : ''}
                     </span>
                   </li>
                 );
