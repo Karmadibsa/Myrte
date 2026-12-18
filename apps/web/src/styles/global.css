@@ -328,7 +328,7 @@ main#main-content:not(.web-main) {
   color: var(--ink, var(--web-ink));
 }
 
-#main-content input:not([type='checkbox']):not([type='radio']),
+#main-content input:not([type='checkbox']):not([type='radio']):not(:where([type='range'])),
 #main-content select,
 #main-content textarea {
   width: 100%;
@@ -355,7 +355,7 @@ main#main-content:not(.web-main) {
   accent-color: var(--now, var(--web-now));
 }
 
-#main-content input:not([type='checkbox']):not([type='radio']):focus,
+#main-content input:not([type='checkbox']):not([type='radio']):not(:where([type='range'])):focus,
 #main-content select:focus,
 #main-content textarea:focus {
   outline: none;
@@ -363,7 +363,8 @@ main#main-content:not(.web-main) {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--now, var(--web-now)) 24%, transparent);
 }
 
-#main-content button:not(.btn):not(.iconbtn) {
+#main-content
+  button:not(.btn):not(.iconbtn):not(:where(.chip, .quiet, .scale button, .sld button, .q-choice)) {
   min-height: 44px;
   padding: 0 18px;
   border-radius: 12px;
@@ -477,21 +478,31 @@ main#main-content:not(.web-main) {
 }
 
 .web-bug-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 44px;
-  padding: 0 0.9rem;
-  border-radius: 999px;
-  border: 1px solid #b45309;
-  background: #f59e0b;
-  color: #1f1708;
-  font-weight: 700;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--soft, var(--web-soft));
+  font: inherit;
   font-size: 0.875rem;
+  font-weight: 650;
   cursor: pointer;
+  transition:
+    background-color 160ms,
+    color 160ms;
 }
 
-[data-theme='dark'] .web-bug-btn {
-  background: #fbbf24;
-  color: #1a1204;
-  border-color: #fcd34d;
+.web-bug-btn:hover {
+  background: var(--dim, var(--web-off));
+  color: var(--ink, var(--web-ink));
+}
+
+.web-bug-btn .ic {
+  color: var(--flag, #f08a24);
 }
 
 .pill {
@@ -965,4 +976,349 @@ main#main-content:not(.web-main) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
+}
+
+/* --- V2 Web : objectifs et questionnaires --- */
+#main-content button.quiet {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--now-line, var(--web-now-line));
+  box-shadow: inset 0 0 0 1.5px var(--line, var(--web-line));
+  font-weight: 750;
+}
+
+#main-content .goal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.goal-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line, var(--web-line));
+}
+
+.goal-card progress {
+  width: 100%;
+  max-width: 520px;
+  height: 10px;
+  accent-color: var(--now, var(--web-now));
+}
+
+.goal-figures strong {
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#main-content summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Questionnaire : une question par écran, actions toujours en bas. */
+/* The shell fills the screen exactly, so the actions stay at the bottom
+   without a computed height. */
+.web-shell:has(.q-screen) {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.web-main:has(.q-screen) {
+  flex: 1;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.web-main:has(.q-screen) > :empty {
+  display: none;
+}
+
+#main-content .q-screen {
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 20px;
+}
+
+.q-progress {
+  display: grid;
+  gap: 8px;
+}
+
+.q-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--soft, var(--web-soft));
+  font-variant-numeric: tabular-nums;
+}
+
+.q-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--off, var(--web-off));
+  overflow: hidden;
+}
+
+.q-bar::after {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--now, var(--web-now));
+  transform: scaleX(var(--q-done));
+  transform-origin: left;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.q-body {
+  display: grid;
+  gap: 24px;
+  align-content: center;
+  animation: q-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes q-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+#main-content .q-body h1 {
+  font-size: 1.375rem;
+  line-height: 1.3;
+  text-wrap: balance;
+  outline: none;
+}
+
+.q-choices {
+  display: grid;
+  gap: 8px;
+}
+
+.q-choices.is-two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.mv .q-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: var(--dim, var(--web-off));
+  color: var(--ink, var(--web-ink));
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: left;
+  transition: background-color 160ms;
+}
+
+.q-choices.is-two .q-choice {
+  padding: 8px 12px;
+  font-size: 0.9375rem;
+}
+
+.mv .q-choice[aria-checked='true'],
+.mv .q-choice[aria-pressed='true'] {
+  background: var(--now-wash, var(--web-now-wash));
+  color: var(--now-line, var(--web-now-line));
+  box-shadow: inset 0 0 0 2px var(--now, var(--web-now));
+}
+
+.q-effects {
+  display: grid;
+  gap: 8px;
+}
+
+.q-effects > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.q-effects .q-choice {
+  justify-content: center;
+  padding: 8px 4px;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* The slider's end labels span its full width, like the slider itself. */
+#main-content .sld .scale-ends {
+  max-width: none;
+}
+
+/* Several related questions on one screen. */
+.q-body.is-group {
+  gap: 20px;
+  align-content: start;
+}
+
+.q-item {
+  display: grid;
+  gap: 8px;
+}
+
+#main-content .q-item h2 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+#main-content .q-item[data-missing='true'] h2 {
+  color: var(--now-line, var(--web-now-line));
+}
+
+#main-content .q-item[data-missing='true'] h2::after {
+  content: ' · à remplir';
+  font-weight: 600;
+}
+
+.q-body.is-group .q-choice {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.9375rem;
+}
+
+#main-content .q-actions {
+  display: flex;
+  gap: 8px;
+}
+
+#main-content .q-actions button[type='submit'] {
+  flex: 1;
+  min-height: 52px;
+}
+
+#main-content .q-actions .quiet {
+  min-height: 52px;
+}
+
+#main-content .q-foot {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-height: 700px) {
+  .mv .q-choice {
+    min-height: 46px;
+  }
+  .q-body {
+    gap: 12px;
+  }
+  #main-content .q-screen {
+    gap: 12px;
+  }
+  .web-main:has(.q-screen) {
+    padding-block: 12px;
+  }
+  /* Very small phones: a grouped screen may scroll a little, the buttons never. */
+  #main-content .q-foot {
+    position: sticky;
+    bottom: 0;
+    padding-block: 8px 12px;
+    margin-bottom: -12px;
+    background: var(--bg, var(--web-bg));
+  }
+}
+
+#main-content .q-check {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  min-height: 44px;
+}
+
+/* --- Menu repliable sur téléphone --- */
+.mv .web-nav-toggle {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .mv .web-nav-toggle {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--now-wash, var(--web-now-wash));
+    color: var(--now-line, var(--web-now-line));
+    font-weight: 750;
+    text-align: left;
+  }
+
+  .mv .web-nav ul:not(.is-open) {
+    display: none;
+  }
+
+  .mv .web-nav ul.is-open {
+    max-height: calc(100dvh - 140px);
+    margin-top: 8px;
+    overflow-y: auto;
+  }
+}
+
+/* --- Ajout d'objectif en trois étapes --- */
+#main-content .goal-form {
+  max-width: 560px;
+  gap: 16px;
+}
+
+.q-choices.is-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.q-choices.is-three .q-choice {
+  justify-content: center;
+  padding: 8px 6px;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.q-choice small {
+  font-weight: 500;
+  color: var(--soft, var(--web-soft));
+}
+
+.goal-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.goal-numbers label {
+  font-size: 0.875rem;
+}
+
+/* Wide screens: one compact block in the middle, the button near the question. */
+@media (min-width: 768px) and (min-height: 760px) {
+  .web-main:has(.q-screen) {
+    justify-content: center;
+  }
+
+  #main-content .q-screen {
+    flex: 0 0 auto;
+    min-height: 600px;
+  }
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createBrowserRouter, Link, Navigate, Outlet, useLocation } from 'react-router';
-import { MoonIcon, MyrteFlower, SunIcon } from '@myrte/ui';
+import { BugIcon, MyrteFlower } from '@myrte/ui';
 import { useAuth } from '../auth/AuthProvider';
 import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
@@ -22,7 +22,10 @@ import { RelationPage } from '../pages/RelationPage';
 import { PrivacySettingsPage } from '../pages/PrivacySettingsPage';
 import { NotificationSettingsPage } from '../pages/NotificationSettingsPage';
 import { StudyPage } from '../pages/StudyPage';
+import { StudyQuestionnairePage } from '../pages/StudyQuestionnairePage';
+import { GoalsPage } from '../pages/GoalsPage';
 import { DataSettingsPage } from '../pages/DataSettingsPage';
+import { DisplaySettingsPage } from '../pages/DisplaySettingsPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
 import { HelpPage } from '../pages/HelpPage';
@@ -32,14 +35,18 @@ import { TermsPage } from '../pages/TermsPage';
 import { WebBugIdeaModal } from '../feedback/WebBugIdeaModal';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
+import { StudyWelcomePage } from '../pages/StudyWelcomePage';
+import { StudyGate } from '../study/StudyGate';
 import { AppNavigation } from './AppNavigation';
 import { useWebTheme } from './useWebTheme';
 
 function Shell() {
-  const { theme, toggle } = useWebTheme();
+  const theme = useWebTheme();
   const { user } = useAuth();
   const location = useLocation();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  // One question per screen: menu and footer would only take room away.
+  const focused = location.pathname === '/etude/questionnaire';
 
   return (
     <div className="mv web-shell" data-theme={theme}>
@@ -55,24 +62,13 @@ function Shell() {
           <div className="web-top-actions">
             {user ? (
               <button type="button" className="web-bug-btn" onClick={() => setFeedbackOpen(true)}>
+                <BugIcon className="ic" size={16} />
                 Bug ou idée ?
               </button>
             ) : null}
-            <button
-              type="button"
-              className="iconbtn web-theme-btn"
-              onClick={toggle}
-              aria-label={theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'}
-            >
-              {theme === 'dark' ? (
-                <SunIcon className="ic" size={18} />
-              ) : (
-                <MoonIcon className="ic" size={18} />
-              )}
-            </button>
           </div>
         </div>
-        <AppNavigation />
+        {focused ? null : <AppNavigation />}
       </header>
       <WebBugIdeaModal
         open={feedbackOpen}
@@ -84,14 +80,16 @@ function Shell() {
         <OfflineSyncStatus />
         <Outlet />
       </main>
-      <footer className="web-foot" aria-label="Informations légales">
-        <nav aria-label="Liens légaux">
-          <Link to="/mentions-legales">Mentions légales</Link>
-          <Link to="/confidentialite">Confidentialité</Link>
-          <Link to="/cgu">CGU</Link>
-          <Link to="/aide">Aide</Link>
-        </nav>
-      </footer>
+      {focused ? null : (
+        <footer className="web-foot" aria-label="Informations légales">
+          <nav aria-label="Liens légaux">
+            <Link to="/mentions-legales">Mentions légales</Link>
+            <Link to="/confidentialite">Confidentialité</Link>
+            <Link to="/cgu">CGU</Link>
+            <Link to="/aide">Aide</Link>
+          </nav>
+        </footer>
+      )}
     </div>
   );
 }
@@ -129,22 +127,31 @@ export const router = createBrowserRouter([
           {
             element: <RequireOnboardingComplete />,
             children: [
-              { path: '/accueil', element: <HomePage /> },
-              { path: '/semaine', element: <WeekPage /> },
-              { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
-              { path: '/seances/:sessionId', element: <SessionPage /> },
-              { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
-              { path: '/suivi/historique', element: <HistoryPage /> },
-              { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
-              { path: '/suivi/tendances', element: <TrendsPage /> },
-              { path: '/cercle', element: <CirclePage /> },
-              { path: '/cercle/:relationId', element: <RelationPage /> },
-              { path: '/profil', element: <ProfilePage /> },
-              { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
-              { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
-              { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
-              { path: '/parametres/donnees', element: <DataSettingsPage /> },
-              { path: '/etude', element: <StudyPage /> },
+              {
+                element: <StudyGate />,
+                children: [
+                  { path: '/accueil', element: <HomePage /> },
+                  { path: '/semaine', element: <WeekPage /> },
+                  { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
+                  { path: '/seances/:sessionId', element: <SessionPage /> },
+                  { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
+                  { path: '/suivi/historique', element: <HistoryPage /> },
+                  { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
+                  { path: '/suivi/tendances', element: <TrendsPage /> },
+                  { path: '/cercle', element: <CirclePage /> },
+                  { path: '/cercle/:relationId', element: <RelationPage /> },
+                  { path: '/profil', element: <ProfilePage /> },
+                  { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
+                  { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
+                  { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
+                  { path: '/parametres/donnees', element: <DataSettingsPage /> },
+                  { path: '/parametres/affichage', element: <DisplaySettingsPage /> },
+                  { path: '/etude', element: <StudyPage /> },
+                  { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
+                  { path: '/bienvenue/etude', element: <StudyWelcomePage /> },
+                  { path: '/objectifs', element: <GoalsPage /> },
+                ],
+              },
             ],
           },
         ],
