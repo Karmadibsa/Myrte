@@ -553,3 +553,41 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
   background: transparent;
   color: var(--ink, var(--admin-ink));
 }
+
+/* Entonnoir : barres proportionnelles aux inscrits (transform/largeur, sans animation bloquante). */
+.funnel {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.funnel-step {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr minmax(120px, 220px);
+  gap: 16px;
+  align-items: center;
+}
+.funnel-bar {
+  display: block;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--off);
+  overflow: hidden;
+}
+.funnel-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--now);
+  min-width: 2px;
+}
+.funnel-count {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .funnel-step {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

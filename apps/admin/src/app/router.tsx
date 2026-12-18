@@ -10,7 +10,10 @@ import { MfaPage } from '../pages/MfaPage';
 import { OverviewPage } from '../pages/OverviewPage';
 import { ParticipantsPage } from '../pages/ParticipantsPage';
 import { ParticipantPage } from '../pages/ParticipantPage';
+import { FunnelPage } from '../pages/FunnelPage';
 import { H1Page } from '../pages/H1Page';
+import { ModerationPage } from '../pages/ModerationPage';
+import { WaitlistPage } from '../pages/WaitlistPage';
 import { H2Page } from '../pages/H2Page';
 import { StudyAdminPage } from '../pages/StudyAdminPage';
 import { TechnicalPage } from '../pages/TechnicalPage';
@@ -78,6 +81,15 @@ function Shell() {
             <>
               <Link to="/participants" className={navLinkClass('/participants')}>
                 Participants
+              </Link>
+              <Link to="/entonnoir" className={navLinkClass('/entonnoir')}>
+                Entonnoir
+              </Link>
+              <Link to="/moderation" className={navLinkClass('/moderation')}>
+                Modération
+              </Link>
+              <Link to="/liste-attente" className={navLinkClass('/liste-attente')}>
+                Liste d’attente
               </Link>
               <Link to="/h1" className={navLinkClass('/h1')}>
                 H1
@@ -172,6 +184,30 @@ export const router = createBrowserRouter([
         element: (
           <AdminRoleGate role="researcher_admin">
             <ParticipantPage />
+          </AdminRoleGate>
+        ),
+      },
+      {
+        path: '/entonnoir',
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <FunnelPage />
+          </AdminRoleGate>
+        ),
+      },
+      {
+        path: '/moderation',
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <ModerationPage />
+          </AdminRoleGate>
+        ),
+      },
+      {
+        path: '/liste-attente',
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <WaitlistPage />
           </AdminRoleGate>
         ),
       },
