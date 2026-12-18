@@ -26,6 +26,7 @@ import { StudyQuestionnairePage } from '../pages/StudyQuestionnairePage';
 import { GoalsPage } from '../pages/GoalsPage';
 import { DataSettingsPage } from '../pages/DataSettingsPage';
 import { DisplaySettingsPage } from '../pages/DisplaySettingsPage';
+import { DesignBoardPage } from '../pages/DesignBoardPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
 import { HelpPage } from '../pages/HelpPage';
@@ -150,6 +151,10 @@ export const router = createBrowserRouter([
                   { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
                   { path: '/bienvenue/etude', element: <StudyWelcomePage /> },
                   { path: '/objectifs', element: <GoalsPage /> },
+                  // Design board: for critique in dev and preview builds only, never in production.
+                  ...(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DESIGN_BOARD === 'true'
+                    ? [{ path: '/planche', element: <DesignBoardPage /> }]
+                    : []),
                 ],
               },
             ],
