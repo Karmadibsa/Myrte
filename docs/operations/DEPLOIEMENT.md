@@ -66,7 +66,7 @@ Premier compte chercheur, une fois le projet Supabase de production prêt :
 
 ## 4 ter. Smoke check après déploiement et retour arrière
 
-Smoke check à faire sur chaque site après la première mise en ligne (une ligne par contrôle, avec la preuve) :
+Smoke check à faire sur chaque site après la première mise en ligne. Les contrôles d'en-têtes sont automatisés : `node scripts/smoke-check.mjs https://<site> [--sw]` (lecture seule, affiche `SMOKE_CHECK_PASS` ou la liste des échecs ; `--sw` pour la maquette et l'appli qui publient `/sw.js`). Le reste se fait à la main, une ligne par contrôle avec la preuve :
 
 | Contrôle                             | Preuve attendue                                                              |
 | ------------------------------------ | ---------------------------------------------------------------------------- |
