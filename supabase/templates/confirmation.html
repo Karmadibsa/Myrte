@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+  <body
+    style="
+      margin: 0;
+      padding: 24px;
+      background: #f6f4fb;
+      font-family: -apple-system, 'Segoe UI', Arial, sans-serif;
+      color: #1d1a2b;
+    "
+  >
+    <table
+      role="presentation"
+      width="100%"
+      style="
+        max-width: 480px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 32px;
+      "
+    >
+      <tr>
+        <td>
+          <p style="margin: 0 0 16px; font-size: 20px; font-weight: 600; color: #4727a8">Myrte</p>
+          <p style="margin: 0 0 16px; font-size: 16px; line-height: 1.5">
+            Bienvenue. Confirmez votre adresse e-mail pour activer votre compte.
+          </p>
+          <p style="margin: 0 0 24px">
+            <a
+              href="{{ .ConfirmationURL }}"
+              style="
+                display: inline-block;
+                padding: 14px 24px;
+                background: #4727a8;
+                color: #ffffff;
+                text-decoration: none;
+                border-radius: 12px;
+                font-size: 16px;
+              "
+              >Confirmer mon adresse</a
+            >
+          </p>
+          <p style="margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: #5b5670">
+            Ce lien est valable une heure. Si vous n’êtes pas à l’origine de cette inscription,
+            ignorez simplement ce message.
+          </p>
+          <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5b5670">
+            Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br />{{
+            .ConfirmationURL }}
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

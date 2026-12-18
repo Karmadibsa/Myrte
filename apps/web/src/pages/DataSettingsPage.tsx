@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { exportMyData } from '@myrte/database';
+import { DeleteAccountSection } from '../profile/DeleteAccountSection';
 import { useAuth } from '../auth/AuthProvider';
 import { exportMyLocalData } from '../data-export/local';
 import { isValidPersonalExport } from '../data-export/validate';
@@ -288,12 +289,7 @@ function ScopedDataSettingsPage() {
           {error.message} (Code : {error.code})
         </p>
       ) : null}
-      <h2>Suppression du compte</h2>
-      <p>
-        La suppression complète du compte reste volontairement indisponible dans ce WIP tant que la
-        règle de conservation des données de recherche après retrait ou suppression n’est pas
-        juridiquement validée. Elle ne sera pas simulée côté client.
-      </p>
+      <DeleteAccountSection />
     </section>
   );
 }

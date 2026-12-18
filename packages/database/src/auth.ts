@@ -63,3 +63,8 @@ export async function resendSignupEmail(client: SupabaseClient, email: string, r
 export async function signOutOtherSessions(client: SupabaseClient) {
   return client.auth.signOut({ scope: 'others' });
 }
+
+/** Suppression immédiate et définitive du compte (droit à l'effacement). */
+export async function deleteMyAccount(client: SupabaseClient, confirmation: string) {
+  return client.rpc('delete_my_account', { p_confirmation: confirmation });
+}
