@@ -7,7 +7,7 @@ set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000001';
 
 select is(
   public.export_my_data()->>'export_version',
-  'myrte-user-export-v4',
+  'myrte-user-export-v5',
   'personal export schema uses the latest explicit version'
 );
 

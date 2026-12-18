@@ -1,6 +1,14 @@
 /* Composants du design system « Myrte en mouvement ».
    Ils ne portent aucune donnée métier : l'application les remplit. Styles dans myrte.css. */
-import { useEffect, useId, useRef, type JSX, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type CSSProperties,
+  type JSX,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 /* ---------- Signes du myrte ---------- */
@@ -493,6 +501,102 @@ export function ScalePicker({
       </div>
       {lowLabel || highLabel ? (
         <p className="scale-ends" aria-hidden="true">
+          <span>{lowLabel}</span>
+          <span>{highLabel}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/* ---------- Curseur (une réponse sur une échelle) ---------- */
+
+/** Starts empty on purpose: a default position would suggest an answer.
+ * Drag, tap a number, or use the arrow keys (Enter keeps the current position). */
+export function ScaleSlider({
+  min,
+  max,
+  step = 1,
+  start,
+  value,
+  onChange,
+  label,
+  lowLabel,
+  highLabel,
+  ticks = true,
+  compact = false,
+  format = String,
+  emptyHint = 'Faites glisser ou touchez un chiffre',
+}: {
+  min: number;
+  max: number;
+  step?: number;
+  /** Position of the handle before any answer (default: middle). */
+  start?: number;
+  value: number | null;
+  onChange: (v: number) => void;
+  label: string;
+  lowLabel?: string;
+  highLabel?: string;
+  ticks?: boolean;
+  /** Several sliders on one screen: no big figure when the numbers below show it. */
+  compact?: boolean;
+  format?: (v: number) => string;
+  emptyHint?: string;
+}): JSX.Element {
+  const middle = min + Math.round((max - min) / 2 / step) * step;
+  const position = value ?? start ?? middle;
+  const ratio = (position - min) / (max - min);
+  const keep = (input: HTMLInputElement): void => onChange(Number(input.value));
+  return (
+    <div
+      className={compact ? 'sld is-compact' : 'sld'}
+      data-empty={value === null}
+      style={{ '--sld-at': value === null ? 0 : ratio } as CSSProperties}
+    >
+      {compact && ticks ? null : (
+        <output className="sld-value" aria-hidden="true">
+          {value === null ? <small>{emptyHint}</small> : format(value)}
+        </output>
+      )}
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={position}
+        aria-label={label}
+        aria-valuetext={value === null ? 'Pas encore de réponse' : format(value)}
+        onChange={(event) => keep(event.currentTarget)}
+        onPointerUp={(event) => keep(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            keep(event.currentTarget);
+          }
+        }}
+      />
+      {ticks ? (
+        <div className="sld-ticks" aria-hidden="true">
+          {Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => {
+            const n = min + i * step;
+            return (
+              <button
+                key={n}
+                type="button"
+                tabIndex={-1}
+                data-on={value === n}
+                style={{ '--sld-tick': (n - min) / (max - min) } as CSSProperties}
+                onClick={() => onChange(n)}
+              >
+                {n}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {lowLabel || highLabel ? (
+        <p className="scale-ends">
           <span>{lowLabel}</span>
           <span>{highLabel}</span>
         </p>
