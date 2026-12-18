@@ -202,7 +202,10 @@ export async function getAdminWaitlistOverview(client: SupabaseClient, limit = 1
   return client.rpc('admin_waitlist_overview', { p_limit: limit });
 }
 
-/** Appel public (anonyme autorisé) : inscription à la liste d'attente. */
+/**
+ * Inscription publique : `anon` n'a pas d'EXECUTE direct sur les RPC ; l'appel passe
+ * par la fonction serveur `waitlist` (supabase/functions/waitlist).
+ */
 export async function joinWaitlist(
   client: SupabaseClient,
   input: {
@@ -213,15 +216,18 @@ export async function joinWaitlist(
     studyInterest?: boolean | null;
   },
 ) {
-  return client.rpc('join_waitlist', {
-    p_email: input.email,
-    p_consent: input.consent,
-    p_source: input.source ?? 'signup_closed',
-    p_notice_version: input.noticeVersion ?? 'notice-v2',
-    p_study_interest: input.studyInterest ?? null,
+  return client.functions.invoke('waitlist', {
+    body: {
+      action: 'join',
+      email: input.email,
+      consent: input.consent,
+      source: input.source ?? 'signup_closed',
+      noticeVersion: input.noticeVersion ?? 'notice-v2',
+      studyInterest: input.studyInterest ?? null,
+    },
   });
 }
 
 export async function leaveWaitlist(client: SupabaseClient, token: string) {
-  return client.rpc('leave_waitlist', { p_token: token });
+  return client.functions.invoke('waitlist', { body: { action: 'leave', token } });
 }

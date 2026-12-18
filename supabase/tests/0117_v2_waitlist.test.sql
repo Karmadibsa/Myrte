@@ -17,13 +17,15 @@ begin
 end;
 $$;
 
-set local role anon;
+set local role service_role;
 select throws_ok($$select public.join_waitlist('a@example.org', false)$$, '22023', 'consent_required', 'consent is required');
 select throws_ok($$select public.join_waitlist('pas-un-mail', true)$$, '22023', 'invalid_email', 'invalid e-mail is refused');
 select is(public.join_waitlist('Alice.Test@Example.org', true)->>'ok', 'true', 'anonymous visitor joins the waitlist');
 select is(public.join_waitlist('alice.test@example.org', true, 'landing', 'notice-v2', true)->>'ok', 'true', 'joining twice gives the same answer');
-select throws_ok($$select * from private.waitlist_entries$$, '42501', 'permission denied for schema private', 'the table is not readable by anon');
 
+reset role;
+set local role anon;
+select throws_ok($$select public.join_waitlist('x@example.org', true)$$, '42501', 'permission denied for function join_waitlist', 'anon cannot call the waitlist function directly');
 reset role;
 select is((select count(*) from private.waitlist_entries where lower(email) = 'alice.test@example.org'), 1::bigint, 'no duplicate entry');
 

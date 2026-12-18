@@ -66,8 +66,12 @@ begin
   return jsonb_build_object('ok', true);
 end;
 $$;
-revoke all on function public.join_waitlist(text, boolean, text, text, boolean) from public;
-grant execute on function public.join_waitlist(text, boolean, text, text, boolean) to anon, authenticated;
+-- Pas d'EXECUTE direct pour anon (règle du projet) : l'appel public passe par la
+-- fonction serveur `waitlist` (supabase/functions/waitlist), qui utilise le rôle
+-- de service.
+revoke all on function public.join_waitlist(text, boolean, text, text, boolean)
+  from public, anon, authenticated;
+grant execute on function public.join_waitlist(text, boolean, text, text, boolean) to service_role;
 
 create or replace function public.leave_waitlist(p_token uuid)
 returns jsonb
@@ -83,8 +87,8 @@ begin
   return jsonb_build_object('ok', true);
 end;
 $$;
-revoke all on function public.leave_waitlist(uuid) from public;
-grant execute on function public.leave_waitlist(uuid) to anon, authenticated;
+revoke all on function public.leave_waitlist(uuid) from public, anon, authenticated;
+grant execute on function public.leave_waitlist(uuid) to service_role;
 
 create or replace function private.mask_email(p_email text)
 returns text
