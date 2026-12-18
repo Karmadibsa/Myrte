@@ -64,6 +64,25 @@ Premier compte chercheur, une fois le projet Supabase de production prêt :
 
 À vérifier avant l'ouverture : la déconnexion vide la session ; un compte non admin connecté voit l'écran de refus ; `curl -I` sur l'admin montre la CSP sans `unsafe-inline` pour les styles.
 
+## 4 ter. Smoke check après déploiement et retour arrière
+
+Smoke check à faire sur chaque site après la première mise en ligne (une ligne par contrôle, avec la preuve) :
+
+| Contrôle                             | Preuve attendue                                                              |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| Code HTTP de l'adresse de production | `200` relevé avec `curl -sI https://<site>`                                  |
+| En-têtes de sécurité                 | CSP, HSTS, `X-Frame-Options`, `noindex` présents dans la même sortie         |
+| Console et réseau                    | Aucune erreur, ou liste relevée                                              |
+| Parcours maquette                    | Vitrine, démo Vue Smartphone, envoi « Bug ou idée ? » visible dans Forms     |
+| Parcours appli                       | Inscription, connexion, séance du jour (après branchement Supabase)          |
+| Parcours admin                       | Connexion avec MFA, ouverture de l'entonnoir, refus pour un compte non admin |
+
+**Retour arrière (Netlify)** : dans _Deploys_, ouvrir le déploiement précédent puis _Publish deploy_ (une action, sans reconstruction). Côté code, `git revert` du commit fautif sur `dev` puis nouvelle PR vers `main`. Le déploiement automatique peut être mis en pause (_Stop auto publishing_) avant de publier une version risquée.
+
+**Retour arrière (base)** : une migration appliquée n'est pas annulée par Netlify. Avant tout `supabase db push` en production, faire une sauvegarde (voir `RESTORE-PREUVE-2026-12-18.md`) et écrire la migration inverse. Rien de cela n'a encore été répété sur un projet jetable.
+
+Statuts des preuves de ce guide : les mesures Lighthouse et EcoIndex sont **simulées** (laboratoire local, pas de mesure terrain au 75e centile). Les contrôles de ce §4 ter sont **non faits** tant que rien n'est déployé.
+
 ## 5. Audits de performance (18/12/2026, build local servi en Brotli, sans réseau Supabase)
 
 Méthode : `npx lighthouse <url> --chrome-flags="--headless --no-sandbox"` (Lighthouse 13, mobile simulé et bureau) puis `node scripts/audit-ecoindex.mjs <url>`. Pour `web` et `admin`, build avec des variables Supabase factices : on mesure l'écran de connexion.
