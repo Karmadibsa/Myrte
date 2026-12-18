@@ -21,7 +21,7 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 type Claimed = {
   email_id: string;
   claim_token: string;
-  kind: 'circle_invite' | 'study_milestone' | 'feedback_admin';
+  kind: 'circle_invite' | 'study_milestone' | 'feedback_admin' | 'waitlist_open';
   recipient: string | null;
   payload: Record<string, unknown>;
 };
@@ -71,6 +71,20 @@ function render(item: Claimed): { to: string; subject: string; html: string } | 
       ),
     };
   }
+  if (item.kind === 'waitlist_open') {
+    const unsubscribe = String(item.payload.token ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(unsubscribe)) return null;
+    return {
+      to: item.recipient,
+      subject: 'Les inscriptions à Myrte sont ouvertes',
+      html: layout(
+        p('Tu étais sur la liste d’attente de Myrte : les inscriptions sont maintenant ouvertes.') +
+          p('Tu peux créer ton compte quand tu veux. Aucune obligation.') +
+          `<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#5b5670">Tu ne veux plus recevoir de message ? <a href="${esc(`${appBaseUrl}/liste-attente/quitter#token=${unsubscribe}`)}" style="color:#4727a8">Quitter la liste d’attente</a>.</p>`,
+        { href: `${appBaseUrl}/inscription`, label: 'Créer mon compte' },
+      ),
+    };
+  }
   const token = String(item.payload.token ?? '');
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
   const inviter = esc(item.payload.inviter_name ?? 'Un proche');
@@ -114,6 +128,10 @@ Deno.serve(async (request) => {
     'enqueue_study_milestone_emails',
   );
   if (enqueueError) return Response.json({ error: 'enqueue_failed' }, { status: 500 });
+
+  // Purge de la liste d'attente (0118) à chaque passage du worker ; sans effet tant
+  // qu'aucune adresse n'a été prévenue depuis plus longtemps que la durée de conservation.
+  await supabase.rpc('purge_waitlist');
 
   const { data: items, error: claimError } = await supabase.rpc('claim_email_outbox', {
     p_limit: 20,

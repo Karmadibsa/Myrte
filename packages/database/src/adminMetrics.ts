@@ -231,3 +231,11 @@ export async function joinWaitlist(
 export async function leaveWaitlist(client: SupabaseClient, token: string) {
   return client.functions.invoke('waitlist', { body: { action: 'leave', token } });
 }
+
+export async function notifyAdminWaitlistOpen(client: SupabaseClient) {
+  return client.rpc('admin_notify_waitlist_open');
+}
+
+export async function setAdminWaitlistRetention(client: SupabaseClient, days: number) {
+  return client.rpc('admin_set_waitlist_retention', { p_days: days });
+}
