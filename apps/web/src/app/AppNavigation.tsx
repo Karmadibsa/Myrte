@@ -7,7 +7,7 @@ import {
   UsersIcon,
   type IconProps,
 } from '@myrte/ui';
-import type { JSX } from 'react';
+import { useEffect, useRef, type JSX } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 
 type SubLink = { to: string; label: string };
@@ -102,9 +102,21 @@ function inSection(pathname: string, section: Section): boolean {
 export function AppNavigation() {
   const { user } = useAuth();
   const { pathname } = useLocation();
-  if (!user || publicRoutes.has(pathname)) return null;
-
   const current = sections.find((section) => inSection(pathname, section));
+  const subRef = useRef<HTMLUListElement>(null);
+
+  // La page active reste visible dans la rangée défilante, sans faire défiler la page elle-même.
+  useEffect(() => {
+    const list = subRef.current;
+    const active = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !active) return;
+    list.scrollTo({
+      left: active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2,
+      behavior: 'auto',
+    });
+  }, [pathname, user]);
+
+  if (!user || publicRoutes.has(pathname)) return null;
 
   return (
     <>
@@ -130,7 +142,7 @@ export function AppNavigation() {
       </nav>
       {current && current.subs.length > 0 ? (
         <nav className="web-subnav" aria-label={`Pages de la rubrique ${current.label}`}>
-          <ul>
+          <ul ref={subRef}>
             {current.subs.map((sub) => (
               <li key={sub.to}>
                 <NavLink to={sub.to} end viewTransition>

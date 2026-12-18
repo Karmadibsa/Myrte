@@ -220,12 +220,26 @@
     z-index: 1;
   }
 
-  .web-main {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  /* La place de la barre du bas n'est réservée que lorsque la barre existe. */
+  .web-shell:has(.web-nav) .web-main {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }
 
-  .web-foot {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  .web-shell:has(.web-nav) .web-foot {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  /* Clavier ouvert : la barre se retire sans déplacer le contenu. */
+  .web-shell:has(
+      .web-main
+        :is(input:not([type='range'], [type='checkbox'], [type='radio']), textarea, select):focus
+    )
+    .web-nav {
+    transform: translate3d(0, 100%, 0);
+  }
+
+  .web-nav {
+    transition: transform var(--m-dur-base) var(--m-ease-out);
   }
 
   .web-top-row {
@@ -245,6 +259,7 @@
 }
 
 .web-subnav ul {
+  position: relative;
   max-width: 960px;
   margin: 0 auto;
   padding: 8px 20px;

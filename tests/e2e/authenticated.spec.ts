@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { settle } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -105,15 +106,7 @@ test.describe('authenticated product shell', () => {
     ]) {
       await page.goto(route);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      // Les entrées animées passent par des états translucides : on mesure l'écran posé.
-      await page.evaluate(() =>
-        Promise.all(
-          document
-            .getAnimations()
-            .filter((animation) => animation.timeline === document.timeline)
-            .map((animation) => animation.finished.catch(() => undefined)),
-        ),
-      );
+      await settle(page);
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations, route).toEqual([]);
     }

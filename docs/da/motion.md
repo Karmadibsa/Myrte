@@ -17,9 +17,9 @@ Le mouvement est un principe de conception, au même rang que la typographie, la
 | `--m-dur-fast` | 160 ms | couleur, bordure, sorties |
 | `--m-dur-base` | 260 ms | apparitions, dépliages, ressorts |
 | `--m-dur-slow` | 400 ms | feuille modale |
-| `--m-dur-page` | 320 ms | navigation entre pages |
+| `--m-dur-page` | 260 ms | navigation entre pages (jamais plus de 300 ms) |
 | `--m-ease-standard` | `cubic-bezier(.2,0,0,1)` | un état vers un autre |
-| `--m-ease-out` | `cubic-bezier(.16,1,.3,1)` | apparition (démarre vite, se pose) |
+| `--m-ease-out` | `cubic-bezier(.22,1,.36,1)` | apparition (démarre vite, se pose) |
 | `--m-ease-in` | `cubic-bezier(.4,0,1,1)` | disparition |
 | `--m-spring-gentle / snappy / bouncy` | `linear(...)` | ressorts : cartes et feuilles, gestes, validation |
 | `--m-dist-sm / md / lg` | 6 / 12 / 24 px | amplitude des déplacements |
@@ -79,3 +79,7 @@ Les animations par défilement (`animation-timeline`) et les transitions de vue 
 
 - Applications des primitives aux écrans qui possèdent des listes triables ou filtrables (historique, cercle) avec `flip`.
 - Même chantier dans `apps/prototype` et `apps/admin` : importer `@myrte/ui/kit.css` suffit pour récupérer les jetons et les classes.
+
+## Principes UX associés
+
+Les principes d'Axel (Hick, Fitts, divulgation progressive, seuils de latence, droit à l'erreur, écrans pleine page) sont dans [`packages/ui/PRINCIPES-UX.md`](../../packages/ui/PRINCIPES-UX.md).

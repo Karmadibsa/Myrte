@@ -113,7 +113,7 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
     );
     await signIn(page);
     await page.goto('/seances/spontanee');
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await page.getByLabel('Durée réelle (min)').fill('31');
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     const initial = await readDraft(page);
@@ -161,7 +161,7 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
     );
     await signIn(page);
     await page.goto('/seances/spontanee');
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await page.getByLabel('Durée réelle (min)').fill('31');
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     const initial = await readDraft(page);

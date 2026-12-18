@@ -221,9 +221,6 @@
   font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: -0.005em;
-  transition:
-    background-color 160ms,
-    transform 160ms;
 }
 
 #main-content
@@ -244,19 +241,6 @@
 }
 
 #main-content
-  button:not(
-    :where(
-      .btn,
-      .iconbtn,
-      .chip,
-      .quiet,
-      .scale button,
-      .sld button,
-      .q-choice,
-      [class*='k-'],
-      [class*='k-'] *
-    )
-  )#main-content
   button:not(
     :where(
       .btn,
@@ -552,32 +536,29 @@
    Mouvement (jetons et primitives : @myrte/ui/motion.css, docs/da/motion.md)
    ===================================================================== */
 
-/* Chaque page arrive en douceur ; ses blocs se suivent avec un léger décalage. */
-.web-main > :is(section, div):not(.auth) > *,
+/* Chaque page arrive en douceur : un léger fondu avec 6 px de montée (jamais assez pour déplacer
+   une cible qu'on est en train de viser). Les blocs se suivent sur quatre rangs au plus.
+   L'écran d'une question à la fois (.q-screen) gère lui-même ses transitions. */
+.web-main > :is(section, div):not(.auth):not(.q-screen) > *,
 .web-main > .auth {
-  animation: m-rise var(--m-dur-base) var(--m-ease-out) backwards;
+  animation: m-rise-small var(--m-dur-base) var(--m-ease-out) backwards;
 }
 
-.web-main > :is(section, div) > :nth-child(2) {
-  animation-delay: calc(1 * var(--m-stagger));
+@keyframes m-rise-small {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--m-dist-sm), 0);
+  }
 }
-.web-main > :is(section, div) > :nth-child(3) {
+
+.web-main > :is(section, div):not(.q-screen) > :nth-child(2) {
+  animation-delay: var(--m-stagger);
+}
+.web-main > :is(section, div):not(.q-screen) > :nth-child(3) {
   animation-delay: calc(2 * var(--m-stagger));
 }
-.web-main > :is(section, div) > :nth-child(4) {
+.web-main > :is(section, div):not(.q-screen) > :nth-child(n + 4) {
   animation-delay: calc(3 * var(--m-stagger));
-}
-.web-main > :is(section, div) > :nth-child(5) {
-  animation-delay: calc(4 * var(--m-stagger));
-}
-.web-main > :is(section, div) > :nth-child(6) {
-  animation-delay: calc(5 * var(--m-stagger));
-}
-.web-main > :is(section, div) > :nth-child(7) {
-  animation-delay: calc(6 * var(--m-stagger));
-}
-.web-main > :is(section, div) > :nth-child(n + 8) {
-  animation-delay: calc(7 * var(--m-stagger));
 }
 
 /* Messages et états : ils entrent, ils ne surgissent pas. */
@@ -701,11 +682,6 @@ body {
   .fb-dialog[data-presence='exit'] {
     animation: m-sheet-out var(--m-dur-base) var(--m-ease-in) forwards;
   }
-
-  /* Le clavier ouvert ne doit pas être doublé par la barre d'onglets. */
-  .web-main:has(:is(input, textarea, select):focus) {
-    padding-bottom: 24px !important;
-  }
 }
 
 @media (max-width: 719px) and (max-height: 460px) {
@@ -716,5 +692,90 @@ body {
   .web-main,
   .web-foot {
     padding-bottom: 24px !important;
+  }
+}
+
+/* =====================================================================
+   Écrans pleine page, peu de défilement (packages/ui/PRINCIPES-UX.md)
+   ===================================================================== */
+
+/* Un bloc secondaire qui ne contient qu'un titre et une phrase tient sur une ligne
+   (ex. un jour sans séance) : il ne prend pas la place d'une carte. */
+#main-content section > section:not(:has(> :nth-child(3))):has(> :is(h2, h3) + p) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 16px;
+}
+
+#main-content section > section:not(:has(> :nth-child(3))):has(> :is(h2, h3) + p) > p {
+  max-width: none;
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 599px) {
+  .web-main {
+    padding: 0 0 40px;
+    gap: 12px;
+  }
+
+  /* La page occupe toute la largeur : plus de carte dans la page. */
+  :where(#main-content) .web-main > section:not(.auth, [class*='k-']),
+  #main-content > section:not(.auth, [class*='k-']) {
+    border-radius: 0;
+    border-width: 1px 0;
+    box-shadow: none;
+    padding: 20px 16px;
+    gap: 14px;
+  }
+
+  #main-content > section > section:not([class*='k-']) {
+    padding: 14px;
+  }
+
+  :where(#main-content) h1 {
+    font-size: 1.625rem;
+  }
+
+  #main-content
+    :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+    min-height: 44px;
+  }
+
+  #main-content form {
+    gap: 12px;
+  }
+
+  .web-top-row {
+    padding-block: 2px;
+  }
+
+  .web-subnav ul {
+    padding-block: 2px;
+    scroll-snap-type: x proximity;
+  }
+
+  .web-subnav a {
+    scroll-snap-align: center;
+  }
+
+  /* Bords estompés : on voit qu'il reste des pages de part et d'autre. */
+  .web-subnav ul {
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 16px,
+      #000 calc(100% - 24px),
+      transparent
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 16px,
+      #000 calc(100% - 24px),
+      transparent
+    );
   }
 }

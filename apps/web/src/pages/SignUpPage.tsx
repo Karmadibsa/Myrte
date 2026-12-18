@@ -92,12 +92,9 @@ export function SignUpPage() {
         </p>
       ) : null}
       <div className="auth-links">
-        <p className="auth-switch">
-          Déjà inscrit ?{' '}
-          <Link to="/connexion" state={{ from: destination }} className="auth-quiet">
-            Se connecter
-          </Link>
-        </p>
+        <Link to="/connexion" state={{ from: destination }} className="auth-quiet">
+          Déjà inscrit ? Se connecter
+        </Link>
       </div>
     </section>
   );

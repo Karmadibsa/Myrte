@@ -14,11 +14,11 @@
   --m-dur-fast: 160ms;
   --m-dur-base: 260ms;
   --m-dur-slow: 400ms;
-  --m-dur-page: 320ms;
+  --m-dur-page: 260ms;
 
   /* Courbes : standard (état → état), sortie douce (apparition), entrée (disparition) */
   --m-ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --m-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --m-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --m-ease-in: cubic-bezier(0.4, 0, 1, 1);
 
   /* Ressorts (approximations linear()) : doux pour les cartes, vif pour les gestes, rebond léger pour la validation. */
