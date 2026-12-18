@@ -2523,3 +2523,152 @@ body {
   outline: 2px solid var(--now);
   outline-offset: 2px;
 }
+
+/* Formulaire de retour sur l'interface (fin de test) : l'habillage des champs vient du kit. */
+.mv .if-form {
+  display: grid;
+  gap: var(--s3, 16px);
+}
+.mv .if-field {
+  display: grid;
+  gap: var(--s1, 8px);
+}
+.mv .if-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s1, 8px);
+}
+
+/* Partage : carte visuelle (aperçu, actions). */
+.mv .share-preview {
+  display: grid;
+  place-items: center;
+  padding: var(--s2, 16px) 0;
+}
+.mv .share-preview canvas {
+  display: block;
+  max-height: min(52vh, 460px);
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+.mv .share-preview.is-story canvas {
+  aspect-ratio: 9 / 16;
+}
+.mv .share-preview.is-square canvas {
+  aspect-ratio: 1 / 1;
+}
+.mv .share-actions {
+  display: grid;
+  gap: var(--s1, 8px);
+}
+.mv .head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1, 8px);
+}
+
+/* Courriers : aperçu d'e-mail (mot de passe oublié, 4 e-mails de Myrte). */
+.mv .mail {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  overflow: hidden;
+}
+.mv .mail-head {
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+.mv .mail-meta {
+  font-size: 13px;
+  color: var(--soft);
+  margin: 0;
+}
+.mv .mail-meta span {
+  display: inline-block;
+  min-width: 2.2em;
+}
+.mv .mail-subject {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 8px 0 0;
+}
+.mv .mail-pre {
+  font-size: 14px;
+  color: var(--soft);
+  margin: 0;
+}
+.mv .mail-body {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  font-size: 15px;
+}
+.mv .mail-body p {
+  margin: 0;
+}
+.mv .mail-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mv .mail-cta {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--now);
+  color: var(--on-now);
+  font: inherit;
+  font-weight: 700;
+}
+.mv .mail-foot {
+  font-size: 13px;
+  color: var(--soft);
+}
+.mv .mail-pick {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+}
+.mv .mail-pick[aria-pressed='true'] {
+  font-weight: 700;
+  color: var(--now);
+}
+
+/* Hero de la vitrine : e-mail pour la bêta et l'étude, sous les boutons. */
+.mv .waitlist.is-hero {
+  margin-top: var(--s3, 24px);
+  max-width: 460px;
+  display: grid;
+  gap: var(--s1, 8px);
+}
+.mv .hero-proof {
+  margin-top: var(--s2, 16px);
+  font-size: 13px;
+  color: var(--soft);
+}
+
+/* Lien d'invitation : QR code. */
+.mv .qr-box {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1, 8px);
+}
+.mv .qr {
+  width: 176px;
+  height: 176px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}

@@ -9,10 +9,11 @@ import { CheckIcon, ChevronDownIcon, FlagTaskIcon, ScalePicker } from '@myrte/ui
 import { TABS, useMyrte, type AppEvent } from '../model';
 import {
   addEntry,
+  clarityRate,
+  findabilityRate,
   closeMission,
   createSession,
   summarize,
-  umuxLite,
   type FinalAnswers,
   type TestMode,
   type TestSession,
@@ -20,6 +21,7 @@ import {
   type TrackEntry,
 } from '../tracking';
 import { describe } from './BugIdea';
+import { InterfaceFeedbackForm } from './InterfaceFeedback';
 
 interface Mission {
   id: string;
@@ -148,6 +150,8 @@ export function netlifyFields(s: TestSession): Record<string, string> {
     liked: s.final?.liked ?? '',
     disliked: s.final?.disliked ?? '',
     comment: s.final?.comment ?? '',
+    fields_clear_pct: String(clarityRate(s.final?.fields) ?? ''),
+    findability_pct: String(findabilityRate(s.final?.findability) ?? ''),
     session_json: JSON.stringify(s),
   };
 }
@@ -594,7 +598,7 @@ export function MissionsPanel(): JSX.Element | null {
                 />
               </>
             ) : st.phase === 'final' && st.session ? (
-              <FinalForm tester={st.session.tester} onSend={finish} />
+              <InterfaceFeedbackForm tester={st.session.tester} onSend={finish} />
             ) : (
               <>
                 {st.delivered === false ? (
@@ -747,112 +751,5 @@ function Welcome({ onStart }: { onStart: (t: Tester, mode: TestMode) => void }):
         <span>Tu découvres l’appli à ta façon, puis tu donnes ton avis.</span>
       </button>
     </div>
-  );
-}
-
-function FinalForm({
-  tester,
-  onSend,
-}: {
-  tester: Tester;
-  onSend: (f: FinalAnswers, extra: Partial<Tester>) => void;
-}): JSX.Element {
-  const [u1, setU1] = useState<number | null>(null);
-  const [u2, setU2] = useState<number | null>(null);
-  const [liked, setLiked] = useState('');
-  const [disliked, setDisliked] = useState('');
-  const [comment, setComment] = useState('');
-  const [email, setEmail] = useState('');
-  const [recontact, setRecontact] = useState(false);
-  const needEmail = !tester.email;
-  const emailOk = !email.trim() || EMAIL.test(email.trim());
-  const ok = u1 !== null && u2 !== null && emailOk;
-  const area = (label: string, value: string, set: (v: string) => void): JSX.Element => (
-    <label className="field">
-      <span className="small">{label}</span>
-      <textarea
-        className="input"
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        maxLength={600}
-      />
-    </label>
-  );
-  return (
-    <>
-      <p className="h3">Dernières questions</p>
-      <p className="small">Myrte répond à ce dont j’ai besoin.</p>
-      <ScalePicker
-        min={1}
-        max={7}
-        value={u1}
-        onChange={setU1}
-        label="Myrte répond à mes besoins"
-        lowLabel="Pas du tout d’accord"
-        highLabel="Tout à fait d’accord"
-      />
-      <p className="small">Myrte est facile à utiliser.</p>
-      <ScalePicker
-        min={1}
-        max={7}
-        value={u2}
-        onChange={setU2}
-        label="Myrte est facile à utiliser"
-        lowLabel="Pas du tout d’accord"
-        highLabel="Tout à fait d’accord"
-      />
-      {area('Ce qui t’a plu (facultatif)', liked, setLiked)}
-      {area('Ce qui t’a gêné ou manqué (facultatif)', disliked, setDisliked)}
-      {area('Autre chose ? (facultatif)', comment, setComment)}
-      {needEmail ? (
-        <>
-          <label className="field">
-            <span className="small">Ton e-mail pour la bêta (facultatif)</span>
-            <input
-              className="input"
-              type="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-            />
-          </label>
-          {email.trim() ? (
-            <label className="check small">
-              <input
-                type="checkbox"
-                checked={recontact}
-                onChange={(e) => setRecontact(e.target.checked)}
-              />
-              <span>On peut me recontacter pour la bêta ou un court échange.</span>
-            </label>
-          ) : null}
-        </>
-      ) : null}
-      {u1 !== null && u2 !== null ? (
-        <p className="small muted">Ta note globale : {umuxLite(u1, u2)} sur 100.</p>
-      ) : null}
-      <button
-        type="button"
-        className="btn now wide"
-        disabled={!ok}
-        onClick={() =>
-          onSend(
-            {
-              umuxNeeds: u1 ?? 1,
-              umuxEasy: u2 ?? 1,
-              liked: liked.trim(),
-              disliked: disliked.trim(),
-              comment: comment.trim(),
-            },
-            needEmail && email.trim()
-              ? { email: email.trim().slice(0, 120), recontactConsent: recontact }
-              : {},
-          )
-        }
-      >
-        Envoyer mes réponses
-      </button>
-    </>
   );
 }
