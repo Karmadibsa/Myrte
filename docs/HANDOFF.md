@@ -53,7 +53,7 @@ Le prototype est une appli React 19 et Vite sans serveur. Ses données sont fict
 
 - **Deux éditions, chacune avec son propre stockage :**
   - **complète** (`/`) : sélecteur de profils, vue chercheur (`?admin`), tout est visible ;
-  - **test** (`?v=public`) : pour les testeurs extérieurs. Les vrais prénoms sont remplacés par des prénoms fictifs (`src/app/fiction.ts`) et le panneau de test est ouvert.
+  - **test** (`?v=public`) : pour les testeurs extérieurs. Les vrais prénoms du Cercle d’Axel restent affichés (décision d’Axel du 18 décembre ; le remplacement par des prénoms fictifs se réactive avec `FICTION_ENABLED` dans `src/app/fiction.ts`) et le panneau de test est ouvert.
 - **Paramètres d’adresse :**
   - `?fresh=1` remet l’édition à zéro et garde l’archive des résultats ;
   - `?tests` ouvre directement l’onglet Tests de la vue chercheur.
@@ -83,7 +83,7 @@ Le prototype est une appli React 19 et Vite sans serveur. Ses données sont fict
 - **Version test après installation :** l’appli installée sur le téléphone (qui s’ouvre sur `/`) reprend l’édition test si elle a été installée depuis `?v=public` (`src/app/model.tsx`, clé `myrte.maquette.edition`).
 - **Envoi raté :** si l’envoi final échoue, on n’affiche plus « c’est envoyé ». Un message apparaît avec un bouton « Réessayer l’envoi », et les réponses restent sur l’appareil.
 - **Double note :** toucher deux fois la note de facilité ne fait plus sauter une mission.
-- **Cercle → Amis :** la liste et ses messages affichent les prénoms fictifs dans l’édition test.
+- **Cercle → Amis :** la liste et ses messages suivent le réglage `FICTION_ENABLED`.
 
 Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en plus des tests.
 

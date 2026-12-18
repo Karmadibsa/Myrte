@@ -1,5 +1,5 @@
 begin;
-select plan(38);
+select plan(40);
 
 insert into auth.users(id,email) values
   ('11111111-1111-4111-8111-111111110104','v2_study_a@example.com'),
@@ -27,11 +27,16 @@ create function pg_temp.final_answers() returns jsonb language sql as $$
     "d4_pressure":["challenges"]}'::jsonb
 $$;
 -- Moves the participant back in time: day N of the study, seen yesterday.
+-- Calendar arithmetic is done on Paris local time: subtracting N * 24 hours from
+-- an instant shifts the Paris date by one around a daylight-saving change, which
+-- made day counts wrong (and this test fail) near midnight in Paris.
 create function pg_temp.move_to_day(p_day integer) returns void
 language sql security definer as $$
   update private.study_participants
-  set enrolled_at=now()-make_interval(days=>p_day),
-      consent_verified_at=now()-make_interval(days=>p_day),
+  set enrolled_at=((now() at time zone 'Europe/Paris')-make_interval(days=>p_day))
+        at time zone 'Europe/Paris',
+      consent_verified_at=((now() at time zone 'Europe/Paris')-make_interval(days=>p_day))
+        at time zone 'Europe/Paris',
       last_seen_on=private.study_today()-1
   where user_id='11111111-1111-4111-8111-111111110104'
 $$;
@@ -77,6 +82,14 @@ select is(
 select is(
   public.get_my_study_overview()->'due'->>'milestone','J0',
   'the initial questionnaire is due right after joining'
+);
+select is(
+  public.get_my_study_overview()->'due'->>'can_defer','false',
+  'the initial questionnaire cannot be postponed: it opens the app'
+);
+select throws_ok(
+  $$select public.defer_my_questionnaire('J0')$$,
+  '22023','questionnaire_not_deferrable','J0 refuses a postponement'
 );
 select is(
   public.get_my_study_overview()->'targets'->>'weekly_sessions','3',

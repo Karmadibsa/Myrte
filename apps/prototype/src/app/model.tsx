@@ -94,6 +94,8 @@ export type AppEvent =
   | 'auth.signout'
   | 'auth.signin'
   | 'theme.changed'
+  | 'share.opened'
+  | 'share.exported'
   | 'feedback.sent'
   | 'notif.asked'
   | 'questionnaire.sent'
