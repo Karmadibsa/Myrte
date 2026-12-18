@@ -10,7 +10,7 @@ export function isValidPersonalExport(
 ): value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const payload = value as Record<string, unknown>;
-  if (payload.export_version !== 'myrte-user-export-v4') return false;
+  if (payload.export_version !== 'myrte-user-export-v5') return false;
   if (
     typeof payload.generated_at !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}T/.test(payload.generated_at) ||
@@ -29,7 +29,7 @@ export function isValidPersonalExport(
   ) {
     return false;
   }
-  // The v4 SQL export includes full rows for owner-bound collections.
+  // The v5 SQL export includes full rows for owner-bound collections.
   // A server bug, stale session or unexpected envelope must not publish
   // another user's personal records in a downloadable archive.
   const ownedCollections = [
@@ -40,6 +40,10 @@ export function isValidPersonalExport(
     'weekly_reviews',
     'weekly_adjustments',
     'trends',
+    'goals',
+    'goal_entries',
+    'custom_tags',
+    'feedback_reports',
   ] as const;
   for (const key of ownedCollections) {
     const rows = payload[key];
@@ -56,8 +60,8 @@ export function isValidPersonalExport(
       return false;
     }
   }
-  // This is the complete set of top-level array fields in SQL export v4
-  // (0090_user_export_blocked_users.sql). Omitted arrays are not equivalent
+  // This is the complete set of top-level array fields in SQL export v5
+  // (0105_v2_exports.sql). Omitted arrays are not equivalent
   // to genuine empty arrays: we would otherwise offer a partial backup as
   // a complete personal export.
   const allCollections = [

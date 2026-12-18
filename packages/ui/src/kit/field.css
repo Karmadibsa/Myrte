@@ -1,0 +1,257 @@
+/* Champs et listes groupées · kit « Myrte calme ». Variables de .mv uniquement. */
+
+.mv .k-section {
+  margin: 0 0 24px;
+}
+
+.mv .k-section-title {
+  margin: 0;
+  padding: 0 16px 6px;
+  font: 400 13px/1.3 var(--f-body);
+  color: var(--soft);
+}
+
+.mv .k-section-footer {
+  margin: 0;
+  padding: 6px 16px 0;
+  font: 400 13px/1.4 var(--f-body);
+  color: var(--soft);
+}
+
+.mv .k-group {
+  background: var(--card);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* Ligne de base, filet inset de 16 px entre deux lignes */
+.mv .k-row {
+  position: relative;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 400 17px/1.3 var(--f-body);
+  text-align: left;
+  text-decoration: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.mv .k-group > .k-row + .k-row::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+
+/* Barre de focus gauche, fondu en opacité seulement */
+.mv .k-field::before,
+.mv .k-nav::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--now);
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
+.mv .k-field:focus-within {
+  background: var(--now-wash);
+}
+
+.mv .k-field:focus-within::before,
+.mv .k-nav:focus-visible::before {
+  opacity: 1;
+}
+
+/* ---------- Champs ---------- */
+
+.mv .k-label {
+  display: block;
+  margin: 0;
+  font: 400 13px/1.3 var(--f-body);
+  color: var(--soft);
+}
+
+.mv .k-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mv .k-input {
+  box-sizing: border-box;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  color: var(--ink);
+  font: 400 17px/1.35 var(--f-body);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.mv .k-input::placeholder {
+  color: var(--soft);
+  opacity: 0.7;
+}
+
+.mv .k-textarea {
+  width: 100%;
+  min-height: 64px;
+  resize: none;
+}
+
+.mv .k-suffix {
+  flex: none;
+  font: 400 17px/1.3 var(--f-body);
+  color: var(--soft);
+}
+
+.mv .k-hint {
+  margin: 4px 0 0;
+  font: 400 13px/1.4 var(--f-body);
+  color: var(--soft);
+}
+
+.mv .k-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 0 0;
+  font: 400 13px/1.4 var(--f-body);
+  color: var(--st-cancelled);
+}
+
+.mv .k-error-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.mv .k-field.is-error {
+  background: var(--st-cancelled-wash);
+}
+
+.mv .k-field.is-error::before {
+  background: var(--st-cancelled);
+  opacity: 1;
+}
+
+.mv .k-field.is-disabled > * {
+  opacity: 0.55;
+}
+
+.mv .k-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mv .k-count {
+  flex: none;
+  margin-top: 4px;
+  font: 400 13px/1.4 var(--f-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+
+/* ---------- Lignes de navigation ---------- */
+
+.mv .k-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  cursor: pointer;
+}
+
+.mv .k-nav:active {
+  background: var(--dim);
+}
+
+.mv .k-nav:focus-visible {
+  outline: none;
+  background: var(--now-wash);
+}
+
+.mv .k-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--now-wash);
+  color: var(--now-line);
+}
+
+.mv .k-nav-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mv .k-detail {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.mv .k-chevron {
+  flex: none;
+  color: var(--soft);
+}
+
+/* ---------- Lignes d'information ---------- */
+
+.mv .k-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mv .k-info-label {
+  min-width: 0;
+}
+
+.mv .k-info-value {
+  flex: none;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv .k-field::before,
+  .mv .k-nav::before {
+    transition: none;
+  }
+}

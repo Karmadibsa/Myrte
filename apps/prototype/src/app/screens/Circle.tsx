@@ -1,6 +1,7 @@
 /* Cercle (CDC §5) : facultatif et choisi. Pas de classement, jamais.
    Fil (réactions, commentaires, posts), Défis équilibrés (plafonds 110 / 115 %), Sorties locales
    par ville et rayon (sans GPS), Amis et amis proches (lien réciproque). */
+import { QrCode } from '../../utils/QrCode';
 import { useMemo, useState, type JSX } from 'react';
 import {
   BatteryLowIcon,
@@ -735,6 +736,12 @@ function Friends(): JSX.Element {
         </h2>
         <p className="lead">Ton lien pré-remplit une demande. Rien n’est activé sans son accord.</p>
         <p className="code">{invite}</p>
+        <div className="qr-box">
+          <QrCode text={`https://${invite}`} label="QR code de ton lien d’invitation" />
+          <p className="small muted">
+            Un proche à côté de toi ? Il scanne ce code avec l’appareil photo de son téléphone.
+          </p>
+        </div>
         <button
           type="button"
           className="btn soft"

@@ -136,7 +136,7 @@ test.describe('personal data export', () => {
     }
   });
 
-  test('downloads the minimized v4 export without peer UUIDs or technical secrets', async ({
+  test('downloads the minimized v5 export without peer UUIDs or technical secrets', async ({
     page,
   }) => {
     await login(page);
@@ -148,16 +148,18 @@ test.describe('personal data export', () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toMatch(/^myrte-mes-donnees-\d{4}-\d{2}-\d{2}\.json$/);
-    await expect(page.getByRole('status')).toContainText(
-      'Export du compte généré dans votre navigateur.',
-    );
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: 'Export du compte généré dans votre navigateur.' }),
+    ).toBeVisible();
 
     const path = await download.path();
     if (!path) throw new Error('e2e_export_download_path_missing');
 
     const payload = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>;
 
-    expect(payload.export_version).toBe('myrte-user-export-v4');
+    expect(payload.export_version).toBe('myrte-user-export-v5');
     expect(payload.friendships).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
