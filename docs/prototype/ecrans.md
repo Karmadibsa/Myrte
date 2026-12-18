@@ -281,3 +281,15 @@ Ce module suit le CDC §14 et le skill `ux-feedback-module`. Il est accessible d
 | 7   | Recette (tailles, thèmes, clavier, contrastes, tests), puis mise en ligne Netlify **avec ton feu vert**                                                        | URL partageable                                  |
 
 Chaque lot passe par une branche courte depuis `dev`, une PR vers `dev`, une recette en captures, puis un retour.
+
+## 15. Ajouts du 18 décembre 2026
+
+- **Retour sur l'interface (fin de test)** : 3 étapes dans `flows/InterfaceFeedback.tsx`.
+  - Les champs : un exemple vivant de chaque type de champ du kit (liste à choix unique, liste à cases, segmenté, curseur, pas à pas, interrupteur, champ texte), puis « Clair / J'ai hésité / Pas clair ». Ce que le testeur choisit n'est ni gardé ni envoyé ; seuls la clarté et le fait d'avoir essayé le champ sont mesurés.
+  - Les repères : « Où irais-tu pour… ? » sur 5 tâches, comparé à l'onglet attendu (`findability`).
+  - L'avis global (UMUX-Lite), les mots libres et le contact facultatif.
+  - La console chercheur affiche la part de champs clairs et de repères trouvés, et l'export CSV les reprend (`Champs_clairs_pct`, `Reperes_trouves_pct`).
+- **Partager en image** : `share/` (modèle pur, dessin sur `<canvas>`, tiroir). Séance (après « J'ai bougé »), semaine et mois (Bilan). Formats story 9:16 et carré 1:1 pour Strava ou un post, thème violet ou clair, prénom facultatif. Jamais de lieu, de GPS ni de ressenti.
+- **Pages de compte** : `flows/AccountPages.tsx`. Mot de passe oublié de bout en bout (e-mail, boîte de réception simulée, nouveau mot de passe), changement de mot de passe dans le Profil, aperçu des 4 e-mails du CDC §16.1, pages légales. Chaque écran simulé le dit (« c'est normal »).
+- **Retrait de l'étude** : la personne choisit entre supprimer ses réponses des analyses ou les garder anonymisées (issue #8).
+- **Vitrine** : e-mail pour la bêta et intérêt pour l'étude dès le hero (`study_interest` dans le formulaire Netlify `myrte-waitlist`).

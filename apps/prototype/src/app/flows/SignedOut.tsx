@@ -3,6 +3,7 @@ import { useState, type JSX } from 'react';
 import { MyrteFlower } from '@myrte/ui';
 import { signInDemo } from '../../state/prototype-store';
 import { useMyrte } from '../model';
+import { ForgotPasswordFlow } from './AccountPages';
 
 export function SignedOut(): JSX.Element {
   const { store, apply, setUi, resetDemo } = useMyrte();
@@ -36,16 +37,7 @@ export function SignedOut(): JSX.Element {
             </button>
           </>
         ) : forgot ? (
-          <>
-            <h1 className="h1">Mot de passe oublié</h1>
-            <p className="note ok">
-              Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être
-              envoyé (simulé dans la maquette).
-            </p>
-            <button type="button" className="btn soft wide" onClick={() => setForgot(false)}>
-              Retour à la connexion
-            </button>
-          </>
+          <ForgotPasswordFlow initialEmail={email} onBack={() => setForgot(false)} />
         ) : (
           <form
             className="stack"

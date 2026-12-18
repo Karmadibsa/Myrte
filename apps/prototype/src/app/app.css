@@ -2569,3 +2569,93 @@ body {
   flex-wrap: wrap;
   gap: var(--s1, 8px);
 }
+
+/* Courriers : aperçu d'e-mail (mot de passe oublié, 4 e-mails de Myrte). */
+.mv .mail {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  overflow: hidden;
+}
+.mv .mail-head {
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+.mv .mail-meta {
+  font-size: 13px;
+  color: var(--soft);
+  margin: 0;
+}
+.mv .mail-meta span {
+  display: inline-block;
+  min-width: 2.2em;
+}
+.mv .mail-subject {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 8px 0 0;
+}
+.mv .mail-pre {
+  font-size: 14px;
+  color: var(--soft);
+  margin: 0;
+}
+.mv .mail-body {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  font-size: 15px;
+}
+.mv .mail-body p {
+  margin: 0;
+}
+.mv .mail-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mv .mail-cta {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--now);
+  color: var(--on-now);
+  font: inherit;
+  font-weight: 700;
+}
+.mv .mail-foot {
+  font-size: 13px;
+  color: var(--soft);
+}
+.mv .mail-pick {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+}
+.mv .mail-pick[aria-pressed='true'] {
+  font-weight: 700;
+  color: var(--now);
+}
+
+/* Hero de la vitrine : e-mail pour la bêta et l'étude, sous les boutons. */
+.mv .waitlist.is-hero {
+  margin-top: var(--s3, 24px);
+  max-width: 460px;
+  display: grid;
+  gap: var(--s1, 8px);
+}
+.mv .hero-proof {
+  margin-top: var(--s2, 16px);
+  font-size: 13px;
+  color: var(--soft);
+}
