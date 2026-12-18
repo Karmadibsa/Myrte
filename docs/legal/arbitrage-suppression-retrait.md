@@ -1,6 +1,6 @@
 # Arbitrage : suppression du compte, retrait de l'étude, conservation recherche
 
-Issue #8. **Proposition à valider par Axel (responsable du traitement) puis par le référent ou DPO.** Rien ici n'est implémenté ni décidé. Les durées viennent du CDC V2 (§ RGPD, « Durées de conservation dissociées »).
+Issue #8. **Le point A est arrêté par Axel ; le reste reste à valider, puis le tout par le référent ou DPO.** Ce document n'est pas un avis juridique. Rien ici n'est implémenté ni décidé. Les durées viennent du CDC V2 (§ RGPD, « Durées de conservation dissociées »).
 
 ## 1. Deux actions distinctes
 
@@ -13,11 +13,20 @@ Issue #8. **Proposition à valider par Axel (responsable du traitement) puis par
 
 ## 2. Points à trancher
 
-**A. Que deviennent les données d'étude déjà pseudonymisées (`P01…`) ?**
+**A. Que deviennent les données d'étude déjà recueillies ? (décision d'Axel : on demande à la personne)**
 
-- Option 1 (recommandée) : le retrait arrête toute nouvelle collecte et exclut la personne des analyses à venir ; les réponses déjà recueillies sont supprimées sur demande explicite (case « supprimer aussi mes réponses d'étude »), sinon conservées jusqu'à l'échéance commune (six mois après la soutenance ou douze mois après la fin de la collecte). Raison : le consentement est retirable à tout moment, mais l'effacement des données déjà analysées peut compromettre l'intégrité d'une étude de quatre semaines.
-- Option 2 : le retrait supprime toujours tout. Plus simple et plus protecteur, mais fait varier l'échantillon après coup (important pour H1 avec 7 à 10 personnes).
-- Dans les deux cas : la table de correspondance compte ↔ `P0x` est détruite à la suppression du compte, ce qui rend les données restantes non rattachables.
+- Au retrait, la personne choisit entre deux options, aucune n'étant pré-cochée : **supprimer mes réponses déjà données**, ou **les garder de façon anonymisée pour l'étude**.
+- Le retrait lui-même reste immédiat, en un clic, sans condition. Le choix est demandé juste après, sur un écran distinct : retirer son consentement doit être aussi simple que le donner (RGPD art. 7.3), donc on ne bloque pas le retrait tant que la personne n'a pas répondu.
+- Sans réponse sous 30 jours, on applique l'option la plus protectrice : exclusion des analyses puis suppression des réponses.
+- La même information figure dans la notice avant le consentement (art. 13), avec les deux options.
+
+Vérification RGPD (à confirmer par le référent ou DPO) :
+
+- Le retrait du consentement ne remet pas en cause ce qui a été fait avant (art. 7.3), et la personne peut demander l'effacement (art. 17.1.b) : proposer la suppression est donc obligatoire. Proposer en plus la conservation anonymisée est licite, car la personne la choisit explicitement.
+- **« Anonymisé » a un sens strict.** Tant qu'une table de correspondance relie `P01` à un compte, les données sont **pseudonymisées**, donc encore des données personnelles. Elles ne sont anonymes qu'après destruction irréversible de cette table et retrait des textes libres.
+- Avec 7 à 10 participants, la ré-identification est possible par recoupement (âge, sport, rythme, textes libres). Proposition : en cas de conservation, garder seulement les réponses chiffrées et les indicateurs `H1`/`H2`, supprimer les textes libres, détruire la table de correspondance, et l'écrire clairement à la personne. Si on ne peut pas garantir l'absence de ré-identification, il faut le dire et ne pas parler d'« anonymisation ».
+- La conservation après retrait ne peut pas servir à une autre finalité que l'étude décrite, et prend fin à l'échéance commune (six mois après la soutenance ou douze mois après la fin de la collecte).
+- Le choix est enregistré (date, option) pour pouvoir le prouver, sans autre donnée.
 
 **B. Suppression du compte : quoi supprimer, quoi garder ?**
 
