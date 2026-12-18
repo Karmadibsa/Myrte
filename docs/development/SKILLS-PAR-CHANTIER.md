@@ -19,26 +19,26 @@ Deux sources :
 
 ## Par chantier
 
-| Chantier | Skills (suite d'Axel) | Complément (Addy Osmani) |
-|---|---|---|
-| UI premium, style, mobile | `ux-ui-design`, `ux-art-direction`, `ux-component-library`, `brand-ui-redesign` si refonte | — |
-| Motion Design System (tokens, FLIP, View Transitions, reduced-motion, 60 FPS) | `ux-motion-design` | — |
-| Maquette `apps/prototype`, formulaires, navigation | `ux-forms-navigation`, `ux-fundamentals-audit` | — |
-| « Bug ou idée ? » | `ux-feedback-module` | — |
-| Fausses données vivantes | `synthetic-data` | — |
-| Bilan, Sankey, admin chercheur | `ux-dataviz-admin` | — |
-| Accessibilité WCAG 2.2 | `ux-fundamentals-audit` | — |
-| Revue de design indépendante | `design-excellence-review` | — |
-| Sécurité, RLS, secrets | `clean-code-security`, `api-data-architecture` | — |
-| RGPD, consentement art. 9, retrait de l'étude | `legal-compliance`, `api-data-architecture` | — |
-| Audit global du dépôt | `full-project-audit` | — |
-| Tests, Lighthouse, EcoIndex, Core Web Vitals | `qa-perf-observability` | `browser-testing-with-devtools` (recette mobile/sombre en direct) |
-| Gate honnête (pas d'« arrangement » des checks) | — | `constraint-driven-development` |
-| Relecture des PR avant merge | — | `code-review-and-quality`, `doubt-driven-development` |
-| Déploiement, rollback | `release-deployment` | — |
-| Spec et découpage (conformité CDC V2) | `product-spec-docs`, `project-discovery-validation` | — |
-| Livrable 3 (rapport, soutenance) | `academic-writing`, `decision-reporting`, `presentation-html` | — |
-| Gouvernance, licences, `SECURITY.md` | `oss-governance` | — |
+| Chantier                                                                      | Skills (suite d'Axel)                                                                      | Complément (Addy Osmani)                                          |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| UI premium, style, mobile                                                     | `ux-ui-design`, `ux-art-direction`, `ux-component-library`, `brand-ui-redesign` si refonte | —                                                                 |
+| Motion Design System (tokens, FLIP, View Transitions, reduced-motion, 60 FPS) | `ux-motion-design`                                                                         | —                                                                 |
+| Maquette `apps/prototype`, formulaires, navigation                            | `ux-forms-navigation`, `ux-fundamentals-audit`                                             | —                                                                 |
+| « Bug ou idée ? »                                                             | `ux-feedback-module`                                                                       | —                                                                 |
+| Fausses données vivantes                                                      | `synthetic-data`                                                                           | —                                                                 |
+| Bilan, Sankey, admin chercheur                                                | `ux-dataviz-admin`                                                                         | —                                                                 |
+| Accessibilité WCAG 2.2                                                        | `ux-fundamentals-audit`                                                                    | —                                                                 |
+| Revue de design indépendante                                                  | `design-excellence-review`                                                                 | —                                                                 |
+| Sécurité, RLS, secrets                                                        | `clean-code-security`, `api-data-architecture`                                             | —                                                                 |
+| RGPD, consentement art. 9, retrait de l'étude                                 | `legal-compliance`, `api-data-architecture`                                                | —                                                                 |
+| Audit global du dépôt                                                         | `full-project-audit`                                                                       | —                                                                 |
+| Tests, Lighthouse, EcoIndex, Core Web Vitals                                  | `qa-perf-observability`                                                                    | `browser-testing-with-devtools` (recette mobile/sombre en direct) |
+| Gate honnête (pas d'« arrangement » des checks)                               | —                                                                                          | `constraint-driven-development`                                   |
+| Relecture des PR avant merge                                                  | —                                                                                          | `code-review-and-quality`, `doubt-driven-development`             |
+| Déploiement, rollback                                                         | `release-deployment`                                                                       | —                                                                 |
+| Spec et découpage (conformité CDC V2)                                         | `product-spec-docs`, `project-discovery-validation`                                        | —                                                                 |
+| Livrable 3 (rapport, soutenance)                                              | `academic-writing`, `decision-reporting`, `presentation-html`                              | —                                                                 |
+| Gouvernance, licences, `SECURITY.md`                                          | `oss-governance`                                                                           | —                                                                 |
 
 Point d'entrée en cas de doute : `start-here`.
 
