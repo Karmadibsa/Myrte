@@ -1,0 +1,102 @@
+# Déploiement Netlify et Supabase, audits de performance
+
+> **Rien n'est en ligne.** La mise en ligne attend le feu vert explicite d'Axel. Ce guide prépare le jour J.
+> Dernière vérification : 18 décembre 2026.
+
+## 1. Trois sites Netlify, un fichier de config chacun
+
+| Site                | Fichier                  | Build                                  | Publication           | Variables d'environnement |
+| ------------------- | ------------------------ | -------------------------------------- | --------------------- | ------------------------- |
+| Maquette (testeurs) | `netlify.prototype.toml` | `pnpm --filter @myrte/prototype build` | `apps/prototype/dist` | voir §2 (liste d'attente) |
+| Appli (`web`)       | `netlify.toml`           | `pnpm --filter @myrte/web build`       | `apps/web/dist`       | voir §2                   |
+| Admin chercheur     | `netlify.admin.toml`     | `pnpm --filter @myrte/admin build`     | `apps/admin/dist`     | voir §2                   |
+
+Dans Netlify, pour chaque site : _Site configuration → Build & deploy → Configuration file path_ pointe sur le bon fichier. Node 24.21.0 est fixé dans chaque fichier (`NODE_VERSION`) et dans `.nvmrc`.
+
+**Maquette :** les formulaires « Bug ou idée ? » passent par Netlify Forms (`myrte-feedback`, page de détection `__forms.html`). Après le premier déploiement, vérifier dans _Forms_ que le formulaire est détecté, et régler les notifications e-mail.
+
+## 2. Variables d'environnement (web, admin et maquette)
+
+La maquette appelle `join_waitlist` sur Supabase depuis la vitrine : elle a besoin de `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (clé publique), et sa CSP autorise `https://*.supabase.co`. Sans ces variables, la liste d'attente ne fonctionne pas.
+
+À saisir dans Netlify (_Environment variables_), jamais dans le dépôt :
+
+- `VITE_SUPABASE_URL` : URL du projet Supabase de production ;
+- `VITE_SUPABASE_PUBLISHABLE_KEY` : clé publique (publishable) uniquement. **Jamais** la clé `service_role` ;
+- `VITE_VAPID_PUBLIC_KEY` : clé VAPID publique (web seulement) ;
+- `VITE_APP_VERSION` : facultatif.
+
+Sans les deux premières, l'appli affiche une page blanche (erreur `Missing VITE_SUPABASE_URL…`). C'est voulu : mieux vaut un échec visible qu'un faux fonctionnement.
+
+La CSP n'autorise que `https://*.supabase.co` en connexion. Si un domaine Supabase personnalisé est utilisé, l'ajouter à `connect-src` dans `netlify.toml` et `netlify.admin.toml`.
+
+## 3. Supabase (projet de production, plan gratuit)
+
+1. Créer le projet (région UE), noter l'URL et la clé publishable.
+2. `supabase link --project-ref <ref>` puis `supabase db push` : applique les migrations `0001` à `0105` dans l'ordre. Lancer d'abord `pnpm test:db` en local.
+3. **Ne pas** charger `supabase/seed.sql` en production (données de test).
+4. Authentication → URL Configuration : mettre `Site URL` sur l'adresse Netlify de l'appli, et dans `Redirect URLs` les adresses `web` et `admin` (pas de joker `**` large). `supabase/config.toml` ne règle que le local.
+5. Authentication : confirmation d'e-mail activée, MFA obligatoire pour le compte chercheur, inscriptions ouvertes seulement pendant la fenêtre d'étude.
+6. Liste d'attente de la vitrine (PR #63) : `supabase functions deploy waitlist`, puis `supabase secrets set WAITLIST_ALLOWED_ORIGINS=https://<site-maquette>` (les origines de la vitrine, séparées par des virgules, sans joker). La CSP de la maquette (`connect-src https://*.supabase.co`, sans chemin) couvre déjà l'appel vers `/functions/v1/...`. Tester un envoi réel depuis la vitrine déployée.
+7. Fonction `send-notifications` : `supabase functions deploy send-notifications --no-verify-jwt`, puis secrets : `supabase secrets set VAPID_SUBJECT=… VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… NOTIFICATION_WORKER_SECRET=…` (voir `docs/operations/NOTIFICATION-WORKER.md`). `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont fournis par Supabase.
+8. Sauvegardes : suivre `docs/operations/BACKUP-RESTORE.md`. Le plan gratuit n'a pas de sauvegarde automatique conservée : programmer un export régulier.
+9. RLS : vérifier dans le tableau de bord que toutes les tables du schéma `public` ont RLS activé (les tests pgTAP le couvrent déjà).
+
+## 4. Check-list avant feu vert
+
+- [ ] PR #57 et #58 fusionnées dans `dev`, puis `dev → main` par PR, CI verte.
+- [ ] `pnpm check`, `pnpm test:db`, `pnpm test:e2e`, `pnpm test:e2e:admin` passent.
+- [ ] En-têtes vérifiés sur le site déployé : `curl -I https://<site>` (CSP, HSTS, `X-Frame-Options`, `noindex`).
+- [ ] `/sw.js` en `no-cache` (sinon une ancienne version reste chez les testeurs).
+- [ ] Un envoi réel du formulaire « Bug ou idée ? » apparaît dans Netlify Forms.
+- [ ] Domaine, e-mail de contact et mentions RGPD relus (`docs/legal/`).
+
+## 4 bis. Mise en ligne de l'admin chercheur (`apps/admin`)
+
+L'admin est un site Netlify **séparé** (fichier `netlify.admin.toml`), avec ses propres variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (jamais `service_role`). Il n'a pas de clé VAPID.
+
+Premier compte chercheur, une fois le projet Supabase de production prêt :
+
+1. Créer le compte dans Authentication → Users (e-mail du chercheur, mot de passe fort).
+2. Se connecter une fois sur l'admin et **enrôler la double authentification (TOTP)**. Sans session `aal2`, `get_my_admin_roles()` ne renvoie aucun rôle : l'admin reste fermé, c'est voulu.
+3. Dans l'éditeur SQL de Supabase (rôle propriétaire, pas depuis l'appli) :
+   `insert into private.admin_roles (user_id, role, active) values ('<uuid du compte>', 'researcher_admin', true);`
+   Rôles possibles : `researcher_admin` (lecture pseudonymisée) et `technical_admin`.
+4. Se reconnecter : les écrans (entonnoir, H1/H2, retours « Bug ou idée ? », exports) s'ouvrent.
+5. Ne jamais partager l'adresse de l'admin avec les testeurs. Le site est en `noindex` et `robots.txt` interdit l'exploration, mais il n'est pas secret : la protection, c'est le MFA et RLS.
+
+À vérifier avant l'ouverture : la déconnexion vide la session ; un compte non admin connecté voit l'écran de refus ; `curl -I` sur l'admin montre la CSP sans `unsafe-inline` pour les styles.
+
+## 4 ter. Smoke check après déploiement et retour arrière
+
+Smoke check à faire sur chaque site après la première mise en ligne. Les contrôles d'en-têtes sont automatisés : `node scripts/smoke-check.mjs https://<site> [--sw]` (lecture seule, affiche `SMOKE_CHECK_PASS` ou la liste des échecs ; `--sw` pour la maquette et l'appli qui publient `/sw.js`). Le reste se fait à la main, une ligne par contrôle avec la preuve :
+
+| Contrôle                             | Preuve attendue                                                              |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| Code HTTP de l'adresse de production | `200` relevé avec `curl -sI https://<site>`                                  |
+| En-têtes de sécurité                 | CSP, HSTS, `X-Frame-Options`, `noindex` présents dans la même sortie         |
+| Console et réseau                    | Aucune erreur, ou liste relevée                                              |
+| Parcours maquette                    | Vitrine, démo Vue Smartphone, envoi « Bug ou idée ? » visible dans Forms     |
+| Parcours appli                       | Inscription, connexion, séance du jour (après branchement Supabase)          |
+| Parcours admin                       | Connexion avec MFA, ouverture de l'entonnoir, refus pour un compte non admin |
+
+**Retour arrière (Netlify)** : dans _Deploys_, ouvrir le déploiement précédent puis _Publish deploy_ (une action, sans reconstruction). Côté code, `git revert` du commit fautif sur `dev` puis nouvelle PR vers `main`. Le déploiement automatique peut être mis en pause (_Stop auto publishing_) avant de publier une version risquée.
+
+**Retour arrière (base)** : une migration appliquée n'est pas annulée par Netlify. Avant tout `supabase db push` en production, faire une sauvegarde (voir `RESTORE-PREUVE-2026-12-18.md`) et écrire la migration inverse. Rien de cela n'a encore été répété sur un projet jetable.
+
+Statuts des preuves de ce guide : les mesures Lighthouse et EcoIndex sont **simulées** (laboratoire local, pas de mesure terrain au 75e centile). Les contrôles de ce §4 ter sont **non faits** tant que rien n'est déployé.
+
+## 5. Audits de performance (18/12/2026, build local servi en Brotli, sans réseau Supabase)
+
+Méthode : `npx lighthouse <url> --chrome-flags="--headless --no-sandbox"` (Lighthouse 13, mobile simulé et bureau) puis `node scripts/audit-ecoindex.mjs <url>`. Pour `web` et `admin`, build avec des variables Supabase factices : on mesure l'écran de connexion.
+
+| Page                    | Perf. mobile | Perf. bureau | Accessib. | Bonnes pratiques | LCP mobile | TBT mobile | Poids  | EcoIndex                            |
+| ----------------------- | ------------ | ------------ | --------- | ---------------- | ---------- | ---------- | ------ | ----------------------------------- |
+| Maquette `/`            | 100          | 100          | 100       | 100              | 0,8 s      | 60 ms      | 209 Ko | **A (85,2)**, 250 nœuds, 6 requêtes |
+| Maquette `/?v=public`   | 99           | 100          | 100       | 100              | 0,8 s      | 70 ms      | 209 Ko | A (85,2)                            |
+| Appli `web` (connexion) | 92           | 99           | 100       | 100              | 2,7 s      | 230 ms     | 244 Ko | **A (93,3)**                        |
+| Admin (connexion)       | 96           | 100          | 100       | 100              | 2,1 s      | 10 ms      | 168 Ko | **A (94,4)**                        |
+
+Le score SEO (45) est **volontaire** : les trois sites sont en `noindex` (étude de recherche privée). Les audits « meta description », « indexable », `llms.txt` et ARD ne s'appliquent pas. Un `robots.txt` (`Disallow: /`) a été ajouté pour que l'audit `robots.txt` ne reçoive plus la page HTML par erreur.
+
+Limites : mesures sur l'écran d'entrée uniquement ; l'EcoIndex des écrans internes de la maquette (Bilan avec Sankey, etc.) est à refaire à la main après la refonte de l'interface. Le LCP de `web` en mobile simulé (2,7 s) est dû à l'ordre de chargement du JavaScript (une seule grosse entrée de 392 Ko précachée) : piste d'amélioration, découpage par route.
