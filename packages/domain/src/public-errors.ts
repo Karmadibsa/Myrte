@@ -10,6 +10,7 @@ export type PublicAction =
   | 'session'
   | 'weekly_review'
   | 'study'
+  | 'goals'
   | 'social'
   | 'history'
   | 'trends'
@@ -83,6 +84,7 @@ const networkMessages: Record<PublicAction, string> = {
     'Les réglages n’ont pas pu être synchronisés. Vérifiez votre connexion puis réessayez.',
   session: 'La séance n’a pas pu être synchronisée. Vérifiez votre connexion puis réessayez.',
   weekly_review: 'Le bilan n’a pas pu être synchronisé. Vérifiez votre connexion puis réessayez.',
+  goals: 'Vos objectifs n’ont pas pu être synchronisés. Vérifiez votre connexion puis réessayez.',
   study: 'La connexion est interrompue. Vérifiez votre réseau puis réessayez.',
   social: 'L’action dans votre Cercle n’a pas abouti. Vérifiez votre connexion puis réessayez.',
   history: 'L’historique n’a pas pu être chargé. Vérifiez votre connexion puis réessayez.',
@@ -105,6 +107,7 @@ const unknownMessages: Record<PublicAction, string> = {
   notifications: 'Impossible de modifier les notifications pour le moment. Réessayez.',
   session: 'Impossible de charger ou enregistrer cette séance pour le moment. Réessayez.',
   weekly_review: 'Impossible de charger ou enregistrer ce bilan pour le moment. Réessayez.',
+  goals: 'Impossible de charger ou enregistrer vos objectifs pour le moment. Réessayez.',
   study: 'Impossible de terminer cette opération dans l’espace Étude. Réessayez.',
   social: 'Impossible de terminer cette action dans votre Cercle. Réessayez.',
   history: 'Impossible de charger l’historique pour le moment. Réessayez.',

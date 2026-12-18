@@ -4,7 +4,7 @@ export function PrivacyPolicyPage() {
   return (
     <section aria-labelledby="privacy-policy-title">
       <h1 id="privacy-policy-title">Politique de confidentialité</h1>
-      <p>Dernière mise à jour : 2026-11-27</p>
+      <p>Dernière mise à jour : 2026-12-18</p>
 
       <h2>1. Responsable du traitement</h2>
       <p>
@@ -39,11 +39,13 @@ export function PrivacyPolicyPage() {
         </li>
         <li>
           <strong>Étude pilote de 4 semaines (facultative et séparée du compte) :</strong> données
-          d’usage et questionnaires pseudonymisés. Base légale : consentement explicite distinct
-          (RGPD art. 6.1.a et 9.2.a). Le retrait de l’étude est possible à tout moment sans perdre
-          votre compte. Conservation : suppression des données pseudonymisées de l’étude au plus
-          tard à la première des deux échéances suivantes — 6 mois après la soutenance prévue en
-          septembre 2027, ou 12 mois après la fin de la collecte.
+          d’usage, réponses aux questionnaires, intitulé des objectifs concernés et jour de la
+          dernière visite, sous un code qui remplace votre nom. Base légale : consentement explicite
+          distinct (RGPD art. 6.1.a et 9.2.a). Le retrait de l’étude est possible à tout moment sans
+          perdre votre compte et efface aussitôt vos réponses aux questionnaires. Conservation :
+          suppression des données pseudonymisées de l’étude au plus tard à la première des deux
+          échéances suivantes — 6 mois après la soutenance prévue en septembre 2027, ou 12 mois
+          après la fin de la collecte.
         </li>
       </ul>
 

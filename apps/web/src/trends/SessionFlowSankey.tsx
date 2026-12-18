@@ -91,7 +91,8 @@ export function SessionFlowSankey() {
             <svg
               className="sk-svg"
               viewBox={`0 0 ${layout.width} ${layout.height}`}
-              role="img"
+              // A group, not an image: its columns are buttons that filter the list.
+              role="group"
               aria-label={`Flux des séances sur ${days} jours : ${summary?.completed_total ?? 0} réalisées dont ${summary?.plan_b ?? 0} via Plan B`}
             >
               {layout.links.map((link) => {

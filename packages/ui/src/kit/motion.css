@@ -1,0 +1,45 @@
+/* Kit calme · mouvement : chiffres à rouleaux. Couleur héritée (currentColor), transform uniquement. */
+.mv .k-num {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mv .k-num-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mv .k-num-rolls {
+  display: inline-block;
+  line-height: 1.15;
+}
+.mv .k-num-fixed {
+  white-space: pre;
+}
+.mv .k-num-d {
+  position: relative;
+  display: inline-block;
+  text-align: center;
+  clip-path: inset(0);
+}
+.mv .k-num-sizer {
+  visibility: hidden;
+}
+.mv .k-num-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  will-change: transform;
+}
+.mv .k-num-cell {
+  display: block;
+  height: 50%;
+}

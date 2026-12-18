@@ -4,6 +4,7 @@ import { getHomeSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { usePrivateRead } from '../lib/usePrivateRead';
+import { StudyHomeCard } from '../study/StudyHomeCard';
 import { requireHomeSummary, type HomeSummary } from '../home/summary-contract';
 
 async function loadHome(): Promise<HomeSummary> {
@@ -39,6 +40,7 @@ export function HomePage() {
   return (
     <section aria-labelledby="home-title">
       <h1 id="home-title">Accueil</h1>
+      <StudyHomeCard />
       {loading ? <p role="status">Chargement de l’accueil…</p> : null}
       {error ? (
         <div>
