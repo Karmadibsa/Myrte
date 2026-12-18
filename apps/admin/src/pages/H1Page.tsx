@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { getAdminH1WeeklyMetrics } from '@myrte/database';
+import { getAdminH1Classification, getAdminH1WeeklyMetrics } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import { requireAdminRows } from '../auth/admin-read-payload';
@@ -21,6 +21,69 @@ function currentMonday() {
   const day = value.getDay() || 7;
   value.setDate(value.getDate() - day + 1);
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+}
+
+import { H1_CATEGORY_LABEL, H1_VERDICT_LABEL, h1ReasonFr, parseH1 } from './admin-research-view';
+
+function H1Classification() {
+  const load = useCallback(async () => {
+    const result = await getAdminH1Classification(supabase);
+    if (result.error) throw result.error;
+    return parseH1(result.data);
+  }, []);
+  const { phase, data, error, retry } = useAdminRead(load, 'h1-classification');
+  return (
+    <section aria-labelledby="h1-class-title">
+      <h2 id="h1-class-title">Classement à J28</h2>
+      {phase === 'loading' ? <p role="status">Chargement…</p> : null}
+      {phase === 'error' ? (
+        <div>
+          <p role="alert">{error ?? 'Impossible de charger le classement.'}</p>
+          <button type="button" onClick={retry}>
+            Réessayer
+          </button>
+        </div>
+      ) : null}
+      {phase === 'ready' && data ? (
+        <>
+          <p>
+            <strong>{H1_VERDICT_LABEL[data.verdict]}</strong> — {data.evaluable} cas évaluable(s) ;
+            H1 est soutenue si au moins 5 cas sont évaluables et que plus de la moitié sont
+            favorables.
+          </p>
+          <ul>
+            {(Object.keys(H1_CATEGORY_LABEL) as (keyof typeof H1_CATEGORY_LABEL)[]).map((key) => (
+              <li key={key}>
+                {H1_CATEGORY_LABEL[key]} : {data.counts[key] ?? 0}
+              </li>
+            ))}
+          </ul>
+          {data.participants.length === 0 ? (
+            <p>Aucun participant à classer pour l’instant.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Participant</th>
+                  <th>Catégorie</th>
+                  <th>Pourquoi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.participants.map((p) => (
+                  <tr key={p.participant_code}>
+                    <td>{p.participant_code}</td>
+                    <td>{H1_CATEGORY_LABEL[p.category]}</td>
+                    <td>{h1ReasonFr(p)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      ) : null}
+    </section>
+  );
 }
 
 export function H1Page() {
@@ -89,6 +152,7 @@ export function H1Page() {
           </tbody>
         </table>
       ) : null}
+      <H1Classification />
     </section>
   );
 }

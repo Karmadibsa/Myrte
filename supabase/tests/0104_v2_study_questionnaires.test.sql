@@ -1,5 +1,5 @@
 begin;
-select plan(40);
+select plan(42);
 
 insert into auth.users(id,email) values
   ('11111111-1111-4111-8111-111111110104','v2_study_a@example.com'),
@@ -217,14 +217,23 @@ select is(
    where g->>'category'='wellbeing'),'8.00','B3 feeds the wellbeing curve'
 );
 
--- Withdrawal erases the answers and is final.
+-- Withdrawal keeps the answers until the person chooses (migration 0111), then erasing is final.
 select lives_ok($$select * from public.withdraw_from_study()$$,'the person can withdraw');
 reset role;
 select is(
   (select count(*)::int from private.study_questionnaire_responses r
    join private.study_participants sp on sp.id=r.study_participant_id
    where sp.user_id='11111111-1111-4111-8111-111111110104'),
-  0,'withdrawing erases every questionnaire answer'
+  5,'withdrawing alone keeps the answers until the person chooses'
+);
+set local role authenticated;
+select lives_ok($$select public.choose_study_withdrawal_data('delete')$$,'the person chooses to delete');
+reset role;
+select is(
+  (select count(*)::int from private.study_questionnaire_responses r
+   join private.study_participants sp on sp.id=r.study_participant_id
+   where sp.user_id='11111111-1111-4111-8111-111111110104'),
+  0,'choosing deletion erases every questionnaire answer'
 );
 
 select * from finish();

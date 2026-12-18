@@ -20,9 +20,13 @@ export function useAdminRoles() {
   return roles;
 }
 
-export function AdminRoleGate({ role, children }: PropsWithChildren<{ role: AdminRole }>) {
+export function AdminRoleGate({
+  role,
+  children,
+}: PropsWithChildren<{ role: AdminRole | readonly AdminRole[] }>) {
   const roles = useAdminRoles();
-  if (!roles.includes(role)) return <Navigate to="/" replace />;
+  const allowed = typeof role === 'string' ? [role] : role;
+  if (!allowed.some((candidate) => roles.includes(candidate))) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 
