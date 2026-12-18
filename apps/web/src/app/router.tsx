@@ -26,6 +26,7 @@ import { StudyQuestionnairePage } from '../pages/StudyQuestionnairePage';
 import { GoalsPage } from '../pages/GoalsPage';
 import { DataSettingsPage } from '../pages/DataSettingsPage';
 import { DisplaySettingsPage } from '../pages/DisplaySettingsPage';
+import { DesignBoardPage } from '../pages/DesignBoardPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
 import { HelpPage } from '../pages/HelpPage';
@@ -144,6 +145,7 @@ export const router = createBrowserRouter([
               { path: '/etude', element: <StudyPage /> },
               { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
               { path: '/objectifs', element: <GoalsPage /> },
+              { path: '/planche', element: <DesignBoardPage /> },
             ],
           },
         ],

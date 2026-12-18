@@ -1,3 +1,25 @@
+/* Brand fonts, served by the app itself (font-src 'self'). */
+@font-face {
+  font-family: 'Hanken';
+  src: url('/fonts/hanken.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('/fonts/barlow-condensed-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('/fonts/barlow-condensed-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
 /* Styles unifiés pour l'application utilisateur Myrte (alignés sur @myrte/ui/myrte.css). */
 :root {
   color-scheme: light dark;
@@ -213,7 +235,9 @@ main#main-content:not(.web-main) {
   justify-items: start;
 }
 
-#main-content section {
+/* Base styles of the app content. Kept at the lowest priority with :where() so that
+   any component class (the `k-` kit of @myrte/ui included) overrides them. */
+:where(#main-content) section:not(:where([class*='k-'], [class*='k-'] *)) {
   background: var(--card, var(--web-card));
   border: 1px solid var(--line, var(--web-line));
   border-radius: 18px;
@@ -223,12 +247,12 @@ main#main-content:not(.web-main) {
   box-shadow: 0 12px 30px -22px #1d1a2633;
 }
 
-#main-content section > section {
+:where(#main-content) section > section:not(:where([class*='k-'], [class*='k-'] *)) {
   background: color-mix(in srgb, var(--bg, var(--web-bg)) 55%, var(--card, var(--web-card)));
   box-shadow: none;
 }
 
-#main-content h1 {
+:where(#main-content) h1 {
   margin: 0;
   font-size: 1.75rem;
   line-height: 1.15;
@@ -236,30 +260,30 @@ main#main-content:not(.web-main) {
   letter-spacing: -0.02em;
 }
 
-#main-content h2 {
+:where(#main-content) h2 {
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.2;
   font-weight: 800;
 }
 
-#main-content h3 {
+:where(#main-content) h3 {
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 750;
 }
 
-#main-content p {
+:where(#main-content) p {
   margin: 0;
   color: var(--soft, var(--web-soft));
   max-width: 68ch;
 }
 
-#main-content strong {
+:where(#main-content) strong {
   color: var(--ink, var(--web-ink));
 }
 
-#main-content a {
+:where(#main-content) a {
   color: var(--now-line, var(--web-now-line));
   font-weight: 700;
   text-underline-offset: 3px;
@@ -318,7 +342,7 @@ main#main-content:not(.web-main) {
   color: var(--ink, var(--web-ink));
 }
 
-#main-content label {
+:where(#main-content) label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -328,9 +352,12 @@ main#main-content:not(.web-main) {
   color: var(--ink, var(--web-ink));
 }
 
-#main-content input:not([type='checkbox']):not([type='radio']):not(:where([type='range'])),
-#main-content select,
-#main-content textarea {
+:where(#main-content)
+  input:not(
+    :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
+  ),
+:where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)),
+:where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
   width: 100%;
   min-height: 46px;
   padding: 10px 14px;
@@ -341,13 +368,13 @@ main#main-content:not(.web-main) {
   font: inherit;
 }
 
-#main-content textarea {
+:where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
   min-height: 96px;
   resize: vertical;
 }
 
-#main-content input[type='checkbox'],
-#main-content input[type='radio'] {
+:where(#main-content) input[type='checkbox'],
+:where(#main-content) input[type='radio'] {
   width: 22px;
   height: 22px;
   margin: 0;
@@ -355,16 +382,31 @@ main#main-content:not(.web-main) {
   accent-color: var(--now, var(--web-now));
 }
 
-#main-content input:not([type='checkbox']):not([type='radio']):not(:where([type='range'])):focus,
-#main-content select:focus,
-#main-content textarea:focus {
+:where(#main-content)
+  input:not(
+    :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
+  ):focus,
+:where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)):focus,
+:where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)):focus {
   outline: none;
   border-color: var(--now, var(--web-now));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--now, var(--web-now)) 24%, transparent);
 }
 
-#main-content
-  button:not(.btn):not(.iconbtn):not(:where(.chip, .quiet, .scale button, .sld button, .q-choice)) {
+:where(#main-content)
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  ) {
   min-height: 44px;
   padding: 0 18px;
   border-radius: 12px;
@@ -377,7 +419,7 @@ main#main-content:not(.web-main) {
   justify-self: start;
 }
 
-#main-content button:disabled {
+:where(#main-content) button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -417,7 +459,8 @@ main#main-content:not(.web-main) {
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--st-done-wash, var(--web-done-wash));
-  color: var(--st-done, var(--web-done));
+  /* Pulled toward the ink so that the text reaches 4.5:1 on the green wash. */
+  color: color-mix(in srgb, var(--st-done, var(--web-done)) 78%, var(--ink, var(--web-ink)));
   font-weight: 650;
 }
 
@@ -1321,4 +1364,81 @@ main#main-content:not(.web-main) {
     flex: 0 0 auto;
     min-height: 600px;
   }
+}
+
+/* --- Planche des composants (/planche) --- */
+.web-main:has(.board) {
+  max-width: 1100px;
+}
+
+.board {
+  display: grid;
+  gap: 40px;
+}
+
+.board-intro {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+}
+
+.board-pair {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line, var(--web-line));
+}
+
+.board-pair > header {
+  display: grid;
+  gap: 4px;
+}
+
+.board-cols {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 860px) {
+  .board-cols {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.board-col {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.board-col[data-side='before'] {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--line, var(--web-line));
+}
+
+#main-content .board-tag {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--soft, var(--web-soft));
+}
+
+.board-col[data-side='after'] .board-tag {
+  color: var(--now-line, var(--web-now-line));
+}
+
+.board-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.board-stack,
+.board-old-fields,
+.board-old-links {
+  display: grid;
+  gap: 12px;
 }
