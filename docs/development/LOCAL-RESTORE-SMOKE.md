@@ -1,6 +1,6 @@
 # Myrte — vérification d'une restauration synthétique PostgreSQL (issue #18)
 
-**Statut au 15/10/2026 :** scripts préparés sur `dev`, **non exécutés** ; aucune sauvegarde ni restauration réalisée ou certifiée. La procédure complète de production demeure celle de `docs/operations/BACKUP-RESTORE.md`.
+**Statut au 18/12/2026 :** scripts exécutés une première fois avec succès sur base synthétique locale (voir `docs/operations/RESTORE-PREUVE-2026-12-18.md`) ; la restauration n'est pas encore certifiée : pgTAP sur base restaurée et plan de retour arrière restent à faire. La procédure complète de production demeure celle de `docs/operations/BACKUP-RESTORE.md`.
 
 ## Objectif de ce lot
 

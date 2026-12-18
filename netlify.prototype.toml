@@ -2,6 +2,9 @@
 command = "pnpm --filter @myrte/prototype build"
 publish = "apps/prototype/dist"
 
+[build.environment]
+NODE_VERSION = "24.21.0"
+
 [[redirects]]
 from = "/*"
 to = "/index.html"
@@ -24,6 +27,16 @@ for = "/*"
 for = "/index.html"
   [headers.values]
   Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+for = "/sw.js"
+  [headers.values]
+  Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+for = "/fonts/*"
+  [headers.values]
+  Cache-Control = "public, max-age=604800"
 
 [[headers]]
 for = "/assets/*"
