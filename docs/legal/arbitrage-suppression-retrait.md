@@ -4,21 +4,23 @@ Issue #8. **Proposition à valider par Axel (responsable du traitement) puis par
 
 ## 1. Deux actions distinctes
 
-| | Quitter l'étude | Supprimer mon compte |
-| --- | --- | --- |
-| Effet sur l'app | aucun, l'accès est conservé | le compte et ses données personnelles disparaissent |
-| Existe déjà | oui : RPC `withdraw_from_study()` (migration 0087, idempotente, étapes à venir passées en « ignorées ») | non : aucune RPC ni écran |
-| Questionnaires | arrêtés | arrêtés |
-| Données d'étude déjà recueillies | **à trancher (point A)** | **à trancher (point A)** |
+|                                  | Quitter l'étude                                                                                         | Supprimer mon compte                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Effet sur l'app                  | aucun, l'accès est conservé                                                                             | le compte et ses données personnelles disparaissent |
+| Existe déjà                      | oui : RPC `withdraw_from_study()` (migration 0087, idempotente, étapes à venir passées en « ignorées ») | non : aucune RPC ni écran                           |
+| Questionnaires                   | arrêtés                                                                                                 | arrêtés                                             |
+| Données d'étude déjà recueillies | **à trancher (point A)**                                                                                | **à trancher (point A)**                            |
 
 ## 2. Points à trancher
 
 **A. Que deviennent les données d'étude déjà pseudonymisées (`P01…`) ?**
+
 - Option 1 (recommandée) : le retrait arrête toute nouvelle collecte et exclut la personne des analyses à venir ; les réponses déjà recueillies sont supprimées sur demande explicite (case « supprimer aussi mes réponses d'étude »), sinon conservées jusqu'à l'échéance commune (six mois après la soutenance ou douze mois après la fin de la collecte). Raison : le consentement est retirable à tout moment, mais l'effacement des données déjà analysées peut compromettre l'intégrité d'une étude de quatre semaines.
 - Option 2 : le retrait supprime toujours tout. Plus simple et plus protecteur, mais fait varier l'échantillon après coup (important pour H1 avec 7 à 10 personnes).
 - Dans les deux cas : la table de correspondance compte ↔ `P0x` est détruite à la suppression du compte, ce qui rend les données restantes non rattachables.
 
 **B. Suppression du compte : quoi supprimer, quoi garder ?**
+
 - Supprimé : profil, séances, objectifs, poids et mensurations, posts, photos, commentaires écrits par la personne, abonnements Push, relations et invitations, brouillons côté serveur.
 - Les commentaires laissés sous les posts d'autres personnes : suppression (ou anonymisation en « ancien membre », à choisir).
 - Gardé sans lien avec la personne : journaux d'audit techniques sans identité, agrégats déjà publiés dans le mémoire.
