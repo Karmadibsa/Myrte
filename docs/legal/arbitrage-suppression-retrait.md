@@ -9,9 +9,9 @@ Issue #8. **Le point A est arrêté par Axel ; le reste reste à valider, puis l
 | Effet sur l'app                  | aucun, l'accès est conservé                                                                             | le compte et ses données personnelles disparaissent |
 | Existe déjà                      | oui : RPC `withdraw_from_study()` (migration 0087, idempotente, étapes à venir passées en « ignorées ») | non : aucune RPC ni écran                           |
 | Questionnaires                   | arrêtés                                                                                                 | arrêtés                                             |
-| Données d'étude déjà recueillies | **à trancher (point A)**                                                                                | **à trancher (point A)**                            |
+| Données d'étude déjà recueillies | **au choix de la personne (point A)**                                                                   | **à trancher (point A)**                            |
 
-## 2. Points à trancher
+## 2. Points de l'arbitrage
 
 **A. Que deviennent les données d'étude déjà recueillies ? (décision d'Axel : on demande à la personne)**
 
