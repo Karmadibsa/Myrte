@@ -2523,3 +2523,18 @@ body {
   outline: 2px solid var(--now);
   outline-offset: 2px;
 }
+
+/* Formulaire de retour sur l'interface (fin de test) : l'habillage des champs vient du kit. */
+.mv .if-form {
+  display: grid;
+  gap: var(--s3, 16px);
+}
+.mv .if-field {
+  display: grid;
+  gap: var(--s1, 8px);
+}
+.mv .if-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s1, 8px);
+}
