@@ -1,43 +1,33 @@
-# Cercle : proposition de plafonds anti-abus
+# Cercle : décision anti-abus et modération depuis l'admin
 
-Issue #12. **Proposition chiffrée à valider par Axel avant tout code.** Aucun plafond n'est aujourd'hui appliqué (voir `0098`, « no social quotas or cooldowns »). Contexte : cercle de 7 à 10 adultes qui se connaissent, donc le risque réel est un client modifié ou un bug qui répète une action, pas un spammeur anonyme. Les plafonds doivent rester invisibles pour un usage normal.
+Issue #12. **Décision d'Axel du 18/12/2026 : pas de plafonds sur les demandes d'ami ni sur les invitations.** La modération se fait depuis `apps/admin`, qui est construit par le fil admin. Ce document remplace la première proposition de plafonds chiffrés.
 
-## Principes (repris de l'issue)
+## Ce qui est décidé
 
-- Un replay réseau légitime (même `clientRequestId`) renvoie le résultat déjà obtenu et **ne compte pas** dans le plafond. L'idempotence passe avant la limitation.
-- On ne limite jamais : recevoir, refuser, bloquer, retirer un ami, révoquer une invitation.
-- Aucun score caché, aucun profilage. Le contrôle se fait côté serveur (RPC), l'interface ne fait que l'expliquer.
-- Un plafond protège contre l'erreur et la répétition, il ne punit pas : il se libère tout seul (fenêtre glissante).
+- Aucun quota, aucune pause ni limite glissante sur les demandes d'ami et les invitations privées. Le code actuel (voir `0098`, « no social quotas or cooldowns ») reste tel quel.
+- Les encouragements et les demandes de soutien n'ont pas non plus de plafond tant qu'Axel n'en demande pas. Ils restent protégés par l'idempotence (même `clientRequestId`, pas de doublon) et les verrous par paire déjà en place.
+- On garde les principes de l'issue : jamais de score caché, jamais de profilage, on ne limite jamais recevoir, refuser, bloquer ou retirer un ami.
 
-## Plafonds proposés
+## Ce qu'on met à la place : des outils de modération dans l'admin
 
-| Action                                                        | Plafond proposé                                      | Fenêtre         | Pourquoi                                                                             |
-| ------------------------------------------------------------- | ---------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------ |
-| Créer une invitation privée                                   | 5 invitations actives en même temps, 10 créations    | 24 h glissantes | évite l'accumulation de codes oubliés ; 5 couvre largement un cercle de 10           |
-| Demande d'ami par identifiant                                 | 20 demandes envoyées                                 | 24 h glissantes | un usage normal en fait 1 à 3                                                        |
-| Nouvelle demande à la même personne après refus ou annulation | 1 fois, puis pause de 7 jours                        | par paire       | évite de relancer quelqu'un qui a refusé, sans l'en informer précisément             |
-| Encouragement prédéfini                                       | 3 par destinataire, 30 au total                      | 24 h glissantes | un encouragement par séance suffit, c'est une pression douce, pas un fil de messages |
-| Demande de soutien                                            | 3 demandes, et une seule en attente par destinataire | 24 h glissantes | le soutien reste un geste rare                                                       |
+Besoins exprimés par Axel : voir ces informations, annuler des demandes d'ami et d'autres éléments, et bloquer les inscriptions.
 
-Ces chiffres sont volontairement larges. On pourra les resserrer après la bêta si les compteurs montrent un usage anormal.
+| Besoin                                                        | Proposition                                                                                                                                                                                         |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Voir les demandes d'ami en attente et les invitations actives | Écran admin en lecture seule : nombre par personne pseudonymisée (`P01`…), ancienneté, statut. Pas de contenu libre.                                                                                |
+| Annuler une demande d'ami ou révoquer une invitation          | Actions explicites avec confirmation, qui réutilisent les RPC existantes (`revoke_friend_invite`, retrait de relation) via des RPC admin dédiées.                                                   |
+| Bloquer les inscriptions                                      | Interrupteur « inscriptions ouvertes / fermées » côté serveur. Fermé : la page d'inscription affiche un message clair, les comptes existants et les invitations déjà acceptées ne sont pas touchés. |
+| Retirer ou suspendre un compte                                | Action admin distincte, jamais silencieuse, avec journal. À cadrer avec la suppression de compte (#8).                                                                                              |
 
-## Messages affichés
+## Garde-fous à prévoir
 
-- Message neutre qui explique l'impact et la suite : « Vous avez atteint la limite pour aujourd'hui. Vous pourrez réessayer demain. »
-- Pour la pause de 7 jours après un refus : message générique, jamais « cette personne a refusé », pour ne pas révéler son choix ni un blocage.
-- Jamais de message qui dise qui a bloqué qui.
+- **Rôle et MFA :** réservé à `researcher_admin` avec AAL2, comme le reste de l'admin. Chaque action est inscrite dans un journal d'audit sans donnée personnelle superflue.
+- **Vie privée :** voir les liens sociaux est plus intrusif que voir des indicateurs agrégés. Il faut le déclarer dans la notice et le registre des traitements, et le faire valider par le référent ou DPO. Proposition : afficher des identifiants pseudonymisés par défaut, et ne lever le pseudonyme que pour traiter un signalement précis.
+- **Pas de surveillance :** l'écran sert à intervenir sur un problème, pas à observer le comportement des participants. Aucun classement ni score.
+- **Tests :** pgTAP pour chaque RPC admin (refus d'un compte non admin, refus sans AAL2, journal écrit) et un E2E admin.
 
-## Métriques minimales
+## Suite
 
-Un compteur agrégé par type d'action et par jour (nombre de plafonds atteints), sans identifiant de personne. Servirait seulement à décider si les chiffres sont trop serrés ou trop larges.
-
-## Mise en œuvre une fois validé
-
-1. Migration après `0108` : table privée de comptage par personne et action (horodatages, purge après 48 h), fonction de contrôle appelée par les RPC existantes **après** la vérification d'idempotence.
-2. Code d'erreur stable pour « plafond atteint », ajouté à `public-errors.ts`.
-3. Tests pgTAP : plafond atteint puis libéré, replay qui ne compte pas, blocage et refus jamais limités, aucune fuite sur l'état de l'autre personne.
-4. Un test E2E d'affichage du message.
-
-## Point de coordination
-
-Le social V2 (posts, commentaires, défis, sorties) est refait par le fil conformité au CDC. Les mêmes plafonds devront s'appliquer à ces nouvelles actions (publier, commenter, inviter à un défi), à définir avec lui une fois les règles ci-dessus validées.
+1. Axel confirme si les encouragements et demandes de soutien restent sans plafond.
+2. Le fil admin ajoute l'écran de modération et l'interrupteur d'inscriptions à son périmètre. Je lui transmets ce document.
+3. #12 est fermée quand ces outils existent et que la notice les mentionne. Le « Point de coordination » avec le social V2 devient : aucun quota à prévoir, mais chaque nouvelle action sociale doit pouvoir être annulée depuis l'admin.
