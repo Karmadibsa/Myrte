@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useState, type FormEvent } from 'react';
 import { emailSchema } from '@myrte/domain';
 import { requestPasswordReset } from '@myrte/database';
@@ -40,8 +41,11 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <section aria-labelledby="forgot-title">
+    <section className="auth" aria-labelledby="forgot-title">
       <h1 id="forgot-title">Mot de passe oublié</h1>
+      <p className="auth-lead">
+        Indiquez votre adresse : nous vous envoyons un lien pour en choisir un nouveau.
+      </p>
       <form onSubmit={onSubmit} noValidate>
         <label htmlFor="reset-email">Adresse e-mail</label>
         <input id="reset-email" name="email" type="email" autoComplete="email" required />
@@ -51,6 +55,11 @@ export function ForgotPasswordPage() {
           {pending ? 'Envoi…' : 'Envoyer le lien'}
         </button>
       </form>
+      <div className="auth-links">
+        <Link to="/connexion" className="auth-quiet">
+          Retour à la connexion
+        </Link>
+      </div>
     </section>
   );
 }

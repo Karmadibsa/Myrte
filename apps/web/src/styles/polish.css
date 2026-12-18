@@ -1,0 +1,557 @@
+/* Finition du contenu : une seule grammaire pour tous les écrans.
+   Chargé après global.css. Ne définit aucune couleur en dur : tout vient des jetons de `.mv`. */
+
+/* ---------- Titres et textes ---------- */
+:where(#main-content) h1 {
+  font-size: clamp(1.625rem, 1.35rem + 1.2vw, 2rem);
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+:where(#main-content) h2 {
+  font-size: 1.1875rem;
+  font-weight: 750;
+  letter-spacing: -0.012em;
+}
+
+:where(#main-content) h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+:where(#main-content) p {
+  line-height: 1.55;
+}
+
+/* ---------- Cartes ---------- */
+:where(#main-content) section:not(:where([class*='k-'], [class*='k-'] *)) {
+  border-radius: 20px;
+  padding: 24px;
+  gap: 18px;
+  border-color: var(--line, var(--web-line));
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--ink, #1d1a26) 6%, transparent),
+    0 12px 32px -24px color-mix(in srgb, var(--ink, #1d1a26) 28%, transparent);
+}
+
+:where(#main-content) section > section:not(:where([class*='k-'], [class*='k-'] *)) {
+  border-radius: 14px;
+  padding: 16px 18px;
+  gap: 12px;
+  background: var(--bg, var(--web-bg));
+  border-color: transparent;
+  box-shadow: none;
+}
+
+#main-content aside {
+  border: 1px solid var(--now-line, var(--web-now-line));
+  background: var(--now-wash, var(--web-now-wash));
+  border-radius: 16px;
+  color: var(--ink, var(--web-ink));
+}
+
+#main-content aside h2,
+#main-content aside h3 {
+  color: var(--now-line, var(--web-now-line));
+}
+
+/* Listes : points discrets, lignes séparées par un filet fin. */
+#main-content ul:not(.raw-list):not([class]) {
+  padding-left: 20px;
+  gap: 6px;
+}
+
+#main-content ul:not(.raw-list):not([class]) li::marker {
+  color: var(--now, var(--web-now));
+}
+
+/* ---------- Liens ---------- */
+:where(#main-content) a {
+  font-weight: 650;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 160ms;
+}
+
+:where(#main-content) a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Un lien seul sur sa ligne est une action : il devient un bouton discret. */
+#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]),
+#main-content :is(p, li, div):not([class*='k-']) > a.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--now-wash, var(--web-now-wash));
+  color: var(--now-line, var(--web-now-line));
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color 160ms,
+    transform 160ms;
+}
+
+#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]):hover,
+#main-content :is(p, li, div):not([class*='k-']) > a.cta:hover {
+  background: color-mix(in srgb, var(--now, #5a3ce0) 22%, var(--now-wash, #e6e0fb));
+}
+
+#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]):active {
+  transform: scale(0.98);
+}
+
+/* Les liens d'aide et de retour restent des liens de texte. */
+#main-content :is(p, li):not([class*='k-']) > a:only-child[href^='/aide'],
+#main-content nav a {
+  background: none;
+  padding: 0;
+  min-height: 0;
+}
+
+/* ---------- Formulaires ---------- */
+#main-content form {
+  max-width: 560px;
+  gap: 16px;
+}
+
+:where(#main-content) label {
+  display: grid;
+  gap: 6px;
+  align-items: start;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--soft, var(--web-soft));
+}
+
+/* Case à cocher ou bouton radio : l'étiquette reste sur une ligne. */
+:where(#main-content) label:has(> input[type='checkbox'], > input[type='radio']) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 550;
+  color: var(--ink, var(--web-ink));
+}
+
+:where(#main-content)
+  input:not(
+    :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
+  ),
+:where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)),
+:where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
+  min-height: 48px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line, var(--web-line));
+  background: var(--card, var(--web-card));
+  color: var(--ink, var(--web-ink));
+  font-size: 1rem;
+  font-weight: 500;
+  transition:
+    border-color 160ms,
+    box-shadow 160ms;
+}
+
+:where(#main-content) section > section input:not(:where([type='checkbox'], [type='radio'])),
+:where(#main-content) section > section select,
+:where(#main-content) section > section textarea {
+  background: var(--card, var(--web-card));
+}
+
+:where(#main-content)
+  input:not(
+    :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
+  )::placeholder,
+:where(#main-content) textarea::placeholder {
+  color: color-mix(in srgb, var(--soft, #595565) 70%, transparent);
+}
+
+:where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8499' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+:where(#main-content) input[type='checkbox'],
+:where(#main-content) input[type='radio'] {
+  width: 24px;
+  height: 24px;
+}
+
+#main-content fieldset {
+  border-radius: 16px;
+  padding: 16px 18px 12px;
+  gap: 4px;
+  background: var(--card, var(--web-card));
+}
+
+#main-content legend {
+  padding: 0 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--soft, var(--web-soft));
+}
+
+/* Deux niveaux seulement : le bouton qui valide un formulaire est plein (violet),
+   tous les autres sont discrets. Une page n'a ainsi qu'une action dominante. */
+#main-content
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  ) {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--off, var(--web-off));
+  color: var(--ink, var(--web-ink));
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  transition:
+    background-color 160ms,
+    transform 160ms;
+}
+
+#main-content
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  ):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink, #1d1a26) 11%, var(--off, #ebe8f2));
+}
+
+#main-content
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  ):active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+#main-content
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  )[type='submit'] {
+  min-height: 48px;
+  background: var(--now, var(--web-btn));
+  color: var(--on-now, #fff);
+  font-size: 1rem;
+}
+
+#main-content
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  )[type='submit']:hover:not(:disabled) {
+  background: var(--now-line, var(--web-now-line));
+}
+
+/* Le bouton qui valide un formulaire occupe toute la largeur du formulaire. */
+#main-content form > button[type='submit']:last-child,
+#main-content form > button[type='submit']:only-of-type {
+  justify-self: stretch;
+}
+
+/* Les actions sans importance (effacer, annuler…) passent en second plan. */
+#main-content button:is([class*='secondary'], [class*='ghost'], [class*='cancel']) {
+  background: var(--off, var(--web-off));
+  color: var(--ink, var(--web-ink));
+}
+
+/* ---------- Messages ---------- */
+#main-content [role='alert'],
+#main-content [role='status'] {
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* ---------- Tableaux et listes de définitions ---------- */
+#main-content table {
+  display: table;
+  width: 100%;
+  border-radius: 14px;
+}
+
+#main-content caption {
+  padding: 0 0 8px;
+  text-align: left;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink, var(--web-ink));
+}
+
+@media (max-width: 599px) {
+  #main-content table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+#main-content tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#main-content dl {
+  border-radius: 14px;
+}
+
+#main-content dt:last-of-type,
+#main-content dd:last-of-type {
+  border-bottom: 0;
+}
+
+/* ---------- Pied de page ---------- */
+.web-foot a {
+  color: var(--soft, var(--web-soft));
+}
+
+/* ---------- Écrans d'accès : connexion, inscription, mot de passe ---------- */
+#main-content section.auth {
+  width: 100%;
+  max-width: 440px;
+  margin: clamp(8px, 6vh, 56px) auto 0;
+  padding: 32px 28px 28px;
+  gap: 8px;
+  border-radius: 24px;
+}
+
+#main-content section.auth h1 {
+  font-size: 1.875rem;
+}
+
+#main-content section.auth form {
+  max-width: none;
+  margin-top: 12px;
+}
+
+.auth-lead {
+  color: var(--soft, var(--web-soft));
+  font-size: 1rem;
+}
+
+.auth-links {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line, var(--web-line));
+}
+
+#main-content .auth-switch,
+#main-content .auth-fine {
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+#main-content .auth-fine {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+#main-content a.auth-quiet {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--now-line, var(--web-now-line));
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#main-content a.auth-quiet:hover {
+  text-decoration: underline;
+}
+
+.auth-links > a.auth-quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 599px) {
+  #main-content section.auth {
+    padding: 24px 18px 20px;
+    border-radius: 20px;
+  }
+}
+
+/* ---------- Barres d'actions dans le contenu ---------- */
+#main-content nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#main-content nav[aria-label='Changer de semaine'] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+#main-content nav[aria-label='Changer de semaine'] > strong {
+  grid-column: 1 / -1;
+  order: -1;
+  text-align: center;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#main-content nav[aria-label='Changer de semaine'] > button:last-of-type {
+  grid-column: 1 / -1;
+  background: none;
+  color: var(--now-line, var(--web-now-line));
+}
+
+@media (min-width: 720px) {
+  #main-content nav[aria-label='Changer de semaine'] {
+    grid-template-columns: auto 1fr auto auto;
+  }
+
+  #main-content nav[aria-label='Changer de semaine'] > strong {
+    grid-column: auto;
+    order: 0;
+  }
+
+  #main-content nav[aria-label='Changer de semaine'] > button:last-of-type {
+    grid-column: auto;
+  }
+}
+
+/* ---------- Jetons : les composants V2 anciens lisent --web-*, on les rattache à `.mv` ----------
+   Ainsi le thème sombre et le thème clair suivent les mêmes valeurs partout. */
+.mv.web-shell {
+  --web-border: var(--line);
+  --web-fg: var(--ink);
+  --web-muted: var(--soft);
+  --web-card: var(--card);
+  --web-btn: var(--now);
+  --web-btn-fg: var(--on-now);
+}
+
+/* ---------- Accueil : repères et actions ---------- */
+.home-kpi-strip {
+  gap: 12px;
+}
+
+.home-kpi-card {
+  border-radius: 16px;
+  padding: 14px 16px;
+  border-color: var(--line);
+  background: var(--card);
+  gap: 2px;
+}
+
+.home-kpi-label {
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.home-kpi-value {
+  font-family: var(--f-sport, inherit);
+  font-size: 1.875rem;
+  line-height: 1.1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 599px) {
+  .home-kpi-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .home-kpi-card {
+    padding: 12px;
+  }
+}
+
+/* Une liste d'actions (un lien par ligne) n'a ni puce ni retrait. */
+#main-content ul:not(.raw-list):not([class]):has(> li > a:only-child) {
+  padding-left: 0;
+  list-style: none;
+}
+
+/* Lien d'action seul dans un encadré : même bouton que partout. */
+#main-content aside > a:only-child,
+#main-content aside > a:last-child:not(:first-child) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--now, var(--web-now));
+  color: var(--on-now, #fff);
+  text-decoration: none;
+}
+
+#main-content aside > a:only-child:hover,
+#main-content aside > a:last-child:not(:first-child):hover {
+  background: var(--now-line, var(--web-now-line));
+}
+
+/* Dans une grille, une carte plus courte que sa voisine ne répartit pas son contenu. */
+#main-content form,
+#main-content section {
+  align-content: start;
+}

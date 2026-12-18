@@ -1,0 +1,296 @@
+/* Coque de l'application : en-tête, navigation à 5 rubriques, pied de page.
+   Calme d'abord : fond uni, un seul accent violet, aucun dégradé (docs/da/contrat-composants.md). */
+
+.mv.web-shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--bg, var(--web-bg));
+  color: var(--ink, var(--web-ink));
+  font-family: var(--f-body, inherit);
+}
+
+/* ---------- En-tête ---------- */
+.web-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: color-mix(in srgb, var(--card, #fff) 82%, transparent);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  backdrop-filter: saturate(1.6) blur(18px);
+  border-bottom: 1px solid var(--line, var(--web-line));
+}
+
+.web-top-row {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 6px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.web-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink, var(--web-ink));
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 1.1875rem;
+  letter-spacing: -0.02em;
+}
+
+.web-top-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.web-bug-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line, var(--web-line));
+  border-radius: 999px;
+  background: var(--card, #fff);
+  color: var(--soft, var(--web-soft));
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background-color 160ms,
+    color 160ms,
+    border-color 160ms;
+}
+
+.web-bug-btn:hover {
+  background: var(--dim, var(--web-off));
+  color: var(--ink, var(--web-ink));
+}
+
+.web-bug-btn .ic {
+  color: var(--flag, #f08a24);
+}
+
+/* ---------- Navigation principale : 5 rubriques ---------- */
+.web-nav ul,
+.web-subnav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.web-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--soft, var(--web-soft));
+  text-decoration: none;
+  font-weight: 700;
+  transition:
+    color 160ms,
+    background-color 160ms;
+}
+
+.web-nav a:hover {
+  color: var(--ink, var(--web-ink));
+}
+
+.web-nav a.is-active {
+  color: var(--now-line, var(--web-now-line));
+}
+
+.web-nav-ic {
+  flex: none;
+}
+
+/* Ordinateur : onglets alignés dans l'en-tête, à droite de la marque. */
+@media (min-width: 720px) {
+  .web-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .web-nav {
+    max-width: 960px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 12px;
+  }
+
+  .web-nav ul {
+    display: flex;
+    gap: 4px;
+  }
+
+  .web-nav a {
+    position: relative;
+    padding: 0 14px;
+    border-radius: 10px 10px 0 0;
+    font-size: 0.9375rem;
+  }
+
+  .web-nav a.is-active::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: -1px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--now, var(--web-now));
+  }
+}
+
+/* Téléphone : barre d'onglets fixée en bas de l'écran. */
+@media (max-width: 719px) {
+  /* Un filtre sur l'en-tête ferait de lui le repère de la barre fixée en bas. */
+  .web-top {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--card, #fff);
+  }
+
+  .web-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--card, #fff) 88%, transparent);
+    -webkit-backdrop-filter: saturate(1.6) blur(18px);
+    backdrop-filter: saturate(1.6) blur(18px);
+    border-top: 1px solid var(--line, var(--web-line));
+  }
+
+  .web-nav ul {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .web-nav a {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 56px;
+    padding: 6px 2px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .web-nav a span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .web-main {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .web-foot {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .web-top-row {
+    padding: 4px 16px;
+  }
+
+  .web-bug-btn {
+    padding: 0 12px;
+  }
+}
+
+/* ---------- Pages de la rubrique ---------- */
+.web-subnav {
+  min-width: 0;
+  border-top: 1px solid var(--line, var(--web-line));
+  background: var(--bg, var(--web-bg));
+}
+
+.web-subnav ul {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 8px 20px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.web-subnav ul::-webkit-scrollbar {
+  display: none;
+}
+
+.web-subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: var(--soft, var(--web-soft));
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+
+.web-subnav a:hover {
+  background: var(--dim, var(--web-off));
+  color: var(--ink, var(--web-ink));
+}
+
+.web-subnav a[aria-current='page'] {
+  background: var(--now-wash, var(--web-now-wash));
+  color: var(--now-line, var(--web-now-line));
+}
+
+@media (max-width: 719px) {
+  .web-subnav ul {
+    padding: 4px 16px;
+  }
+}
+
+/* ---------- Contenu et pied de page ---------- */
+.web-main {
+  max-width: 960px;
+  padding: 28px 20px 56px;
+  gap: 24px;
+}
+
+.web-foot {
+  border-top: 1px solid var(--line, var(--web-line));
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+}
+
+.web-foot nav {
+  max-width: 960px;
+  gap: 4px 20px;
+}
+
+.web-foot a {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  .web-main {
+    padding: 20px 14px 40px;
+    gap: 16px;
+  }
+}

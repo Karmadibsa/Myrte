@@ -1,27 +1,86 @@
-import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
+import {
+  BarChartIcon,
+  CalendarCheckIcon,
+  CompassIcon,
+  UserIcon,
+  UsersIcon,
+  type IconProps,
+} from '@myrte/ui';
+import type { JSX } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 
-// Functional route access only. Claude will decide the final responsive
-// hierarchy, menu presentation and design system after the Codex review.
-const links = [
-  { to: '/accueil', label: 'Accueil' },
-  { to: '/semaine', label: 'Ma semaine' },
-  { to: '/objectifs', label: 'Objectifs' },
-  { to: '/seances/spontanee', label: 'Activité spontanée' },
-  { to: '/suivi/historique', label: 'Historique' },
-  { to: '/suivi/bilans', label: 'Bilans' },
-  { to: '/suivi/tendances', label: 'Tendances' },
-  { to: '/cercle', label: 'Cercle' },
-  { to: '/profil', label: 'Profil' },
-  { to: '/parametres/activites', label: 'Mes activités' },
-  { to: '/parametres/confidentialite', label: 'Confidentialité' },
-  { to: '/parametres/notifications', label: 'Notifications' },
-  { to: '/parametres/donnees', label: 'Mes données' },
-  { to: '/parametres/affichage', label: 'Affichage' },
-  { to: '/etude', label: 'Étude' },
-  { to: '/aide', label: 'Aide' },
-] as const;
+type SubLink = { to: string; label: string };
+type Section = {
+  id: string;
+  label: string;
+  to: string;
+  Icon: (props: IconProps) => JSX.Element;
+  /** Path prefixes that keep this section highlighted. */
+  prefixes: readonly string[];
+  /** Pages of the section, shown as a second row of the header. */
+  subs: readonly SubLink[];
+};
+
+const sections: readonly Section[] = [
+  {
+    id: 'accueil',
+    label: 'Accueil',
+    to: '/accueil',
+    Icon: CompassIcon,
+    prefixes: ['/accueil'],
+    subs: [],
+  },
+  {
+    id: 'semaine',
+    label: 'Ma semaine',
+    to: '/semaine',
+    Icon: CalendarCheckIcon,
+    prefixes: ['/semaine', '/seances'],
+    subs: [
+      { to: '/semaine', label: 'Ma semaine' },
+      { to: '/seances/spontanee', label: 'Activité spontanée' },
+    ],
+  },
+  {
+    id: 'suivi',
+    label: 'Suivi',
+    to: '/suivi/bilans',
+    Icon: BarChartIcon,
+    prefixes: ['/suivi', '/objectifs'],
+    subs: [
+      { to: '/suivi/bilans', label: 'Bilans' },
+      { to: '/suivi/tendances', label: 'Tendances' },
+      { to: '/suivi/historique', label: 'Historique' },
+      { to: '/objectifs', label: 'Objectifs' },
+    ],
+  },
+  {
+    id: 'cercle',
+    label: 'Cercle',
+    to: '/cercle',
+    Icon: UsersIcon,
+    prefixes: ['/cercle'],
+    subs: [],
+  },
+  {
+    id: 'profil',
+    label: 'Profil',
+    to: '/profil',
+    Icon: UserIcon,
+    prefixes: ['/profil', '/parametres', '/etude', '/aide'],
+    subs: [
+      { to: '/profil', label: 'Profil' },
+      { to: '/parametres/activites', label: 'Mes activités' },
+      { to: '/parametres/confidentialite', label: 'Confidentialité' },
+      { to: '/parametres/notifications', label: 'Notifications' },
+      { to: '/parametres/donnees', label: 'Mes données' },
+      { to: '/parametres/affichage', label: 'Affichage' },
+      { to: '/etude', label: 'Étude' },
+      { to: '/aide', label: 'Aide' },
+    ],
+  },
+];
 
 const publicRoutes = new Set([
   '/connexion',
@@ -31,42 +90,54 @@ const publicRoutes = new Set([
   '/onboarding',
 ]);
 
+function inSection(pathname: string, section: Section): boolean {
+  return section.prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/**
+ * Five tabs, as in the specification: a bar at the top on a computer, a bar at the bottom
+ * of the screen on a phone. The pages of the current tab are listed under the header.
+ */
 export function AppNavigation() {
   const { user } = useAuth();
   const { pathname } = useLocation();
-  // Phone only: remembers the page where the menu was opened, so that it
-  // closes by itself as soon as another page is shown.
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const open = openOn === pathname;
-  const current = links.find((link) => pathname.startsWith(link.to));
   if (!user || publicRoutes.has(pathname)) return null;
 
+  const current = sections.find((section) => inSection(pathname, section));
+
   return (
-    <nav className="web-nav" aria-label="Navigation principale">
-      <button
-        type="button"
-        className="web-nav-toggle"
-        aria-expanded={open}
-        aria-controls="web-nav-links"
-        onClick={() => setOpenOn(open ? null : pathname)}
-      >
-        {open ? 'Fermer le menu' : 'Menu'}
-        {!open && current ? <span> · {current.label}</span> : null}
-      </button>
-      <ul id="web-nav-links" className={open ? 'is-open' : undefined}>
-        {links.map((link) => (
-          <li key={link.to}>
-            <NavLink
-              to={link.to}
-              end={link.to === '/accueil'}
-              onClick={() => setOpenOn(null)}
-              className={({ isActive }) => (isActive ? 'is-active' : undefined)}
-            >
-              {link.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <>
+      <nav className="web-nav" aria-label="Navigation principale">
+        <ul>
+          {sections.map(({ id, label, to, Icon }) => {
+            const active = current?.id === id;
+            return (
+              <li key={id}>
+                <NavLink
+                  to={to}
+                  {...(active ? { className: 'is-active', 'aria-current': 'page' as const } : {})}
+                >
+                  <Icon className="web-nav-ic" size={22} />
+                  <span>{label}</span>
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      {current && current.subs.length > 0 ? (
+        <nav className="web-subnav" aria-label={`Pages de la rubrique ${current.label}`}>
+          <ul>
+            {current.subs.map((sub) => (
+              <li key={sub.to}>
+                <NavLink to={sub.to} end>
+                  {sub.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+    </>
   );
 }

@@ -34,7 +34,7 @@ export function UpdatePasswordPage() {
   }
 
   return (
-    <section aria-labelledby="update-password-title">
+    <section className="auth" aria-labelledby="update-password-title">
       <h1 id="update-password-title">Choisir un nouveau mot de passe</h1>
       <form onSubmit={onSubmit} noValidate>
         <label htmlFor="new-password">Nouveau mot de passe</label>

@@ -49,8 +49,9 @@ export function SignInPage() {
   }
 
   return (
-    <section aria-labelledby="signin-title">
+    <section className="auth" aria-labelledby="signin-title">
       <h1 id="signin-title">Connexion</h1>
+      <p className="auth-lead">Retrouvez votre rythme, là où vous l’avez laissé.</p>
       <form onSubmit={onSubmit} noValidate>
         <label htmlFor="email">Adresse e-mail</label>
         <input id="email" name="email" type="email" autoComplete="email" required />
@@ -67,14 +68,17 @@ export function SignInPage() {
           {pending ? 'Connexion…' : 'Se connecter'}
         </button>
       </form>
-      <p>
-        <Link to="/inscription" state={{ from: destination }}>
-          Créer un compte
+      <div className="auth-links">
+        <Link to="/mot-de-passe-oublie" className="auth-quiet">
+          Mot de passe oublié ?
         </Link>
-      </p>
-      <p>
-        <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
-      </p>
+        <p className="auth-switch">
+          Pas encore de compte ?{' '}
+          <Link to="/inscription" state={{ from: destination }} className="auth-quiet">
+            Créer un compte
+          </Link>
+        </p>
+      </div>
     </section>
   );
 }

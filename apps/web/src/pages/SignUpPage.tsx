@@ -50,12 +50,15 @@ export function SignUpPage() {
   }
 
   return (
-    <section aria-labelledby="signup-title">
+    <section className="auth" aria-labelledby="signup-title">
       <h1 id="signup-title">Créer un compte</h1>
+      <p className="auth-lead">
+        Une adresse e-mail et un mot de passe, rien d’autre pour commencer.
+      </p>
       <form onSubmit={onSubmit} noValidate>
         <label htmlFor="signup-email">Adresse e-mail</label>
         <input id="signup-email" name="email" type="email" autoComplete="email" required />
-        <label htmlFor="signup-password">Mot de passe</label>
+        <label htmlFor="signup-password">Mot de passe (10 caractères minimum)</label>
         <input
           id="signup-password"
           name="password"
@@ -70,11 +73,17 @@ export function SignUpPage() {
           {pending ? 'Création…' : 'Créer mon compte'}
         </button>
       </form>
-      <p>
+      <p className="auth-fine">
         Votre adresse e-mail sert uniquement à créer et sécuriser votre compte (exécution du
         service). Aucune donnée n’est vendue ni géolocalisée. Consultez la{' '}
-        <Link to="/confidentialite">politique de confidentialité</Link> et les{' '}
-        <Link to="/cgu">CGU</Link>.
+        <Link to="/confidentialite" className="auth-quiet">
+          politique de confidentialité
+        </Link>{' '}
+        et les{' '}
+        <Link to="/cgu" className="auth-quiet">
+          CGU
+        </Link>
+        .
       </p>
       {destination.includes('#invite=') ? (
         <p>
@@ -82,11 +91,14 @@ export function SignUpPage() {
           votre navigateur ne l’a pas conservé.
         </p>
       ) : null}
-      <p>
-        <Link to="/connexion" state={{ from: destination }}>
-          Déjà inscrit ? Se connecter
-        </Link>
-      </p>
+      <div className="auth-links">
+        <p className="auth-switch">
+          Déjà inscrit ?{' '}
+          <Link to="/connexion" state={{ from: destination }} className="auth-quiet">
+            Se connecter
+          </Link>
+        </p>
+      </div>
     </section>
   );
 }

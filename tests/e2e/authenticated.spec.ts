@@ -68,7 +68,11 @@ test.describe('authenticated product shell', () => {
     const nav = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(nav).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Ma semaine' })).toBeVisible();
-    await nav.getByRole('link', { name: 'Mes données' }).click();
+    await nav.getByRole('link', { name: 'Profil' }).click();
+    await page
+      .getByRole('navigation', { name: 'Pages de la rubrique Profil' })
+      .getByRole('link', { name: 'Mes données' })
+      .click();
     await expect(page).toHaveURL(/\/parametres\/donnees$/);
     await expect(page.getByRole('heading', { name: 'Mes données' })).toBeVisible();
     await nav.getByRole('link', { name: 'Ma semaine' }).click();

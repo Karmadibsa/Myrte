@@ -123,90 +123,7 @@ body {
   outline-offset: 2px;
 }
 
-.mv.web-shell {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  background:
-    radial-gradient(60vw 42vh at 88% 8%, var(--water-a, var(--web-water-a)), transparent 70%),
-    radial-gradient(50vw 40vh at 10% 90%, var(--water-b, var(--web-water-b)), transparent 70%),
-    var(--bg, var(--web-bg));
-  color: var(--ink, var(--web-ink));
-}
-
-.web-top {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: grid;
-  gap: 8px;
-  padding: 10px 20px;
-  background: color-mix(in srgb, var(--bg, var(--web-bg)) 90%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line, var(--web-line));
-}
-
-.web-top-row {
-  max-width: 1040px;
-  width: 100%;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.web-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  color: var(--ink, var(--web-ink));
-  text-decoration: none;
-  font-weight: 850;
-  font-size: 1.125rem;
-  letter-spacing: -0.01em;
-}
-
-.web-nav {
-  max-width: 1040px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-.web-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.web-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
-  color: var(--soft, var(--web-soft));
-  text-decoration: none;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  transition:
-    background-color 160ms,
-    color 160ms;
-}
-
-.web-nav a:hover {
-  color: var(--ink, var(--web-ink));
-  background: var(--off, var(--web-off));
-}
-
-.web-nav a.is-active {
-  color: var(--now-line, var(--web-now-line));
-  background: var(--now-wash, var(--web-now-wash));
-}
+/* Shell, en-tête et navigation : voir shell.css. */
 
 .web-main {
   width: 100%;
@@ -1291,35 +1208,6 @@ main#main-content:not(.web-main) {
   flex-wrap: nowrap;
   align-items: flex-start;
   min-height: 44px;
-}
-
-/* --- Menu repliable sur téléphone --- */
-.mv .web-nav-toggle {
-  display: none;
-}
-
-@media (max-width: 599px) {
-  .mv .web-nav-toggle {
-    display: block;
-    width: 100%;
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 12px;
-    background: var(--now-wash, var(--web-now-wash));
-    color: var(--now-line, var(--web-now-line));
-    font-weight: 750;
-    text-align: left;
-  }
-
-  .mv .web-nav ul:not(.is-open) {
-    display: none;
-  }
-
-  .mv .web-nav ul.is-open {
-    max-height: calc(100dvh - 140px);
-    margin-top: 8px;
-    overflow-y: auto;
-  }
 }
 
 /* --- Ajout d'objectif en trois étapes --- */
