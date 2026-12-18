@@ -237,7 +237,8 @@ main#main-content:not(.web-main) {
 
 /* Base styles of the app content. Kept at the lowest priority with :where() so that
    any component class (the `k-` kit of @myrte/ui included) overrides them. */
-.mv :where(#main-content) section:not(:where([class*='k-'], [class*='k-'] *)) {
+.mv :where(#main-content)
+  section:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)) {
   background: var(--card, var(--web-card));
   border: 1px solid var(--line, var(--web-line));
   border-radius: 18px;
@@ -247,7 +248,9 @@ main#main-content:not(.web-main) {
   box-shadow: 0 12px 30px -22px #1d1a2633;
 }
 
-.mv :where(#main-content) section > section:not(:where([class*='k-'], [class*='k-'] *)) {
+.mv :where(#main-content)
+  section
+  > section:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)) {
   background: color-mix(in srgb, var(--bg, var(--web-bg)) 55%, var(--card, var(--web-card)));
   box-shadow: none;
 }
@@ -355,10 +358,19 @@ main#main-content:not(.web-main) {
 .mv
   :where(#main-content)
   input:not(
-    :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
+    :where(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [class^='k-'],
+      [class*=' k-'],
+      :is([class^='k-'], [class*=' k-']) *
+    )
   ),
-.mv :where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)),
-.mv :where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
+.mv :where(#main-content)
+  select:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)),
+.mv :where(#main-content)
+  textarea:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)) {
   width: 100%;
   min-height: 46px;
   padding: 10px 14px;
@@ -369,7 +381,8 @@ main#main-content:not(.web-main) {
   font: inherit;
 }
 
-.mv :where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
+.mv :where(#main-content)
+  textarea:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)) {
   min-height: 96px;
   resize: vertical;
 }
@@ -386,10 +399,19 @@ main#main-content:not(.web-main) {
 .mv
   :where(#main-content)
   input:not(
-    :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
+    :where(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [class^='k-'],
+      [class*=' k-'],
+      :is([class^='k-'], [class*=' k-']) *
+    )
   ):focus,
-.mv :where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)):focus,
-.mv :where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)):focus {
+.mv :where(#main-content)
+  select:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)):focus,
+.mv :where(#main-content)
+  textarea:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)):focus {
   outline: none;
   border-color: var(--now, var(--web-now));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--now, var(--web-now)) 24%, transparent);
@@ -406,8 +428,9 @@ main#main-content:not(.web-main) {
       .scale button,
       .sld button,
       .q-choice,
-      [class*='k-'],
-      [class*='k-'] *
+      [class^='k-'],
+      [class*=' k-'],
+      :is([class^='k-'], [class*=' k-']) *
     )
   ) {
   min-height: 44px;
