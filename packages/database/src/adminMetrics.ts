@@ -48,12 +48,7 @@ export type AdminStudyFunnel = {
   volet_e_responses: number;
 };
 
-export type AdminH1Category =
-  | 'favorable'
-  | 'unfavorable'
-  | 'mixed'
-  | 'not_evaluable'
-  | 'pending';
+export type AdminH1Category = 'favorable' | 'unfavorable' | 'mixed' | 'not_evaluable' | 'pending';
 
 export type AdminH1Classification = {
   counts: Record<AdminH1Category, number>;
