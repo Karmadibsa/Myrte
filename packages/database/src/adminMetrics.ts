@@ -126,3 +126,52 @@ export type AdminGoalTrajectories = {
 export async function getAdminGoalTrajectories(client: SupabaseClient) {
   return client.rpc('admin_goal_trajectories');
 }
+
+export type AdminPlatformActivity = {
+  enrollment_open: boolean;
+  max_participants: number;
+  participants: number;
+  friend_requests_pending: number;
+  friend_requests_24h: number;
+  invites_active: number;
+  encouragements_24h: number;
+  thresholds: { requests_24h: number; encouragements_24h: number; invites_24h: number };
+  to_review: Array<{
+    actor: string;
+    requests_24h: number;
+    encouragements_24h: number;
+    invites_24h: number;
+  }>;
+};
+
+export type AdminPendingSocial = {
+  friend_requests: Array<{ id: string; created_at: string; from: string; to: string }>;
+  invitations: Array<{
+    id: string;
+    created_at: string;
+    expires_at: string;
+    used_count: number;
+    max_uses: number;
+    creator: string;
+  }>;
+};
+
+export async function getAdminPlatformActivity(client: SupabaseClient) {
+  return client.rpc('admin_platform_activity');
+}
+
+export async function getAdminPendingSocial(client: SupabaseClient, limit = 50) {
+  return client.rpc('admin_list_pending_social', { p_limit: limit });
+}
+
+export async function cancelAdminFriendRequest(client: SupabaseClient, requestId: string) {
+  return client.rpc('admin_cancel_friend_request', { p_request_id: requestId });
+}
+
+export async function revokeAdminInvitation(client: SupabaseClient, invitationId: string) {
+  return client.rpc('admin_revoke_invitation', { p_invitation_id: invitationId });
+}
+
+export async function setAdminEnrollmentOpen(client: SupabaseClient, open: boolean) {
+  return client.rpc('admin_set_enrollment_open', { p_open: open });
+}
