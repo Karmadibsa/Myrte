@@ -7,7 +7,7 @@
 
 | Site                | Fichier                  | Build                                  | Publication           | Variables d'environnement |
 | ------------------- | ------------------------ | -------------------------------------- | --------------------- | ------------------------- |
-| Maquette (testeurs) | `netlify.prototype.toml` | `pnpm --filter @myrte/prototype build` | `apps/prototype/dist` | aucune                    |
+| Maquette (testeurs) | `netlify.prototype.toml` | `pnpm --filter @myrte/prototype build` | `apps/prototype/dist` | voir §2 (liste d'attente) |
 | Appli (`web`)       | `netlify.toml`           | `pnpm --filter @myrte/web build`       | `apps/web/dist`       | voir §2                   |
 | Admin chercheur     | `netlify.admin.toml`     | `pnpm --filter @myrte/admin build`     | `apps/admin/dist`     | voir §2                   |
 
@@ -15,7 +15,9 @@ Dans Netlify, pour chaque site : _Site configuration → Build & deploy → Conf
 
 **Maquette :** les formulaires « Bug ou idée ? » passent par Netlify Forms (`myrte-feedback`, page de détection `__forms.html`). Après le premier déploiement, vérifier dans _Forms_ que le formulaire est détecté, et régler les notifications e-mail.
 
-## 2. Variables d'environnement (web et admin)
+## 2. Variables d'environnement (web, admin et maquette)
+
+La maquette appelle `join_waitlist` sur Supabase depuis la vitrine : elle a besoin de `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (clé publique), et sa CSP autorise `https://*.supabase.co`. Sans ces variables, la liste d'attente ne fonctionne pas.
 
 À saisir dans Netlify (_Environment variables_), jamais dans le dépôt :
 
