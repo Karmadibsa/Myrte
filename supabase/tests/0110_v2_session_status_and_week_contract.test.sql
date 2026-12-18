@@ -1,5 +1,5 @@
 begin;
-select plan(35);
+select plan(33);
 
 -- Utilisateurs : u1 vient de s'inscrire (semaine d'inscription), u2 sert aux refus.
 do $$
@@ -16,15 +16,7 @@ begin
 end;
 $$;
 
--- 1. Valeurs d'enum
-select ok(
-  'completed_plus' = any(enum_range(null::public.session_result_status)::text[]),
-  'enum has completed_plus'
-);
-select ok(
-  'rest_decision' = any(enum_range(null::public.session_result_status)::text[]),
-  'enum has rest_decision'
-);
+-- 1. Structure (les valeurs d'enum sont testées dans 0109)
 select has_column('public', 'sessions', 'rescheduled_at', 'sessions has rescheduled_at');
 select has_table('public', 'weekly_contracts', 'weekly_contracts exists');
 
