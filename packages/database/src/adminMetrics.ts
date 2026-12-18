@@ -79,3 +79,29 @@ export async function getAdminStudyFunnel(client: SupabaseClient) {
 export async function getAdminH1Classification(client: SupabaseClient) {
   return client.rpc('admin_h1_classification');
 }
+
+export type AdminH2Mechanism = {
+  key: 'circle' | 'support' | 'outings' | 'challenges' | 'community';
+  label: string;
+  trace_available: boolean;
+  exposed: number | null;
+  effective: number | null;
+  motivation: Record<string, number>;
+  maintenance: Record<string, number>;
+  pressure_reported: number;
+};
+
+export type AdminH2Mechanisms = {
+  cohort_size: number;
+  final_questionnaires: number;
+  mechanisms: AdminH2Mechanism[];
+  support_24h_link: {
+    requests: number;
+    no_session_in_window: number;
+    by_final_state: Record<string, number>;
+  };
+};
+
+export async function getAdminH2Mechanisms(client: SupabaseClient) {
+  return client.rpc('admin_h2_mechanisms');
+}
