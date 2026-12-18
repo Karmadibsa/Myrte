@@ -26,3 +26,14 @@ Audit du 18 décembre 2026. Les réglages marqués « Dashboard » ne sont pas v
 
 - Suppression de compte en libre-service (droit à l'effacement) : aujourd'hui possible uniquement sur demande par l'équipe. Elle nécessite une fonction serveur utilisant la clé `service_role`, jamais le navigateur.
 - Les 4 e-mails transactionnels sobres du cahier des charges.
+
+## E-mails transactionnels du CDC (§16.1) : état
+
+| E-mail                                                                   | État                                                                                                                                               |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Confirmation d'adresse et mot de passe oublié                         | Modèles français sobres versionnés dans `supabase/templates/`, branchés dans `config.toml`. En production, les coller dans Auth > Email Templates. |
+| 2. Invitation au Cercle par e-mail                                       | À faire                                                                                                                                            |
+| 3. Ouverture des jalons d'étude (participants `study_opt_in` uniquement) | À faire                                                                                                                                            |
+| 4. Notification « Bug ou idée ? » à l'administrateur                     | À faire                                                                                                                                            |
+
+Les e-mails 2 à 4 demandent une décision préalable : le fournisseur d'envoi (Resend ou autre), le domaine expéditeur avec SPF/DKIM, et le stockage de la clé API comme secret de fonction serveur. Architecture proposée : une table `private.email_outbox` alimentée par des RPC (idempotente, avec plafond par personne), vidée par le worker existant `send-notifications`, qui seul détient la clé. Aucune adresse n'est stockée en dehors de `auth.users`.
