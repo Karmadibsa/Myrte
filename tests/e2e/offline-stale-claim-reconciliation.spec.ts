@@ -87,8 +87,8 @@ test.describe('stale in-flight request recovery is read-only', () => {
     try {
       await page.evaluate(() => window.dispatchEvent(new Event('myrte:offline-queue-changed')));
       const panel = page.getByRole('complementary', { name: 'État de synchronisation' });
-      await expect(panel.getByRole('button', { name: 'Synchroniser maintenant' })).toBeVisible();
-      await panel.getByRole('button', { name: 'Synchroniser maintenant' }).click();
+      // La synchronisation est lancée automatiquement en ligne : la saisie arrive
+      // directement à l'état « non confirmée », sans étape manuelle intermédiaire.
 
       await expect(
         panel.getByRole('button', {
