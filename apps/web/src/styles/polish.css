@@ -101,10 +101,6 @@
   background: color-mix(in srgb, var(--now, #5a3ce0) 22%, var(--now-wash, #e6e0fb));
 }
 
-#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]):active {
-  transform: scale(0.98);
-}
-
 /* Les liens d'aide et de retour restent des liens de texte. */
 #main-content :is(p, li):not([class*='k-']) > a:only-child[href^='/aide'],
 #main-content nav a {
@@ -260,11 +256,7 @@
       [class*='k-'],
       [class*='k-'] *
     )
-  ):active:not(:disabled) {
-  transform: scale(0.985);
-}
-
-#main-content
+  )#main-content
   button:not(
     :where(
       .btn,
@@ -554,4 +546,175 @@
 #main-content form,
 #main-content section {
   align-content: start;
+}
+
+/* =====================================================================
+   Mouvement (jetons et primitives : @myrte/ui/motion.css, docs/da/motion.md)
+   ===================================================================== */
+
+/* Chaque page arrive en douceur ; ses blocs se suivent avec un léger décalage. */
+.web-main > :is(section, div):not(.auth) > *,
+.web-main > .auth {
+  animation: m-rise var(--m-dur-base) var(--m-ease-out) backwards;
+}
+
+.web-main > :is(section, div) > :nth-child(2) {
+  animation-delay: calc(1 * var(--m-stagger));
+}
+.web-main > :is(section, div) > :nth-child(3) {
+  animation-delay: calc(2 * var(--m-stagger));
+}
+.web-main > :is(section, div) > :nth-child(4) {
+  animation-delay: calc(3 * var(--m-stagger));
+}
+.web-main > :is(section, div) > :nth-child(5) {
+  animation-delay: calc(4 * var(--m-stagger));
+}
+.web-main > :is(section, div) > :nth-child(6) {
+  animation-delay: calc(5 * var(--m-stagger));
+}
+.web-main > :is(section, div) > :nth-child(7) {
+  animation-delay: calc(6 * var(--m-stagger));
+}
+.web-main > :is(section, div) > :nth-child(n + 8) {
+  animation-delay: calc(7 * var(--m-stagger));
+}
+
+/* Messages et états : ils entrent, ils ne surgissent pas. */
+#main-content [role='alert'],
+#main-content [role='status'] {
+  animation: m-rise var(--m-dur-base) var(--m-ease-out) backwards;
+}
+
+/* Un seul comportement tactile pour tout ce qui se touche : retour immédiat, retour au calme en ressort. */
+:is(
+  #main-content button,
+  .web-nav a,
+  .web-subnav a,
+  .web-bug-btn,
+  .web-brand,
+  #main-content a.cta
+):not(:disabled) {
+  transition:
+    transform var(--m-dur-base) var(--m-spring-snappy),
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    color var(--m-dur-fast) var(--m-ease-standard),
+    border-color var(--m-dur-fast) var(--m-ease-standard);
+}
+
+:is(#main-content button, .web-nav a, .web-subnav a, .web-bug-btn, .web-brand):not(
+    :disabled
+  ):active {
+  transform: scale(var(--m-scale-press));
+  transition-duration:
+    var(--m-dur-instant), var(--m-dur-fast), var(--m-dur-fast), var(--m-dur-fast);
+}
+
+#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]) {
+  transition:
+    transform var(--m-dur-base) var(--m-spring-snappy),
+    background-color var(--m-dur-fast) var(--m-ease-standard);
+}
+
+#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]):active {
+  transform: scale(var(--m-scale-press));
+  transition-duration: var(--m-dur-instant), var(--m-dur-fast);
+}
+
+/* Champs : le focus s'installe, il ne claque pas. */
+:where(#main-content) :is(input, select, textarea) {
+  transition:
+    border-color var(--m-dur-fast) var(--m-ease-standard),
+    box-shadow var(--m-dur-base) var(--m-ease-out),
+    background-color var(--m-dur-fast) var(--m-ease-standard);
+}
+
+/* Barres de progression : la valeur glisse. */
+#main-content progress {
+  accent-color: var(--now, var(--web-now));
+}
+
+/* Fenêtre « Bug ou idée ? » : fondu du voile, la fenêtre se pose en ressort. */
+.fb-backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.fb-backdrop[data-presence='enter'] {
+  animation: m-fade-in var(--m-dur-base) var(--m-ease-standard) backwards;
+}
+
+.fb-backdrop[data-presence='exit'] {
+  animation: m-fade-out var(--m-dur-fast) var(--m-ease-in) forwards;
+  pointer-events: none;
+}
+
+.fb-dialog[data-presence='enter'] {
+  animation: m-pop var(--m-dur-base) var(--m-spring-snappy) backwards;
+}
+
+.fb-dialog[data-presence='exit'] {
+  animation: m-pop-out var(--m-dur-fast) var(--m-ease-in) forwards;
+}
+
+/* ---------- Vraie interface mobile ---------- */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.web-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.web-nav a,
+.web-subnav a,
+.web-brand {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (max-width: 719px) {
+  /* Fenêtre = feuille qui monte du bas de l'écran. */
+  .fb-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .fb-dialog {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .fb-dialog[data-presence='enter'] {
+    animation: m-sheet-in var(--m-dur-slow) var(--m-spring-gentle) backwards;
+  }
+
+  .fb-dialog[data-presence='exit'] {
+    animation: m-sheet-out var(--m-dur-base) var(--m-ease-in) forwards;
+  }
+
+  /* Le clavier ouvert ne doit pas être doublé par la barre d'onglets. */
+  .web-main:has(:is(input, textarea, select):focus) {
+    padding-bottom: 24px !important;
+  }
+}
+
+@media (max-width: 719px) and (max-height: 460px) {
+  .web-nav {
+    position: static;
+  }
+
+  .web-main,
+  .web-foot {
+    padding-bottom: 24px !important;
+  }
 }

@@ -52,7 +52,7 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Aller au contenu principal
       </a>
-      <header className="web-top">
+      <header className="web-top m-scroll-settle">
         <div className="web-top-row">
           <Link to="/accueil" className="web-brand">
             <MyrteFlower size={30} />

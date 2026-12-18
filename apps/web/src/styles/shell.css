@@ -140,8 +140,8 @@
     font-size: 0.9375rem;
   }
 
-  .web-nav a.is-active::after {
-    content: '';
+  /* Le trait sous l'onglet actif glisse d'un onglet à l'autre (transition de vue). */
+  .web-nav-pill {
     position: absolute;
     left: 14px;
     right: 14px;
@@ -149,6 +149,7 @@
     height: 3px;
     border-radius: 3px 3px 0 0;
     background: var(--now, var(--web-now));
+    view-transition-name: nav-tab;
   }
 }
 
@@ -190,9 +191,33 @@
     text-align: center;
   }
 
-  .web-nav a span {
+  .web-nav a {
+    position: relative;
+  }
+
+  .web-nav-label {
     max-width: 100%;
     overflow-wrap: anywhere;
+  }
+
+  /* Capsule derrière l'icône active : elle glisse d'une rubrique à l'autre. */
+  .web-nav-pill {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    width: 56px;
+    height: 30px;
+    margin-left: -28px;
+    border-radius: 999px;
+    background: var(--now-wash, var(--web-now-wash));
+    view-transition-name: nav-tab;
+    z-index: 0;
+  }
+
+  .web-nav-ic,
+  .web-nav-label {
+    position: relative;
+    z-index: 1;
   }
 
   .web-main {
@@ -235,6 +260,7 @@
 }
 
 .web-subnav a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -256,8 +282,19 @@
 }
 
 .web-subnav a[aria-current='page'] {
-  background: var(--now-wash, var(--web-now-wash));
   color: var(--now-line, var(--web-now-line));
+}
+
+.web-subnav-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--now-wash, var(--web-now-wash));
+  view-transition-name: nav-sub;
+}
+
+.web-subnav-label {
+  position: relative;
 }
 
 @media (max-width: 719px) {

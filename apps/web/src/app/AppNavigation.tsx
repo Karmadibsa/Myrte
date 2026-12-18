@@ -2,7 +2,7 @@ import { NavLink, useLocation } from 'react-router';
 import {
   BarChartIcon,
   CalendarCheckIcon,
-  CompassIcon,
+  TargetIcon,
   UserIcon,
   UsersIcon,
   type IconProps,
@@ -22,37 +22,18 @@ type Section = {
   subs: readonly SubLink[];
 };
 
+// Les cinq onglets du cahier des charges (§ Les 5 onglets de l'application utilisateur).
 const sections: readonly Section[] = [
   {
-    id: 'accueil',
-    label: 'Accueil',
+    id: 'aujourdhui',
+    label: 'Aujourd’hui',
     to: '/accueil',
-    Icon: CompassIcon,
-    prefixes: ['/accueil'],
-    subs: [],
-  },
-  {
-    id: 'semaine',
-    label: 'Ma semaine',
-    to: '/semaine',
     Icon: CalendarCheckIcon,
-    prefixes: ['/semaine', '/seances'],
+    prefixes: ['/accueil', '/semaine', '/seances'],
     subs: [
+      { to: '/accueil', label: 'Accueil' },
       { to: '/semaine', label: 'Ma semaine' },
       { to: '/seances/spontanee', label: 'Activité spontanée' },
-    ],
-  },
-  {
-    id: 'suivi',
-    label: 'Suivi',
-    to: '/suivi/bilans',
-    Icon: BarChartIcon,
-    prefixes: ['/suivi', '/objectifs'],
-    subs: [
-      { to: '/suivi/bilans', label: 'Bilans' },
-      { to: '/suivi/tendances', label: 'Tendances' },
-      { to: '/suivi/historique', label: 'Historique' },
-      { to: '/objectifs', label: 'Objectifs' },
     ],
   },
   {
@@ -62,6 +43,26 @@ const sections: readonly Section[] = [
     Icon: UsersIcon,
     prefixes: ['/cercle'],
     subs: [],
+  },
+  {
+    id: 'objectifs',
+    label: 'Objectifs',
+    to: '/objectifs',
+    Icon: TargetIcon,
+    prefixes: ['/objectifs'],
+    subs: [],
+  },
+  {
+    id: 'bilan',
+    label: 'Bilan',
+    to: '/suivi/bilans',
+    Icon: BarChartIcon,
+    prefixes: ['/suivi'],
+    subs: [
+      { to: '/suivi/bilans', label: 'Bilans' },
+      { to: '/suivi/tendances', label: 'Tendances' },
+      { to: '/suivi/historique', label: 'Historique' },
+    ],
   },
   {
     id: 'profil',
@@ -115,10 +116,12 @@ export function AppNavigation() {
               <li key={id}>
                 <NavLink
                   to={to}
+                  viewTransition
                   {...(active ? { className: 'is-active', 'aria-current': 'page' as const } : {})}
                 >
+                  {active ? <span className="web-nav-pill" aria-hidden="true" /> : null}
                   <Icon className="web-nav-ic" size={22} />
-                  <span>{label}</span>
+                  <span className="web-nav-label">{label}</span>
                 </NavLink>
               </li>
             );
@@ -130,8 +133,13 @@ export function AppNavigation() {
           <ul>
             {current.subs.map((sub) => (
               <li key={sub.to}>
-                <NavLink to={sub.to} end>
-                  {sub.label}
+                <NavLink to={sub.to} end viewTransition>
+                  {({ isActive }) => (
+                    <>
+                      {isActive ? <span className="web-subnav-pill" aria-hidden="true" /> : null}
+                      <span className="web-subnav-label">{sub.label}</span>
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}
