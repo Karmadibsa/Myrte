@@ -291,7 +291,7 @@
 
 /* ---------- Messages ---------- */
 #main-content [role='alert'],
-#main-content [role='status'] {
+#main-content [role='status']:not(.m-loading) {
   padding: 14px 16px;
   border-radius: 14px;
   font-size: 0.9375rem;
@@ -563,7 +563,7 @@
 
 /* Messages et états : ils entrent, ils ne surgissent pas. */
 #main-content [role='alert'],
-#main-content [role='status'] {
+#main-content [role='status']:not(.m-loading) {
   animation: m-rise var(--m-dur-base) var(--m-ease-out) backwards;
 }
 
@@ -778,4 +778,127 @@ body {
       transparent
     );
   }
+}
+
+/* ---------- Liste de réglages (Profil) ---------- */
+#main-content > section.hub {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 0 0;
+  gap: 20px;
+  border-radius: 0;
+}
+
+.hub-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hub-lead-ic {
+  flex: none;
+  color: var(--now, var(--web-now));
+}
+
+@media (max-width: 599px) {
+  #main-content > section.hub {
+    border-width: 0;
+    padding: 16px 16px 8px;
+  }
+}
+
+/* Barre de retour des pages de réglages. */
+.web-back a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px 0 12px;
+  width: 100%;
+  color: var(--now-line, var(--web-now-line));
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Les groupes de la liste de réglages se suivent sans double marge : tout tient sur un écran. */
+#main-content > section.hub {
+  gap: 10px;
+}
+
+#main-content .hub .k-section {
+  margin: 0;
+}
+
+.hub .k-row {
+  min-height: 46px;
+}
+
+@media (max-width: 599px) {
+  #main-content > section.hub {
+    padding: 12px 16px 8px;
+  }
+
+  .hub-lead {
+    display: none;
+  }
+}
+
+/* ---------- Filtres : pastilles retirables et compteur ---------- */
+.filters {
+  display: grid;
+  gap: 12px;
+}
+
+.filters-activity {
+  max-width: 360px;
+}
+
+.filters-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+#main-content p.filters-count[role='status'] {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+  background: none;
+  color: var(--soft, var(--web-soft));
+  animation: none;
+}
+
+#main-content ul.filters-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#main-content button.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--now-wash, var(--web-now-wash));
+  color: var(--now-line, var(--web-now-line));
+  font-size: 0.9375rem;
+}
+
+#main-content button.filter-clear {
+  min-height: 44px;
+  padding: 0 8px;
+  background: none;
+  color: var(--soft, var(--web-soft));
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

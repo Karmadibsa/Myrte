@@ -1,6 +1,7 @@
-import { NavLink, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import {
   BarChartIcon,
+  ChevronLeftIcon,
   CalendarCheckIcon,
   TargetIcon,
   UserIcon,
@@ -67,19 +68,11 @@ const sections: readonly Section[] = [
   {
     id: 'profil',
     label: 'Profil',
-    to: '/profil',
+    to: '/reglages',
     Icon: UserIcon,
-    prefixes: ['/profil', '/parametres', '/etude', '/aide'],
-    subs: [
-      { to: '/profil', label: 'Profil' },
-      { to: '/parametres/activites', label: 'Mes activités' },
-      { to: '/parametres/confidentialite', label: 'Confidentialité' },
-      { to: '/parametres/notifications', label: 'Notifications' },
-      { to: '/parametres/donnees', label: 'Mes données' },
-      { to: '/parametres/affichage', label: 'Affichage' },
-      { to: '/etude', label: 'Étude' },
-      { to: '/aide', label: 'Aide' },
-    ],
+    prefixes: ['/reglages', '/profil', '/parametres', '/etude', '/aide'],
+    // Huit pages : trop pour une rangée de choix. Elles vivent dans la liste de réglages.
+    subs: [],
   },
 ];
 
@@ -140,6 +133,14 @@ export function AppNavigation() {
           })}
         </ul>
       </nav>
+      {current?.id === 'profil' && pathname !== '/reglages' ? (
+        <nav className="web-subnav web-back" aria-label="Retour aux réglages">
+          <Link to="/reglages" viewTransition>
+            <ChevronLeftIcon size={18} />
+            <span>Profil</span>
+          </Link>
+        </nav>
+      ) : null}
       {current && current.subs.length > 0 ? (
         <nav className="web-subnav" aria-label={`Pages de la rubrique ${current.label}`}>
           <ul ref={subRef}>

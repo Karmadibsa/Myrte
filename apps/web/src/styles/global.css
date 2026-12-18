@@ -372,7 +372,7 @@ main#main-content:not(.web-main) {
   font-weight: 650;
 }
 
-#main-content [role='status'] {
+#main-content [role='status']:not(.m-loading) {
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--st-done-wash, var(--web-done-wash));

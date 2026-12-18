@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { AnimatedNumber } from '@myrte/ui';
+import { AnimatedNumber, LoadingState } from '@myrte/ui';
 import { HomePlanBCard } from '../home/HomePlanBCard';
 import { getHomeSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
@@ -42,7 +42,7 @@ export function HomePage() {
     <section aria-labelledby="home-title">
       <h1 id="home-title">Accueil</h1>
       <StudyHomeCard />
-      {loading ? <p role="status">Chargement de l’accueil…</p> : null}
+      {loading ? <LoadingState label="Chargement de l’accueil…" /> : null}
       {error ? (
         <div>
           <p role="alert">{error}</p>

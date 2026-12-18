@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useState } from 'react';
 import { getMySessionFlowSummary, type SessionFlowSummary } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
@@ -68,7 +69,7 @@ export function SessionFlowSankey() {
         </div>
       </div>
 
-      {loading ? <p role="status">Chargement de votre flux d’adaptation…</p> : null}
+      {loading ? <LoadingState label="Chargement de votre flux d’adaptation…" /> : null}
       {error ? <p role="alert">{error}</p> : null}
 
       {!loading && !error && summary && summary.saved_counterfactual > 0 ? (

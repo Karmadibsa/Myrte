@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { getMyStudyActions, getMyStudyContext, withdrawFromStudy } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
@@ -255,7 +256,7 @@ export function StudyPage() {
     }
   }
 
-  if (loading) return <p role="status">Chargement de l’espace Étude…</p>;
+  if (loading) return <LoadingState label="Chargement de l’espace Étude…" />;
   if (error && !context)
     return (
       <section aria-labelledby="study-title">

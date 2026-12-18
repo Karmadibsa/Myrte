@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import {
   evaluateTrends,
@@ -302,7 +303,7 @@ function AccountTrendsPage() {
       </button>
       <SessionFlowSankey />
 
-      {loading ? <p role="status">Chargement des tendances…</p> : null}
+      {loading ? <LoadingState label="Chargement des tendances…" /> : null}
       {error ? (
         <div>
           <p role="alert">{error}</p>

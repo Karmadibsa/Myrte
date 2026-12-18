@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createBrowserRouter, Link, Navigate, Outlet, useLocation } from 'react-router';
-import { BugIcon, MyrteFlower } from '@myrte/ui';
+import { BugIcon, MyrteFlower, UndoProvider } from '@myrte/ui';
 import { useAuth } from '../auth/AuthProvider';
 import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
@@ -28,6 +28,7 @@ import { DataSettingsPage } from '../pages/DataSettingsPage';
 import { DisplaySettingsPage } from '../pages/DisplaySettingsPage';
 import { DesignBoardPage } from '../pages/DesignBoardPage';
 import { ProfilePage } from '../pages/ProfilePage';
+import { SettingsHubPage } from '../pages/SettingsHubPage';
 import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
 import { HelpPage } from '../pages/HelpPage';
 import { LegalNoticePage } from '../pages/LegalNoticePage';
@@ -49,46 +50,48 @@ function Shell() {
 
   return (
     <div className="mv web-shell" data-theme={theme}>
-      <a className="skip-link" href="#main-content">
-        Aller au contenu principal
-      </a>
-      <header className="web-top m-scroll-settle">
-        <div className="web-top-row">
-          <Link to="/accueil" className="web-brand">
-            <MyrteFlower size={30} />
-            <span>Myrte</span>
-          </Link>
-          <div className="web-top-actions">
-            {user ? (
-              <button type="button" className="web-bug-btn" onClick={() => setFeedbackOpen(true)}>
-                <BugIcon className="ic" size={16} />
-                Bug ou idée ?
-              </button>
-            ) : null}
+      <UndoProvider>
+        <a className="skip-link" href="#main-content">
+          Aller au contenu principal
+        </a>
+        <header className="web-top m-scroll-settle">
+          <div className="web-top-row">
+            <Link to="/accueil" className="web-brand">
+              <MyrteFlower size={30} />
+              <span>Myrte</span>
+            </Link>
+            <div className="web-top-actions">
+              {user ? (
+                <button type="button" className="web-bug-btn" onClick={() => setFeedbackOpen(true)}>
+                  <BugIcon className="ic" size={16} />
+                  Bug ou idée ?
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
-        {focused ? null : <AppNavigation />}
-      </header>
-      <WebBugIdeaModal
-        open={feedbackOpen}
-        routePath={location.pathname}
-        onClose={() => setFeedbackOpen(false)}
-      />
-      <main id="main-content" className="web-main" tabIndex={-1}>
-        <PwaUpdatePrompt />
-        <OfflineSyncStatus />
-        <Outlet />
-      </main>
-      {focused ? null : (
-        <footer className="web-foot" aria-label="Informations légales">
-          <nav aria-label="Liens légaux">
-            <Link to="/mentions-legales">Mentions légales</Link>
-            <Link to="/confidentialite">Confidentialité</Link>
-            <Link to="/cgu">CGU</Link>
-            <Link to="/aide">Aide</Link>
-          </nav>
-        </footer>
-      )}
+          {focused ? null : <AppNavigation />}
+        </header>
+        <WebBugIdeaModal
+          open={feedbackOpen}
+          routePath={location.pathname}
+          onClose={() => setFeedbackOpen(false)}
+        />
+        <main id="main-content" className="web-main" tabIndex={-1}>
+          <PwaUpdatePrompt />
+          <OfflineSyncStatus />
+          <Outlet />
+        </main>
+        {focused ? null : (
+          <footer className="web-foot" aria-label="Informations légales">
+            <nav aria-label="Liens légaux">
+              <Link to="/mentions-legales">Mentions légales</Link>
+              <Link to="/confidentialite">Confidentialité</Link>
+              <Link to="/cgu">CGU</Link>
+              <Link to="/aide">Aide</Link>
+            </nav>
+          </footer>
+        )}
+      </UndoProvider>
     </div>
   );
 }
@@ -136,6 +139,7 @@ export const router = createBrowserRouter([
               { path: '/suivi/tendances', element: <TrendsPage /> },
               { path: '/cercle', element: <CirclePage /> },
               { path: '/cercle/:relationId', element: <RelationPage /> },
+              { path: '/reglages', element: <SettingsHubPage /> },
               { path: '/profil', element: <ProfilePage /> },
               { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
               { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },

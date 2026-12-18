@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -787,7 +788,7 @@ function AccountSpontaneousSessionPage() {
         <Link to="/semaine">Retour à ma semaine</Link>
       </p>
 
-      {loading ? <p role="status">Chargement des activités…</p> : null}
+      {loading ? <LoadingState label="Chargement des activités…" /> : null}
       {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : null}
       {!loading && activities.length === 0 ? (
         <p>

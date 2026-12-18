@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
@@ -845,7 +846,7 @@ function AccountSessionPage() {
     }
   }
 
-  if (loading) return <p role="status">Chargement de la séance et du brouillon local…</p>;
+  if (loading) return <LoadingState label="Chargement de la séance et du brouillon local…" />;
   if (error && !session) return <p role="alert">{error}</p>;
   if (!session) return <p role="alert">Séance introuvable.</p>;
   if (session.result_status && !detail)

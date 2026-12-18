@@ -346,3 +346,10 @@
     gap: 16px;
   }
 }
+
+/* Le message « Annuler » se pose au-dessus de la barre d'onglets. */
+@media (max-width: 719px) {
+  .web-shell:has(.web-nav) {
+    --m-undo-offset: 64px;
+  }
+}
