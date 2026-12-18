@@ -39,3 +39,43 @@ export async function getAdminRecentTechnicalEvents(client: SupabaseClient, limi
 export async function resolveAdminTechnicalEvent(client: SupabaseClient, eventId: string) {
   return client.rpc('admin_resolve_technical_event', { p_event_id: eventId });
 }
+
+export type AdminFunnelStep = { key: string; label: string; count: number };
+export type AdminStudyFunnel = {
+  enrolled: number;
+  withdrawn: number;
+  steps: AdminFunnelStep[];
+  volet_e_responses: number;
+};
+
+export type AdminH1Category =
+  | 'favorable'
+  | 'unfavorable'
+  | 'mixed'
+  | 'not_evaluable'
+  | 'pending';
+
+export type AdminH1Classification = {
+  counts: Record<AdminH1Category, number>;
+  evaluable: number;
+  verdict: 'supported' | 'not_supported' | 'insufficient';
+  participants: Array<{
+    participant_code: string;
+    category: AdminH1Category;
+    unforeseen: boolean;
+    adjustment_traced: boolean;
+    c1: number | null;
+    c2a: number | null;
+    d1: number | null;
+    d2: string | null;
+    d3: boolean | null;
+  }>;
+};
+
+export async function getAdminStudyFunnel(client: SupabaseClient) {
+  return client.rpc('admin_study_funnel');
+}
+
+export async function getAdminH1Classification(client: SupabaseClient) {
+  return client.rpc('admin_h1_classification');
+}
