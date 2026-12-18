@@ -2,6 +2,9 @@
 command = "pnpm --filter @myrte/prototype build"
 publish = "apps/prototype/dist"
 
+[build.environment]
+NODE_VERSION = "24.21.0"
+
 [[redirects]]
 from = "/*"
 to = "/index.html"
@@ -10,7 +13,7 @@ status = 200
 [[headers]]
 for = "/*"
   [headers.values]
-  Content-Security-Policy = "default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests"
+  Content-Security-Policy = "default-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests"
   X-Content-Type-Options = "nosniff"
   Referrer-Policy = "no-referrer"
   Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
@@ -24,6 +27,16 @@ for = "/*"
 for = "/index.html"
   [headers.values]
   Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+for = "/sw.js"
+  [headers.values]
+  Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+for = "/fonts/*"
+  [headers.values]
+  Cache-Control = "public, max-age=604800"
 
 [[headers]]
 for = "/assets/*"

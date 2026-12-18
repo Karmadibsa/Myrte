@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { WithdrawalChoice } from '../study/WithdrawalChoice';
 import { getMyStudyActions, getMyStudyContext, withdrawFromStudy } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { isCurrentPrivateSession, type PrivateSessionScope } from '../lib/private-read-state';
@@ -175,7 +176,7 @@ export function StudyPage() {
     const scope = { ownerId: owner, accessToken: session.access_token };
     if (
       !window.confirm(
-        'Vous allez vous retirer de l’étude. Votre compte Myrte ne sera pas supprimé. Vos réponses aux questionnaires seront effacées et vous ne pourrez pas revenir dans l’étude. Continuer ?',
+        'Vous allez vous retirer de l’étude. Votre compte Myrte ne sera pas supprimé. Vous choisirez ensuite si vos réponses déjà données sont supprimées ou conservées sous un code ; sans choix sous 30 jours, elles seront supprimées. Vous ne pourrez pas revenir dans l’étude. Continuer ?',
       )
     )
       return;
@@ -352,17 +353,23 @@ export function StudyPage() {
       <h2>Participation à l’étude</h2>
       {status ? <p role="status">{status}</p> : null}
       {context.withdrawn_at ? (
-        <p>
-          Votre participation à l’étude est retirée. Votre compte Myrte reste utilisable
-          normalement.
-        </p>
+        <>
+          <p>
+            Votre participation à l’étude est retirée. Votre compte Myrte reste utilisable
+            normalement.
+          </p>
+          <WithdrawalChoice />
+        </>
       ) : (
         <>
           <p>
             Vous pouvez quitter l’étude sans supprimer votre compte Myrte. Les étapes de recherche
             futures ne seront alors plus proposées.
           </p>
-          <p>Vos réponses aux questionnaires seront effacées. Ce choix est définitif.</p>
+          <p>
+            Après votre retrait, vous choisirez de supprimer vos réponses déjà données ou de les
+            garder sous un code. Le retrait lui-même est définitif.
+          </p>
           <button type="button" disabled={busy} onClick={() => void onWithdraw()}>
             {busy ? 'Enregistrement…' : 'Me retirer de l’étude'}
           </button>

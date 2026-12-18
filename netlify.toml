@@ -2,6 +2,9 @@
 command = "pnpm --filter @myrte/web build"
 publish = "apps/web/dist"
 
+[build.environment]
+NODE_VERSION = "24.21.0"
+
 [[redirects]]
 from = "/*"
 to = "/index.html"
