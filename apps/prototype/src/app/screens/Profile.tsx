@@ -26,6 +26,8 @@ import {
 import { downloadPersonalExportCsv, downloadPersonalExportJson } from '../../utils/personal-export';
 import { initials, useMyrte } from '../model';
 import { QuestionnaireLauncher } from '../flows/Questionnaires';
+import { OptionList } from '@myrte/ui';
+import { EmailPreviewSheet, LegalSheet, PasswordSheet } from '../flows/AccountPages';
 import {
   askNotificationPermission,
   notificationState,
@@ -33,10 +35,16 @@ import {
 } from '../notifications';
 
 export function ProfileScreen(): JSX.Element {
-  const { store, persona, apply, ui, setUi, emit, nm } = useMyrte();
+  const { store, persona, apply, ui, setUi, emit, nm, toast } = useMyrte();
   const me = store.profileOverrides[persona];
   const study = getPersonaStudy(store, persona);
   const [editing, setEditing] = useState(false);
+  const [dataChoice, setDataChoice] = useState<
+    'purge_before_publication' | 'keep_anonymized' | null
+  >(null);
+  const [pwdOpen, setPwdOpen] = useState(false);
+  const [mailsOpen, setMailsOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
   const [withdraw, setWithdraw] = useState(false);
   const [del, setDel] = useState(false);
   const [notif, setNotif] = useState(notificationState());
@@ -352,6 +360,15 @@ export function ProfileScreen(): JSX.Element {
           <h2 className="h2" id="ac">
             Compte
           </h2>
+          <button type="button" className="btn soft wide" onClick={() => setPwdOpen(true)}>
+            Changer mon mot de passe
+          </button>
+          <button type="button" className="btn soft wide" onClick={() => setMailsOpen(true)}>
+            Voir les e-mails de Myrte
+          </button>
+          <button type="button" className="btn soft wide" onClick={() => setLegalOpen(true)}>
+            Mentions légales, données et étude
+          </button>
           <button
             type="button"
             className="btn soft wide"
@@ -365,6 +382,16 @@ export function ProfileScreen(): JSX.Element {
         </section>
       </div>
 
+      <PasswordSheet
+        open={pwdOpen}
+        onClose={() => setPwdOpen(false)}
+        onDone={() => {
+          setPwdOpen(false);
+          toast('Mot de passe changé (simulé : rien n’est gardé).');
+        }}
+      />
+      <EmailPreviewSheet open={mailsOpen} onClose={() => setMailsOpen(false)} email="" />
+      <LegalSheet open={legalOpen} onClose={() => setLegalOpen(false)} />
       <IdentitySheet open={editing} onClose={() => setEditing(false)} />
       <Sheet
         open={withdraw}
@@ -379,12 +406,15 @@ export function ProfileScreen(): JSX.Element {
             <button
               type="button"
               className="btn"
+              disabled={!dataChoice}
               onClick={() => {
-                apply((s) => withdrawFromStudy(s, 'purge_before_publication', undefined, persona), {
+                if (!dataChoice) return;
+                apply((s) => withdrawFromStudy(s, dataChoice, undefined, persona), {
                   toast: 'Retrait enregistré.',
                   undo: true,
                 });
                 setWithdraw(false);
+                setDataChoice(null);
               }}
             >
               Me retirer
@@ -393,9 +423,26 @@ export function ProfileScreen(): JSX.Element {
         }
       >
         <p className="lead">
-          Tu gardes l’application et toutes tes séances. Tes réponses sont retirées des analyses
-          avant publication. Aucune justification n’est demandée.
+          Tu gardes l’application et toutes tes séances. Aucune justification n’est demandée. Une
+          seule question : que veux-tu faire des réponses déjà données ?
         </p>
+        <OptionList
+          label="Mes réponses déjà données"
+          value={dataChoice}
+          onChange={setDataChoice}
+          options={[
+            {
+              id: 'purge_before_publication',
+              label: 'Les supprimer des analyses',
+              hint: 'Elles sont retirées avant toute publication.',
+            },
+            {
+              id: 'keep_anonymized',
+              label: 'Les garder, anonymisées',
+              hint: 'Elles restent utiles à la recherche, sans aucun lien avec toi.',
+            },
+          ]}
+        />
       </Sheet>
       <Sheet
         open={del}
