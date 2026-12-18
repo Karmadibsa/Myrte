@@ -7,6 +7,7 @@ import { ErrorBoundary } from './app/ErrorBoundary';
 import '@myrte/ui/tokens.css';
 import '@myrte/ui/primitives.css';
 import '@myrte/ui/myrte.css';
+import '@myrte/ui/kit.css';
 import './styles/global.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

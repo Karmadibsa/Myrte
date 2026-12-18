@@ -17,6 +17,8 @@ export * from './privacy';
 
 export * from './study';
 
+export * from './goals';
+
 export * from './dataExports';
 
 export * from './push';

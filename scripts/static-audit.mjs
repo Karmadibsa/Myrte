@@ -218,9 +218,9 @@ if (!latestUserExport) {
       failures.push(`supabase/migrations: personal export exposes raw peer identifier key ${key}`);
     }
   }
-  if (!latestUserExport.includes("'myrte-user-export-v4'")) {
+  if (!latestUserExport.includes("'myrte-user-export-v5'")) {
     failures.push(
-      'supabase/migrations: latest personal export must keep explicit v4 schema marker',
+      'supabase/migrations: latest personal export must keep explicit v5 schema marker',
     );
   }
   if (

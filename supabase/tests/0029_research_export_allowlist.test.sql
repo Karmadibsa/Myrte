@@ -49,7 +49,7 @@ select is(
 
 select is(
   public.admin_export_research()->>'export_version',
-  'myrte-research-export-v2',
+  'myrte-research-export-v3',
   'research export schema is version 2'
 );
 
@@ -96,7 +96,7 @@ select ok(
     from private.admin_audit_log
     where admin_user_id='90000000-0000-4000-8000-000000000001'
       and action_type='research_export_generated'
-      and metadata->>'export_version'='myrte-research-export-v2'
+      and metadata->>'export_version'='myrte-research-export-v3'
   ),
   'version 2 research export remains audited'
 );

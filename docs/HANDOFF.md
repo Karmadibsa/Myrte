@@ -1,8 +1,8 @@
 # Passation projet — Myrte (`docs/HANDOFF.md`)
 
-- **Dernière mise à jour :** 17 décembre 2026
+- **Dernière mise à jour :** 18 décembre 2026
 - **Pour :** l’agent qui reprend le travail (Antigravity ou autre)
-- **Branche active :** `feat/v2-admin-feedback-triage` (issue de `dev` après fusion de la PR #53 et promotion PR #54 dans `main`)
+- **Branche active :** `feat/v2-objectifs-questionnaires` (issue de `dev` après la PR #55)
 - **Promotions terminées :** PR #49 (`ui/maquette-fonctionnelle → dev`), PR #50 (`dev → main`), PR #51 (`ui/web-design-system-v2 → dev`), PR #52 (`feat/v2-planb-sankey-feedback → dev`), PR #53 (`feat/v2-admin-ui-and-custom-tags → dev`) et PR #54 (`dev → main`, `bd684f4`) fusionnées après CI verte (`static-audit`, `quality`, `database` pgTAP)
 - **Profil projet :** `.agents/profile.md` (rigueur stricte, données personnelles, budget 0 €/mois)
 
@@ -53,7 +53,7 @@ Le prototype est une appli React 19 et Vite sans serveur. Ses données sont fict
 
 - **Deux éditions, chacune avec son propre stockage :**
   - **complète** (`/`) : sélecteur de profils, vue chercheur (`?admin`), tout est visible ;
-  - **test** (`?v=public`) : pour les testeurs extérieurs. Les vrais prénoms sont remplacés par des prénoms fictifs (`src/app/fiction.ts`) et le panneau de test est ouvert.
+  - **test** (`?v=public`) : pour les testeurs extérieurs. Les vrais prénoms du Cercle d’Axel restent affichés (décision d’Axel du 18 décembre ; le remplacement par des prénoms fictifs se réactive avec `FICTION_ENABLED` dans `src/app/fiction.ts`) et le panneau de test est ouvert.
 - **Paramètres d’adresse :**
   - `?fresh=1` remet l’édition à zéro et garde l’archive des résultats ;
   - `?tests` ouvre directement l’onglet Tests de la vue chercheur.
@@ -83,9 +83,28 @@ Le prototype est une appli React 19 et Vite sans serveur. Ses données sont fict
 - **Version test après installation :** l’appli installée sur le téléphone (qui s’ouvre sur `/`) reprend l’édition test si elle a été installée depuis `?v=public` (`src/app/model.tsx`, clé `myrte.maquette.edition`).
 - **Envoi raté :** si l’envoi final échoue, on n’affiche plus « c’est envoyé ». Un message apparaît avec un bouton « Réessayer l’envoi », et les réponses restent sur l’appareil.
 - **Double note :** toucher deux fois la note de facilité ne fait plus sauter une mission.
-- **Cercle → Amis :** la liste et ses messages affichent les prénoms fictifs dans l’édition test.
+- **Cercle → Amis :** la liste et ses messages suivent le réglage `FICTION_ENABLED`.
 
 Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en plus des tests.
+
+## 4 bis. Objectifs, consentement à l’étude et questionnaires (`apps/web`, 18 décembre 2026)
+
+- **Base (migrations `0103` à `0105`, tests pgTAP du même numéro) :**
+  - `0103` : objectifs personnels (`user_goals`, `user_goal_entries`), 6 en cours au plus, toujours privés. Poids et mensurations exclus : ils demandent leur propre consentement (lot suivant).
+  - `0104` : inscription à l’étude dans l’appli (`join_study`, deux cases jamais pré-cochées, code `P01`, `P02`…), questionnaires `J0`, `J14`, `J28`, puis tous les 14 jours, et questionnaire de pause après 14 jours d’absence. Réponses vérifiées une à une par le serveur. Le retrait efface les réponses.
+  - **Les inscriptions sont fermées par défaut** (`private.study_settings.enrollment_open = false`) : les ouvrir est une action SQL volontaire, une fois l’AIPD signée.
+  - `0105` : export personnel `v5` (ajoute objectifs, tags personnels, retours « Bug ou idée ? » et questionnaires, qui manquaient) et export recherche `v3` (questionnaires et faits du Plan B, jamais son texte).
+- **Écrans :** `/objectifs` (ajout en 3 étapes, curseur pour le bien-être), `/etude` (consentement, questionnaire dû, « Me le rappeler demain »), `/etude/questionnaire` et rappel sur l’accueil.
+- **Questionnaires, décisions d’Axel :** pas de longue liste, curseurs et réponses à toucher, texte libre seulement en option.
+  - Les questions liées partagent un écran, 3 au plus : J0 en 9 écrans, J14 en 11, J28 en 18. Aucun défilement en 390 × 844 ; en 375 × 667, quelques écrans défilent un peu mais les boutons restent visibles en bas.
+  - Le curseur part vide pour ne suggérer aucune réponse. Seul un choix simple, seul sur son écran, passe tout seul à la suite.
+  - Une question de suite apparaît sur le même écran que la réponse qui l’ouvre (imprévu, puis sa cause).
+  - Le geste « retour » du téléphone revient à l’écran précédent.
+  - On ne demande l’avis que sur les fonctions que la personne dit avoir utilisées ; les autres sont envoyées comme « non utilisé ».
+  - Les réponses à toucher ajoutées aux annexes C et D (ce qui aide, ce qui bloque, cause de l’imprévu, ce qui a été modifié, fonction à garder ou à améliorer) sont marquées `form_version = annexes-cd-v2`.
+- **En-tête :** menu replié derrière un bouton « Menu » sur téléphone, masqué pendant un questionnaire ; « Bug ou idée ? » devenu un bouton discret avec icône ; le thème clair ou sombre se choisit dans `/parametres/affichage` (par défaut : comme l’appareil).
+- **Vérifié :** 911 tests pgTAP, tests unitaires, et un vrai parcours dans le navigateur (consentement, `J0`, `J14`, `J28`, pause, retrait) en 390 px et 1440 px, en thème clair et sombre.
+- **Tests de navigateur locaux :** une partie des anciens tests échoue aussi sur `dev`. Ils ne tournent pas dans la CI. Voir la PR pour la comparaison.
 
 ## 5. Logo validé et intégré (5C — Le Duo de Baies)
 
@@ -124,6 +143,8 @@ Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en
 3. **Étape 3 du projet** (voir `CLAUDE.md`) :
    - alignement visuel V2 de `apps/web` et `apps/admin`, tags personnels (`user_custom_tags`), module « Bug ou idée ? », Plan B, Sankey 28 j et migrations `0100`–`0101` promus dans `main` (PR #54) ;
    - boucle de triage des retours en cours sur `feat/v2-admin-feedback-triage` : migration Supabase `0102` (`admin_list_feedback_reports`, `admin_update_feedback_report_status` + journalisation `private.admin_audit_log`) et test pgTAP `0102`, wrappers `@myrte/database`, écran `/retours` (`FeedbackTriagePage`) dans `apps/admin` ;
+   - objectifs, consentement à l’étude, questionnaires et exports : voir la section 4 bis ;
+   - lots suivants, dans l’ordre utile à l’étude : poids et mensurations avec leur consentement, semaine-type avec créneau de secours, classement `H1` et décomptes `H2` dans `apps/admin`, défis, sorties locales, publications, 4 e-mails ;
    - suite : revue fonctionnelle locale par Axel puis préparation avant J0.
 4. **Avant J0 :**
    - Supabase de production en région UE ;

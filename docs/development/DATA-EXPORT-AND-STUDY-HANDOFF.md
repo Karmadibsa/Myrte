@@ -6,7 +6,7 @@
 
 ### Données du compte serveur
 
-- `export_my_data()` retourne `myrte-user-export-v4` pour le compte authentifié, avec profil, activités, séances, bilans et données sociales conformément aux migrations SQL existantes.
+- `export_my_data()` retourne `myrte-user-export-v5` pour le compte authentifié, avec profil, activités, séances, bilans et données sociales conformément aux migrations SQL existantes.
 - `apps/web/src/data-export/validate.ts` refuse une réponse `null`, une version inattendue, un format invalide, l'absence de collections essentielles et une identité `profile.user_id` différente du compte présent.
 - `DataSettingsPage.tsx` vérifie la session avant la demande et avant de déclencher le téléchargement. Un RPC HTTP 200 mais vide/invalide doit produire un message d'échec **sans fichier**.
 
