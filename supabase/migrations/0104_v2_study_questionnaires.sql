@@ -123,6 +123,13 @@ begin
   else
     v_slot:=(v_day/14)*14; v_until:=v_start+v_slot+4;
   end if;
+  -- A pause form left unanswered must not eat the milestone it overlaps: the
+  -- milestone then stays open as long as the pause form would have been.
+  if p_participant.pause_started_on is not null
+    and p_participant.pause_returned_on<=v_until
+    and p_participant.pause_returned_on+4>v_until then
+    v_until:=p_participant.pause_returned_on+4;
+  end if;
   if p_today>v_until then return null; end if;
   v_kind:=case v_slot when 0 then 'initial' when 14 then 'mid' when 28 then 'final' else 'followup' end;
   v_milestone:='J'||v_slot;
@@ -437,7 +444,8 @@ begin
     from private.study_questionnaire_deferrals d
     where d.study_participant_id=v_participant.id and d.milestone=v_due->>'milestone';
     v_due:=v_due||jsonb_build_object(
-      'can_defer',v_deferral is null and (v_due->>'available_until')::date>v_today,
+      'can_defer',v_deferral is null and v_due->>'kind'<>'initial'
+        and (v_due->>'available_until')::date>v_today,
       'deferred',coalesce(v_deferral>v_today,false)
     );
   end if;
@@ -620,6 +628,7 @@ begin
   end if;
   v_due:=private.study_due_questionnaire(v_participant,v_today);
   if v_due is null or v_due->>'milestone' is distinct from p_milestone
+    or v_due->>'kind'='initial'
     or (v_due->>'available_until')::date<=v_today then
     raise exception 'questionnaire_not_deferrable' using errcode='22023';
   end if;

@@ -27,6 +27,8 @@ import {
   formatClock,
   mergeSessions,
   missionStats,
+  clarityRate,
+  findabilityRate,
   parseSessions,
   sessionsFromNetlifyCsv,
   sessionsToCsv,
@@ -764,6 +766,25 @@ function SessionDetail({ s }: { s: TestSession }): JSX.Element {
           <dd>{s.final.disliked || '—'}</dd>
           <dt>Autre</dt>
           <dd>{s.final.comment || '—'}</dd>
+          <dt>Champs jugés clairs</dt>
+          <dd>
+            {s.final.fields?.length
+              ? `${clarityRate(s.final.fields) ?? '—'} % · ${s.final.fields
+                  .map((f) => `${f.field} : ${f.clarity}${f.touched ? '' : ' (non essayé)'}`)
+                  .join(', ')}`
+              : '—'}
+          </dd>
+          <dt>Repères trouvés</dt>
+          <dd>
+            {s.final.findability?.length
+              ? `${findabilityRate(s.final.findability) ?? '—'} % · ${s.final.findability
+                  .map(
+                    (f) =>
+                      `${f.task} → ${f.answer}${f.correct ? ' (bon)' : ` (attendu : ${f.expected})`}`,
+                  )
+                  .join(' ; ')}`
+              : '—'}
+          </dd>
         </dl>
       ) : null}
       <details className="more">
