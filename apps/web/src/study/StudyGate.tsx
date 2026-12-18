@@ -4,7 +4,12 @@ import { useAuth } from '../auth/AuthProvider';
 import { loadStudyOverview } from './overview';
 
 /** Pages that stay reachable while the initial questionnaire is still to do. */
-const OPEN_PATHS = ['/etude', '/parametres/donnees', '/parametres/confidentialite'];
+const OPEN_PATHS = [
+  '/etude',
+  '/bienvenue/etude',
+  '/parametres/donnees',
+  '/parametres/confidentialite',
+];
 
 export const isOpenWhileInitialDue = (pathname: string) =>
   OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

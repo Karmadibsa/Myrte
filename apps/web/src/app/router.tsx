@@ -35,6 +35,7 @@ import { TermsPage } from '../pages/TermsPage';
 import { WebBugIdeaModal } from '../feedback/WebBugIdeaModal';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
+import { StudyWelcomePage } from '../pages/StudyWelcomePage';
 import { StudyGate } from '../study/StudyGate';
 import { AppNavigation } from './AppNavigation';
 import { useWebTheme } from './useWebTheme';
@@ -147,6 +148,7 @@ export const router = createBrowserRouter([
                   { path: '/parametres/affichage', element: <DisplaySettingsPage /> },
                   { path: '/etude', element: <StudyPage /> },
                   { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
+                  { path: '/bienvenue/etude', element: <StudyWelcomePage /> },
                   { path: '/objectifs', element: <GoalsPage /> },
                 ],
               },
