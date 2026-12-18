@@ -1,5 +1,5 @@
 begin;
-select plan(38);
+select plan(40);
 
 insert into auth.users(id,email) values
   ('11111111-1111-4111-8111-111111110104','v2_study_a@example.com'),
@@ -77,6 +77,14 @@ select is(
 select is(
   public.get_my_study_overview()->'due'->>'milestone','J0',
   'the initial questionnaire is due right after joining'
+);
+select is(
+  public.get_my_study_overview()->'due'->>'can_defer','false',
+  'the initial questionnaire cannot be postponed: it opens the app'
+);
+select throws_ok(
+  $$select public.defer_my_questionnaire('J0')$$,
+  '22023','questionnaire_not_deferrable','J0 refuses a postponement'
 );
 select is(
   public.get_my_study_overview()->'targets'->>'weekly_sessions','3',
