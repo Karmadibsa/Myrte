@@ -2,21 +2,21 @@ begin;
 select plan(11);
 
 insert into auth.users(id,email) values
-  ('bbbbbbbb-0108-4000-8000-000000000001','v2_mail_inviter@example.com'),
-  ('bbbbbbbb-0108-4000-8000-000000000002','v2_mail_part@example.com');
+  ('bbbbbbbb-0112-4000-8000-000000000001','v2_mail_inviter@example.com'),
+  ('bbbbbbbb-0112-4000-8000-000000000002','v2_mail_part@example.com');
 insert into public.profiles(user_id,display_name,social_handle) values
-  ('bbbbbbbb-0108-4000-8000-000000000001','Inviter','inviter_0108'),
-  ('bbbbbbbb-0108-4000-8000-000000000002','Part','part_0108');
+  ('bbbbbbbb-0112-4000-8000-000000000001','Inviter','inviter_0112'),
+  ('bbbbbbbb-0112-4000-8000-000000000002','Part','part_0112');
 insert into private.study_participants(
   participant_code,user_id,study_version,app_version_at_entry,enrolled_at,consent_verified_at,last_seen_on
 ) values (
-  'P95','bbbbbbbb-0108-4000-8000-000000000002','v','1',
+  'P95','bbbbbbbb-0112-4000-8000-000000000002','v','1',
   now()-interval '14 days',now()-interval '14 days',private.study_today()-10
 );
 
 set local role authenticated;
 set local request.jwt.claim.role = 'authenticated';
-set local request.jwt.claim.sub = 'bbbbbbbb-0108-4000-8000-000000000001';
+set local request.jwt.claim.sub = 'bbbbbbbb-0112-4000-8000-000000000001';
 
 create temporary table invite_token as select token from public.create_friend_invite(24);
 grant select on invite_token to authenticated;
