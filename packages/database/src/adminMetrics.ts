@@ -183,3 +183,45 @@ export async function getAdminAccountSignupOpen(client: SupabaseClient) {
 export async function setAdminAccountSignupOpen(client: SupabaseClient, open: boolean) {
   return client.rpc('admin_set_account_signup_open', { p_open: open });
 }
+
+export type AdminWaitlistOverview = {
+  total: number;
+  study_interested: number;
+  not_notified: number;
+  by_source: Record<string, number>;
+  entries: Array<{
+    id: string;
+    email: string;
+    source: string;
+    created_at: string;
+    notified: boolean;
+  }>;
+};
+
+export async function getAdminWaitlistOverview(client: SupabaseClient, limit = 100) {
+  return client.rpc('admin_waitlist_overview', { p_limit: limit });
+}
+
+/** Appel public (anonyme autorisé) : inscription à la liste d'attente. */
+export async function joinWaitlist(
+  client: SupabaseClient,
+  input: {
+    email: string;
+    consent: boolean;
+    source?: 'signup_closed' | 'landing';
+    noticeVersion?: string;
+    studyInterest?: boolean | null;
+  },
+) {
+  return client.rpc('join_waitlist', {
+    p_email: input.email,
+    p_consent: input.consent,
+    p_source: input.source ?? 'signup_closed',
+    p_notice_version: input.noticeVersion ?? 'notice-v2',
+    p_study_interest: input.studyInterest ?? null,
+  });
+}
+
+export async function leaveWaitlist(client: SupabaseClient, token: string) {
+  return client.rpc('leave_waitlist', { p_token: token });
+}
