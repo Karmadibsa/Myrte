@@ -54,3 +54,12 @@ export async function unenrollMfaFactor(client: SupabaseClient, factorId: string
 export async function updatePassword(client: SupabaseClient, password: string) {
   return client.auth.updateUser({ password });
 }
+
+export async function resendSignupEmail(client: SupabaseClient, email: string, redirectTo: string) {
+  return client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } });
+}
+
+/** Ferme toutes les autres sessions du compte (après un changement de mot de passe). */
+export async function signOutOtherSessions(client: SupabaseClient) {
+  return client.auth.signOut({ scope: 'others' });
+}

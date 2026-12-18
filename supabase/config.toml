@@ -14,6 +14,19 @@ major_version = 17
 enabled = true
 site_url = "http://localhost:5173"
 additional_redirect_urls = ["http://localhost:5173/**", "http://localhost:5174/**"]
+# Durcissement alignant le local sur la politique de production (voir docs/operations/AUTH-EMAIL-SECURITY.md).
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+minimum_password_length = 10
+
+[auth.email]
+# Le local reste sans confirmation pour les e2e ; la production l'exige (checklist).
+enable_confirmations = false
+secure_password_change = true
+max_frequency = "60s"
+otp_length = 6
+otp_expiry = 3600
 
 # Interrupteur d'inscription piloté depuis l'admin (migration 0116).
 [auth.hook.before_user_created]
