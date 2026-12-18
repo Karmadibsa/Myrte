@@ -15,6 +15,11 @@ enabled = true
 site_url = "http://localhost:5173"
 additional_redirect_urls = ["http://localhost:5173/**", "http://localhost:5174/**"]
 
+# Interrupteur d'inscription piloté depuis l'admin (migration 0116).
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/hook_before_user_created"
+
 [studio]
 enabled = true
 port = 54323

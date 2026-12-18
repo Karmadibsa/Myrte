@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
 import {
   cancelAdminFriendRequest,
+  getAdminAccountSignupOpen,
   getAdminPendingSocial,
   getAdminPlatformActivity,
   revokeAdminInvitation,
+  setAdminAccountSignupOpen,
   setAdminEnrollmentOpen,
   type AdminPendingSocial,
   type AdminPlatformActivity,
@@ -12,7 +14,11 @@ import { publicErrorMessage } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 
-type Loaded = { activity: AdminPlatformActivity; pending: AdminPendingSocial };
+type Loaded = {
+  activity: AdminPlatformActivity;
+  pending: AdminPendingSocial;
+  signupOpen: boolean;
+};
 
 function isLoaded(value: unknown): value is Loaded {
   const v = value as Loaded | null;
@@ -25,13 +31,15 @@ function isLoaded(value: unknown): value is Loaded {
 
 export function ModerationPage() {
   const load = useCallback(async (): Promise<Loaded> => {
-    const [activity, pending] = await Promise.all([
+    const [activity, pending, signup] = await Promise.all([
       getAdminPlatformActivity(supabase),
       getAdminPendingSocial(supabase, 50),
+      getAdminAccountSignupOpen(supabase),
     ]);
     if (activity.error) throw activity.error;
     if (pending.error) throw pending.error;
-    const value = { activity: activity.data, pending: pending.data };
+    if (signup.error) throw signup.error;
+    const value = { activity: activity.data, pending: pending.data, signupOpen: signup.data };
     if (!isLoaded(value)) throw new Error('admin_moderation_payload_invalid');
     return value;
   }, []);
@@ -92,6 +100,22 @@ export function ModerationPage() {
               {data.activity.enrollment_open
                 ? 'Fermer les inscriptions'
                 : 'Ouvrir les inscriptions'}
+            </button>
+          </section>
+
+          <section aria-labelledby="signup-title">
+            <h2 id="signup-title">Création de compte (application)</h2>
+            <p>
+              {data.signupOpen ? 'Ouverte' : 'Fermée'}. Fermée : plus aucun nouveau compte, y
+              compris par lien d’invitation ; les comptes existants ne changent pas. Le crochet «
+              Before User Created » de Supabase doit être activé une fois dans le tableau de bord.
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void run(() => setAdminAccountSignupOpen(supabase, !data.signupOpen))}
+            >
+              {data.signupOpen ? 'Fermer la création de compte' : 'Rouvrir la création de compte'}
             </button>
           </section>
 

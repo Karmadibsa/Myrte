@@ -175,3 +175,11 @@ export async function revokeAdminInvitation(client: SupabaseClient, invitationId
 export async function setAdminEnrollmentOpen(client: SupabaseClient, open: boolean) {
   return client.rpc('admin_set_enrollment_open', { p_open: open });
 }
+
+export async function getAdminAccountSignupOpen(client: SupabaseClient) {
+  return client.rpc('admin_get_account_signup_open');
+}
+
+export async function setAdminAccountSignupOpen(client: SupabaseClient, open: boolean) {
+  return client.rpc('admin_set_account_signup_open', { p_open: open });
+}
