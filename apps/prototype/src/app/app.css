@@ -2538,3 +2538,34 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: var(--s1, 8px);
 }
+
+/* Partage : carte visuelle (aperçu, actions). */
+.mv .share-preview {
+  display: grid;
+  place-items: center;
+  padding: var(--s2, 16px) 0;
+}
+.mv .share-preview canvas {
+  display: block;
+  max-height: min(52vh, 460px);
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+.mv .share-preview.is-story canvas {
+  aspect-ratio: 9 / 16;
+}
+.mv .share-preview.is-square canvas {
+  aspect-ratio: 1 / 1;
+}
+.mv .share-actions {
+  display: grid;
+  gap: var(--s1, 8px);
+}
+.mv .head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1, 8px);
+}

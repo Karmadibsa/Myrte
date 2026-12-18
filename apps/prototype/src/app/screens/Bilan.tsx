@@ -10,6 +10,8 @@ import {
 import { computeWeeklyKpis } from '../../state/prototype-store';
 import type { SessionRecord } from '../../data/cercle-axel-seed';
 import { MARK_LABEL, fmtKm, fmtMinutes, isDone, markOf, sessionsOf, useMyrte } from '../model';
+import { ShareButton } from '../../share/ShareSheet';
+import { monthCard, weekCard } from '../../share/share-card';
 import { SK_LABEL, buildSankey, sankeyStory, type SkLayout, type SkNodeId } from '../sankey-model';
 
 type Pane = 'weeks' | 'saved' | 'flow' | 'evo';
@@ -26,6 +28,10 @@ export function BilanScreen(): JSX.Element {
   const slots = store.routineSlots.filter((s) => s.personaId === persona).length || 4;
   const weeks = computeWeeklySeries(all, slots);
   const ctx = computeSocialContextRetention(all);
+  const lastWeek = Math.max(
+    1,
+    ...all.filter((s) => s.status !== 'planned').map((s) => s.weekIndex),
+  );
   const goals = store.goals.filter((g) => g.personaId === persona);
   const pc = (p: Pane): string => `pane${pane === p ? ' on' : ''}`;
 
@@ -35,6 +41,18 @@ export function BilanScreen(): JSX.Element {
         <div>
           <p className="lead">4 semaines · 16 nov. → 13 déc.</p>
           <h1 className="h1">Tu as tenu, à ta façon.</h1>
+        </div>
+        <div className="head-actions">
+          <ShareButton
+            build={() => weekCard(all, lastWeek, slots)}
+            label="Partager ma semaine"
+            className="btn soft"
+          />
+          <ShareButton
+            build={() => monthCard(all, slots)}
+            label="Partager mon mois"
+            className="btn soft"
+          />
         </div>
       </header>
 
