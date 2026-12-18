@@ -237,7 +237,7 @@ main#main-content:not(.web-main) {
 
 /* Base styles of the app content. Kept at the lowest priority with :where() so that
    any component class (the `k-` kit of @myrte/ui included) overrides them. */
-:where(#main-content) section:not(:where([class*='k-'], [class*='k-'] *)) {
+.mv :where(#main-content) section:not(:where([class*='k-'], [class*='k-'] *)) {
   background: var(--card, var(--web-card));
   border: 1px solid var(--line, var(--web-line));
   border-radius: 18px;
@@ -247,12 +247,12 @@ main#main-content:not(.web-main) {
   box-shadow: 0 12px 30px -22px #1d1a2633;
 }
 
-:where(#main-content) section > section:not(:where([class*='k-'], [class*='k-'] *)) {
+.mv :where(#main-content) section > section:not(:where([class*='k-'], [class*='k-'] *)) {
   background: color-mix(in srgb, var(--bg, var(--web-bg)) 55%, var(--card, var(--web-card)));
   box-shadow: none;
 }
 
-:where(#main-content) h1 {
+.mv :where(#main-content) h1 {
   margin: 0;
   font-size: 1.75rem;
   line-height: 1.15;
@@ -260,30 +260,30 @@ main#main-content:not(.web-main) {
   letter-spacing: -0.02em;
 }
 
-:where(#main-content) h2 {
+.mv :where(#main-content) h2 {
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.2;
   font-weight: 800;
 }
 
-:where(#main-content) h3 {
+.mv :where(#main-content) h3 {
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 750;
 }
 
-:where(#main-content) p {
+.mv :where(#main-content) p {
   margin: 0;
   color: var(--soft, var(--web-soft));
   max-width: 68ch;
 }
 
-:where(#main-content) strong {
+.mv :where(#main-content) strong {
   color: var(--ink, var(--web-ink));
 }
 
-:where(#main-content) a {
+.mv :where(#main-content) a {
   color: var(--now-line, var(--web-now-line));
   font-weight: 700;
   text-underline-offset: 3px;
@@ -342,7 +342,7 @@ main#main-content:not(.web-main) {
   color: var(--ink, var(--web-ink));
 }
 
-:where(#main-content) label {
+.mv :where(#main-content) label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -352,12 +352,13 @@ main#main-content:not(.web-main) {
   color: var(--ink, var(--web-ink));
 }
 
-:where(#main-content)
+.mv
+  :where(#main-content)
   input:not(
     :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
   ),
-:where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)),
-:where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
+.mv :where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)),
+.mv :where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
   width: 100%;
   min-height: 46px;
   padding: 10px 14px;
@@ -368,13 +369,13 @@ main#main-content:not(.web-main) {
   font: inherit;
 }
 
-:where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
+.mv :where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
   min-height: 96px;
   resize: vertical;
 }
 
-:where(#main-content) input[type='checkbox'],
-:where(#main-content) input[type='radio'] {
+.mv :where(#main-content) input[type='checkbox'],
+.mv :where(#main-content) input[type='radio'] {
   width: 22px;
   height: 22px;
   margin: 0;
@@ -382,18 +383,20 @@ main#main-content:not(.web-main) {
   accent-color: var(--now, var(--web-now));
 }
 
-:where(#main-content)
+.mv
+  :where(#main-content)
   input:not(
     :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
   ):focus,
-:where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)):focus,
-:where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)):focus {
+.mv :where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)):focus,
+.mv :where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)):focus {
   outline: none;
   border-color: var(--now, var(--web-now));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--now, var(--web-now)) 24%, transparent);
 }
 
-:where(#main-content)
+.mv
+  :where(#main-content)
   button:not(
     :where(
       .btn,
@@ -419,7 +422,7 @@ main#main-content:not(.web-main) {
   justify-self: start;
 }
 
-:where(#main-content) button:disabled {
+.mv :where(#main-content) button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -497,7 +500,7 @@ main#main-content:not(.web-main) {
   .web-main {
     padding: 16px 12px 40px;
   }
-  #main-content section {
+  .mv :where(#main-content) section:not(:where([class*='k-'], [class*='k-'] *)) {
     padding: 18px 16px;
   }
 }
@@ -1441,4 +1444,44 @@ main#main-content:not(.web-main) {
 .board-old-links {
   display: grid;
   gap: 12px;
+}
+
+/* --- Authentication screens: one calm column, no card --- */
+.auth {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  max-width: 400px;
+  margin: clamp(8px, 6vh, 64px) auto 0;
+}
+
+.auth-head {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.auth-head svg {
+  margin-bottom: 8px;
+}
+
+.auth form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-links {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.mv :where(#main-content) .auth-links a {
+  font-weight: 650;
+}
+
+.mv .auth .k-section {
+  margin: 0;
 }
