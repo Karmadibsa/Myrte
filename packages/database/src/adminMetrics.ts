@@ -111,3 +111,18 @@ export type AdminGroupSankey = {
 export async function getAdminGroupSankey(client: SupabaseClient) {
   return client.rpc('admin_group_sankey');
 }
+
+export type AdminGoalTrajectories = {
+  goals: number;
+  series: Array<{
+    participant_code: string;
+    category: 'sport_cap' | 'wellbeing';
+    unit: string | null;
+    start_value: number | null;
+    points: Array<{ day: number; value: number }>;
+  }>;
+};
+
+export async function getAdminGoalTrajectories(client: SupabaseClient) {
+  return client.rpc('admin_goal_trajectories');
+}
