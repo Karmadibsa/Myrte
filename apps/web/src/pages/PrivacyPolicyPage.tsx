@@ -57,7 +57,10 @@ export function PrivacyPolicyPage() {
         Contractuelles Types de la Commission européenne et le Data Privacy Framework) et{' '}
         <strong>Supabase Pte. Ltd.</strong> (base de données PostgreSQL isolée par Row Level
         Security et authentification ; instance de production prévue en région Union européenne,
-        région exacte confirmée avant l’ouverture J0, encadrée par le DPA art. 28).
+        région exacte confirmée avant l’ouverture J0, encadrée par le DPA art. 28). L’envoi des
+        e-mails de service (invitation, point d’étape de l’étude, retours) passe par un prestataire
+        d’envoi dont l’identité et les garanties de transfert seront précisées ici avant l’ouverture
+        : [À COMPLÉTER].
       </p>
 
       <h2>4. Stockage local et traceurs</h2>

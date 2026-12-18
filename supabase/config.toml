@@ -50,3 +50,7 @@ port = 54323
 # JWT verification is disabled only for this function so the function can
 # enforce its dedicated server-to-server secret before doing any work.
 verify_jwt = false
+
+[functions.send-emails]
+# Worker serveur à serveur (Resend), authentifié par x-myrte-worker-secret comme send-notifications.
+verify_jwt = false
