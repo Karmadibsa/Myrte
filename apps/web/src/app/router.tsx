@@ -145,7 +145,10 @@ export const router = createBrowserRouter([
               { path: '/etude', element: <StudyPage /> },
               { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
               { path: '/objectifs', element: <GoalsPage /> },
-              { path: '/planche', element: <DesignBoardPage /> },
+              // Design board: for critique in dev and preview builds only, never in production.
+              ...(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DESIGN_BOARD === 'true'
+                ? [{ path: '/planche', element: <DesignBoardPage /> }]
+                : []),
             ],
           },
         ],
