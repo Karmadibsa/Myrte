@@ -2,14 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { interpretWaitlistResponse, joinWaitlistRemote } from './waitlist-remote';
 
 describe('liste d’attente réelle', () => {
-  it('traduit les codes de la fonction join_waitlist', () => {
+  it('traduit les erreurs de la fonction waitlist', () => {
     expect(interpretWaitlistResponse(200, { ok: true })).toBe('ok');
-    expect(interpretWaitlistResponse(400, { code: '22023', message: 'invalid_email' })).toBe(
-      'invalid',
-    );
-    expect(interpretWaitlistResponse(400, { code: '54000', message: 'waitlist_full' })).toBe(
-      'full',
-    );
+    expect(interpretWaitlistResponse(400, { error: 'invalid_email' })).toBe('invalid');
+    expect(interpretWaitlistResponse(400, { error: 'waitlist_full' })).toBe('full');
     expect(interpretWaitlistResponse(503, null)).toBe('unavailable');
   });
   it('se rabat sur Netlify sans configuration, sans appeler le réseau', async () => {
@@ -30,12 +26,14 @@ describe('liste d’attente réelle', () => {
     );
     expect(r).toBe('ok');
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://x.supabase.co/rest/v1/rpc/join_waitlist');
+    expect(url).toBe('https://x.supabase.co/functions/v1/waitlist');
     expect(JSON.parse(init.body as string)).toEqual({
-      p_email: 'a@b.fr',
-      p_consent: true,
-      p_source: 'landing',
-      p_study_interest: true,
+      action: 'join',
+      email: 'a@b.fr',
+      consent: true,
+      source: 'landing',
+      studyInterest: true,
+      noticeVersion: 'notice-v2',
     });
   });
   it('se rabat sur Netlify si le réseau échoue', async () => {
