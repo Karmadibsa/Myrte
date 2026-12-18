@@ -29,11 +29,23 @@ Audit du 18 décembre 2026. Les réglages marqués « Dashboard » ne sont pas v
 
 ## E-mails transactionnels du CDC (§16.1) : état
 
-| E-mail                                                                   | État                                                                                                                                               |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Confirmation d'adresse et mot de passe oublié                         | Modèles français sobres versionnés dans `supabase/templates/`, branchés dans `config.toml`. En production, les coller dans Auth > Email Templates. |
-| 2. Invitation au Cercle par e-mail                                       | À faire                                                                                                                                            |
-| 3. Ouverture des jalons d'étude (participants `study_opt_in` uniquement) | À faire                                                                                                                                            |
-| 4. Notification « Bug ou idée ? » à l'administrateur                     | À faire                                                                                                                                            |
+| E-mail                                           | État                                                                                                                                                                      |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Confirmation d'adresse et mot de passe oublié | Modèles français dans `supabase/templates/`, branchés dans `config.toml`. En production, les coller dans Auth > Email Templates et brancher le SMTP de Resend.            |
+| 2. Invitation au Cercle par e-mail               | Fait : bouton sur la page Cercle, 5 envois par 24 h au plus, adresse et jeton effacés de la file dès l'envoi.                                                             |
+| 3. Ouverture des jalons d'étude                  | Fait : uniquement les participants consentants non retirés qui n'ont pas ouvert l'application depuis l'ouverture de la fenêtre, un seul e-mail par jalon, jamais pour J0. |
+| 4. Notification « Bug ou idée ? »                | Fait : un e-mail par retour, vers l'adresse définie dans `ADMIN_FEEDBACK_EMAIL` (aucune adresse dans le code).                                                            |
 
-Les e-mails 2 à 4 demandent une décision préalable : le fournisseur d'envoi (Resend ou autre), le domaine expéditeur avec SPF/DKIM, et le stockage de la clé API comme secret de fonction serveur. Architecture proposée : une table `private.email_outbox` alimentée par des RPC (idempotente, avec plafond par personne), vidée par le worker existant `send-notifications`, qui seul détient la clé. Aucune adresse n'est stockée en dehors de `auth.users`.
+## Mise en service de l'envoi (Resend)
+
+Les e-mails 2 à 4 passent par la file `private.email_outbox`, vidée par la fonction `send-emails`. Secrets de fonction à définir :
+
+| Variable                     | Exemple                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `RESEND_API_KEY`             | clé API Resend (jamais dans le dépôt)                                           |
+| `EMAIL_FROM`                 | `Myrte <no-reply@votre-domaine.fr>` (domaine vérifié dans Resend : SPF et DKIM) |
+| `APP_BASE_URL`               | `https://app.votre-domaine.fr`                                                  |
+| `ADMIN_FEEDBACK_EMAIL`       | adresse qui reçoit les retours                                                  |
+| `NOTIFICATION_WORKER_SECRET` | le même que pour `send-notifications`                                           |
+
+Le scheduler appelle la fonction en POST avec l'en-tête `x-myrte-worker-secret`, toutes les 15 minutes par exemple. Tant que `RESEND_API_KEY` ou `EMAIL_FROM` manquent, la fonction répond 503 et la file attend sans rien perdre.
