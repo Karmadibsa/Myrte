@@ -31,6 +31,7 @@ test.describe('private session history unavailable versus empty', () => {
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
     await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/suivi/historique');
 
     await expect(page.getByRole('heading', { name: 'Historique' })).toBeVisible();

@@ -50,7 +50,7 @@ test.describe('onboarding draft multi-tab safety', () => {
       // A notification with no private payload reaches the other tab.
       // Conflict must be detected before B edits or sends any data.
       await expect(
-        otherTab.getByText(/Ce brouillon a été modifié dans un autre onglet/),
+        otherTab.getByText(/Ce brouillon local a changé dans un autre onglet/),
       ).toBeVisible();
       await expect(otherTab.getByRole('button', { name: 'Continuer' })).toBeDisabled();
 
@@ -62,7 +62,7 @@ test.describe('onboarding draft multi-tab safety', () => {
       });
       if (await staleSave.isEnabled()) await staleSave.click();
       await expect(
-        otherTab.getByText(/Ce brouillon a été modifié dans un autre onglet/),
+        otherTab.getByText(/Ce brouillon local a changé dans un autre onglet/),
       ).toBeVisible();
       await expect(otherTab.getByRole('button', { name: 'Continuer' })).toBeDisabled();
       await expect(
@@ -82,7 +82,9 @@ test.describe('onboarding draft multi-tab safety', () => {
       await expect(otherTab.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
 
       // The first tab must already know it is stale without another click.
-      await expect(page.getByText(/Ce brouillon a été modifié dans un autre onglet/)).toBeVisible();
+      await expect(
+        page.getByText(/Ce brouillon local a changé dans un autre onglet/),
+      ).toBeVisible();
       await expect(page.getByRole('button', { name: 'Continuer' })).toBeDisabled();
 
       // The initial editor is now stale, too. Neither tab may overwrite the
@@ -90,7 +92,9 @@ test.describe('onboarding draft multi-tab safety', () => {
       await page.getByLabel('Nom ou pseudo').fill('Ancienne version onglet A');
       const oldSave = page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' });
       if (await oldSave.isEnabled()) await oldSave.click();
-      await expect(page.getByText(/Ce brouillon a été modifié dans un autre onglet/)).toBeVisible();
+      await expect(
+        page.getByText(/Ce brouillon local a changé dans un autre onglet/),
+      ).toBeVisible();
       expect(completed).toBe(0);
     } finally {
       await otherTab.close();
