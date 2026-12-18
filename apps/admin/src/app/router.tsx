@@ -215,8 +215,22 @@ export const router = createBrowserRouter([
           </AdminRoleGate>
         ),
       },
-      { path: '/retours', element: <FeedbackTriagePage /> },
-      { path: '/parametres', element: <AdminSettingsPage /> },
+      {
+        path: '/retours',
+        element: (
+          <AdminRoleGate role={['researcher_admin', 'technical_admin']}>
+            <FeedbackTriagePage />
+          </AdminRoleGate>
+        ),
+      },
+      {
+        path: '/parametres',
+        element: (
+          <AdminRoleGate role={['researcher_admin', 'technical_admin']}>
+            <AdminSettingsPage />
+          </AdminRoleGate>
+        ),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
