@@ -2461,7 +2461,12 @@ export type Database = {
       reason_priority: 'primary' | 'secondary';
       session_origin: 'planned' | 'spontaneous';
       session_result_status:
-        'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled';
+        | 'completed_as_planned'
+        | 'completed_plus'
+        | 'completed_adapted'
+        | 'rest_decision'
+        | 'completed_spontaneous'
+        | 'cancelled';
       sharing_audience: 'friend' | 'close_friend';
       sharing_permission_key:
         | 'completed_activity'
@@ -2624,7 +2629,9 @@ export const Constants = {
       session_origin: ['planned', 'spontaneous'],
       session_result_status: [
         'completed_as_planned',
+        'completed_plus',
         'completed_adapted',
+        'rest_decision',
         'completed_spontaneous',
         'cancelled',
       ],
