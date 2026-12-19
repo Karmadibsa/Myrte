@@ -6,7 +6,7 @@ select has_function(
   array[
     'uuid','timestamptz','public.session_result_status','timestamptz',
     'integer','integer','uuid','smallint','smallint','smallint[]','text',
-    'boolean','boolean','boolean','boolean','boolean','boolean','text','uuid'
+    'boolean','boolean','boolean','boolean','boolean','boolean','text','uuid','text[]'
   ],
   'distinct idempotent result RPC exists'
 );
@@ -16,7 +16,7 @@ select function_privs_are(
   array[
     'uuid','timestamptz','public.session_result_status','timestamptz',
     'integer','integer','uuid','smallint','smallint','smallint[]','text',
-    'boolean','boolean','boolean','boolean','boolean','boolean','text','uuid'
+    'boolean','boolean','boolean','boolean','boolean','boolean','text','uuid','text[]'
   ],
   'authenticated',
   array['EXECUTE'],

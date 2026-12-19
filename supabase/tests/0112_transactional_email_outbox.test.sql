@@ -11,8 +11,15 @@ insert into private.study_participants(
   participant_code,user_id,study_version,app_version_at_entry,enrolled_at,consent_verified_at,last_seen_on
 ) values (
   'P95','bbbbbbbb-0112-4000-8000-000000000002','v','1',
-  now()-interval '14 days',now()-interval '14 days',private.study_today()-10
+  timestamp '2027-01-11 12:00' at time zone 'Europe/Paris',
+  timestamp '2027-01-11 12:00' at time zone 'Europe/Paris',date '2027-01-14'
 );
+-- Only this participant counts here (the seed may hold others, who would fall in the fixed window).
+update private.study_participants set research_data_allowed=false where participant_code<>'P95';
+-- J1 = Monday 2027-01-11 (Livrable 2 §4.3): the study clock is fixed on J14 so
+-- the milestone never depends on the weekday this suite runs on.
+create or replace function private.study_today() returns date language sql stable
+  as $$ select date '2027-01-24' $$;
 
 set local role authenticated;
 set local request.jwt.claim.role = 'authenticated';
