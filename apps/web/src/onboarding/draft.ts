@@ -6,7 +6,8 @@ import { currentSituationSchema, onboardingSchema } from '@myrte/domain';
 export const onboardingDraftSchema = z.object({
   displayName: z.string().max(80),
   socialHandle: z.string().max(30),
-  currentSituation: currentSituationSchema,
+  // Aucune situation présélectionnée : la personne choisit elle-même.
+  currentSituation: z.union([z.literal(''), currentSituationSchema]),
   whyText: z.string().max(2000),
   goalText: z.string().max(2000),
   realisticMin: z.string().regex(/^\d{0,2}$/),
@@ -19,7 +20,7 @@ export type OnboardingDraft = z.infer<typeof onboardingDraftSchema>;
 export const emptyOnboardingDraft: OnboardingDraft = {
   displayName: '',
   socialHandle: '',
-  currentSituation: 'restarting',
+  currentSituation: '',
   whyText: '',
   goalText: '',
   realisticMin: '1',

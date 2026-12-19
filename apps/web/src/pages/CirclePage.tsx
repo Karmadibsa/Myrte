@@ -10,6 +10,7 @@ import {
   getActiveFriendInvites,
   getCircleRelationships,
   getEncouragementInbox,
+  getMyProfile,
   getSocialReactionCatalog,
   getSocialRecentActivity,
   getSocialPlannedSessions,
@@ -130,6 +131,19 @@ function AccountCircle({ userId }: { userId: string }) {
     if (inviteToken) setAddOpen(true);
   }, [inviteToken]);
   const [busy, setBusy] = useState(false);
+  // null = inconnu (chargement ou échec) : on n'affiche rien plutôt qu'une fausse alerte.
+  const [needsHandle, setNeedsHandle] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    getMyProfile(supabase)
+      .then((r) => {
+        if (alive && !r.error) setNeedsHandle(!r.data?.social_handle);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
   const undo = useUndo();
   const [hiddenInviteIds, setHiddenInviteIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -494,6 +508,18 @@ function AccountCircle({ userId }: { userId: string }) {
         rythme. La recherche fonctionne uniquement avec un identifiant exact : aucun annuaire
         public.
       </p>
+      {needsHandle ? (
+        <aside className="circle-card" aria-labelledby="handle-title">
+          <h2 id="handle-title">Choisissez votre identifiant</h2>
+          <p>
+            Vos proches vous retrouvent grâce à un identifiant exact que vous choisissez. Il n’est
+            demandé qu’ici, à la première utilisation du Cercle, et vous pouvez le changer ensuite.
+          </p>
+          <Link className="btn now" to="/profil">
+            Choisir mon identifiant
+          </Link>
+        </aside>
+      ) : null}
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
 

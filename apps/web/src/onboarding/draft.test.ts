@@ -8,6 +8,8 @@ import {
   readOnboardingDraft,
 } from './draft';
 
+const chosen = { ...emptyOnboardingDraft, currentSituation: 'restarting' as const };
+
 describe('resumable onboarding draft', () => {
   it('uses a distinct, account-scoped key', () => {
     expect(onboardingDraftId('user-a')).toBe('onboarding:user-a');
@@ -24,9 +26,9 @@ describe('resumable onboarding draft', () => {
     for (const invalid of [
       null,
       {},
-      { ...emptyOnboardingDraft, displayName: 32 },
-      { ...emptyOnboardingDraft, whyText: 'a'.repeat(2001) },
-      { ...emptyOnboardingDraft, activityTypeIds: ['not-a-uuid'] },
+      { ...chosen, displayName: 32 },
+      { ...chosen, whyText: 'a'.repeat(2001) },
+      { ...chosen, activityTypeIds: ['not-a-uuid'] },
       { ...emptyOnboardingDraft, currentSituation: 'unknown' },
     ]) {
       expect(readOnboardingDraft(invalid)).toBeNull();
@@ -35,7 +37,7 @@ describe('resumable onboarding draft', () => {
 
   it('allows a valid submission with optional goals and no selected activity', () => {
     const draft = {
-      ...emptyOnboardingDraft,
+      ...chosen,
       displayName: 'Test E2E',
       realisticMin: '0',
       normalRhythm: '2',
@@ -50,7 +52,7 @@ describe('resumable onboarding draft', () => {
   });
 
   it('refuses a reversed rhythm, invalid numeric input and invalid handle', () => {
-    const draft = { ...emptyOnboardingDraft, displayName: 'Test' };
+    const draft = { ...chosen, displayName: 'Test' };
     expect(
       parseOnboardingSubmission({ ...draft, realisticMin: '3', normalRhythm: '2' }, 'Europe/Paris')
         .success,
@@ -72,7 +74,7 @@ describe('resumable onboarding draft', () => {
 
   it("normalizes handle and preserves the user's texts when valid", () => {
     const draft = {
-      ...emptyOnboardingDraft,
+      ...chosen,
       displayName: ' Sam ',
       socialHandle: 'SAM_TEST',
       whyText: 'Je veux reprendre à mon rythme.',
@@ -101,7 +103,7 @@ describe('onboarding local recovery contract', () => {
   it('never promotes a damaged existing why/goal draft into a new writable form', () => {
     const damaged = {
       kind: 'onboarding',
-      payload: { ...emptyOnboardingDraft, whyText: 77 },
+      payload: { ...chosen, whyText: 77 },
     };
     expect(inspectLocalDraft(damaged, 'onboarding', readOnboardingDraft)).toEqual({
       status: 'unreadable',
@@ -113,7 +115,7 @@ describe('onboarding local recovery contract', () => {
 
   it('preserves real user text from the stored draft when schema-valid', () => {
     const original = {
-      ...emptyOnboardingDraft,
+      ...chosen,
       whyText: 'Je veux retrouver le plaisir de bouger.',
       goalText: 'Sans contrainte rigide.',
     };
@@ -124,5 +126,15 @@ describe('onboarding local recovery contract', () => {
         readOnboardingDraft,
       ),
     ).toEqual({ status: 'restored', draft: original });
+  });
+});
+
+describe('aucune situation présélectionnée', () => {
+  it('démarre vide et refuse l’envoi sans choix', () => {
+    expect(emptyOnboardingDraft.currentSituation).toBe('');
+    expect(
+      parseOnboardingSubmission({ ...emptyOnboardingDraft, displayName: 'Sam' }, 'Europe/Paris')
+        .success,
+    ).toBe(false);
   });
 });

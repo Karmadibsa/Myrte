@@ -35,6 +35,12 @@ export function StudyWelcomePage() {
         Myrte accompagne une étude de recherche. Elle est facultative : sans elle, vous gardez
         exactement le même accès à l’application.
       </p>
+      <p>
+        Si vous participez, un premier questionnaire (J0) vous est proposé juste après votre profil.
+        Il garde le reste de l’application fermé tant qu’il n’est pas envoyé. Vous pouvez y renoncer
+        à tout moment : l’étude s’arrête, vous gardez Myrte, et vous choisissez de supprimer vos
+        données ou de les garder anonymisées.
+      </p>
       <StudyEnrollment
         onJoined={() =>
           navigate('/onboarding', {
