@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { getMyProfile } from '@myrte/database';
@@ -66,7 +67,7 @@ export function RequireOnboardingComplete() {
   const { state, error, retry } = useOnboardingState();
   const location = useLocation();
 
-  if (state === 'loading') return <p role="status">Chargement du profil…</p>;
+  if (state === 'loading') return <LoadingState label="Chargement du profil…" />;
   if (state === 'error')
     return (
       <div>
@@ -91,7 +92,7 @@ export function RequireOnboardingPending() {
   const { state, error, retry } = useOnboardingState();
   const location = useLocation();
 
-  if (state === 'loading') return <p role="status">Chargement du profil…</p>;
+  if (state === 'loading') return <LoadingState label="Chargement du profil…" />;
   if (state === 'error')
     return (
       <div>

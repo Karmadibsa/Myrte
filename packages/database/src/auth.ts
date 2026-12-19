@@ -54,3 +54,22 @@ export async function unenrollMfaFactor(client: SupabaseClient, factorId: string
 export async function updatePassword(client: SupabaseClient, password: string) {
   return client.auth.updateUser({ password });
 }
+
+export async function resendSignupEmail(client: SupabaseClient, email: string, redirectTo: string) {
+  return client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } });
+}
+
+/** Ferme toutes les autres sessions du compte (après un changement de mot de passe). */
+export async function signOutOtherSessions(client: SupabaseClient) {
+  return client.auth.signOut({ scope: 'others' });
+}
+
+/** Suppression immédiate et définitive du compte (droit à l'effacement). */
+export async function deleteMyAccount(client: SupabaseClient, confirmation: string) {
+  return client.rpc('delete_my_account', { p_confirmation: confirmation });
+}
+
+/** Met en file l'envoi de l'invitation au Cercle par e-mail (à la demande de la personne). */
+export async function queueCircleInviteEmail(client: SupabaseClient, token: string, email: string) {
+  return client.rpc('queue_circle_invite_email', { p_token: token, p_email: email });
+}

@@ -152,6 +152,45 @@ export type Database = {
           },
         ];
       };
+      feedback_reports: {
+        Row: {
+          category: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          metadata: NonNullable<Json>;
+          route_path: string;
+          severity: string;
+          status: string;
+          summary: string;
+          user_id: string;
+        };
+        Insert: {
+          category: string;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          metadata?: NonNullable<Json>;
+          route_path: string;
+          severity: string;
+          status?: string;
+          summary: string;
+          user_id: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          metadata?: NonNullable<Json>;
+          route_path?: string;
+          severity?: string;
+          status?: string;
+          summary?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       friendships: {
         Row: {
           addressee_user_id: string;
@@ -654,11 +693,14 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
@@ -670,6 +712,7 @@ export type Database = {
           result_request_fingerprint: string | null;
           result_status: Database['public']['Enums']['session_result_status'] | null;
           updated_at: string;
+          used_plan_b: boolean;
           user_id: string;
         };
         Insert: {
@@ -679,11 +722,14 @@ export type Database = {
           actual_duration_minutes?: number | null;
           actual_started_at?: string | null;
           client_request_id?: string | null;
+          counterfactual_saved?: boolean;
           created_at?: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions?: string[];
           id?: string;
           intention_note?: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description?: string | null;
           planned_date?: string | null;
           planned_distance_meters?: number | null;
           planned_duration_minutes?: number | null;
@@ -695,6 +741,7 @@ export type Database = {
           result_request_fingerprint?: string | null;
           result_status?: Database['public']['Enums']['session_result_status'] | null;
           updated_at?: string;
+          used_plan_b?: boolean;
           user_id: string;
         };
         Update: {
@@ -704,11 +751,14 @@ export type Database = {
           actual_duration_minutes?: number | null;
           actual_started_at?: string | null;
           client_request_id?: string | null;
+          counterfactual_saved?: boolean;
           created_at?: string;
           current_planning_state?: Database['public']['Enums']['planning_state'];
+          day_conditions?: string[];
           id?: string;
           intention_note?: string | null;
           origin?: Database['public']['Enums']['session_origin'];
+          plan_b_description?: string | null;
           planned_date?: string | null;
           planned_distance_meters?: number | null;
           planned_duration_minutes?: number | null;
@@ -720,6 +770,7 @@ export type Database = {
           result_request_fingerprint?: string | null;
           result_status?: Database['public']['Enums']['session_result_status'] | null;
           updated_at?: string;
+          used_plan_b?: boolean;
           user_id?: string;
         };
         Relationships: [
@@ -1048,6 +1099,116 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_custom_tags: {
+        Row: {
+          created_at: string;
+          id: string;
+          label: string;
+          tone: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          label: string;
+          tone?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          label?: string;
+          tone?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      user_goal_entries: {
+        Row: {
+          created_at: string;
+          goal_id: string;
+          id: string;
+          recorded_on: string;
+          user_id: string;
+          value: number;
+        };
+        Insert: {
+          created_at?: string;
+          goal_id: string;
+          id?: string;
+          recorded_on: string;
+          user_id: string;
+          value: number;
+        };
+        Update: {
+          created_at?: string;
+          goal_id?: string;
+          id?: string;
+          recorded_on?: string;
+          user_id?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_goal_entries_goal_id_fkey';
+            columns: ['goal_id'];
+            isOneToOne: false;
+            referencedRelation: 'user_goals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      user_goals: {
+        Row: {
+          category: string;
+          created_at: string;
+          current_value: number | null;
+          deadline_mode: string;
+          due_on: string | null;
+          flexible_period: string | null;
+          id: string;
+          start_value: number | null;
+          status: string;
+          target_value: number | null;
+          title: string;
+          unit: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          category: string;
+          created_at?: string;
+          current_value?: number | null;
+          deadline_mode?: string;
+          due_on?: string | null;
+          flexible_period?: string | null;
+          id?: string;
+          start_value?: number | null;
+          status?: string;
+          target_value?: number | null;
+          title: string;
+          unit?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          current_value?: number | null;
+          deadline_mode?: string;
+          due_on?: string | null;
+          flexible_period?: string | null;
+          id?: string;
+          start_value?: number | null;
+          status?: string;
+          target_value?: number | null;
+          title?: string;
+          unit?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       weekly_adjustments: {
         Row: {
           adjustment_type: Database['public']['Enums']['adjustment_type'];
@@ -1152,6 +1313,15 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      activate_session_plan_b: {
+        Args: {
+          p_counterfactual_saved?: boolean;
+          p_day_conditions?: string[];
+          p_mark_completed?: boolean;
+          p_session_id: string;
+        };
+        Returns: Json;
+      };
       admin_cohort_overview: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1192,6 +1362,7 @@ export type Database = {
           support_requests_sent_count: number;
         }[];
       };
+      admin_list_feedback_reports: { Args: { p_limit?: number; p_status?: string }; Returns: Json };
       admin_notification_health: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1267,6 +1438,10 @@ export type Database = {
           latest_release_version: string;
           unresolved_error_count: number;
         }[];
+      };
+      admin_update_feedback_report_status: {
+        Args: { p_report_id: string; p_status: string };
+        Returns: Json;
       };
       block_user: { Args: { p_target_user_id: string }; Returns: boolean };
       cancel_notification_job: {
@@ -1365,12 +1540,26 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      create_custom_tag: { Args: { p_label: string; p_tone?: string }; Returns: Json };
       create_friend_invite: {
         Args: { p_expires_hours?: number };
         Returns: {
           expires_at: string;
           token: string;
         }[];
+      };
+      create_my_goal: {
+        Args: {
+          p_category: string;
+          p_current_value?: number;
+          p_deadline_mode?: string;
+          p_due_on?: string;
+          p_flexible_period?: string;
+          p_target_value?: number;
+          p_title: string;
+          p_unit?: string;
+        };
+        Returns: Json;
       };
       create_planned_session: {
         Args: {
@@ -1391,11 +1580,14 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
@@ -1407,6 +1599,7 @@ export type Database = {
           result_request_fingerprint: string | null;
           result_status: Database['public']['Enums']['session_result_status'] | null;
           updated_at: string;
+          used_plan_b: boolean;
           user_id: string;
         };
         SetofOptions: {
@@ -1430,11 +1623,14 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
@@ -1446,6 +1642,7 @@ export type Database = {
           result_request_fingerprint: string | null;
           result_status: Database['public']['Enums']['session_result_status'] | null;
           updated_at: string;
+          used_plan_b: boolean;
           user_id: string;
         };
         SetofOptions: {
@@ -1471,11 +1668,14 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
@@ -1487,6 +1687,7 @@ export type Database = {
           result_request_fingerprint: string | null;
           result_status: Database['public']['Enums']['session_result_status'] | null;
           updated_at: string;
+          used_plan_b: boolean;
           user_id: string;
         };
         SetofOptions: {
@@ -1530,6 +1731,9 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      defer_my_questionnaire: { Args: { p_milestone: string }; Returns: Json };
+      delete_custom_tag: { Args: { p_tag_id: string }; Returns: Json };
+      delete_my_goal: { Args: { p_goal_id: string }; Returns: Json };
       delete_planned_session: {
         Args: { p_expected_updated_at: string; p_session_id: string };
         Returns: string;
@@ -1645,6 +1849,9 @@ export type Database = {
           display_name: string;
         }[];
       };
+      get_my_custom_tags: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_feedback_reports: { Args: { p_limit?: number }; Returns: Json };
+      get_my_goals: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_notification_preferences: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1717,6 +1924,7 @@ export type Database = {
           was_moved: boolean;
         }[];
       };
+      get_my_session_flow_summary: { Args: { p_days?: number }; Returns: Json };
       get_my_session_history: {
         Args: { p_limit?: number };
         Returns: {
@@ -1775,6 +1983,7 @@ export type Database = {
           withdrawn_at: string;
         }[];
       };
+      get_my_study_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       get_social_planned_sessions: {
         Args: { p_limit?: number };
         Returns: {
@@ -1846,11 +2055,14 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
@@ -1862,6 +2074,7 @@ export type Database = {
           result_request_fingerprint: string | null;
           result_status: Database['public']['Enums']['session_result_status'] | null;
           updated_at: string;
+          used_plan_b: boolean;
           user_id: string;
         }[];
         SetofOptions: {
@@ -1872,10 +2085,20 @@ export type Database = {
         };
       };
       hide_custom_activity: { Args: { p_activity_type_id: string }; Returns: boolean };
+      join_study: {
+        Args: {
+          p_adult_and_informed: boolean;
+          p_app_version: string;
+          p_data_consent: boolean;
+          p_notice_version: string;
+        };
+        Returns: Json;
+      };
       notification_job_still_deliverable: {
         Args: { p_claim_token: string; p_job_id: string };
         Returns: boolean;
       };
+      record_my_goal_progress: { Args: { p_goal_id: string; p_value: number }; Returns: Json };
       record_session_result: {
         Args: {
           p_actual_activity_type_id?: string;
@@ -1904,11 +2127,14 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
@@ -1920,6 +2146,7 @@ export type Database = {
           result_request_fingerprint: string | null;
           result_status: Database['public']['Enums']['session_result_status'] | null;
           updated_at: string;
+          used_plan_b: boolean;
           user_id: string;
         };
         SetofOptions: {
@@ -1943,6 +2170,7 @@ export type Database = {
           p_changed_perceived_intensity?: boolean;
           p_changed_timing?: boolean;
           p_client_request_id?: string;
+          p_day_conditions?: string[];
           p_expected_updated_at: string;
           p_feeling_score?: number;
           p_primary_reason_id?: number;
@@ -1958,11 +2186,14 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
@@ -1974,6 +2205,7 @@ export type Database = {
           result_request_fingerprint: string | null;
           result_status: Database['public']['Enums']['session_result_status'] | null;
           updated_at: string;
+          used_plan_b: boolean;
           user_id: string;
         };
         SetofOptions: {
@@ -2073,11 +2305,14 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
@@ -2089,6 +2324,7 @@ export type Database = {
           result_request_fingerprint: string | null;
           result_status: Database['public']['Enums']['session_result_status'] | null;
           updated_at: string;
+          used_plan_b: boolean;
           user_id: string;
         };
         SetofOptions: {
@@ -2203,6 +2439,7 @@ export type Database = {
         Args: { p_enabled: boolean; p_friend_user_id: string };
         Returns: boolean;
       };
+      set_my_goal_status: { Args: { p_goal_id: string; p_status: string }; Returns: Json };
       set_notification_preference: {
         Args: {
           p_category: Database['public']['Enums']['notification_category'];
@@ -2244,6 +2481,10 @@ export type Database = {
           p_viewer_user_id: string;
         };
         Returns: boolean;
+      };
+      set_session_plan_b: {
+        Args: { p_plan_b_description: string; p_session_id: string };
+        Returns: Json;
       };
       set_session_sharing_override: {
         Args: {
@@ -2301,6 +2542,21 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      submit_feedback_report: {
+        Args: {
+          p_category: string;
+          p_kind: string;
+          p_metadata?: Json;
+          p_route_path: string;
+          p_severity: string;
+          p_summary: string;
+        };
+        Returns: Json;
+      };
+      submit_my_questionnaire: {
+        Args: { p_answers: Json; p_app_version: string; p_milestone: string };
+        Returns: Json;
       };
       submit_weekly_review:
         | {
@@ -2379,11 +2635,14 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
@@ -2395,6 +2654,7 @@ export type Database = {
           result_request_fingerprint: string | null;
           result_status: Database['public']['Enums']['session_result_status'] | null;
           updated_at: string;
+          used_plan_b: boolean;
           user_id: string;
         };
         SetofOptions: {
@@ -2461,7 +2721,12 @@ export type Database = {
       reason_priority: 'primary' | 'secondary';
       session_origin: 'planned' | 'spontaneous';
       session_result_status:
-        'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled';
+        | 'completed_as_planned'
+        | 'completed_plus'
+        | 'completed_adapted'
+        | 'rest_decision'
+        | 'completed_spontaneous'
+        | 'cancelled';
       sharing_audience: 'friend' | 'close_friend';
       sharing_permission_key:
         | 'completed_activity'
@@ -2624,7 +2889,9 @@ export const Constants = {
       session_origin: ['planned', 'spontaneous'],
       session_result_status: [
         'completed_as_planned',
+        'completed_plus',
         'completed_adapted',
+        'rest_decision',
         'completed_spontaneous',
         'cancelled',
       ],

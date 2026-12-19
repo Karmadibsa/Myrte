@@ -1,53 +1,165 @@
-import { NavLink, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
+import {
+  BarChartIcon,
+  ChevronLeftIcon,
+  CalendarCheckIcon,
+  TargetIcon,
+  UserIcon,
+  UsersIcon,
+  type IconProps,
+} from '@myrte/ui';
+import { useEffect, useRef, type JSX } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 
-// Functional route access only. Claude will decide the final responsive
-// hierarchy, menu presentation and design system after the Codex review.
-const links = [
-  { to: '/accueil', label: 'Accueil' },
-  { to: '/semaine', label: 'Ma semaine' },
-  { to: '/seances/spontanee', label: 'Activité spontanée' },
-  { to: '/suivi/historique', label: 'Historique' },
-  { to: '/suivi/bilans', label: 'Bilans' },
-  { to: '/suivi/tendances', label: 'Tendances' },
-  { to: '/cercle', label: 'Cercle' },
-  { to: '/profil', label: 'Profil' },
-  { to: '/parametres/activites', label: 'Mes activités' },
-  { to: '/parametres/confidentialite', label: 'Confidentialité' },
-  { to: '/parametres/notifications', label: 'Notifications' },
-  { to: '/parametres/donnees', label: 'Mes données' },
-  { to: '/etude', label: 'Étude' },
-  { to: '/aide', label: 'Aide' },
-] as const;
+type SubLink = { to: string; label: string };
+type Section = {
+  id: string;
+  label: string;
+  to: string;
+  Icon: (props: IconProps) => JSX.Element;
+  /** Path prefixes that keep this section highlighted. */
+  prefixes: readonly string[];
+  /** Pages of the section, shown as a second row of the header. */
+  subs: readonly SubLink[];
+};
+
+// Les cinq onglets du cahier des charges (§ Les 5 onglets de l'application utilisateur).
+const sections: readonly Section[] = [
+  {
+    id: 'aujourdhui',
+    label: 'Aujourd’hui',
+    to: '/accueil',
+    Icon: CalendarCheckIcon,
+    prefixes: ['/accueil', '/semaine', '/seances'],
+    subs: [
+      { to: '/accueil', label: 'Accueil' },
+      { to: '/semaine', label: 'Ma semaine' },
+      { to: '/seances/spontanee', label: 'Activité spontanée' },
+    ],
+  },
+  {
+    id: 'cercle',
+    label: 'Cercle',
+    to: '/cercle',
+    Icon: UsersIcon,
+    prefixes: ['/cercle'],
+    subs: [],
+  },
+  {
+    id: 'objectifs',
+    label: 'Objectifs',
+    to: '/objectifs',
+    Icon: TargetIcon,
+    prefixes: ['/objectifs'],
+    subs: [],
+  },
+  {
+    id: 'bilan',
+    label: 'Bilan',
+    to: '/suivi/bilans',
+    Icon: BarChartIcon,
+    prefixes: ['/suivi'],
+    subs: [
+      { to: '/suivi/bilans', label: 'Bilans' },
+      { to: '/suivi/tendances', label: 'Tendances' },
+      { to: '/suivi/historique', label: 'Historique' },
+    ],
+  },
+  {
+    id: 'profil',
+    label: 'Profil',
+    to: '/reglages',
+    Icon: UserIcon,
+    prefixes: ['/reglages', '/profil', '/parametres', '/etude', '/aide'],
+    // Huit pages : trop pour une rangée de choix. Elles vivent dans la liste de réglages.
+    subs: [],
+  },
+];
 
 const publicRoutes = new Set([
   '/connexion',
   '/inscription',
   '/mot-de-passe-oublie',
   '/nouveau-mot-de-passe',
+  '/liste-attente/quitter',
   '/onboarding',
 ]);
 
+function inSection(pathname: string, section: Section): boolean {
+  return section.prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/**
+ * Five tabs, as in the specification: a bar at the top on a computer, a bar at the bottom
+ * of the screen on a phone. The pages of the current tab are listed under the header.
+ */
 export function AppNavigation() {
   const { user } = useAuth();
   const { pathname } = useLocation();
+  const current = sections.find((section) => inSection(pathname, section));
+  const subRef = useRef<HTMLUListElement>(null);
+
+  // La page active reste visible dans la rangée défilante, sans faire défiler la page elle-même.
+  useEffect(() => {
+    const list = subRef.current;
+    const active = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !active) return;
+    list.scrollTo({
+      left: active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2,
+      behavior: 'auto',
+    });
+  }, [pathname, user]);
+
   if (!user || publicRoutes.has(pathname)) return null;
 
   return (
-    <nav className="web-nav" aria-label="Navigation principale">
-      <ul>
-        {links.map((link) => (
-          <li key={link.to}>
-            <NavLink
-              to={link.to}
-              end={link.to === '/accueil'}
-              className={({ isActive }) => (isActive ? 'is-active' : undefined)}
-            >
-              {link.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <>
+      <nav className="web-nav" aria-label="Navigation principale">
+        <ul>
+          {sections.map(({ id, label, to, Icon }) => {
+            const active = current?.id === id;
+            return (
+              <li key={id}>
+                <NavLink
+                  to={to}
+                  viewTransition
+                  {...(active ? { className: 'is-active', 'aria-current': 'page' as const } : {})}
+                >
+                  {active ? <span className="web-nav-pill" aria-hidden="true" /> : null}
+                  <Icon className="web-nav-ic" size={22} />
+                  <span className="web-nav-label">{label}</span>
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      {current?.id === 'profil' && pathname !== '/reglages' ? (
+        <nav className="web-subnav web-back" aria-label="Retour aux réglages">
+          <Link to="/reglages" viewTransition>
+            <ChevronLeftIcon size={18} />
+            <span>Profil</span>
+          </Link>
+        </nav>
+      ) : null}
+      {current && current.subs.length > 0 ? (
+        <nav className="web-subnav" aria-label={`Pages de la rubrique ${current.label}`}>
+          <ul ref={subRef}>
+            {current.subs.map((sub) => (
+              <li key={sub.to}>
+                <NavLink to={sub.to} end viewTransition>
+                  {({ isActive }) => (
+                    <>
+                      {isActive ? <span className="web-subnav-pill" aria-hidden="true" /> : null}
+                      <span className="web-subnav-label">{sub.label}</span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+    </>
   );
 }

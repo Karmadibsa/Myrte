@@ -63,6 +63,8 @@ import {
   todayOf,
   useMyrte,
 } from '../model';
+import { ShareButton } from '../../share/ShareSheet';
+import { sessionCard } from '../../share/share-card';
 
 type Obstacle = Exclude<ObstacleKind, 'none'>;
 const CONDITION_CHIPS = OBSTACLE_OPTIONS.map((o) => ({
@@ -648,6 +650,7 @@ function FollowUp({ s }: { s: SessionRecord }): JSX.Element {
           />
         </div>
       </details>
+      <ShareButton build={() => sessionCard(s)} label="Partager cette séance" />
       <button type="button" className="link" onClick={undo}>
         <UndoIcon className="ic" size={16} /> Revenir en arrière
       </button>

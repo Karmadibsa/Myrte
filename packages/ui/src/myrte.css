@@ -780,6 +780,130 @@
   margin-top: 4px;
 }
 
+/* Curseur de réponse : vide au départ, pour ne suggérer aucune valeur. */
+.mv .sld {
+  --thumb: 36px;
+  display: grid;
+  gap: 4px;
+}
+.mv .sld-value {
+  min-height: 72px;
+  display: grid;
+  place-items: center;
+  font: 800 3.5rem/1 var(--f-sport);
+  font-variant-numeric: tabular-nums;
+  color: var(--now-line);
+}
+.mv .sld-value small {
+  font: 650 0.9375rem/1.4 var(--f-body, inherit);
+  color: var(--soft);
+}
+.mv .sld input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.mv .sld input[type='range']::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(var(--now), var(--now)) 0 / calc(var(--sld-at) * 100%) 100% no-repeat
+    var(--off);
+}
+.mv .sld input[type='range']::-moz-range-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--off);
+}
+.mv .sld input[type='range']::-moz-range-progress {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--now);
+}
+.mv .sld input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -12px;
+  border: 4px solid var(--card);
+  border-radius: 50%;
+  background: var(--now);
+  box-shadow: 0 0 0 2px var(--now);
+}
+.mv .sld input[type='range']::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 4px solid var(--card);
+  border-radius: 50%;
+  background: var(--now);
+  box-shadow: 0 0 0 2px var(--now);
+}
+.mv .sld[data-empty='true'] input[type='range']::-webkit-slider-thumb {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--soft);
+}
+.mv .sld[data-empty='true'] input[type='range']::-moz-range-thumb {
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--soft);
+}
+.mv .sld[data-empty='true'] input[type='range']::-moz-range-progress {
+  background: none;
+}
+.mv .sld input[type='range']:focus-visible {
+  outline: 3px solid var(--now-line);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.mv .sld-ticks {
+  position: relative;
+  height: 44px;
+}
+.mv .sld-ticks button {
+  position: absolute;
+  left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--sld-tick));
+  width: 28px;
+  height: 44px;
+  transform: translateX(-50%);
+  font: 700 1.125rem/1 var(--f-sport);
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.mv .sld-ticks button[data-on='true'] {
+  color: var(--now-line);
+  font-weight: 800;
+}
+.mv .sld .scale-ends {
+  gap: 16px;
+  font-size: 0.875rem;
+}
+.mv .sld .scale-ends span:last-child {
+  text-align: right;
+}
+.mv .sld.is-compact {
+  gap: 0;
+}
+.mv .sld.is-compact .sld-value {
+  min-height: 36px;
+  font-size: 1.75rem;
+}
+.mv .sld.is-compact input[type='range'] {
+  height: 40px;
+}
+.mv .sld.is-compact .sld-ticks {
+  height: 32px;
+}
+.mv .sld.is-compact .sld-ticks button {
+  height: 32px;
+  font-size: 1rem;
+}
+.mv .sld.is-compact .scale-ends {
+  font-size: 0.8125rem;
+}
+
 /* Pas à pas (+ / −) */
 .mv .stepper {
   display: inline-grid;

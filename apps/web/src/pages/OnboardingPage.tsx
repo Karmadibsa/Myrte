@@ -1,8 +1,8 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { completeOnboarding, getSystemAndOwnActivityTypes } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
-import { safePostAuthDestination } from '../auth/redirect';
 import {
   clearExpiredLocalData,
   getDraft,
@@ -541,7 +541,8 @@ function ScopedOnboardingPage() {
         // The next sign-out and local retention cleanup remain safeguards.
       }
       const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
-      navigate(safePostAuthDestination(returnTo), { replace: true });
+      // The study is offered right after the profile (CDC V2 section 9.2).
+      navigate('/bienvenue/etude', { replace: true, state: { returnTo } });
     } catch (cause) {
       setError(toPublicActionError(cause, 'onboarding'));
     } finally {
@@ -737,7 +738,9 @@ function ScopedOnboardingPage() {
           <fieldset>
             <legend>Activités pratiquées ou envisagées</legend>
             <p>Cette sélection est facultative. Vous pourrez la modifier ensuite.</p>
-            {activityStatus === 'loading' ? <p role="status">Chargement des activités…</p> : null}
+            {activityStatus === 'loading' ? (
+              <LoadingState label="Chargement des activités…" />
+            ) : null}
             {activityError ? <p role="alert">{activityError}</p> : null}
             {activityStatus === 'error' ? (
               <button type="button" onClick={() => setActivityRefresh((value) => value + 1)}>

@@ -10,6 +10,8 @@ Toutes les évolutions notables de **Myrte** sont consignées ici selon le forma
 - **Socle juridique & RGPD (`apps/web` + `docs/legal/`) :** routes publiques `/mentions-legales`, `/confidentialite` et `/cgu`, pied de page légal, mention RGPD sur `SignUpPage`, registre des traitements (`docs/legal/registre-traitements.md`) et brouillon structuré d'AIPD (`docs/legal/aipd.md`).
 - **Prototype V3 (`apps/prototype` + `@myrte/ui`) :** avatars réels du Cercle, diagrammes `d3-sankey`, site vitrine éditorial, export Story 9:16 `1080×1920`, personnalisation sobre et vue chercheur isolée `?admin=1`.
 
+- **Suppression de compte, retrait de l'étude et e-mails (`apps/web`, `supabase/`) :** RPC `delete_my_account` et écran dans Mes données, choix « supprimer ou garder sous un code » après retrait (suppression automatique sous 30 jours), file `email_outbox` et fonction `send-emails` (Resend) pour l'invitation au Cercle, les jalons d'étude et les retours testeurs, modèles d'e-mails d'authentification en français, pages mot de passe oublié et nouveau mot de passe refondues.
+
 ### Changed
 
 - **Accessibilité & Design System (`apps/web`, `apps/admin`) :** séparation `<header><nav>` / `<main id="main-content">`, lien d'évitement clavier, support `prefers-reduced-motion` et branchement des tokens/primitives `@myrte/ui`.
@@ -17,6 +19,8 @@ Toutes les évolutions notables de **Myrte** sont consignées ici selon le forma
 - **Direction artistique Anti-Slop (`@myrte/ui`, `apps/prototype`) :** suppression des halos violets ambiants, cibles icônes portées à `44×44 px`, déduplication `Semaine S4`, harmonisation des durées (`2h10`) et nettoyage du jargon interne.
 
 ### Fixed
+
+- **Dépendances et admin :** `react-router` 8.5.1 (2 CVE de pollution de prototype), garde de rôle sur `/retours` et `/parametres`, plafonds de taille et de débit sur `submit_feedback_report`.
 
 - **Sécurité & CI :** déclenchement automatique GitHub Actions sur `push` / `pull_request` (`dev`, `main`), comparaison en temps constant du secret `NOTIFICATION_WORKER_SECRET` dans `send-notifications`, et correction de la regex de commentaires SQL `pgTAP` dans `scripts/static-audit.mjs`.
 - **Responsive mobile & transitions (`apps/prototype`) :** bascule automatique en navigation basse mobile sous `768 px`, suppression de l'overflow horizontal dans `Bilan` et `Admin`, suppression du `<aside>` fantôme sur `Onboarding J0` et `Admin`, et gestion propre des promesses `startViewTransition` (`AbortError`).

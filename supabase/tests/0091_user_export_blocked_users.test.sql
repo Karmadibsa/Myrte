@@ -29,7 +29,7 @@ set local request.jwt.claim.sub='aaaaaaaa-2020-4020-8020-aaaaaaaaaaaa';
 
 select is(
   public.export_my_data()->>'export_version',
-  'myrte-user-export-v4',
+  'myrte-user-export-v5',
   'personal export schema is version 4'
 );
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dayConditionsSchema } from './day-conditions';
 import { feelingScaleSchema, sessionResultSchema } from './session';
 
 const durationMinutes = z.number().int().min(1).max(10080);
@@ -162,6 +163,7 @@ export const recordSessionResultSchema = z
     primaryReasonId: z.number().int().positive().nullable().optional(),
     secondaryReasonIds: z.array(z.number().int().positive()).max(2).default([]),
     reasonFreeText: z.string().max(280).nullable().optional(),
+    dayConditions: dayConditionsSchema.default([]),
     adaptation: adaptationSchema.optional(),
   })
   .superRefine((value, ctx) => {

@@ -1,10 +1,14 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
+import { WithdrawalChoice } from '../study/WithdrawalChoice';
 import { getMyStudyActions, getMyStudyContext, withdrawFromStudy } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { isCurrentPrivateSession, type PrivateSessionScope } from '../lib/private-read-state';
 import { visibleSessionView } from '../lib/session-scoped-view';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { StudyEnrollment } from '../study/StudyEnrollment';
+import { StudyQuestionnaires } from '../study/StudyQuestionnaires';
 import {
   requireStudyRead,
   confirmedStudyWithdrawal,
@@ -173,7 +177,7 @@ export function StudyPage() {
     const scope = { ownerId: owner, accessToken: session.access_token };
     if (
       !window.confirm(
-        'Vous allez vous retirer de l’étude. Votre compte Myrte ne sera pas supprimé. Les actions de recherche futures ne seront plus proposées. Continuer ?',
+        'Vous allez vous retirer de l’étude. Votre compte Myrte ne sera pas supprimé. Vous choisirez ensuite si vos réponses déjà données sont supprimées ou conservées sous un code ; sans choix sous 30 jours, elles seront supprimées. Vous ne pourrez pas revenir dans l’étude. Continuer ?',
       )
     )
       return;
@@ -253,7 +257,7 @@ export function StudyPage() {
     }
   }
 
-  if (loading) return <p role="status">Chargement de l’espace Étude…</p>;
+  if (loading) return <LoadingState label="Chargement de l’espace Étude…" />;
   if (error && !context)
     return (
       <section aria-labelledby="study-title">
@@ -269,6 +273,7 @@ export function StudyPage() {
       <section>
         <h1>Étude</h1>
         <p>Ce compte ne participe pas actuellement à l’expérimentation.</p>
+        <StudyEnrollment onJoined={() => setReloadKey((value) => value + 1)} />
       </section>
     );
 
@@ -297,62 +302,74 @@ export function StudyPage() {
           {context.withdrawn_at ? 'Retirée' : context.study_completed_at ? 'Terminée' : 'En cours'}
         </dd>
       </dl>
-      <h2>À faire</h2>
-      {available.length === 0 ? (
-        <p>Aucune action de recherche n’est demandée pour le moment.</p>
-      ) : (
-        <ul>
-          {available.map((action) => {
-            const externalUrl = safeStudyExternalUrl(action.external_url);
-            return (
+      {context.withdrawn_at ? null : <StudyQuestionnaires />}
+      {actions.length > 0 ? (
+        <>
+          <h2>À faire</h2>
+          {available.length === 0 ? (
+            <p>Aucune action de recherche n’est demandée pour le moment.</p>
+          ) : (
+            <ul>
+              {available.map((action) => {
+                const externalUrl = safeStudyExternalUrl(action.external_url);
+                return (
+                  <li key={action.action_id}>
+                    <strong>{action.action_type}</strong>
+                    {action.due_at
+                      ? ` — échéance ${new Date(action.due_at).toLocaleString('fr-FR')}`
+                      : ''}
+                    {externalUrl ? (
+                      <>
+                        {' '}
+                        —{' '}
+                        <a href={externalUrl} target="_blank" rel="noopener noreferrer">
+                          Ouvrir le formulaire ou l’information
+                        </a>
+                      </>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <h2>Étapes</h2>
+          <ul>
+            {actions.map((action) => (
               <li key={action.action_id}>
-                <strong>{action.action_type}</strong>
-                {action.due_at
-                  ? ` — échéance ${new Date(action.due_at).toLocaleString('fr-FR')}`
+                {action.action_type} — {action.status}
+                {action.completed_at
+                  ? ` — terminé le ${new Date(action.completed_at).toLocaleDateString('fr-FR')}`
                   : ''}
-                {externalUrl ? (
-                  <>
-                    {' '}
-                    —{' '}
-                    <a href={externalUrl} target="_blank" rel="noopener noreferrer">
-                      Ouvrir le formulaire ou l’information
-                    </a>
-                  </>
-                ) : null}
               </li>
-            );
-          })}
-        </ul>
-      )}
-      <h2>Étapes</h2>
-      <ul>
-        {actions.map((action) => (
-          <li key={action.action_id}>
-            {action.action_type} — {action.status}
-            {action.completed_at
-              ? ` — terminé le ${new Date(action.completed_at).toLocaleDateString('fr-FR')}`
-              : ''}
-          </li>
-        ))}
-      </ul>
-      <p>
-        <small>
-          Une action externe n’est pas marquée terminée simplement parce que vous avez ouvert son
-          lien.
-        </small>
-      </p>
+            ))}
+          </ul>
+          <p>
+            <small>
+              Une action externe n’est pas marquée terminée simplement parce que vous avez ouvert
+              son lien.
+            </small>
+          </p>
+        </>
+      ) : null}
       <h2>Participation à l’étude</h2>
       {status ? <p role="status">{status}</p> : null}
       {context.withdrawn_at ? (
-        <p>
-          Votre participation à l’étude est retirée. Votre compte Myrte reste utilisable
-          normalement.
-        </p>
+        <>
+          <p>
+            Votre participation à l’étude est retirée. Votre compte Myrte reste utilisable
+            normalement.
+          </p>
+          <WithdrawalChoice />
+        </>
       ) : (
         <>
           <p>
             Vous pouvez quitter l’étude sans supprimer votre compte Myrte. Les étapes de recherche
             futures ne seront alors plus proposées.
+          </p>
+          <p>
+            Après votre retrait, vous choisirez de supprimer vos réponses déjà données ou de les
+            garder sous un code. Le retrait lui-même est définitif.
           </p>
           <button type="button" disabled={busy} onClick={() => void onWithdraw()}>
             {busy ? 'Enregistrement…' : 'Me retirer de l’étude'}

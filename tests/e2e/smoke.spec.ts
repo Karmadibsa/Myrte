@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { settle } from './settle';
 
 test('protected home redirects unauthenticated users to sign in', async ({ page }) => {
   await page.goto('/accueil');
@@ -18,6 +19,7 @@ test('public stable pages have no automatically detectable accessibility violati
     '/aide',
   ]) {
     await page.goto(route);
+    await settle(page);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations, route).toEqual([]);
   }

@@ -3,7 +3,7 @@ import { isValidPersonalExport } from './validate';
 
 const accountId = '11111111-1111-4111-8111-111111111111';
 const valid = {
-  export_version: 'myrte-user-export-v4',
+  export_version: 'myrte-user-export-v5',
   generated_at: '2026-10-15T14:00:00.000Z',
   profile: { user_id: accountId, display_name: 'Test' },
   practice_profile: { user_id: accountId, current_situation: 'starting' },
@@ -14,6 +14,10 @@ const valid = {
   weekly_reviews: [],
   weekly_adjustments: [],
   trends: [],
+  goals: [],
+  goal_entries: [],
+  custom_tags: [],
+  feedback_reports: [],
   session_result_reasons: [],
   planning_event_reasons: [],
   session_adaptations: [],
@@ -34,7 +38,7 @@ const valid = {
 };
 
 describe('personal server export validation', () => {
-  it('accepts an empty but complete own-account v4 export', () => {
+  it('accepts an empty but complete own-account v5 export', () => {
     expect(isValidPersonalExport(valid, accountId)).toBe(true);
   });
 
@@ -45,7 +49,7 @@ describe('personal server export validation', () => {
       {},
       [],
       'null',
-      { ...valid, export_version: 'myrte-user-export-v3' },
+      { ...valid, export_version: 'myrte-user-export-v4' },
       { ...valid, profile: null },
       { ...valid, profile: [] },
       { ...valid, generated_at: 'not-a-date' },
@@ -108,7 +112,7 @@ describe('personal server export validation', () => {
     }
   });
 
-  it('refuses to silently omit any v4 collection, even when empty', () => {
+  it('refuses to silently omit any v5 collection, even when empty', () => {
     const keys = [
       'session_result_reasons',
       'planning_event_reasons',

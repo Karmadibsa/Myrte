@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import {
   getNotificationPreferences,
@@ -375,7 +376,7 @@ function ScopedNotificationSettingsPage() {
         ) : null}
       </section>
 
-      {loading ? <p role="status">Chargement de vos préférences…</p> : null}
+      {loading ? <LoadingState label="Chargement de vos préférences…" /> : null}
       {status ? <p role="status">{status}</p> : null}
       {error ? (
         <div>

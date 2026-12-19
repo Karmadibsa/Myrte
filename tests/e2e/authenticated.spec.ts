@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { settle } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -55,7 +56,7 @@ test.describe('authenticated product shell', () => {
     await expect(
       page
         .getByRole('navigation', { name: 'Navigation principale' })
-        .getByRole('link', { name: 'Ma semaine' }),
+        .getByRole('link', { name: 'Aujourd’hui' }),
     ).toBeVisible();
 
     simulateFailure = false;
@@ -67,13 +68,19 @@ test.describe('authenticated product shell', () => {
   test('main navigation reaches core pages and privacy settings', async ({ page }) => {
     const nav = page.getByRole('navigation', { name: 'Navigation principale' });
     await expect(nav).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Ma semaine' })).toBeVisible();
-    await nav.getByRole('link', { name: 'Mes données' }).click();
+    await expect(nav.getByRole('link', { name: 'Aujourd’hui' })).toBeVisible();
+    await nav.getByRole('link', { name: 'Profil' }).click();
+    await expect(page).toHaveURL(/\/reglages$/);
+    await page.getByRole('link', { name: 'Mes données' }).click();
     await expect(page).toHaveURL(/\/parametres\/donnees$/);
     await expect(page.getByRole('heading', { name: 'Mes données' })).toBeVisible();
-    await nav.getByRole('link', { name: 'Ma semaine' }).click();
+    await nav.getByRole('link', { name: 'Aujourd’hui' }).click();
+    await page
+      .getByRole('navigation', { name: 'Pages de la rubrique Aujourd’hui' })
+      .getByRole('link', { name: 'Ma semaine' })
+      .click();
     await expect(page).toHaveURL(/\/semaine$/);
-    await expect(nav.getByRole('link', { name: 'Ma semaine' })).toHaveAttribute(
+    await expect(nav.getByRole('link', { name: 'Aujourd’hui' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -97,6 +104,7 @@ test.describe('authenticated product shell', () => {
     ]) {
       await page.goto(route);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await settle(page);
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations, route).toEqual([]);
     }

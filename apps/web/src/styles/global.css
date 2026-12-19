@@ -1,3 +1,25 @@
+/* Brand fonts, served by the app itself (font-src 'self'). */
+@font-face {
+  font-family: 'Hanken';
+  src: url('/fonts/hanken.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('/fonts/barlow-condensed-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('/fonts/barlow-condensed-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
 /* Styles unifiés pour l'application utilisateur Myrte (alignés sur @myrte/ui/myrte.css). */
 :root {
   color-scheme: light dark;
@@ -101,90 +123,7 @@ body {
   outline-offset: 2px;
 }
 
-.mv.web-shell {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  background:
-    radial-gradient(60vw 42vh at 88% 8%, var(--water-a, var(--web-water-a)), transparent 70%),
-    radial-gradient(50vw 40vh at 10% 90%, var(--water-b, var(--web-water-b)), transparent 70%),
-    var(--bg, var(--web-bg));
-  color: var(--ink, var(--web-ink));
-}
-
-.web-top {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: grid;
-  gap: 8px;
-  padding: 10px 20px;
-  background: color-mix(in srgb, var(--bg, var(--web-bg)) 90%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line, var(--web-line));
-}
-
-.web-top-row {
-  max-width: 1040px;
-  width: 100%;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.web-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  color: var(--ink, var(--web-ink));
-  text-decoration: none;
-  font-weight: 850;
-  font-size: 1.125rem;
-  letter-spacing: -0.01em;
-}
-
-.web-nav {
-  max-width: 1040px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-.web-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.web-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 12px;
-  color: var(--soft, var(--web-soft));
-  text-decoration: none;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  transition:
-    background-color 160ms,
-    color 160ms;
-}
-
-.web-nav a:hover {
-  color: var(--ink, var(--web-ink));
-  background: var(--off, var(--web-off));
-}
-
-.web-nav a.is-active {
-  color: var(--now-line, var(--web-now-line));
-  background: var(--now-wash, var(--web-now-wash));
-}
+/* Shell, en-tête et navigation : voir shell.css. */
 
 .web-main {
   width: 100%;
@@ -213,7 +152,11 @@ main#main-content:not(.web-main) {
   justify-items: start;
 }
 
-#main-content section {
+/* Base styles of the app content. Kept at the lowest priority with :where() so that
+   any component class (the `k-` kit of @myrte/ui included) overrides them. */
+.mv
+  :where(#main-content)
+  section:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)) {
   background: var(--card, var(--web-card));
   border: 1px solid var(--line, var(--web-line));
   border-radius: 18px;
@@ -223,12 +166,15 @@ main#main-content:not(.web-main) {
   box-shadow: 0 12px 30px -22px #1d1a2633;
 }
 
-#main-content section > section {
+.mv
+  :where(#main-content)
+  section
+  > section:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)) {
   background: color-mix(in srgb, var(--bg, var(--web-bg)) 55%, var(--card, var(--web-card)));
   box-shadow: none;
 }
 
-#main-content h1 {
+.mv :where(#main-content) h1 {
   margin: 0;
   font-size: 1.75rem;
   line-height: 1.15;
@@ -236,30 +182,30 @@ main#main-content:not(.web-main) {
   letter-spacing: -0.02em;
 }
 
-#main-content h2 {
+.mv :where(#main-content) h2 {
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.2;
   font-weight: 800;
 }
 
-#main-content h3 {
+.mv :where(#main-content) h3 {
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 750;
 }
 
-#main-content p {
+.mv :where(#main-content) p {
   margin: 0;
   color: var(--soft, var(--web-soft));
   max-width: 68ch;
 }
 
-#main-content strong {
+.mv :where(#main-content) strong {
   color: var(--ink, var(--web-ink));
 }
 
-#main-content a {
+.mv :where(#main-content) a {
   color: var(--now-line, var(--web-now-line));
   font-weight: 700;
   text-underline-offset: 3px;
@@ -318,7 +264,7 @@ main#main-content:not(.web-main) {
   color: var(--ink, var(--web-ink));
 }
 
-#main-content label {
+.mv :where(#main-content) label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -328,9 +274,24 @@ main#main-content:not(.web-main) {
   color: var(--ink, var(--web-ink));
 }
 
-#main-content input:not([type='checkbox']):not([type='radio']),
-#main-content select,
-#main-content textarea {
+.mv
+  :where(#main-content)
+  input:not(
+    :where(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [class^='k-'],
+      [class*=' k-'],
+      :is([class^='k-'], [class*=' k-']) *
+    )
+  ),
+.mv
+  :where(#main-content)
+  select:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)),
+.mv
+  :where(#main-content)
+  textarea:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)) {
   width: 100%;
   min-height: 46px;
   padding: 10px 14px;
@@ -341,13 +302,15 @@ main#main-content:not(.web-main) {
   font: inherit;
 }
 
-#main-content textarea {
+.mv
+  :where(#main-content)
+  textarea:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)) {
   min-height: 96px;
   resize: vertical;
 }
 
-#main-content input[type='checkbox'],
-#main-content input[type='radio'] {
+.mv :where(#main-content) input[type='checkbox'],
+.mv :where(#main-content) input[type='radio'] {
   width: 22px;
   height: 22px;
   margin: 0;
@@ -355,15 +318,45 @@ main#main-content:not(.web-main) {
   accent-color: var(--now, var(--web-now));
 }
 
-#main-content input:not([type='checkbox']):not([type='radio']):focus,
-#main-content select:focus,
-#main-content textarea:focus {
+.mv
+  :where(#main-content)
+  input:not(
+    :where(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [class^='k-'],
+      [class*=' k-'],
+      :is([class^='k-'], [class*=' k-']) *
+    )
+  ):focus,
+.mv
+  :where(#main-content)
+  select:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)):focus,
+.mv
+  :where(#main-content)
+  textarea:not(:where([class^='k-'], [class*=' k-'], :is([class^='k-'], [class*=' k-']) *)):focus {
   outline: none;
   border-color: var(--now, var(--web-now));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--now, var(--web-now)) 24%, transparent);
 }
 
-#main-content button:not(.btn):not(.iconbtn) {
+.mv
+  :where(#main-content)
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class^='k-'],
+      [class*=' k-'],
+      :is([class^='k-'], [class*=' k-']) *
+    )
+  ) {
   min-height: 44px;
   padding: 0 18px;
   border-radius: 12px;
@@ -376,7 +369,7 @@ main#main-content:not(.web-main) {
   justify-self: start;
 }
 
-#main-content button:disabled {
+.mv :where(#main-content) button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -412,11 +405,12 @@ main#main-content:not(.web-main) {
   font-weight: 650;
 }
 
-#main-content [role='status'] {
+#main-content [role='status']:not(.m-loading) {
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--st-done-wash, var(--web-done-wash));
-  color: var(--st-done, var(--web-done));
+  /* Pulled toward the ink so that the text reaches 4.5:1 on the green wash. */
+  color: color-mix(in srgb, var(--st-done, var(--web-done)) 78%, var(--ink, var(--web-ink)));
   font-weight: 650;
 }
 
@@ -453,7 +447,7 @@ main#main-content:not(.web-main) {
   .web-main {
     padding: 16px 12px 40px;
   }
-  #main-content section {
+  .mv :where(#main-content) section:not(:where([class*='k-'], [class*='k-'] *)) {
     padding: 18px 16px;
   }
 }
@@ -477,21 +471,31 @@ main#main-content:not(.web-main) {
 }
 
 .web-bug-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 44px;
-  padding: 0 0.9rem;
-  border-radius: 999px;
-  border: 1px solid #b45309;
-  background: #f59e0b;
-  color: #1f1708;
-  font-weight: 700;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--soft, var(--web-soft));
+  font: inherit;
   font-size: 0.875rem;
+  font-weight: 650;
   cursor: pointer;
+  transition:
+    background-color 160ms,
+    color 160ms;
 }
 
-[data-theme='dark'] .web-bug-btn {
-  background: #fbbf24;
-  color: #1a1204;
-  border-color: #fcd34d;
+.web-bug-btn:hover {
+  background: var(--dim, var(--web-off));
+  color: var(--ink, var(--web-ink));
+}
+
+.web-bug-btn .ic {
+  color: var(--flag, #f08a24);
 }
 
 .pill {
@@ -965,4 +969,437 @@ main#main-content:not(.web-main) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
+}
+
+/* --- V2 Web : objectifs et questionnaires --- */
+#main-content button.quiet {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--now-line, var(--web-now-line));
+  box-shadow: inset 0 0 0 1.5px var(--line, var(--web-line));
+  font-weight: 750;
+}
+
+#main-content .goal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.goal-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line, var(--web-line));
+}
+
+.goal-card progress {
+  width: 100%;
+  max-width: 520px;
+  height: 10px;
+  accent-color: var(--now, var(--web-now));
+}
+
+.goal-figures strong {
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#main-content summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Questionnaire : une question par écran, actions toujours en bas. */
+/* The shell fills the screen exactly, so the actions stay at the bottom
+   without a computed height. */
+.web-shell:has(.q-screen) {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.web-main:has(.q-screen) {
+  flex: 1;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.web-main:has(.q-screen) > :empty {
+  display: none;
+}
+
+#main-content .q-screen {
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 20px;
+}
+
+.q-progress {
+  display: grid;
+  gap: 8px;
+}
+
+.q-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--soft, var(--web-soft));
+  font-variant-numeric: tabular-nums;
+}
+
+.q-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--off, var(--web-off));
+  overflow: hidden;
+}
+
+.q-bar::after {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--now, var(--web-now));
+  transform: scaleX(var(--q-done));
+  transform-origin: left;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.q-body {
+  display: grid;
+  gap: 24px;
+  align-content: center;
+  animation: q-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes q-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+#main-content .q-body h1 {
+  font-size: 1.375rem;
+  line-height: 1.3;
+  text-wrap: balance;
+  outline: none;
+}
+
+.q-choices {
+  display: grid;
+  gap: 8px;
+}
+
+.q-choices.is-two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.mv .q-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: var(--dim, var(--web-off));
+  color: var(--ink, var(--web-ink));
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: left;
+  transition: background-color 160ms;
+}
+
+.q-choices.is-two .q-choice {
+  padding: 8px 12px;
+  font-size: 0.9375rem;
+}
+
+.mv .q-choice[aria-checked='true'],
+.mv .q-choice[aria-pressed='true'] {
+  background: var(--now-wash, var(--web-now-wash));
+  color: var(--now-line, var(--web-now-line));
+  box-shadow: inset 0 0 0 2px var(--now, var(--web-now));
+}
+
+.q-effects {
+  display: grid;
+  gap: 8px;
+}
+
+.q-effects > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.q-effects .q-choice {
+  justify-content: center;
+  padding: 8px 4px;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* The slider's end labels span its full width, like the slider itself. */
+#main-content .sld .scale-ends {
+  max-width: none;
+}
+
+/* Several related questions on one screen. */
+.q-body.is-group {
+  gap: 20px;
+  align-content: start;
+}
+
+.q-item {
+  display: grid;
+  gap: 8px;
+}
+
+#main-content .q-item h2 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+#main-content .q-item[data-missing='true'] h2 {
+  color: var(--now-line, var(--web-now-line));
+}
+
+#main-content .q-item[data-missing='true'] h2::after {
+  content: ' · à remplir';
+  font-weight: 600;
+}
+
+.q-body.is-group .q-choice {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.9375rem;
+}
+
+#main-content .q-actions {
+  display: flex;
+  gap: 8px;
+}
+
+#main-content .q-actions button[type='submit'] {
+  flex: 1;
+  min-height: 52px;
+}
+
+#main-content .q-actions .quiet {
+  min-height: 52px;
+}
+
+#main-content .q-foot {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-height: 700px) {
+  .mv .q-choice {
+    min-height: 46px;
+  }
+  .q-body {
+    gap: 12px;
+  }
+  #main-content .q-screen {
+    gap: 12px;
+  }
+  .web-main:has(.q-screen) {
+    padding-block: 12px;
+  }
+  /* Very small phones: a grouped screen may scroll a little, the buttons never. */
+  #main-content .q-foot {
+    position: sticky;
+    bottom: 0;
+    padding-block: 8px 12px;
+    margin-bottom: -12px;
+    background: var(--bg, var(--web-bg));
+  }
+}
+
+#main-content .q-check {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  min-height: 44px;
+}
+
+/* --- Ajout d'objectif en trois étapes --- */
+#main-content .goal-form {
+  max-width: 560px;
+  gap: 16px;
+}
+
+.q-choices.is-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.q-choices.is-three .q-choice {
+  justify-content: center;
+  padding: 8px 6px;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.q-choice small {
+  font-weight: 500;
+  color: var(--soft, var(--web-soft));
+}
+
+.goal-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.goal-numbers label {
+  font-size: 0.875rem;
+}
+
+/* Wide screens: one compact block in the middle, the button near the question. */
+@media (min-width: 768px) and (min-height: 760px) {
+  .web-main:has(.q-screen) {
+    justify-content: center;
+  }
+
+  #main-content .q-screen {
+    flex: 0 0 auto;
+    min-height: 600px;
+  }
+}
+
+/* --- Planche des composants (/planche) --- */
+.web-main:has(.board) {
+  max-width: 1100px;
+}
+
+.board {
+  display: grid;
+  gap: 40px;
+}
+
+.board-intro {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+}
+
+.board-pair {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line, var(--web-line));
+}
+
+.board-pair > header {
+  display: grid;
+  gap: 4px;
+}
+
+.board-cols {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 860px) {
+  .board-cols {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.board-col {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.board-col[data-side='before'] {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--line, var(--web-line));
+}
+
+#main-content .board-tag {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--soft, var(--web-soft));
+}
+
+.board-col[data-side='after'] .board-tag {
+  color: var(--now-line, var(--web-now-line));
+}
+
+.board-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.board-stack,
+.board-old-fields,
+.board-old-links {
+  display: grid;
+  gap: 12px;
+}
+
+/* --- Authentication screens: one calm column, no card --- */
+.auth {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  max-width: 400px;
+  margin: clamp(8px, 6vh, 64px) auto 0;
+}
+
+.auth-head {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.auth-head svg {
+  margin-bottom: 8px;
+}
+
+.auth form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-links {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.mv :where(#main-content) .auth-links a {
+  font-weight: 650;
+}
+
+.mv .auth .k-section {
+  margin: 0;
 }

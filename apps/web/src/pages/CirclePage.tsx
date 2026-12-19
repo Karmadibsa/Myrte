@@ -1,3 +1,5 @@
+import { LoadingState } from '@myrte/ui';
+import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
@@ -445,7 +447,7 @@ function AccountCircle({ userId }: { userId: string }) {
     return (
       <section aria-labelledby="circle-title">
         <h1 id="circle-title">Cercle</h1>
-        <p role="status">Chargement du Cercle…</p>
+        <LoadingState label="Chargement du Cercle…" />
       </section>
     );
   if (error)
@@ -496,6 +498,7 @@ function AccountCircle({ userId }: { userId: string }) {
                 <strong>Lien :</strong>{' '}
                 <code>{`${window.location.origin}/cercle#invite=${encodeURIComponent(newInviteToken)}`}</code>
               </p>
+              <InviteByEmail token={newInviteToken} />
             </div>
           ) : null}
           {activeInvites.length > 0 ? (

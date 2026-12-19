@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -1236,7 +1237,7 @@ function AccountWeekPage() {
       </form>
 
       <h2>Semaine</h2>
-      {loading ? <p role="status">Chargement de la semaine…</p> : null}
+      {loading ? <LoadingState label="Chargement de la semaine…" /> : null}
       {!loading && weekLoadError ? (
         <div>
           <p role="alert">{weekLoadError}</p>

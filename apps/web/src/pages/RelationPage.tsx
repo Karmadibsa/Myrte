@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
@@ -351,7 +352,7 @@ export function RelationPage() {
     void act(() => blockUser(supabase, relationship.other_user_id), 'Personne bloquée.', true);
   }
 
-  if (loading) return <p role="status">Chargement de la relation…</p>;
+  if (loading) return <LoadingState label="Chargement de la relation…" />;
   if (error && !relationship)
     return (
       <section>

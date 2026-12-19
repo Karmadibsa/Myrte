@@ -1,3 +1,4 @@
+import { LoadingState, useUndo } from '@myrte/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   createCustomTag,
@@ -25,6 +26,8 @@ export function CustomTagsSection() {
     loading: true,
     error: null,
   });
+  const undo = useUndo();
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [label, setLabel] = useState('');
   const [tone, setTone] = useState<CustomTagTone>('plum');
   const [busy, setBusy] = useState(false);
@@ -65,7 +68,9 @@ export function CustomTagsSection() {
     };
   }, [userId]);
 
-  const tags = ownerState.ownerId === userId ? ownerState.tags : [];
+  const tags = (ownerState.ownerId === userId ? ownerState.tags : []).filter(
+    (tag) => !hiddenIds.includes(tag.id),
+  );
   const loading = ownerState.ownerId !== userId || ownerState.loading;
   const loadError = ownerState.ownerId === userId ? ownerState.error : null;
 
@@ -100,25 +105,32 @@ export function CustomTagsSection() {
     }
   }
 
-  async function onDelete(tag: CustomTagRow) {
+  function onDelete(tag: CustomTagRow) {
     if (!userId || busy || loading) return;
-    setBusy(true);
     setActionError(null);
     setStatus(null);
-    try {
-      const res = await deleteCustomTag(supabase, tag.id);
-      if (res.error) throw res.error;
-      setOwnerState((prev) =>
-        prev.ownerId === userId
-          ? { ...prev, tags: prev.tags.filter((item) => item.id !== tag.id) }
-          : prev,
-      );
-      setStatus(`Tag « ${tag.label} » supprimé.`);
-    } catch (cause) {
-      setActionError(publicErrorMessage(cause, 'activities'));
-    } finally {
-      setBusy(false);
-    }
+    // Le tag disparaît tout de suite ; il n'est supprimé pour de bon qu'au bout de 5 secondes.
+    setHiddenIds((ids) => [...ids, tag.id]);
+    const show = () => setHiddenIds((ids) => ids.filter((id) => id !== tag.id));
+    undo({
+      message: `Tag « ${tag.label} » retiré.`,
+      onUndo: show,
+      commit: async () => {
+        try {
+          const res = await deleteCustomTag(supabase, tag.id);
+          if (res.error) throw res.error;
+          setOwnerState((prev) =>
+            prev.ownerId === userId
+              ? { ...prev, tags: prev.tags.filter((item) => item.id !== tag.id) }
+              : prev,
+          );
+          setHiddenIds((ids) => ids.filter((id) => id !== tag.id));
+        } catch (cause) {
+          show();
+          setActionError(publicErrorMessage(cause, 'activities'));
+        }
+      },
+    });
   }
 
   return (
@@ -129,7 +141,7 @@ export function CustomTagsSection() {
         propres mots. Ils restent privés sur votre compte.
       </p>
 
-      {loading ? <p role="status">Chargement de vos tags personnels…</p> : null}
+      {loading ? <LoadingState label="Chargement de vos tags personnels…" /> : null}
       {loadError ? <p role="alert">{loadError}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
       {status ? <p role="status">{status}</p> : null}
@@ -147,7 +159,7 @@ export function CustomTagsSection() {
                   className="tag-del-btn"
                   disabled={busy}
                   aria-label={`Supprimer le tag ${tag.label}`}
-                  onClick={() => void onDelete(tag)}
+                  onClick={() => onDelete(tag)}
                 >
                   Retirer
                 </button>

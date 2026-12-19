@@ -55,12 +55,46 @@ export interface Tester {
   recontactConsent: boolean;
 }
 
+/** Clarté perçue d'un type de champ du design system (étape « Les champs » du formulaire final). */
+export type Clarity = 'clear' | 'unsure' | 'confusing' | 'skipped';
+
+export interface FieldClarity {
+  /** Identifiant du champ essayé (ex. `option_list`). */
+  field: string;
+  clarity: Clarity;
+  /** Le testeur a réellement manipulé le champ d'exemple avant de répondre. */
+  touched: boolean;
+}
+
+/** « Où irais-tu pour… ? » : l'onglet cité est comparé à l'onglet attendu. */
+export interface FindAnswer {
+  task: string;
+  answer: string;
+  expected: string;
+  correct: boolean;
+}
+
 export interface FinalAnswers {
   umuxNeeds: number;
   umuxEasy: number;
   liked: string;
   disliked: string;
   comment: string;
+  fields?: FieldClarity[];
+  findability?: FindAnswer[];
+}
+
+/** Part de champs jugés clairs parmi ceux qui ont été essayés, en pourcentage (null sans réponse). */
+export function clarityRate(fields: readonly FieldClarity[] | undefined): number | null {
+  const answered = (fields ?? []).filter((f) => f.clarity !== 'skipped');
+  if (answered.length === 0) return null;
+  return Math.round((100 * answered.filter((f) => f.clarity === 'clear').length) / answered.length);
+}
+
+/** Part de bonnes réponses aux questions de navigation, en pourcentage (null sans réponse). */
+export function findabilityRate(found: readonly FindAnswer[] | undefined): number | null {
+  if (!found || found.length === 0) return null;
+  return Math.round((100 * found.filter((f) => f.correct).length) / found.length);
 }
 
 /** Test guidé (missions) ou exploration libre ; « libre puis guidé » si le testeur bascule. */
@@ -260,6 +294,8 @@ export function sessionsToCsv(sessions: readonly TestSession[]): string {
     'SEQ',
     'Écrans',
     'UMUX_Lite',
+    'Champs_clairs_pct',
+    'Reperes_trouves_pct',
     'A_plu',
     'A_gêné',
     'Commentaire',
@@ -276,7 +312,14 @@ export function sessionsToCsv(sessions: readonly TestSession[]): string {
       s.status,
       s.startedAt,
     ];
-    const tail = [sum.umux, s.final?.liked ?? '', s.final?.disliked ?? '', s.final?.comment ?? ''];
+    const tail = [
+      sum.umux,
+      clarityRate(s.final?.fields),
+      findabilityRate(s.final?.findability),
+      s.final?.liked ?? '',
+      s.final?.disliked ?? '',
+      s.final?.comment ?? '',
+    ];
     if (!s.missions.length) return [[...base, '', '', '', '', '', '', '', '', '', ...tail]];
     return s.missions.map((r) => [
       ...base,

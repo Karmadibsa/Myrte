@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { settle } from './settle';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 const email = 'ptest08@myrte.local';
@@ -39,6 +40,7 @@ test.describe('first onboarding', () => {
     await expect(page).toHaveURL(/\/onboarding$/);
     await expect(page.getByRole('heading', { name: 'Configurer Myrte' })).toBeVisible();
 
+    await settle(page);
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
 

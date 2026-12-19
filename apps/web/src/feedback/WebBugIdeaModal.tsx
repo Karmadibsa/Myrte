@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { usePresence } from '@myrte/ui';
 import {
   getMyFeedbackReports,
   submitFeedbackReport,
@@ -30,6 +31,7 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
   const [error, setError] = useState<string | null>(null);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
   const [recent, setRecent] = useState<FeedbackReportRow[]>([]);
+  const presence = usePresence(open, 220);
 
   useEffect(() => {
     if (!open) return;
@@ -58,7 +60,7 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!presence.mounted) return null;
 
   const piiWarnings = detectFeedbackPiiWarnings(summary);
 
@@ -105,14 +107,20 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
   }
 
   return (
-    <div className="fb-backdrop">
+    <div className="fb-backdrop" data-presence={presence.state}>
       <button
         type="button"
         className="fb-scrim"
         aria-label="Fermer la fenêtre de retour"
         onClick={onClose}
       />
-      <div className="fb-dialog" role="dialog" aria-modal="true" aria-labelledby="fb-modal-title">
+      <div
+        className="fb-dialog"
+        data-presence={presence.state}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="fb-modal-title"
+      >
         <div className="fb-dialog-head">
           <h2 id="fb-modal-title">Bug ou idée ?</h2>
           <button

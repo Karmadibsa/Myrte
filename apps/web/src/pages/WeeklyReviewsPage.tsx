@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { Link } from 'react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findOwnWeeklyReviewReceipt, getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
@@ -1115,7 +1116,7 @@ function AccountWeeklyReviewsPage() {
         </button>
       </form>
       <h2>Bilans enregistrés</h2>
-      {reviewsLoading ? <p role="status">Chargement des bilans enregistrés…</p> : null}
+      {reviewsLoading ? <LoadingState label="Chargement des bilans enregistrés…" /> : null}
       {!reviewsLoading && reviewsError ? (
         <div>
           <p role="alert">{reviewsError}</p>

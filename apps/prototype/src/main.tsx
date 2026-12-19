@@ -1,4 +1,5 @@
 import '@myrte/ui/myrte.css';
+import '@myrte/ui/kit.css';
 import './app/app.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
