@@ -113,7 +113,8 @@ test.describe('study participant space', () => {
     await expect(page.getByText('En cours', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Me retirer de l’étude' })).toBeVisible();
 
+    // Tant que J0 n'est pas répondu, la porte de l'étude ferme le reste de l'appli.
     await page.goto('/profil');
-    await expect(page.getByRole('heading', { name: 'Profil et repères' })).toBeVisible();
+    await expect(page).toHaveURL(/\/etude\/questionnaire$/);
   });
 });

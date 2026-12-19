@@ -136,11 +136,11 @@ on conflict (participant_code) do nothing;
 
 -- Les comptes de test E2E ont déjà répondu au questionnaire J0 : sinon la porte de
 -- l'étude les enverrait sur le questionnaire au lieu de l'écran testé. PTEST03 (suivi
--- d'étude) et PTEST08 (onboarding en attente) gardent leur parcours d'arrivée.
+-- d'étude) garde son parcours d'arrivée.
 insert into private.study_questionnaire_responses(study_participant_id,milestone,kind,study_day,answers,targets,app_version)
 select sp.id,'J0','initial',0,'{}'::jsonb,'{}'::jsonb,'0.1.0'
 from private.study_participants sp
-where sp.participant_code in ('PTEST01','PTEST02','PTEST04','PTEST05','PTEST06','PTEST07')
+where sp.participant_code in ('PTEST01','PTEST02','PTEST04','PTEST05','PTEST06','PTEST07','PTEST08')
 on conflict (study_participant_id,milestone) do nothing;
 
 -- PTEST05 opted into support requests; PTEST04 may therefore ask PTEST05 for encouragement.

@@ -87,8 +87,10 @@ test.describe('private activity catalog recovery', () => {
     await page.getByRole('button', { name: 'Réessayer le chargement' }).click();
     await expect(page.getByText('Marche synthétique')).toBeVisible();
 
-    await page.getByRole('textbox', { name: 'Nom' }).fill('Activité personnalisée synthétique');
-    await page.getByRole('button', { name: 'Ajouter' }).click();
+    await page
+      .getByRole('textbox', { name: 'Nom', exact: true })
+      .fill('Activité personnalisée synthétique');
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
 
     await expect(page.getByText(/Vérifiez la liste avant de réessayer/)).toBeVisible();
     await expect(

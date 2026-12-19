@@ -107,7 +107,8 @@ test.describe('study enrolment and questionnaires', () => {
       },
     );
     await signIn(page);
-    await page.goto('/accueil');
+    // /accueil renverrait directement vers le questionnaire J0 (porte de l'étude).
+    await page.goto('/etude');
     await page.getByRole('link', { name: 'Répondre au questionnaire' }).click();
     await page.getByRole('button', { name: 'Commencer' }).click();
 
