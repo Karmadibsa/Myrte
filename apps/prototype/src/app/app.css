@@ -219,7 +219,7 @@ body {
   transition: transform var(--d-fast) var(--ease);
 }
 .mv .pill:active {
-  transform: scale(0.96);
+  transform: scale(var(--m-scale-press));
 }
 .mv .pill svg {
   width: 20px;
@@ -273,6 +273,16 @@ body {
   margin-inline: auto;
 }
 
+/* Mouvement : les durées et courbes historiques pointent vers le Motion Design System de @myrte/ui. */
+.mv {
+  --d-fast: var(--m-dur-fast);
+  --d-view: var(--m-dur-base);
+  --d-item: var(--m-dur-slow);
+  --stagger: var(--m-stagger);
+  --ease: var(--m-ease-out);
+  --spring: var(--m-spring-snappy);
+}
+
 /* Navigation : une goutte qui glisse sous l'onglet actif. */
 .mv .navbar {
   position: absolute;
@@ -322,15 +332,15 @@ body {
   border-radius: 22px;
   background: var(--now);
   transform: translateX(calc(var(--tab, 0) * 100%));
-  transition: transform 560ms var(--spring);
+  transition: transform var(--m-dur-slow) var(--spring);
 }
 .mv .drop i:nth-child(2) {
-  transition-duration: 680ms;
+  transition-duration: calc(var(--m-dur-slow) * 1.25);
   opacity: 0.55;
   scale: 0.86 0.8;
 }
 .mv .drop i:nth-child(3) {
-  transition-duration: 800ms;
+  transition-duration: calc(var(--m-dur-slow) * 1.5);
   opacity: 0.3;
   scale: 0.7 0.62;
 }
@@ -2671,4 +2681,38 @@ body {
   height: 176px;
   border-radius: 12px;
   border: 1px solid var(--line);
+}
+
+/* Retour tactile commun : même échelle d'appui que le Motion Design System. */
+.mv .go:active,
+.mv .later:active,
+.mv .option:active,
+.mv .navbar button:active {
+  transform: scale(var(--m-scale-press));
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv .drop i {
+    transition-duration: 1ms;
+  }
+}
+
+/* Petits écrans : la barre de démonstration passe à la ligne au lieu de déborder. */
+@media (max-width: 640px) {
+  .mv .demobar {
+    flex-wrap: wrap;
+    row-gap: var(--s2);
+    padding: 8px 12px;
+  }
+  .mv .demobar .seg {
+    width: 100%;
+    order: 5;
+  }
+  .mv .db-select {
+    flex: 1 1 100%;
+    order: 6;
+  }
+  .mv .db-select select {
+    flex: 1;
+    min-width: 0;
+  }
 }
