@@ -5,6 +5,7 @@ import { HomePlanBCard } from '../home/HomePlanBCard';
 import { getHomeSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { useAuth } from '../auth/AuthProvider';
 import { usePrivateRead } from '../lib/usePrivateRead';
 import { StudyHomeCard } from '../study/StudyHomeCard';
 import { requireHomeSummary, type HomeSummary } from '../home/summary-contract';
@@ -42,6 +43,11 @@ function FlexibleStartLinks() {
 export function HomePage() {
   const { data, error, phase, retry } = usePrivateRead(loadHome, homeError);
   // Compte neuf : ni séance prévue, ni résultat à saisir, ni constat — pas de compteurs ni de bilan à proposer.
+  const { user } = useAuth();
+  // Compte de moins de 7 jours : pas de bilan de la semaine à proposer tant qu'aucune séance n'existe.
+  const isNewAccount = user?.created_at
+    ? Date.now() - new Date(user.created_at).getTime() < 7 * 24 * 3600 * 1000
+    : false;
   const hasActivity = Boolean(
     data && (data.planned_next.length + data.pending_results.length > 0 || data.latest_new_trend),
   );
@@ -120,7 +126,7 @@ export function HomePage() {
                   </Link>
                 </li>
               ))}
-              {!data.weekly_review_completed && hasActivity ? (
+              {!data.weekly_review_completed && !(isNewAccount && !hasActivity) ? (
                 <li>
                   <Link to="/suivi/bilans">Faire le bilan de la semaine</Link>
                 </li>
