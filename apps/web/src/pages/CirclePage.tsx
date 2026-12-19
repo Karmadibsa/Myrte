@@ -244,11 +244,24 @@ function AccountCircle({ userId }: { userId: string }) {
       relationship.request_direction === 'outgoing',
   );
   // Une relation en cours de retrait (5 s pour annuler) n'est plus montrée comme une amie.
+  const settled = (location.state as { settled?: number; failed?: boolean } | null) ?? null;
   const leavingId = (location.state as { leaving?: string } | null)?.leaving;
   const accepted = relationships.filter(
     (relationship) =>
       relationship.relationship_status === 'accepted' && relationship.friendship_id !== leavingId,
   );
+  // Un retrait ou un blocage différé vient de se terminer : on recharge les données réelles.
+  const settledAt = settled?.settled;
+  const settledFailed = settled?.failed;
+  useEffect(() => {
+    if (!settledAt) return;
+    void (async () => {
+      await refresh();
+      if (settledFailed && activeRef.current)
+        setError('L’action sur la relation a échoué : rien n’a changé. Réessayez.');
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settledAt]);
   const supportEligible = useMemo(
     () => accepted.filter((relationship) => relationship.can_request_support),
     [accepted],

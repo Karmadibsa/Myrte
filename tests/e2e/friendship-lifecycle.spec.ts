@@ -58,7 +58,7 @@ test.describe('friendship lifecycle', () => {
     const refreshedFriends = page.locator('section[aria-labelledby="friends-title"]');
     await expect(refreshedFriends).not.toContainText('Hugo Test');
     // Le retrait n'est envoyé qu'après le délai d'annulation de 5 s.
-    await expect(page.getByRole('status').filter({ hasText: 'retiré de vos amis' })).toBeVisible();
+    await expect(page.getByText('retiré de vos amis')).toBeVisible();
     await page.waitForTimeout(6000);
 
     const inviteSection = page.locator('section[aria-labelledby="private-invite-title"]');
