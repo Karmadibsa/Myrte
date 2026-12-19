@@ -152,7 +152,8 @@ export function WebBugIdeaModal({
         routePath: sanitizeRoutePath(routePath),
         category,
         severity,
-        summary: summary.trim(),
+        // Le titre ouvre le résumé : l'admin le voit sans changer la liste de triage.
+        summary: `${title.trim()} — ${summary.trim()}`.slice(0, 1000),
         metadata: {
           title: title.trim().slice(0, 80),
           viewport: `${window.innerWidth}x${window.innerHeight}`,
