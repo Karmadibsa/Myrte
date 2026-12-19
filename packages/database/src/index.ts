@@ -24,5 +24,6 @@ export * from './dataExports';
 export * from './push';
 
 export * from './v2';
+export * from './social-v2';
 
 export * from './bodyMetrics';

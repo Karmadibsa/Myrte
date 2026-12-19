@@ -13,6 +13,7 @@ import { OnboardingPage } from '../pages/OnboardingPage';
 import { WeekPage } from '../pages/WeekPage';
 import { WeeklyReviewsPage } from '../pages/WeeklyReviewsPage';
 import { TrendsPage } from '../pages/TrendsPage';
+import { CircleFeedPage } from '../circle-feed/CircleFeedPage';
 import { CirclePage } from '../pages/CirclePage';
 import { SessionPage } from '../pages/SessionPage';
 import { HistoryPage } from '../pages/HistoryPage';
@@ -149,6 +150,7 @@ export const router = createBrowserRouter([
                   { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
                   { path: '/suivi/tendances', element: <TrendsPage /> },
                   { path: '/cercle', element: <CirclePage /> },
+                  { path: '/cercle/fil', element: <CircleFeedPage /> },
                   { path: '/cercle/:relationId', element: <RelationPage /> },
                   { path: '/reglages', element: <SettingsHubPage /> },
                   { path: '/profil', element: <ProfilePage /> },

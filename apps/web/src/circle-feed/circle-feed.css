@@ -1,0 +1,185 @@
+/* Fil du Cercle : cartes calmes, un seul accent, cibles tactiles de 44 px minimum. */
+.cf-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+}
+.cf-stack {
+  display: grid;
+  gap: 16px;
+}
+.cf-card,
+.cf-post,
+.cf-card-lite {
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #e5e2ee);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+.cf-card-lite {
+  padding: 8px 16px;
+}
+.cf-post-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.cf-post-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 16px;
+}
+.cf-post-photo {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  max-height: 480px;
+  object-fit: cover;
+}
+.cf-post-actions,
+.cf-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cf-muted {
+  color: var(--ink-2, #5b5670);
+  font-size: 13px;
+  margin: 0;
+}
+.cf-tag {
+  font-size: 13px;
+  color: var(--ink-2, #5b5670);
+  border: 1px solid var(--line, #e5e2ee);
+  border-radius: 8px;
+  padding: 0 8px;
+}
+.cf-comments {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line, #e5e2ee);
+  padding-top: 8px;
+}
+.cf-comment {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.cf-comment p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cf-comment-form {
+  display: grid;
+  gap: 8px;
+}
+.cf-field,
+.cf-inline-field {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.cf-inline-field {
+  min-width: 120px;
+}
+.cf-page textarea,
+.cf-page input:not([type='checkbox']):not([type='range']):not([type='file']),
+.cf-page select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line, #c9c5d6);
+  border-radius: 12px;
+  font: inherit;
+  background: var(--bg, #fff);
+  color: inherit;
+}
+.cf-check {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.cf-check input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.cf-file-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px dashed var(--line, #c9c5d6);
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.cf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+input:focus-visible + .cf-file-btn,
+.cf-file-btn:focus-within {
+  outline: 2px solid var(--accent, #4727a8);
+  outline-offset: 2px;
+}
+.cf-participant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.cf-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line, #e5e2ee);
+  overflow: hidden;
+}
+.cf-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent, #4727a8);
+  transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+.cf-num {
+  font-variant-numeric: tabular-nums;
+}
+.cf-bingo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.cf-cell {
+  min-height: 56px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line, #c9c5d6);
+  background: var(--card, #fff);
+  font: inherit;
+  cursor: pointer;
+}
+.cf-cell-on {
+  border-color: var(--accent, #4727a8);
+  background: color-mix(in srgb, var(--accent, #4727a8) 12%, transparent);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf-bar span {
+    transition: none;
+  }
+}
