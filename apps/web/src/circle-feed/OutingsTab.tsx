@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActionButton, EmptyState, InlineNotice, LoadingState } from '@myrte/ui';
 import {
   createOuting,
-  getCommunes,
   joinOuting,
   leaveOuting,
   searchOutings,
@@ -11,21 +10,21 @@ import {
 import { supabase } from '../lib/supabase';
 import { socialErrorMessage } from '../lib/social-errors';
 import { WEEKDAYS, weekdayLabel } from './helpers';
+import { CommunePicker, type PickedCommune } from './CommunePicker';
 
-type Commune = { id: string; name: string; department: string };
+const NANCY: PickedCommune = { id: '54395', name: 'Nancy', department: '54' };
 type Activity = { id: string; label: string };
 const RADII = [5, 10, 15, 25, 50, 100];
 
 export function OutingsTab() {
-  const [communes, setCommunes] = useState<Commune[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [commune, setCommune] = useState('nancy');
+  const [commune, setCommune] = useState<PickedCommune>(NANCY);
   const [radius, setRadius] = useState(15);
   const [results, setResults] = useState<OutingResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: '',
-    commune: 'nancy',
+    commune: NANCY,
     weekday: 3,
     time: '18:30',
     activity: '',
@@ -35,7 +34,6 @@ export function OutingsTab() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void getCommunes(supabase).then(({ data }) => setCommunes((data ?? []) as Commune[]));
     void supabase
       .from('activity_types')
       .select('id,label')
@@ -50,7 +48,7 @@ export function OutingsTab() {
 
   const search = useCallback(async () => {
     setResults(null);
-    const { data, error: err } = await searchOutings(supabase, commune, radius);
+    const { data, error: err } = await searchOutings(supabase, commune.id, radius);
     if (err) {
       setError(socialErrorMessage(err));
       setResults([]);
@@ -77,7 +75,7 @@ export function OutingsTab() {
     setBusy(true);
     const { error: err } = await createOuting(supabase, {
       title: form.title,
-      communeId: form.commune,
+      communeId: form.commune.id,
       weekday: form.weekday,
       startTime: form.time,
       activityTypeId: form.activity,
@@ -94,16 +92,7 @@ export function OutingsTab() {
     <div className="cf-stack">
       <section className="cf-card" aria-label="Chercher une sortie">
         <div className="cf-row">
-          <label className="cf-inline-field">
-            <span>Ville</span>
-            <select value={commune} onChange={(e) => setCommune(e.target.value)}>
-              {communes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <CommunePicker label="Ville" value={commune} onChange={setCommune} />
           <label className="cf-inline-field">
             <span>Rayon</span>
             <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
@@ -176,19 +165,11 @@ export function OutingsTab() {
             />
           </label>
           <div className="cf-row">
-            <label className="cf-inline-field">
-              <span>Ville</span>
-              <select
-                value={form.commune}
-                onChange={(e) => setForm({ ...form, commune: e.target.value })}
-              >
-                {communes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <CommunePicker
+              label="Ville"
+              value={form.commune}
+              onChange={(c) => setForm({ ...form, commune: c })}
+            />
             <label className="cf-inline-field">
               <span>Jour</span>
               <select

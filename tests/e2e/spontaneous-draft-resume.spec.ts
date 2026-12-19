@@ -14,7 +14,7 @@ test.describe('resumable spontaneous activity', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
 
     await page.goto('/seances/spontanee');
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await page.getByLabel('Durée réelle (min)').fill('27');
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toBeVisible();
@@ -47,7 +47,7 @@ test.describe('resumable spontaneous activity', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
 
     await page.goto('/seances/spontanee');
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
 
     await page.getByLabel('Durée réelle (min)').fill('29');
     await page.getByLabel('Distance réelle (m)').fill('6400');

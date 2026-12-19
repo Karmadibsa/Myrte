@@ -97,8 +97,12 @@ body {
 
 .mv.admin-shell {
   min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
+}
+
+.mv.admin-shell > .admin-main {
+  flex: 1 1 auto;
 }
 
 .admin-top {
@@ -108,7 +112,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 20px;
+  gap: 4px 20px;
   padding: 12px 24px;
   background: color-mix(in srgb, var(--bg, var(--admin-bg)) 90%, transparent);
   backdrop-filter: blur(12px);
@@ -133,12 +137,31 @@ body {
   margin-left: 4px;
 }
 
+.admin-brand {
+  order: 1;
+}
+
+.admin-top-actions {
+  order: 2;
+  margin-left: auto;
+}
+
+/* Le menu occupe sa propre ligne et défile sur le côté : l'en-tête garde 2 lignes à toute largeur. */
 .admin-nav {
+  order: 3;
+  flex: 1 1 100%;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
-  margin-right: auto;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+
+.admin-nav a {
+  flex: 0 0 auto;
 }
 
 .admin-nav a {
@@ -427,6 +450,10 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
     padding: 10px 14px;
   }
 
+  .admin-brand small {
+    display: none;
+  }
+
   .admin-main {
     padding: 16px 14px 40px;
   }
@@ -675,7 +702,8 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
 
 .home-todo {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 0;
+  list-style: none;
   display: grid;
   gap: 6px;
 }
@@ -807,4 +835,56 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
   margin: 0;
   color: var(--ink-2, var(--admin-muted));
   font-size: 0.875rem;
+}
+
+.pill-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+  margin-left: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Sankey : sur téléphone, les barres des issues remplacent le schéma (texte lisible, zéro défilement latéral). */
+.flow-compact {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 10px;
+}
+
+.flow-compact li {
+  display: grid;
+  gap: 4px;
+}
+
+.flow-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--off, #eceaf3);
+  overflow: hidden;
+}
+
+.flow-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+@media (max-width: 640px) {
+  .flow-wide {
+    display: none;
+  }
+
+  .flow-compact {
+    display: grid;
+  }
 }

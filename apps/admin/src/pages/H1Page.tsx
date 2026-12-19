@@ -1,9 +1,15 @@
 import { useCallback, useState } from 'react';
-import { getAdminH1Classification, getAdminH1WeeklyMetrics } from '@myrte/database';
+import {
+  getAdminH1Classification,
+  getAdminH1WeeklyMetrics,
+  type AdminH1Category,
+} from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import { requireAdminRows } from '../auth/admin-read-payload';
 import { mondayForH1Date } from './h1-week-start';
+import { FilterPills } from './FilterPills';
+import { applyFilter, toggleInSet } from './admin-filter';
 
 type Row = {
   participant_code: string;
@@ -32,6 +38,7 @@ function H1Classification() {
     return parseH1(result.data);
   }, []);
   const { phase, data, error, retry } = useAdminRead(load, 'h1-classification');
+  const [categories, setCategories] = useState<ReadonlySet<AdminH1Category>>(new Set());
   return (
     <section aria-labelledby="h1-class-title">
       <h2 id="h1-class-title">Classement à J28</h2>
@@ -51,13 +58,17 @@ function H1Classification() {
             H1 est soutenue si au moins 5 cas sont évaluables et que plus de la moitié sont
             favorables.
           </p>
-          <ul>
-            {(Object.keys(H1_CATEGORY_LABEL) as (keyof typeof H1_CATEGORY_LABEL)[]).map((key) => (
-              <li key={key}>
-                {H1_CATEGORY_LABEL[key]} : {data.counts[key] ?? 0}
-              </li>
-            ))}
-          </ul>
+          <FilterPills
+            legend="Filtrer par catégorie"
+            options={(Object.keys(H1_CATEGORY_LABEL) as AdminH1Category[]).map((key) => ({
+              value: key,
+              label: H1_CATEGORY_LABEL[key],
+              count: data.counts[key] ?? 0,
+            }))}
+            selected={categories}
+            onToggle={(v) => setCategories((cur) => toggleInSet(cur, v))}
+            onClear={() => setCategories(new Set())}
+          />
           {data.participants.length === 0 ? (
             <p>Aucun participant à classer pour l’instant.</p>
           ) : (
@@ -70,7 +81,7 @@ function H1Classification() {
                 </tr>
               </thead>
               <tbody>
-                {data.participants.map((p) => (
+                {applyFilter(data.participants, categories, (p) => p.category).map((p) => (
                   <tr key={p.participant_code}>
                     <td>{p.participant_code}</td>
                     <td>{H1_CATEGORY_LABEL[p.category]}</td>

@@ -36,7 +36,7 @@ function Sankey({ layout, sankey }: { layout: FlowLayout; sankey: AdminGroupSank
     <>
       <svg
         viewBox={`-4 -4 ${layout.width + 8} ${layout.height + 8}`}
-        className="flow-svg"
+        className="flow-svg flow-wide"
         role="group"
         aria-label="Du prévu au réel, en trois colonnes : séances, contexte du jour, issue"
       >
@@ -87,6 +87,22 @@ function Sankey({ layout, sankey }: { layout: FlowLayout; sankey: AdminGroupSank
           </g>
         ))}
       </svg>
+      <ul className="flow-compact" aria-label="Issues des séances">
+        {layout.nodes
+          .filter((n) => n.column === 2)
+          .map((n) => (
+            <li key={n.id}>
+              <span>
+                {n.label} : {n.value} ({sharePct(n.value, layout.total)} %)
+              </span>
+              <span className="flow-bar" aria-hidden="true">
+                <span
+                  style={{ width: `${sharePct(n.value, layout.total)}%`, background: n.tone }}
+                />
+              </span>
+            </li>
+          ))}
+      </ul>
       {node ? (
         <p role="status" className="flow-detail">
           <strong>{node.label}</strong> : {node.value} séances sur {layout.total} (

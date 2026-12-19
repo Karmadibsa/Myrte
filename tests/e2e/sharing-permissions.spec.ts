@@ -47,6 +47,7 @@ test.describe('sharing permissions', () => {
         try {
           await page.goto('/parametres/confidentialite');
           await expect(friends).toBeVisible();
+          await expect(friends).toBeEnabled();
           if ((await friends.isChecked()) !== initialFriends) {
             await friends.click();
             await expect.poll(() => friends.isChecked()).toBe(initialFriends);
@@ -60,6 +61,7 @@ test.describe('sharing permissions', () => {
 
     await page.reload();
     await expect(friends).toBeVisible();
+    await expect(friends).toBeEnabled();
     if (initialFriends) {
       await expect(friends).toBeChecked();
       await expect(closeFriends).toBeEnabled();

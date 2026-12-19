@@ -2713,7 +2713,7 @@ body {
 }
 
 /* Petits écrans : le bandeau questionnaire tient sur une ligne pour garder l'action du jour au-dessus de la navigation. */
-@media (max-width: 640px) {
+@container app (max-width: 640px) {
   .mv .qbanner {
     flex-wrap: nowrap;
     gap: var(--s2);
