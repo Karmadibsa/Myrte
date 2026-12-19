@@ -4,12 +4,24 @@ import type { DayCondition } from '@myrte/domain';
 
 export type { DayCondition };
 
+/** Réponses à « Sans cette possibilité d'adaptation, qu'auriez-vous probablement fait ? » (0134). */
+export const COUNTERFACTUAL_ANSWERS = [
+  { value: 'as_planned', label: 'Réalisé la séance comme prévu' },
+  { value: 'adapted_other', label: 'Adapté la séance autrement' },
+  { value: 'postponed', label: 'Reporté la séance' },
+  { value: 'cancelled', label: 'Annulé la séance' },
+  { value: 'unknown', label: 'Je ne sais pas' },
+  { value: 'no_answer', label: 'Je préfère ne pas répondre' },
+] as const;
+export type CounterfactualAnswer = (typeof COUNTERFACTUAL_ANSWERS)[number]['value'];
+
 export interface SessionPlanBUpdate {
   id: string;
   plan_b_description: string | null;
   used_plan_b: boolean;
   day_conditions: DayCondition[];
   counterfactual_saved: boolean;
+  counterfactual_answer: CounterfactualAnswer | null;
   result_status: string | null;
 }
 
@@ -69,14 +81,14 @@ export async function activateSessionPlanB(
     sessionId: string;
     dayConditions?: DayCondition[] | null;
     markCompleted?: boolean;
-    counterfactualSaved?: boolean;
+    counterfactualAnswer?: CounterfactualAnswer | null;
   },
 ) {
   return client.rpc('activate_session_plan_b', {
     p_session_id: input.sessionId,
     p_day_conditions: input.dayConditions ?? null,
     p_mark_completed: input.markCompleted ?? false,
-    p_counterfactual_saved: input.counterfactualSaved ?? false,
+    p_counterfactual_answer: input.counterfactualAnswer ?? null,
   });
 }
 

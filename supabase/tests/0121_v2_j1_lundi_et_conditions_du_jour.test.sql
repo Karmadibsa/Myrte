@@ -146,7 +146,7 @@ select is(
 
 select is(
   (public.activate_session_plan_b('33333333-3333-4333-8333-333333330123',
-    array['low_motivation'], false, false))->'day_conditions',
+    array['low_motivation'], false, null))->'day_conditions',
   '["low_motivation"]'::jsonb,
   'activating Plan B takes the closed list too');
 

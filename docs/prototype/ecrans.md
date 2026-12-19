@@ -110,7 +110,7 @@ La carte passe au vert et demande « C'était comme prévu ? » avec 3 réponses
 - **Adaptée :** tiroir en 3 touches maximum :
   - ce qui a changé (plus courte, plus douce, en EF au lieu du fractionné, autre sport) ;
   - les conditions du jour (météo, retard travail, fatigue, légère gêne), facultatives ;
-  - la case « Sans cette adaptation, j'aurais probablement annulé ».
+  - la question neutre « Sans cette possibilité d'adaptation, qu'auriez-vous probablement fait ? » (6 réponses, facultative).
 - **Ensuite, en option :** le ressenti de −5 à +5, une photo, et la carte visuelle à partager.
 
 ### « Pas ce soir » : 4 choix, sans culpabilité
