@@ -771,3 +771,13 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.demo-banner {
+  margin: 0;
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 0.875rem;
+  background: var(--st-planb-wash, #fff3d6);
+  color: var(--ink, #1b1530);
+  border-bottom: 1px solid var(--line, #e5e0f2);
+}

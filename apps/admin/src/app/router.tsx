@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createBrowserRouter, Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { signOut } from '@myrte/database';
 import { MoonIcon, MyrteFlower, SunIcon } from '@myrte/ui';
-import { supabase } from '../lib/supabase';
+import { IS_DEMO, supabase } from '../lib/supabase';
 import { useAdminTheme } from './useAdminTheme';
 import { AdminAal2Gate, AdminRoleGate, useAdminRoles } from '../auth/AdminAal2Gate';
 import { SignInPage } from '../pages/SignInPage';
@@ -67,6 +67,12 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Aller au contenu principal
       </a>
+      {IS_DEMO ? (
+        <p className="demo-banner" role="note">
+          <strong>Données fictives.</strong> Démonstration de l’administration : aucune donnée
+          réelle, les actions ne sont pas conservées.
+        </p>
+      ) : null}
       <header className="admin-top">
         <Link to="/" className="admin-brand">
           <MyrteFlower size={30} />
