@@ -68,7 +68,7 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
   }
 
   if (loadError)
-    return <p role="alert">Votre suivi du poids n’a pas pu être chargé. Rechargez la page.</p>;
+    return <p role="alert">Ton suivi du poids n’a pas pu être chargé. Recharge la page.</p>;
   if (!state) return <p role="status">Chargement…</p>;
 
   if (!state.consent) {
