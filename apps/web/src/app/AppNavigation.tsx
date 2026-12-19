@@ -56,10 +56,11 @@ const sections: readonly Section[] = [
   {
     id: 'bilan',
     label: 'Bilan',
-    to: '/suivi/bilans',
+    to: '/suivi',
     Icon: BarChartIcon,
     prefixes: ['/suivi'],
     subs: [
+      { to: '/suivi', label: 'Vue d’ensemble' },
       { to: '/suivi/bilans', label: 'Bilans' },
       { to: '/suivi/tendances', label: 'Tendances' },
       { to: '/suivi/historique', label: 'Historique' },
