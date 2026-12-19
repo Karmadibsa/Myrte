@@ -23,6 +23,9 @@ import { SpontaneousSessionPage } from '../pages/SpontaneousSessionPage';
 import { RelationPage } from '../pages/RelationPage';
 import { PrivacySettingsPage } from '../pages/PrivacySettingsPage';
 import { NotificationSettingsPage } from '../pages/NotificationSettingsPage';
+import { BODY_METRICS_ENABLED } from '../body-metrics/enabled';
+import { BodyMetricsPage } from '../pages/BodyMetricsPage';
+import { BilanPage } from '../pages/BilanPage';
 import { StudyPage } from '../pages/StudyPage';
 import { StudyQuestionnairePage } from '../pages/StudyQuestionnairePage';
 import { GoalsPage } from '../pages/GoalsPage';
@@ -142,6 +145,7 @@ export const router = createBrowserRouter([
                   { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
                   { path: '/seances/:sessionId', element: <SessionPage /> },
                   { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
+                  { path: '/suivi', element: <BilanPage /> },
                   { path: '/suivi/historique', element: <HistoryPage /> },
                   { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
                   { path: '/suivi/tendances', element: <TrendsPage /> },
@@ -150,6 +154,9 @@ export const router = createBrowserRouter([
                   { path: '/cercle/:relationId', element: <RelationPage /> },
                   { path: '/reglages', element: <SettingsHubPage /> },
                   { path: '/profil', element: <ProfilePage /> },
+                  ...(BODY_METRICS_ENABLED
+                    ? [{ path: '/profil/poids', element: <BodyMetricsPage /> }]
+                    : []),
                   { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
                   { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
                   { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
