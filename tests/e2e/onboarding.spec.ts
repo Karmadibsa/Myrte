@@ -45,7 +45,6 @@ test.describe('first onboarding', () => {
     expect(axe.violations).toEqual([]);
 
     await page.getByLabel('Nom ou pseudo').fill('Sam E2E');
-    await page.getByLabel('Identifiant social').fill('PTEST08_E2E');
     await page.getByLabel('Situation actuelle').selectOption('irregular');
     await page
       .getByLabel('Pourquoi souhaitez-vous bouger davantage ?')
@@ -58,7 +57,6 @@ test.describe('first onboarding', () => {
     await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Nom ou pseudo')).toHaveValue('Sam E2E');
-    await expect(page.getByLabel('Identifiant social')).toHaveValue('PTEST08_E2E');
     await expect(page.getByLabel('Situation actuelle')).toHaveValue('irregular');
     await expect(page.getByLabel('Pourquoi souhaitez-vous bouger davantage ?')).toHaveValue(
       'Trouver une pratique qui reste réaliste même quand la semaine change.',
@@ -145,7 +143,7 @@ test.describe('first onboarding', () => {
     await page.goto('/profil');
     await expect(page.getByRole('heading', { name: 'Profil et repères' })).toBeVisible();
     await expect(page.getByLabel('Nom ou pseudo')).toHaveValue('Sam E2E');
-    await expect(page.getByLabel('Identifiant social')).toHaveValue('ptest08_e2e');
+    await expect(page.getByLabel('Identifiant social')).toHaveValue('');
     await expect(page.getByLabel('Minimum réaliste')).toHaveValue('1');
     await expect(page.getByLabel('Rythme normal')).toHaveValue('2');
   });

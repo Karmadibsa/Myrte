@@ -416,7 +416,7 @@ function ScopedOnboardingPage() {
       setError({
         code: 'validation',
         message:
-          'Vérifiez les champs, le rythme hebdomadaire et l’identifiant social avant de continuer.',
+          'Vérifiez les champs, votre situation actuelle et le rythme hebdomadaire avant de continuer.',
       });
       return;
     }
@@ -661,22 +661,10 @@ function ScopedOnboardingPage() {
           </p>
           <p>
             <label>
-              Identifiant social{' '}
-              <input
-                name="socialHandle"
-                minLength={3}
-                maxLength={30}
-                pattern="[A-Za-z0-9_-]+"
-                value={draft.socialHandle}
-                onChange={(event) => updateDraft({ socialHandle: event.target.value })}
-              />
-            </label>
-          </p>
-          <p>
-            <label>
               Situation actuelle{' '}
               <select
                 name="currentSituation"
+                required
                 value={draft.currentSituation}
                 onChange={(event) =>
                   updateDraft({
@@ -684,6 +672,9 @@ function ScopedOnboardingPage() {
                   })
                 }
               >
+                <option value="" disabled>
+                  Choisissez…
+                </option>
                 <option value="starting">Je commence</option>
                 <option value="restarting">Je reprends</option>
                 <option value="irregular">Ma pratique est irrégulière</option>
