@@ -83,10 +83,8 @@ test.describe('offline replay response must confirm its write', () => {
     try {
       await page.evaluate(() => window.dispatchEvent(new Event('myrte:offline-queue-changed')));
       const syncStatus = page.getByRole('complementary', { name: 'État de synchronisation' });
-      await expect(
-        syncStatus.getByRole('button', { name: 'Synchroniser maintenant' }),
-      ).toBeVisible();
-      await syncStatus.getByRole('button', { name: 'Synchroniser maintenant' }).click();
+      // La synchronisation est lancée automatiquement en ligne : la saisie arrive
+      // directement à l'état « non confirmée », sans étape manuelle intermédiaire.
 
       await expect(
         syncStatus.getByText('Myrte n’a pas pu confirmer que cette saisie a été enregistrée', {

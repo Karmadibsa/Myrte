@@ -46,6 +46,7 @@ test.describe('personal export navigation safety', () => {
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
     await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/parametres/donnees');
     try {
       await page.getByRole('button', { name: 'Télécharger mon export JSON' }).click();

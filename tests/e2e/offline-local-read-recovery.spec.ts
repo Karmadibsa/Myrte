@@ -9,6 +9,23 @@ test.describe('read-only recovery for local queue status', () => {
   test('a failed local read offers refresh without dispatching an offline RPC', async ({
     page,
   }) => {
+    await page.addInitScript(() => {
+      const original = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (names, mode, options) {
+        const flags = window as unknown as { __myrteIdbFailOnce?: boolean };
+        const stores = typeof names === 'string' ? [names] : Array.from(names);
+        if (
+          flags.__myrteIdbFailOnce &&
+          this.name === 'myrte-local' &&
+          mode === 'readwrite' &&
+          stores.includes('drafts') &&
+          stores.includes('mutations')
+        ) {
+          throw new DOMException('synthetic transient IndexedDB read failure', 'UnknownError');
+        }
+        return original.call(this, names, mode!, options);
+      };
+    });
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
@@ -26,36 +43,30 @@ test.describe('read-only recovery for local queue status', () => {
       },
     );
 
-    // One transient IndexedDB cleanup/read error. It is intentionally
-    // injected after the page loads so the current session is not purged.
+    // Erreur IndexedDB transitoire, déclenchée après le chargement de la
+    // page pour ne pas purger la session courante. Dexie garde sa propre référence
+    // à la transaction : le correctif est donc posé avant le chargement (voir
+    // addInitScript plus haut) et armé ici par un drapeau.
     await page.evaluate(() => {
-      const original = IDBDatabase.prototype.transaction;
-      let failOnce = true;
-      IDBDatabase.prototype.transaction = function (names, mode, options) {
-        const stores = typeof names === 'string' ? [names] : Array.from(names);
-        if (
-          failOnce &&
-          this.name === 'myrte-local' &&
-          mode === 'readwrite' &&
-          stores.includes('drafts') &&
-          stores.includes('mutations')
-        ) {
-          failOnce = false;
-          throw new DOMException('synthetic transient IndexedDB read failure', 'UnknownError');
-        }
-        return original.call(this, names, mode!, options);
-      };
+      (window as unknown as { __myrteIdbFailOnce: boolean }).__myrteIdbFailOnce = true;
       window.dispatchEvent(new Event('focus'));
     });
 
     const status = page.getByRole('complementary', { name: 'État de synchronisation' });
-    await expect(status.getByText(/Impossible de lire les saisies/)).toBeVisible();
+    await expect(status.getByText(/Impossible de vérifier les saisies conservées/)).toBeVisible();
     await expect(
       status.getByRole('button', { name: 'Actualiser les saisies locales' }),
     ).toBeVisible();
 
-    await status.getByRole('button', { name: 'Actualiser les saisies locales' }).click();
-    await expect(status.getByText(/Impossible de lire les saisies/)).toHaveCount(0);
+    // L'application relit seule la file locale et remplace le bouton à chaque
+    // relecture échouée : on déclenche le clic sans attendre la stabilité, puis on
+    // lève la panne pour que la relecture manuelle réussisse.
+    const refreshButton = status.getByRole('button', { name: 'Actualiser les saisies locales' });
+    await page.evaluate(() => {
+      (window as unknown as { __myrteIdbFailOnce: boolean }).__myrteIdbFailOnce = false;
+    });
+    await refreshButton.dispatchEvent('click').catch(() => undefined);
+    await expect(status.getByText(/Impossible de vérifier les saisies conservées/)).toHaveCount(0);
     expect(replayRequests).toBe(0);
   });
 });

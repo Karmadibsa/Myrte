@@ -11,6 +11,7 @@ test.describe('offline safety', () => {
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
     await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\/connexion$/);
   });
 
   test('offline shell states that queued data is local rather than server-saved', async ({

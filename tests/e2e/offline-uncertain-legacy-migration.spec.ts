@@ -86,8 +86,8 @@ test.describe('legacy uncertain offline attempts must not replay', () => {
     try {
       await page.evaluate(() => window.dispatchEvent(new Event('myrte:offline-queue-changed')));
       const status = page.getByRole('complementary', { name: 'État de synchronisation' });
-      await expect(status.getByRole('button', { name: 'Synchroniser maintenant' })).toBeVisible();
-      await status.getByRole('button', { name: 'Synchroniser maintenant' }).click();
+      // La synchronisation est lancée automatiquement en ligne : la saisie arrive
+      // directement à l'état « non confirmée », sans étape manuelle intermédiaire.
       await expect(
         status.getByRole('button', { name: 'Vérifier cet enregistrement sur le serveur' }),
       ).toBeVisible();
