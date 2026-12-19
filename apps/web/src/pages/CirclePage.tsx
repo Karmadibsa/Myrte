@@ -733,10 +733,43 @@ function AccountCircle({ userId }: { userId: string }) {
           </section>
         ) : null}
 
+<<<<<<< HEAD
         <p className="circle-card">
           Vous gérez les personnes bloquées dans{' '}
           <Link to="/parametres/confidentialite">Confidentialité</Link>.
         </p>
+=======
+        <details className="circle-card circle-blocked">
+          <summary>Personnes bloquées ({blockedUsers.length})</summary>
+          <section aria-labelledby="blocked-title">
+            <h2 id="blocked-title">Personnes bloquées</h2>
+            {blockedUsers.length === 0 ? (
+              <p>Vous n’avez bloqué personne.</p>
+            ) : (
+              <ul>
+                {blockedUsers.map((blocked) => (
+                  <li key={blocked.blocked_user_id}>
+                    {blocked.display_name} — bloqué le{' '}
+                    {new Date(blocked.blocked_at).toLocaleDateString('fr-FR')}{' '}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void runAction(
+                          () => unblockUser(supabase, blocked.blocked_user_id),
+                          'Personne débloquée.',
+                        )
+                      }
+                    >
+                      Débloquer
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </details>
+>>>>>>> origin/dev
 
         <section aria-labelledby="support-title">
           <h2 id="support-title">J’aurais bien besoin d’un encouragement</h2>
