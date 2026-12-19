@@ -1056,3 +1056,11 @@ body {
     box-sizing: border-box;
   }
 }
+
+/* Pied de page aligné sur le contenu (la colonne de contenu a 20 px de marge intérieure). */
+@media (min-width: 1000px) {
+  .web-foot nav {
+    padding-inline: 20px;
+    box-sizing: border-box;
+  }
+}
