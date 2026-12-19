@@ -54,3 +54,7 @@ verify_jwt = false
 [functions.send-emails]
 # Worker serveur à serveur (Resend), authentifié par x-myrte-worker-secret comme send-notifications.
 verify_jwt = false
+
+[functions.purge-orphan-photos]
+# Worker serveur à serveur, authentifié par x-myrte-worker-secret (comme send-emails).
+verify_jwt = false
