@@ -1,3 +1,4 @@
+import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
@@ -496,6 +497,7 @@ function AccountCircle({ userId }: { userId: string }) {
                 <strong>Lien :</strong>{' '}
                 <code>{`${window.location.origin}/cercle#invite=${encodeURIComponent(newInviteToken)}`}</code>
               </p>
+              <InviteByEmail token={newInviteToken} />
             </div>
           ) : null}
           {activeInvites.length > 0 ? (

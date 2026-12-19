@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(15);
 
 select has_function('public', 'admin_list_feedback_reports', array['text', 'integer'], 'admin_list_feedback_reports RPC exists');
 select has_function('public', 'admin_update_feedback_report_status', array['uuid', 'text'], 'admin_update_feedback_report_status RPC exists');
@@ -123,6 +123,28 @@ select throws_ok(
   '42501',
   null,
   'anon role cannot execute admin_list_feedback_reports'
+);
+
+-- Test négatif : un rôle admin révoqué ne lit ni ne modifie plus les retours.
+reset role;
+update private.admin_roles
+   set active = false, revoked_at = now()
+ where user_id = '22222222-2222-4222-8222-222222220102';
+set local role authenticated;
+set local request.jwt.claim.role = 'authenticated';
+set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222220102';
+
+select throws_ok(
+  $$select public.admin_list_feedback_reports()$$,
+  '42501', 'admin_forbidden', 'revoked admin role cannot list feedback reports'
+);
+select throws_ok(
+  $$select public.admin_update_feedback_report_status('44444444-4444-4444-8444-444444440102','resolved')$$,
+  '42501', 'admin_forbidden', 'revoked admin role cannot update feedback report status'
+);
+select throws_ok(
+  $$select count(*) from public.feedback_reports$$,
+  '42501', null, 'revoked admin has no direct table access to feedback_reports'
 );
 
 select * from finish();
