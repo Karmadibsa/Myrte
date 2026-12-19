@@ -473,24 +473,23 @@ begin
 end;
 $$;
 
-do $$
-declare
-  f text;
-begin
-  foreach f in array array[
-    'public.set_comment_mode(text)',
-    'public.create_post(text,public.post_visibility)',
-    'public.update_post(uuid,text,public.post_visibility)',
-    'public.delete_post(uuid)',
-    'public.create_comment(uuid,text,boolean)',
-    'public.update_comment(uuid,text)',
-    'public.delete_comment(uuid)',
-    'public.get_feed(integer,timestamptz)',
-    'public.get_post_comments(uuid)'
-  ] loop
-    execute format('revoke all on function %s from public, anon, authenticated', f);
-    execute format('grant execute on function %s to authenticated', f);
-  end loop;
-end $$;
+revoke all on function public.set_comment_mode(text) from public, anon, authenticated;
+grant execute on function public.set_comment_mode(text) to authenticated;
+revoke all on function public.create_post(text,public.post_visibility) from public, anon, authenticated;
+grant execute on function public.create_post(text,public.post_visibility) to authenticated;
+revoke all on function public.update_post(uuid,text,public.post_visibility) from public, anon, authenticated;
+grant execute on function public.update_post(uuid,text,public.post_visibility) to authenticated;
+revoke all on function public.delete_post(uuid) from public, anon, authenticated;
+grant execute on function public.delete_post(uuid) to authenticated;
+revoke all on function public.create_comment(uuid,text,boolean) from public, anon, authenticated;
+grant execute on function public.create_comment(uuid,text,boolean) to authenticated;
+revoke all on function public.update_comment(uuid,text) from public, anon, authenticated;
+grant execute on function public.update_comment(uuid,text) to authenticated;
+revoke all on function public.delete_comment(uuid) from public, anon, authenticated;
+grant execute on function public.delete_comment(uuid) to authenticated;
+revoke all on function public.get_feed(integer,timestamptz) from public, anon, authenticated;
+grant execute on function public.get_feed(integer,timestamptz) to authenticated;
+revoke all on function public.get_post_comments(uuid) from public, anon, authenticated;
+grant execute on function public.get_post_comments(uuid) to authenticated;
 
 commit;

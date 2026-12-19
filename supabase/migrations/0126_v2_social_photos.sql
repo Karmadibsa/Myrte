@@ -145,20 +145,14 @@ as $$
   )
 $$;
 
-do $$
-declare
-  f text;
-begin
-  foreach f in array array[
-    'public.create_post(text,public.post_visibility,text)',
-    'public.set_post_photo(uuid,text)',
-    'public.remove_post_photo(uuid)',
-    'public.viewer_can_see_photo(text)'
-  ] loop
-    execute format('revoke all on function %s from public, anon, authenticated', f);
-    execute format('grant execute on function %s to authenticated', f);
-  end loop;
-end $$;
+revoke all on function public.create_post(text,public.post_visibility,text) from public, anon, authenticated;
+grant execute on function public.create_post(text,public.post_visibility,text) to authenticated;
+revoke all on function public.set_post_photo(uuid,text) from public, anon, authenticated;
+grant execute on function public.set_post_photo(uuid,text) to authenticated;
+revoke all on function public.remove_post_photo(uuid) from public, anon, authenticated;
+grant execute on function public.remove_post_photo(uuid) to authenticated;
+revoke all on function public.viewer_can_see_photo(text) from public, anon, authenticated;
+grant execute on function public.viewer_can_see_photo(text) to authenticated;
 
 do $$
 begin
