@@ -1,4 +1,4 @@
-import { LoadingState } from '@myrte/ui';
+import { LoadingState, useUndo } from '@myrte/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
@@ -85,6 +85,7 @@ export function RelationPage() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const navigate = useNavigate();
+  const undo = useUndo();
   const [stored, setStored] = useState<RelationView>(() => initialView(null, null));
   const [reload, setReload] = useState(0);
   const lifecycleRef = useRef(0);
@@ -331,25 +332,35 @@ export function RelationPage() {
     );
   }
 
+  // Droit à l'erreur plutôt que fenêtre de confirmation : on revient au Cercle, l'action
+  // n'est envoyée qu'après 5 s et « Annuler » la ramène sans rien avoir changé.
+  function deferLeaving(message: string, action: () => Promise<unknown>) {
+    if (!relationship || busy) return;
+    const back = `/cercle/${relationship.friendship_id}`;
+    navigate('/cercle', { replace: true, state: { leaving: relationship.friendship_id } });
+    undo({
+      message,
+      onUndo: () => {
+        void navigate(back, { replace: true });
+      },
+      commit: async () => {
+        await action();
+      },
+    });
+  }
+
   function remove() {
-    if (!relationship || !window.confirm(`Retirer ${relationship.display_name} de vos amis ?`))
-      return;
-    void act(
-      () => removeFriendship(supabase, relationship.friendship_id),
-      'Relation retirée.',
-      true,
-    );
+    if (!relationship) return;
+    const { friendship_id: id, display_name: name } = relationship;
+    deferLeaving(`${name} retiré de vos amis`, () => removeFriendship(supabase, id));
   }
 
   function block() {
-    if (
-      !relationship ||
-      !window.confirm(
-        `Bloquer ${relationship.display_name} ? La relation sera supprimée et les accès seront révoqués.`,
-      )
-    )
-      return;
-    void act(() => blockUser(supabase, relationship.other_user_id), 'Personne bloquée.', true);
+    if (!relationship) return;
+    const { other_user_id: id, display_name: name } = relationship;
+    deferLeaving(`${name} bloqué : la relation et les accès seront supprimés`, () =>
+      blockUser(supabase, id),
+    );
   }
 
   if (loading) return <LoadingState label="Chargement de la relation…" />;

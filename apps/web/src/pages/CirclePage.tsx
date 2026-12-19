@@ -243,8 +243,11 @@ function AccountCircle({ userId }: { userId: string }) {
       relationship.relationship_status === 'pending' &&
       relationship.request_direction === 'outgoing',
   );
+  // Une relation en cours de retrait (5 s pour annuler) n'est plus montrée comme une amie.
+  const leavingId = (location.state as { leaving?: string } | null)?.leaving;
   const accepted = relationships.filter(
-    (relationship) => relationship.relationship_status === 'accepted',
+    (relationship) =>
+      relationship.relationship_status === 'accepted' && relationship.friendship_id !== leavingId,
   );
   const supportEligible = useMemo(
     () => accepted.filter((relationship) => relationship.can_request_support),
@@ -585,36 +588,60 @@ function AccountCircle({ userId }: { userId: string }) {
           <section aria-labelledby="incoming-title">
             <h2 id="incoming-title">Demandes reçues</h2>
             <ul>
-              {incoming.map((relationship) => (
-                <li key={relationship.friendship_id}>
-                  {relationship.display_name}
-                  {relationship.social_handle ? ` (@${relationship.social_handle})` : ''}{' '}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void runAction(
-                        () => respondFriendship(supabase, relationship.friendship_id, true),
-                        'Demande acceptée.',
-                      )
-                    }
-                  >
-                    Accepter
-                  </button>{' '}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void runAction(
-                        () => respondFriendship(supabase, relationship.friendship_id, false),
-                        'Demande refusée.',
-                      )
-                    }
-                  >
-                    Refuser
-                  </button>
-                </li>
-              ))}
+              {incoming
+                .filter((relationship) => !hiddenInviteIds.includes(relationship.friendship_id))
+                .map((relationship) => (
+                  <li key={relationship.friendship_id}>
+                    {relationship.display_name}
+                    {relationship.social_handle ? ` (@${relationship.social_handle})` : ''}{' '}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void runAction(
+                          () => respondFriendship(supabase, relationship.friendship_id, true),
+                          'Demande acceptée.',
+                        )
+                      }
+                    >
+                      Accepter
+                    </button>{' '}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        // Droit à l'erreur : la demande disparaît, le refus n'est envoyé qu'après 5 s.
+                        const id = relationship.friendship_id;
+                        setHiddenInviteIds((ids) => [...ids, id]);
+                        undo({
+                          message: 'Demande refusée',
+                          onUndo: () => setHiddenInviteIds((ids) => ids.filter((x) => x !== id)),
+                          commit: async () => {
+                            let failed: boolean;
+                            try {
+                              failed = Boolean(
+                                (await respondFriendship(supabase, id, false)).error,
+                              );
+                            } catch {
+                              failed = true;
+                            }
+                            if (!activeRef.current) return;
+                            await refresh();
+                            if (!activeRef.current) return;
+                            if (failed) {
+                              setHiddenInviteIds((ids) => ids.filter((x) => x !== id));
+                              setError('Le refus a échoué : la demande reste en attente.');
+                            } else {
+                              setStatusMessage('Demande refusée.');
+                            }
+                          },
+                        });
+                      }}
+                    >
+                      Refuser
+                    </button>
+                  </li>
+                ))}
             </ul>
           </section>
         ) : null}
