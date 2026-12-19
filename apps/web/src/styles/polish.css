@@ -1048,3 +1048,11 @@ body {
     display: flex;
   }
 }
+
+/* Connexion : la page occupe toute la largeur sur mobile, le bloc garde donc sa propre marge. */
+@media (max-width: 599px) {
+  #main-content div.auth {
+    padding-inline: 16px;
+    box-sizing: border-box;
+  }
+}
