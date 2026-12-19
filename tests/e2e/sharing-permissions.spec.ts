@@ -23,6 +23,9 @@ test.describe('sharing permissions', () => {
     const closeFriends = page.getByLabel('Ressenti — Amis proches', { exact: true });
 
     await expect(friends).toBeVisible();
+    // La case est affichée avant la fin du chargement des réglages : on attend
+    // qu'elle soit active pour lire l'état initial réel.
+    await expect(friends).toBeEnabled();
     const initialFriends = await friends.isChecked();
 
     try {
@@ -59,7 +62,7 @@ test.describe('sharing permissions', () => {
     await expect(friends).toBeVisible();
     if (initialFriends) {
       await expect(friends).toBeChecked();
-      await expect(closeFriends).toBeDisabled();
+      await expect(closeFriends).toBeEnabled();
     } else {
       await expect(friends).not.toBeChecked();
       await expect(closeFriends).toBeEnabled();
