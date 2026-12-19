@@ -43,7 +43,10 @@ const sections: readonly Section[] = [
     to: '/cercle',
     Icon: UsersIcon,
     prefixes: ['/cercle'],
-    subs: [],
+    subs: [
+      { to: '/cercle', label: 'Amis' },
+      { to: '/cercle/fil', label: 'Fil, défis et sorties' },
+    ],
   },
   {
     id: 'objectifs',
