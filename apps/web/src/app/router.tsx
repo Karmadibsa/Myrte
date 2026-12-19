@@ -8,6 +8,7 @@ import { SignInPage } from '../pages/SignInPage';
 import { SignUpPage } from '../pages/SignUpPage';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
 import { UpdatePasswordPage } from '../pages/UpdatePasswordPage';
+import { WaitlistLeavePage } from '../pages/WaitlistLeavePage';
 import { OnboardingPage } from '../pages/OnboardingPage';
 import { WeekPage } from '../pages/WeekPage';
 import { WeeklyReviewsPage } from '../pages/WeeklyReviewsPage';
@@ -119,6 +120,7 @@ export const router = createBrowserRouter([
       { path: '/inscription', element: <SignUpPage /> },
       { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
       { path: '/nouveau-mot-de-passe', element: <UpdatePasswordPage /> },
+      { path: '/liste-attente/quitter', element: <WaitlistLeavePage /> },
       {
         element: <RequireAuth />,
         children: [

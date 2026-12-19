@@ -902,3 +902,7 @@ body {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.auth-ok {
+  color: var(--st-done, #1f7a52);
+}

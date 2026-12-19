@@ -81,6 +81,7 @@ const publicRoutes = new Set([
   '/inscription',
   '/mot-de-passe-oublie',
   '/nouveau-mot-de-passe',
+  '/liste-attente/quitter',
   '/onboarding',
 ]);
 
