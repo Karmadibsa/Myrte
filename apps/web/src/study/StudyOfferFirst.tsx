@@ -6,7 +6,11 @@ import { loadStudyOverview, studyError } from './overview';
 
 const declinedKey = (userId: string) => `myrte:study-offer-declined:${userId}`;
 
+// Repli en mémoire : si le stockage local est bloqué, un refus doit quand même mener au profil.
+const declinedInMemory = new Set<string>();
+
 export function markStudyOfferDeclined(userId: string): void {
+  declinedInMemory.add(userId);
   try {
     window.localStorage.setItem(declinedKey(userId), '1');
   } catch {
@@ -15,6 +19,7 @@ export function markStudyOfferDeclined(userId: string): void {
 }
 
 function wasDeclined(userId: string): boolean {
+  if (declinedInMemory.has(userId)) return true;
   try {
     return window.localStorage.getItem(declinedKey(userId)) === '1';
   } catch {
