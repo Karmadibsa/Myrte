@@ -1,6 +1,7 @@
 begin;
 
--- Suivi privé facultatif du poids (kg) et du tour de taille (cm), CDC V2 §2.
+-- Suivi privé facultatif du poids (kg), CDC V2 §2. Les mensurations (cm) ne sont pas
+-- conservées : décision d'Axel du 19/12/2026 (minimisation, RGPD art. 5.1.c).
 -- Données de santé au sens de l'art. 9 RGPD (registre TR-10, AIPD §3) :
 --   * consentement explicite, séparé et retirable (table d'historique) ;
 --   * aucune lecture ni écriture directe : tout passe par des RPC de l'utilisateur ;
@@ -12,7 +13,6 @@ begin;
 create table public.body_metrics_consents (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  scope text not null check (scope in ('weight','weight_and_waist')),
   notice_version text not null check (char_length(notice_version) between 1 and 40),
   granted_at timestamptz not null default now(),
   withdrawn_at timestamptz,
@@ -25,15 +25,12 @@ create unique index body_metrics_consents_one_active
 create table public.body_metric_entries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  metric text not null check (metric in ('weight_kg','waist_cm')),
+  metric text not null check (metric = 'weight_kg'),
   value numeric(6,1) not null,
   recorded_on date not null,
   created_at timestamptz not null default now(),
   unique(user_id, metric, recorded_on),
-  constraint body_metric_entries_range check (
-    (metric = 'weight_kg' and value between 20 and 500)
-    or (metric = 'waist_cm' and value between 30 and 250)
-  )
+  constraint body_metric_entries_range check (value between 20 and 500)
 );
 create index body_metric_entries_owner_idx
   on public.body_metric_entries(user_id, metric, recorded_on);
@@ -55,7 +52,6 @@ as $$
   select jsonb_build_object(
     'consent', (
       select jsonb_build_object(
-        'scope', c.scope,
         'notice_version', c.notice_version,
         'granted_at', c.granted_at
       )
@@ -91,10 +87,10 @@ begin
 end;
 $$;
 
--- Donne ou modifie le consentement. Changer de portée ferme l'ancien consentement et
--- en ouvre un nouveau (historique conservé, sans les mesures).
+-- Donne le consentement (idempotent pour la même version de notice). Une nouvelle
+-- version de notice ferme l'ancien consentement et en ouvre un nouveau ; les mesures
+-- sont conservées, l'historique des consentements aussi.
 create or replace function public.grant_my_body_metrics_consent(
-  p_scope text,
   p_notice_version text default 'body-metrics-v1'
 )
 returns jsonb
@@ -109,9 +105,6 @@ begin
   if v_uid is null then
     raise exception 'not_authenticated' using errcode = '28000';
   end if;
-  if p_scope is null or p_scope not in ('weight','weight_and_waist') then
-    raise exception 'invalid_scope' using errcode = '22023';
-  end if;
   if p_notice_version is null or char_length(p_notice_version) not between 1 and 40 then
     raise exception 'invalid_notice_version' using errcode = '22023';
   end if;
@@ -120,19 +113,14 @@ begin
   select * into v_active
   from public.body_metrics_consents
   where user_id = v_uid and withdrawn_at is null;
-  if found and v_active.scope = p_scope and v_active.notice_version = p_notice_version then
+  if found and v_active.notice_version = p_notice_version then
     return private.body_metrics_state(v_uid);
   end if;
   if found then
     update public.body_metrics_consents set withdrawn_at = now() where id = v_active.id;
-    -- Réduire la portée supprime ce qu'elle ne couvre plus.
-    if v_active.scope = 'weight_and_waist' and p_scope = 'weight' then
-      delete from public.body_metric_entries
-      where user_id = v_uid and metric = 'waist_cm';
-    end if;
   end if;
-  insert into public.body_metrics_consents(user_id, scope, notice_version)
-  values (v_uid, p_scope, p_notice_version);
+  insert into public.body_metrics_consents(user_id, notice_version)
+  values (v_uid, p_notice_version);
   return private.body_metrics_state(v_uid);
 end;
 $$;
@@ -170,25 +158,23 @@ set search_path = public, private
 as $$
 declare
   v_uid uuid := auth.uid();
-  v_scope text;
+  v_has_consent boolean;
   v_day date := coalesce(p_recorded_on, (now() at time zone 'Europe/Paris')::date);
 begin
   if v_uid is null then
     raise exception 'not_authenticated' using errcode = '28000';
   end if;
-  if p_metric is null or p_metric not in ('weight_kg','waist_cm') then
+  if p_metric is distinct from 'weight_kg' then
     raise exception 'invalid_metric' using errcode = '22023';
   end if;
-  select scope into v_scope
-  from public.body_metrics_consents
-  where user_id = v_uid and withdrawn_at is null;
-  if v_scope is null
-    or (p_metric = 'waist_cm' and v_scope <> 'weight_and_waist') then
+  select exists (
+    select 1 from public.body_metrics_consents
+    where user_id = v_uid and withdrawn_at is null
+  ) into v_has_consent;
+  if not v_has_consent then
     raise exception 'consent_required' using errcode = '42501';
   end if;
-  if p_value is null
-    or (p_metric = 'weight_kg' and p_value not between 20 and 500)
-    or (p_metric = 'waist_cm' and p_value not between 30 and 250) then
+  if p_value is null or p_value not between 20 and 500 then
     raise exception 'invalid_value' using errcode = '22023';
   end if;
   if v_day > (now() at time zone 'Europe/Paris')::date
@@ -223,8 +209,8 @@ $$;
 
 revoke all on function public.get_my_body_metrics() from public, anon, authenticated;
 grant execute on function public.get_my_body_metrics() to authenticated;
-revoke all on function public.grant_my_body_metrics_consent(text, text) from public, anon, authenticated;
-grant execute on function public.grant_my_body_metrics_consent(text, text) to authenticated;
+revoke all on function public.grant_my_body_metrics_consent(text) from public, anon, authenticated;
+grant execute on function public.grant_my_body_metrics_consent(text) to authenticated;
 revoke all on function public.withdraw_my_body_metrics_consent() from public, anon, authenticated;
 grant execute on function public.withdraw_my_body_metrics_consent() to authenticated;
 revoke all on function public.record_my_body_metric(text, numeric, date) from public, anon, authenticated;

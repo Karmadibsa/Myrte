@@ -1509,7 +1509,7 @@ export function setBodyMetricsConsent(
       ...state.bodyMetrics,
       [personaId]: enabled
         ? { ...current, showPrivateMetrics: true }
-        : { showPrivateMetrics: false, weightKg: [], waistCm: [] },
+        : { showPrivateMetrics: false, weightKg: [] },
     },
   };
 }
@@ -1517,7 +1517,7 @@ export function setBodyMetricsConsent(
 export function addBodyMetricEntry(
   state: PrototypeStoreState,
   personaId: ActivePersonaId,
-  entry: { label: string; weightKg?: number; waistCm?: number },
+  entry: { label: string; weightKg?: number },
 ): PrototypeStoreState {
   const current = state.bodyMetrics[personaId];
   const cleanLabel =
@@ -1543,13 +1543,6 @@ export function addBodyMetricEntry(
                 { label: cleanLabel, value: Math.round(entry.weightKg * 10) / 10 },
               ]
             : current.weightKg,
-        waistCm:
-          entry.waistCm !== undefined && entry.waistCm > 0
-            ? [
-                ...current.waistCm,
-                { label: cleanLabel, value: Math.round(entry.waistCm * 10) / 10 },
-              ]
-            : current.waistCm,
       },
     },
   };
@@ -1558,7 +1551,7 @@ export function addBodyMetricEntry(
 export function deleteBodyMetricEntry(
   state: PrototypeStoreState,
   personaId: ActivePersonaId,
-  kind: 'weight' | 'waist' | 'all',
+  kind: 'weight' | 'all',
   index?: number,
 ): PrototypeStoreState {
   const current = state.bodyMetrics[personaId];
@@ -1567,7 +1560,7 @@ export function deleteBodyMetricEntry(
       ...state,
       bodyMetrics: {
         ...state.bodyMetrics,
-        [personaId]: { ...current, weightKg: [], waistCm: [] },
+        [personaId]: { ...current, weightKg: [] },
       },
     };
   }
@@ -1581,10 +1574,6 @@ export function deleteBodyMetricEntry(
           kind === 'weight' && index !== undefined
             ? current.weightKg.filter((_, i) => i !== index)
             : current.weightKg,
-        waistCm:
-          kind === 'waist' && index !== undefined
-            ? current.waistCm.filter((_, i) => i !== index)
-            : current.waistCm,
       },
     },
   };

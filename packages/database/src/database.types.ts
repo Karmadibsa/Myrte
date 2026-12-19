@@ -1797,10 +1797,7 @@ export type Database = {
             };
           };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
-      grant_my_body_metrics_consent: {
-        Args: { p_notice_version?: string; p_scope: string };
-        Returns: Json;
-      };
+      grant_my_body_metrics_consent: { Args: { p_notice_version?: string }; Returns: Json };
       get_active_friend_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {

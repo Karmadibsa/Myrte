@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(23);
 
 insert into auth.users(id,email) values
   ('11111111-1111-4111-8111-111111110123','v2_body_a@example.com'),
@@ -48,21 +48,13 @@ select is(
   public.get_my_body_metrics()->'consent','null'::jsonb,
   'a new person has no consent'
 );
-select throws_ok(
-  $$select public.grant_my_body_metrics_consent('everything')$$,
-  '22023','invalid_scope','unknown scope is refused'
-);
 select is(
-  public.grant_my_body_metrics_consent('weight')->'consent'->>'scope','weight',
-  'consent to weight alone is recorded'
+  public.grant_my_body_metrics_consent()->'consent'->>'notice_version','body-metrics-v1',
+  'the consent is recorded with its notice version'
 );
 select is(
   public.record_my_body_metric('weight_kg',72.44)->'entries'->0->>'value','72.4',
   'weight is recorded and rounded to one decimal'
-);
-select throws_ok(
-  $$select public.record_my_body_metric('waist_cm',80)$$,
-  '42501','consent_required','waist is refused under a weight-only consent'
 );
 select throws_ok(
   $$select public.record_my_body_metric('weight_kg',10)$$,
@@ -80,24 +72,24 @@ select is(
   jsonb_array_length(public.record_my_body_metric('weight_kg',71.9)->'entries'),1,
   'two records on the same day keep a single point'
 );
-select is(
-  public.grant_my_body_metrics_consent('weight_and_waist')->'consent'->>'scope','weight_and_waist',
-  'widening the consent opens a new one'
+select throws_ok(
+  $$select public.record_my_body_metric('waist_cm',80)$$,
+  '22023','invalid_metric','waist measurements are not kept'
 );
 select is(
-  jsonb_array_length(public.record_my_body_metric('waist_cm',81.5)->'entries'),2,
-  'waist is accepted under the wider consent'
+  jsonb_array_length(public.grant_my_body_metrics_consent('body-metrics-v2')->'entries'),1,
+  'a new notice version keeps the values and opens a new consent'
 );
 select is(
-  jsonb_array_length(public.grant_my_body_metrics_consent('weight')->'entries'),1,
-  'narrowing the consent deletes the waist values it no longer covers'
+  public.grant_my_body_metrics_consent('body-metrics-v2')->'consent'->>'notice_version','body-metrics-v2',
+  'granting the same version twice changes nothing'
 );
 
 reset role;
 select is(
   (select count(*)::int from public.body_metrics_consents where user_id='11111111-1111-4111-8111-111111110123'),
-  3,
-  'consent history keeps one closed row per change plus the active one'
+  2,
+  'consent history keeps the closed row plus the active one'
 );
 select is(
   (select count(*)::int from public.body_metrics_consents

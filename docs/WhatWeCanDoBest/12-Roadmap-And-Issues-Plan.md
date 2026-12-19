@@ -39,7 +39,7 @@ Les 20 autres recommandations restent dans le backlog de ce dossier tant qu'elle
 
 ## Décisions humaines
 
-**Réponses d'Axel (18/12/2026, à 23:33)** : D1 oui, rédiger déclaration et notice avant l'ouverture (fait : `TR-09` et `docs/legal/notice-liste-attente.md`, à relire) ; D2 corriger l'AIPD, avec une question ouverte : ne garder que le poids et retirer les mensurations ? (AIPD corrigée pour le poids, mensurations « en arbitrage ») ; D3 **pas d'échelle de repli, tout sera livré** (WWCDB-006 retirée, le risque R3 reste suivi) ; D4 le dépôt reste public, sans changement de licence ; D5 contact remplacé par `mail@axel-momper.fr` (fait, historique non réécrit). Le texte d'origine de chaque décision est conservé ci-dessous.
+**Réponses d'Axel (18/12/2026, à 23:33)** : D1 oui, rédiger déclaration et notice avant l'ouverture (fait : `TR-09` et `docs/legal/notice-liste-attente.md`, à relire) ; D2 corriger l'AIPD, avec une question tranchée le 19/12 : **poids seul, mensurations retirées** ; D3 **pas d'échelle de repli, tout sera livré** (WWCDB-006 retirée, le risque R3 reste suivi) ; D4 le dépôt reste public, sans changement de licence ; D5 contact remplacé par `mail@axel-momper.fr` (fait, historique non réécrit). Le texte d'origine de chaque décision est conservé ci-dessous.
 
 Pour chaque décision : le contexte, un exemple concret, et ce que chaque option change. Ma recommandation est en premier.
 
@@ -50,7 +50,7 @@ Pour chaque décision : le contexte, un exemple concret, et ce que chaque option
 - **Option A (recommandée)** : écrire `TR-09` et la notice avant l'ouverture, ouvrir ensuite. Coût : 1 à 2 jours. Aucun risque de reprise de collecte.
 - **Option B** : ouvrir tout de suite avec une notice minimale, compléter l'AIPD avant J0. Plus rapide, mais la collecte précède le registre.
 
-### D2. Mettre à jour l'AIPD pour poids et mensurations ?
+### D2. Mettre à jour l'AIPD pour poids ?
 
 - **Contexte** : tu as décidé de garder ces données. Elles sont des données de santé (RGPD art. 9) : consentement explicite séparé, ajout au registre, suppression en un clic. L'AIPD actuelle dit encore « aucune donnée médicale ».
 - **Option A (recommandée)** : corriger l'AIPD maintenant, consentement spécifique à l'activation de la fonction. **Option B** : attendre « en temps voulu » comme prévu, à condition que la fonction ne soit pas exposée aux testeurs d'ici là.

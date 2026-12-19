@@ -30,7 +30,7 @@ Vérification RGPD (à confirmer par le référent ou DPO) :
 
 **B. Suppression du compte : quoi supprimer, quoi garder ?**
 
-- Supprimé : profil, séances, objectifs, poids et mensurations, posts, photos, commentaires écrits par la personne, abonnements Push, relations et invitations, brouillons côté serveur.
+- Supprimé : profil, séances, objectifs, poids, posts, photos, commentaires écrits par la personne, abonnements Push, relations et invitations, brouillons côté serveur.
 - Les commentaires laissés sous les posts d'autres personnes : suppression (ou anonymisation en « ancien membre », à choisir).
 - Gardé sans lien avec la personne : journaux d'audit techniques sans identité, agrégats déjà publiés dans le mémoire.
 

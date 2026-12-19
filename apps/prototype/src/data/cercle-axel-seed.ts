@@ -155,7 +155,6 @@ export interface SosAlertItem {
 export interface BodyMetricsTrack {
   showPrivateMetrics: boolean;
   weightKg: BodyMetricPoint[];
-  waistCm: BodyMetricPoint[];
 }
 
 export const TIME_CUE_OPTIONS: readonly { id: TimeCueId; label: string }[] = [
@@ -803,26 +802,18 @@ export function createInitialBodyMetrics(): Record<ActivePersonaId, BodyMetricsT
         { label: 'J14', value: 77.3 },
         { label: 'J28', value: 76.4 },
       ],
-      waistCm: [
-        { label: 'J0', value: 85 },
-        { label: 'J14', value: 84 },
-        { label: 'J28', value: 83 },
-      ],
     },
     prisca: {
       showPrivateMetrics: false,
       weightKg: [],
-      waistCm: [],
     },
     stephane: {
       showPrivateMetrics: false,
       weightKg: [],
-      waistCm: [],
     },
     new_user: {
       showPrivateMetrics: false,
       weightKg: [],
-      waistCm: [],
     },
   };
 }

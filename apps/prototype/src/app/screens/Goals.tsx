@@ -321,7 +321,6 @@ function Body({ cls }: { cls: string }): JSX.Element {
   const track = store.bodyMetrics[persona];
   const [shown, setShown] = useState(false);
   const [kg, setKg] = useState(track.weightKg.at(-1)?.value ?? 75);
-  const [cm, setCm] = useState(track.waistCm.at(-1)?.value ?? 85);
   const last = (a: { value: number }[]): string =>
     a.length ? String(a.at(-1)!.value).replace('.', ',') : '—';
   const first = (a: { value: number }[]): string =>
@@ -345,7 +344,7 @@ function Body({ cls }: { cls: string }): JSX.Element {
             undo: true,
           })
         }
-        title="Suivre mon poids et mes mensurations"
+        title="Suivre mon poids"
         hint="Révocable à tout moment. Jamais partagé, jamais dans l’étude."
       />
       {consent ? (
@@ -354,10 +353,6 @@ function Body({ cls }: { cls: string }): JSX.Element {
             <div>
               <b className="num">{last(track.weightKg)} kg</b>
               <span>départ {first(track.weightKg)}</span>
-            </div>
-            <div>
-              <b className="num">{last(track.waistCm)} cm</b>
-              <span>tour de taille · départ {first(track.waistCm)}</span>
             </div>
           </div>
           <button
@@ -391,18 +386,6 @@ function Body({ cls }: { cls: string }): JSX.Element {
                       label="Poids"
                     />
                   </div>
-                  <div className="field">
-                    <span>Tour de taille</span>
-                    <Stepper
-                      value={cm}
-                      onChange={setCm}
-                      min={40}
-                      max={200}
-                      step={1}
-                      unit="cm"
-                      label="Tour de taille"
-                    />
-                  </div>
                 </div>
                 <button
                   type="button"
@@ -413,7 +396,6 @@ function Body({ cls }: { cls: string }): JSX.Element {
                         addBodyMetricEntry(s, persona, {
                           label: 'Aujourd’hui',
                           weightKg: kg,
-                          waistCm: cm,
                         }),
                       { toast: 'Mesure enregistrée.', undo: true },
                     )

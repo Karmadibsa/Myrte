@@ -2,7 +2,7 @@
 
 ## En une phrase
 
-Myrte a des fondations rares pour un projet de mémoire (vie privée, hors ligne et base de données très testées), mais l'écart principal n'est plus technique : c'est le **décalage entre la maquette (riche) et l'appli réelle (solide mais encore en V1)**, plus **trois sujets de conformité à régler avant d'ouvrir à qui que ce soit** (AIPD, liste d'attente, poids et mensurations).
+Myrte a des fondations rares pour un projet de mémoire (vie privée, hors ligne et base de données très testées), mais l'écart principal n'est plus technique : c'est le **décalage entre la maquette (riche) et l'appli réelle (solide mais encore en V1)**, plus **trois sujets de conformité à régler avant d'ouvrir à qui que ce soit** (AIPD, liste d'attente, poids).
 
 ## Situation actuelle
 
@@ -22,7 +22,7 @@ Myrte a des fondations rares pour un projet de mémoire (vie privée, hors ligne
 ## Principales faiblesses
 
 - **L'appli réelle n'a pas la V2** : 16 entrées de menu au lieu de 5 onglets (en cours, PR #74), aucune table pour posts, commentaires, photos, défis, sorties locales. C'est le plus gros chantier restant et celui qui menace le plus la date.
-- **La conformité n'est pas bouclée** : l'AIPD est un brouillon, le registre des traitements ne couvre pas la liste d'attente, et l'AIPD affirme « aucune donnée médicale » alors que poids et mensurations sont conservés.
+- **La conformité n'est pas bouclée** : l'AIPD est un brouillon, le registre des traitements ne couvre pas la liste d'attente, et l'AIPD affirme « aucune donnée médicale » alors que poids sont conservés.
 - **La chaîne de livraison est légère** : la CI ne lance ni les tests navigateur, ni audit des dépendances, ni Lighthouse, et l'alerte Dependabot est désactivée. `pnpm audit` signale aujourd'hui 11 failles (1 critique, 5 hautes), presque toutes dans des outils de build.
 - **Trop de documents de passation** : 73 fichiers `*-HANDOFF.md` dans `docs/development/`. Un nouvel arrivant ne sait pas par où commencer.
 
@@ -52,9 +52,9 @@ Détail complet : [09-Risk-Register.md](09-Risk-Register.md).
 
 ## Décisions d'Axel (18/12/2026)
 
-Tranchées : liste d'attente déclarée avant ouverture, AIPD corrigée pour le poids (mensurations en arbitrage), pas d'échelle de repli, dépôt public inchangé, contact `mail@axel-momper.fr` en place. Le détail ci-dessous garde les questions d'origine.
+Tranchées : liste d'attente déclarée avant ouverture, AIPD corrigée pour le poids (poids seul : les mensurations sont retirées depuis le 19/12), pas d'échelle de repli, dépôt public inchangé, contact `mail@axel-momper.fr` en place. Le détail ci-dessous garde les questions d'origine.
 
-Cinq décisions, expliquées une à une avec leurs conséquences dans [12-Roadmap-And-Issues-Plan.md](12-Roadmap-And-Issues-Plan.md) (section « Décisions humaines ») : cadrage de la liste d'attente, mise à jour de l'AIPD pour poids et mensurations, échelle de repli du périmètre, licence du dépôt public, adresse de contact dédiée.
+Cinq décisions, expliquées une à une avec leurs conséquences dans [12-Roadmap-And-Issues-Plan.md](12-Roadmap-And-Issues-Plan.md) (section « Décisions humaines ») : cadrage de la liste d'attente, mise à jour de l'AIPD pour poids, échelle de repli du périmètre, licence du dépôt public, adresse de contact dédiée.
 
 ## Vision cible (février 2027)
 

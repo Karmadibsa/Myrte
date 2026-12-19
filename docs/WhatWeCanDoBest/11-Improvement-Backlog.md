@@ -12,13 +12,13 @@ Priorisation : valeur utilisateur et recherche, risque (légal, sécurité, cale
 
 Domaine : Confidentialité · Priorité P0 · Statut : à faire · Confiance : haute sur le constat, moyenne sur le calendrier
 
-- **Constat** : l'AIPD (04/12) est un brouillon non validé ; le registre des traitements couvre `TR-01` à `TR-06` mais pas la liste d'attente ; l'AIPD affirme « aucune donnée médicale » alors que poids et mensurations sont gardés.
+- **Constat** : l'AIPD (04/12) est un brouillon non validé ; le registre des traitements couvre `TR-01` à `TR-06` mais pas la liste d'attente ; l'AIPD affirme « aucune donnée médicale » alors que poids sont gardés.
 - **Preuves** : `docs/legal/aipd.md` (§1 et §4, cases non cochées), `docs/legal/registre-traitements.md`, migration 0117 et PR #73 (liste d'attente), décision d'Axel du 18/12.
 - **Problème** : on s'apprête à collecter des e-mails (début janvier) et à stocker des données de santé sans l'analyse qui doit les précéder (RGPD art. 30 et 35, art. 9).
 - **Impact** : risque réglementaire faible en probabilité (pilote de 15 personnes entre proches), fort en gravité pour le mémoire (une AIPD absente se voit à la soutenance).
-- **État cible** : registre à jour (liste d'attente, poids et mensurations, retours), AIPD relue et signée, région UE confirmée, DPA Supabase, Netlify et Resend archivés, mention d'information affichée sous le formulaire de la liste d'attente.
-- **Recommandation** : (1) ajouter `TR-09` liste d'attente (finalité : prévenir à l'ouverture ; base : consentement ; durée : jusqu'à l'ouverture puis suppression sous 30 jours ; sous-traitants) ; (2) ajouter `TR-10` poids et mensurations (art. 9.2.a) ; (3) corriger la phrase « aucune donnée médicale » ; (4) cocher le plan d'action §4 ; (5) conditionner l'ouverture de la liste d'attente à (1) et à la mention d'information.
-- **Alternatives** : ouvrir la liste d'attente en limitant la collecte à l'e-mail avec le seul consentement (minimum) et compléter l'AIPD avant J0 ; reporter le poids et les mensurations après l'étude. Compromis : la première accélère, la seconde retire un risque mais contredit la décision d'Axel.
+- **État cible** : registre à jour (liste d'attente, poids, retours), AIPD relue et signée, région UE confirmée, DPA Supabase, Netlify et Resend archivés, mention d'information affichée sous le formulaire de la liste d'attente.
+- **Recommandation** : (1) ajouter `TR-09` liste d'attente (finalité : prévenir à l'ouverture ; base : consentement ; durée : jusqu'à l'ouverture puis suppression sous 30 jours ; sous-traitants) ; (2) ajouter `TR-10` poids (art. 9.2.a) ; (3) corriger la phrase « aucune donnée médicale » ; (4) cocher le plan d'action §4 ; (5) conditionner l'ouverture de la liste d'attente à (1) et à la mention d'information.
+- **Alternatives** : ouvrir la liste d'attente en limitant la collecte à l'e-mail avec le seul consentement (minimum) et compléter l'AIPD avant J0 ; reporter le poids après l'étude. Compromis : la première accélère, la seconde retire un risque mais contredit la décision d'Axel.
 - **Implémentation** : rédaction (docs/legal), 1 à 2 textes dans l'app (notice, case non pré-cochée), relecture externe.
 - **Périmètre** : `docs/legal/*`, formulaire de la vitrine, pages légales.
 - **Dépendances** : choix de l'adresse de contact (WWCDB-021), région Supabase.
