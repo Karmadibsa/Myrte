@@ -1260,7 +1260,10 @@ function AccountWeekPage() {
           <ul>
             {toPlace.map((session) => (
               <li key={session.id}>
-                <Link to={`/seances/${session.id}`}>
+                <Link
+                  to={`/seances/${session.id}`}
+                  state={{ from: { to: '/semaine', label: 'Ma semaine' } }}
+                >
                   {activityLabels.get(session.activity_type_id) ?? 'Activité'} —{' '}
                   {sessionStatus(session)}
                 </Link>
@@ -1290,7 +1293,10 @@ function AccountWeekPage() {
                   <ul>
                     {daySessions.map((session) => (
                       <li key={session.id}>
-                        <Link to={`/seances/${session.id}`}>
+                        <Link
+                          to={`/seances/${session.id}`}
+                          state={{ from: { to: '/semaine', label: 'Ma semaine' } }}
+                        >
                           {activityLabels.get(session.activity_type_id) ?? 'Activité'}
                           {session.planned_time ? ` à ${session.planned_time.slice(0, 5)}` : ''}
                           {' — '}

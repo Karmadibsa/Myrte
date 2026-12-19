@@ -222,7 +222,12 @@ export function HistoryPage() {
                   onChoose={(company) => void chooseCompany(row.session_id, company)}
                 />
               ) : null}
-              <Link to={`/seances/${row.session_id}`}>Voir la séance</Link>
+              <Link
+                to={`/seances/${row.session_id}`}
+                state={{ from: { to: '/suivi/historique', label: 'l’historique' } }}
+              >
+                Voir la séance
+              </Link>
             </li>
           ))}
         </ul>

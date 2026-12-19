@@ -1,6 +1,20 @@
 import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+
+/** Retour vers l'écran d'origine (Aujourd'hui, Ma semaine, Historique), sinon l'Historique. */
+function originOf(state: unknown): { to: string; label: string } {
+  const from = (state as { from?: { to?: unknown; label?: unknown } } | null)?.from;
+  const allowed = ['/accueil', '/semaine', '/suivi/historique'];
+  if (
+    from &&
+    typeof from.to === 'string' &&
+    allowed.includes(from.to) &&
+    typeof from.label === 'string'
+  )
+    return { to: from.to, label: from.label };
+  return { to: '/suivi/historique', label: 'l’historique' };
+}
 import {
   getReasonCatalog,
   getSession,
@@ -91,6 +105,7 @@ export function SessionPage() {
 function AccountSessionPage() {
   const { user, session: authSession } = useAuth();
   const { sessionId } = useParams();
+  const origin = originOf(useLocation().state);
   const navigate = useNavigate();
   const [session, setSession] = useState<SessionRow | null>(null);
   const [detail, setDetail] = useState<SessionDetail | null>(null);
@@ -1003,7 +1018,7 @@ function AccountSessionPage() {
         ) : null}
 
         <p>
-          <Link to="/suivi/historique">Retour à l’historique</Link>
+          <Link to={origin.to}>Retour à {origin.label}</Link>
         </p>
       </section>
     );

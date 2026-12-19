@@ -99,12 +99,17 @@ function GoalCard({ goal, busy, run }: { goal: GoalRow; busy: boolean; run: Run 
       ) : (
         <p>Pas encore de point de départ noté.</p>
       )}
-      <GoalCurve
-        entries={goal.entries}
-        target={goal.target_value}
-        wellbeing={wellbeing}
-        label={goal.title}
-      />
+      {goal.entries.length > 0 ? (
+        <details className="more-details">
+          <summary>Voir l’évolution</summary>
+          <GoalCurve
+            entries={goal.entries}
+            target={goal.target_value}
+            wellbeing={wellbeing}
+            label={goal.title}
+          />
+        </details>
+      ) : null}
       {progress !== null ? (
         <progress max={100} value={progress} aria-label={`Progression : ${goal.title}`}>
           {progress} %
