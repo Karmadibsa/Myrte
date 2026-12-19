@@ -56,7 +56,7 @@ test.describe('read-only confirmation of an ambiguous offline request', () => {
             userId,
             kind: 'create_planned_session',
             payload: {
-              activityTypeId,
+              activityTypeId: activityId,
               clientRequestId: requestId,
               planningPrecision: 'date',
               plannedDate: '2026-10-15',

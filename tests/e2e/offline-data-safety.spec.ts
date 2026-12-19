@@ -93,7 +93,7 @@ test.describe('preventing silent local data loss', () => {
     // Explicit consent to the existing purge behavior after an opportunity
     // to export through /parametres/donnees.
     page.once('dialog', async (dialog) => {
-      expect(dialog.message()).toContain('Télécharger');
+      expect(dialog.message()).toContain('télécharger');
       await dialog.accept();
     });
     await page.getByRole('button', { name: 'Se déconnecter' }).click();

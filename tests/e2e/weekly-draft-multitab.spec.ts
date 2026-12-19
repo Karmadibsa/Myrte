@@ -51,9 +51,7 @@ test.describe('weekly drafts are isolated by week across tabs', () => {
       .getByLabel('Qu’est-ce qui vous a aidé ou compliqué la semaine ?')
       .fill('B — édition obsolète');
     await tabB.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
-    await expect(
-      tabB.getByText('Ce bilan local a été modifié dans un autre onglet', { exact: false }),
-    ).toBeVisible();
+    await expect(tabB.getByText(/modification dans un autre onglet/)).toBeVisible();
     await expect(tabB.getByRole('button', { name: 'Enregistrer le bilan' })).toBeDisabled();
 
     // A conflict in week N must not prevent independent writing in week N-1.

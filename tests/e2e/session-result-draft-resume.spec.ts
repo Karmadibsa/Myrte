@@ -68,6 +68,7 @@ test.describe('recovering a per-session result draft', () => {
           contentType: 'application/vnd.pgrst.object+json',
           body: JSON.stringify({
             id: sessionId,
+            user_id: '00000000-0000-4000-8000-000000000001',
             updated_at: firstVersion,
             origin: 'planned',
             result_status: null,
@@ -131,6 +132,7 @@ test.describe('recovering a per-session result draft', () => {
           contentType: 'application/vnd.pgrst.object+json',
           body: JSON.stringify({
             id: sessionId,
+            user_id: '00000000-0000-4000-8000-000000000001',
             updated_at: version,
             origin: 'planned',
             result_status: null,
@@ -183,6 +185,7 @@ test.describe('recovering a per-session result draft', () => {
           contentType: 'application/vnd.pgrst.object+json',
           body: JSON.stringify({
             id: sessionId,
+            user_id: '00000000-0000-4000-8000-000000000001',
             updated_at: firstVersion,
             origin: 'planned',
             result_status: null,
