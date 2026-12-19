@@ -26,6 +26,7 @@ async function createPlannedSession(page: Page, duration: number, marker: string
   await page.goto('/semaine');
   await expect(page.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
 
+  await page.waitForLoadState('networkidle');
   const sessionLinks = page.locator('a[href^="/seances/"]');
   const beforeHrefs = await sessionLinks.evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute('href')).filter((href): href is string => Boolean(href)),
@@ -41,7 +42,7 @@ async function createPlannedSession(page: Page, duration: number, marker: string
   await form.getByLabel('Note d’intention').fill(marker);
   await form.getByRole('button', { name: 'Ajouter' }).click();
 
-  let createdHref: string | null = null;
+  let newHrefs: string[] = [];
   await expect
     .poll(async () => {
       const currentHrefs = await sessionLinks.evaluateAll((nodes) =>
@@ -49,16 +50,24 @@ async function createPlannedSession(page: Page, duration: number, marker: string
           .map((node) => node.getAttribute('href'))
           .filter((href): href is string => Boolean(href)),
       );
-      createdHref = currentHrefs.find((href) => !beforeHrefs.includes(href)) ?? null;
-      return createdHref;
+      newHrefs = currentHrefs.filter((href) => !beforeHrefs.includes(href));
+      return newHrefs.length;
     })
-    .not.toBeNull();
+    .toBeGreaterThan(0);
 
-  if (!createdHref) throw new Error('e2e_result_session_link_not_found');
-  await page.goto(createdHref);
-  await expect(
-    page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' }),
-  ).toBeVisible();
+  // La séance créée est la seule à proposer le formulaire de résultat : on essaie
+  // chaque nouveau lien jusqu'à trouver celle-ci (la liste peut contenir d'autres
+  // séances déjà réalisées du même jour).
+  const heading = page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' });
+  for (const href of newHrefs) {
+    await page.goto(href);
+    const found = await heading
+      .waitFor({ state: 'visible', timeout: 8000 })
+      .then(() => true)
+      .catch(() => false);
+    if (found) return;
+  }
+  throw new Error('e2e_result_session_link_not_found');
 }
 
 test.describe('planned session results', () => {

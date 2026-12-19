@@ -77,7 +77,8 @@ test.describe('sharing permissions and read failures', () => {
     await expect(friend).toBeChecked();
     await expect(closeFriend).not.toBeChecked();
     await expect(closeFriend).toBeEnabled();
-    await closeFriend.check();
+    // L'interface met la case à jour après la réponse du serveur : click, puis attente.
+    await closeFriend.click();
     await expect(closeFriend).toBeChecked();
     expect(writeCount).toBe(1);
     expect(readCount).toBeGreaterThanOrEqual(3);

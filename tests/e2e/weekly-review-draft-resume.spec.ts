@@ -57,7 +57,7 @@ test.describe('per-week local review drafts', () => {
     const weekA = mondayWeeksAgo(9);
     const weekB = mondayWeeksAgo(10);
     await page.goto('/suivi/bilans');
-    await expect(page.getByRole('heading', { name: 'Bilans' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bilans', exact: true })).toBeVisible();
     await page.getByLabel('Semaine du').fill(weekA);
     await expect(
       page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }),

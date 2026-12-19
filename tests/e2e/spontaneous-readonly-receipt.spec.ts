@@ -51,7 +51,10 @@ test.describe('read-only recovery of uncertain spontaneous session', () => {
       },
     );
     await page.route(
-      (url) => url.pathname.endsWith('/rest/v1/sessions'),
+      // Seules les lectures de reçu (filtrées par identifiant de requête) sont simulées :
+      // l'écran lit aussi d'autres séances, qui ne sont pas l'objet de ce test.
+      (url) =>
+        url.pathname.endsWith('/rest/v1/sessions') && url.searchParams.has('client_request_id'),
       (route) => {
         reads += 1;
         // The query must use the originating idempotency identifier and origin.

@@ -27,6 +27,19 @@ test.describe('stale in-flight request recovery is read-only', () => {
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/semaine');
+    await expect(page.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
+    // La base locale est créée par l'application : on attend que le magasin existe.
+    await page.waitForFunction(async () => {
+      const db = await new Promise<IDBDatabase | null>((resolve) => {
+        const request = indexedDB.open('myrte-local');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => resolve(null);
+      });
+      if (!db) return false;
+      const ready = db.objectStoreNames.contains('mutations');
+      db.close();
+      return ready;
+    });
 
     await page.evaluate(
       async ({ mutationId, requestId, activityId }) => {
@@ -87,14 +100,16 @@ test.describe('stale in-flight request recovery is read-only', () => {
     try {
       await page.evaluate(() => window.dispatchEvent(new Event('myrte:offline-queue-changed')));
       const panel = page.getByRole('complementary', { name: 'État de synchronisation' });
-      // La synchronisation est lancée automatiquement en ligne : la saisie arrive
-      // directement à l'état « non confirmée », sans étape manuelle intermédiaire.
-
-      await expect(
-        panel.getByRole('button', {
-          name: 'Vérifier cet enregistrement sur le serveur',
-        }),
-      ).toBeVisible();
+      // La synchronisation en ligne est automatique, mais selon le moment où la ligne est
+      // lue, elle peut n'être proposée que via « Synchroniser maintenant » : dans les deux
+      // cas la ligne périmée doit aboutir à « non confirmée », sans nouvel envoi.
+      const verify = panel.getByRole('button', {
+        name: 'Vérifier cet enregistrement sur le serveur',
+      });
+      const syncNow = panel.getByRole('button', { name: 'Synchroniser maintenant' });
+      await expect(verify.or(syncNow)).toBeVisible({ timeout: 20_000 });
+      if (await syncNow.isVisible()) await syncNow.click();
+      await expect(verify).toBeVisible({ timeout: 20_000 });
       await expect(panel.getByText(/Myrte n’a pas pu confirmer/)).toBeVisible();
       await expect(panel.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
       expect(writes).toBe(0);

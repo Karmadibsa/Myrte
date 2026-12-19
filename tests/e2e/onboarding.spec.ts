@@ -112,7 +112,7 @@ test.describe('first onboarding', () => {
     await flexiblePlan.click();
     await expect(page).toHaveURL(/\/semaine\?mode=souple$/);
     await expect(page.getByLabel('Précision')).toHaveValue('week');
-    await expect(page.getByLabel('Heure')).toHaveCount(0);
+    await expect(page.getByLabel('Heure', { exact: true })).toHaveCount(0);
     await expect(page.getByLabel('Date', { exact: true })).toHaveCount(0);
     await page.goto('/accueil');
 

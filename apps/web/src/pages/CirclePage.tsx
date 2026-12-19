@@ -142,6 +142,8 @@ function AccountCircle({ userId }: { userId: string }) {
   const actionLockedRef = useRef(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Échec d'une action : la page reste affichée pour vérifier les données relues.
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function refresh(): Promise<boolean> {
     const version = ++refreshVersionRef.current;
@@ -278,6 +280,7 @@ function AccountCircle({ userId }: { userId: string }) {
     actionLockedRef.current = true;
     setBusy(true);
     setError(null);
+    setActionError(null);
     setStatusMessage(null);
     try {
       const result = await action();
@@ -285,7 +288,7 @@ function AccountCircle({ userId }: { userId: string }) {
       const current = await refresh();
       if (!activeRef.current) return false;
       if (result.error) {
-        setError(
+        setActionError(
           socialErrorMessage(result.error) +
             ' Vérifiez les données actualisées avant de renouveler cette action.',
         );
@@ -298,7 +301,7 @@ function AccountCircle({ userId }: { userId: string }) {
       if (activeRef.current) {
         await refresh();
         if (activeRef.current)
-          setError(
+          setActionError(
             socialErrorMessage(cause) +
               ' Vérifiez les données actualisées avant de renouveler cette action.',
           );
@@ -327,6 +330,7 @@ function AccountCircle({ userId }: { userId: string }) {
     actionLockedRef.current = true;
     setBusy(true);
     setError(null);
+    setActionError(null);
     setStatusMessage(null);
 
     try {
@@ -335,7 +339,7 @@ function AccountCircle({ userId }: { userId: string }) {
       if (result.error) {
         // A failed transport request can still have created an invite.
         // Never claim the token was created or silently retry a new create.
-        setError(
+        setActionError(
           'La création de l’invitation n’a pas pu être confirmée. Consultez vos invitations actives avant une nouvelle tentative. Si une ancienne invitation apparaît sans code, vous pouvez la révoquer.',
         );
         return;
@@ -343,7 +347,7 @@ function AccountCircle({ userId }: { userId: string }) {
 
       const row = Array.isArray(result.data) ? result.data[0] : result.data;
       if (typeof row?.token !== 'string' || !/^[0-9a-f]{64}$/.test(row.token)) {
-        setError(
+        setActionError(
           'Le serveur n’a pas fourni de code utilisable. Consultez vos invitations actives avant d’en créer une nouvelle.',
         );
         return;
@@ -354,7 +358,7 @@ function AccountCircle({ userId }: { userId: string }) {
       );
       await refresh();
     } catch {
-      setError(
+      setActionError(
         'La création de l’invitation n’a pas pu être confirmée. Vérifiez la liste de vos invitations actives avant de recommencer : une requête réseau interrompue peut avoir été traitée par le serveur.',
       );
     } finally {
@@ -368,11 +372,12 @@ function AccountCircle({ userId }: { userId: string }) {
     actionLockedRef.current = true;
     setBusy(true);
     setError(null);
+    setActionError(null);
     try {
       const result = await getActiveFriendInvites(supabase);
       if (!activeRef.current) return;
       if (result.error) {
-        setError(publicErrorMessage(result.error, 'social'));
+        setActionError(publicErrorMessage(result.error, 'social'));
         return;
       }
       setActiveInvites((result.data ?? []) as typeof activeInvites);
@@ -380,7 +385,7 @@ function AccountCircle({ userId }: { userId: string }) {
         'Liste des invitations actualisée. Les codes déjà émis ne peuvent pas être réaffichés pour des raisons de sécurité.',
       );
     } catch (cause) {
-      setError(publicErrorMessage(cause, 'social'));
+      setActionError(publicErrorMessage(cause, 'social'));
     } finally {
       actionLockedRef.current = false;
       if (activeRef.current) setBusy(false);
@@ -391,7 +396,9 @@ function AccountCircle({ userId }: { userId: string }) {
     event.preventDefault();
     const token = normalizeFriendInviteToken(inviteToken);
     if (!token) {
-      setError('Ce code d’invitation ne semble pas valide. Vérifiez le code reçu et réessayez.');
+      setActionError(
+        'Ce code d’invitation ne semble pas valide. Vérifiez le code reçu et réessayez.',
+      );
       return;
     }
     const succeeded = await runAction(
@@ -413,7 +420,7 @@ function AccountCircle({ userId }: { userId: string }) {
 
   async function onSupportRequest() {
     if (selectedSupportRecipients.length === 0) {
-      setError('Choisissez au moins un Ami proche disponible.');
+      setActionError('Choisissez au moins un Ami proche disponible.');
       return;
     }
 
@@ -495,7 +502,7 @@ function AccountCircle({ userId }: { userId: string }) {
         public.
       </p>
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
+      {actionError ? <p role="alert">{actionError}</p> : null}
 
       <div className="circle-grid">
         <section className="circle-card" aria-labelledby="private-invite-title">
@@ -555,7 +562,7 @@ function AccountCircle({ userId }: { userId: string }) {
                             if (!activeRef.current) return;
                             if (failed) {
                               setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id));
-                              setError(
+                              setActionError(
                                 'La révocation a échoué : l’invitation reste active. Réessayez.',
                               );
                             } else {
@@ -646,7 +653,7 @@ function AccountCircle({ userId }: { userId: string }) {
                             if (!activeRef.current) return;
                             if (failed) {
                               setHiddenInviteIds((ids) => ids.filter((x) => x !== id));
-                              setError('Le refus a échoué : la demande reste en attente.');
+                              setActionError('Le refus a échoué : la demande reste en attente.');
                             } else {
                               setStatusMessage('Demande refusée.');
                             }
