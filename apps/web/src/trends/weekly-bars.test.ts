@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HistoryRow } from '../history/read-contract';
-import { buildWeeklyBars } from './weekly-bars';
+import { buildWeeklyBars, todayInZone } from './weekly-bars';
 
 const row = (day: string, status: HistoryRow['result_status']): HistoryRow => ({
   session_id: day + status,
@@ -29,7 +29,20 @@ describe('buildWeeklyBars', () => {
     );
     expect(bars.map((b) => b.label)).toEqual(['S1', 'S2', 'S3', 'S4']);
     expect(bars[3]).toMatchObject({ weekStart: '2026-12-14', done: 1, adapted: 1, cancelled: 0 });
-    expect(bars[2]).toMatchObject({ weekStart: '2026-12-07', done: 1, cancelled: 1 });
+    expect(bars[2]).toMatchObject({
+      weekStart: '2026-12-07',
+      done: 0,
+      spontaneous: 1,
+      cancelled: 1,
+    });
     expect(bars[0]).toMatchObject({ done: 0, adapted: 0, cancelled: 0 });
+  });
+});
+
+describe('todayInZone', () => {
+  it('suit le fuseau demandé, pas UTC', () => {
+    const lateSundayUtc = new Date('2026-12-20T23:30:00Z');
+    expect(todayInZone(lateSundayUtc, 'Europe/Paris')).toBe('2026-12-21');
+    expect(todayInZone(lateSundayUtc, 'UTC')).toBe('2026-12-20');
   });
 });

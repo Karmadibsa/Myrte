@@ -941,6 +941,9 @@ body {
 .wk-done {
   background: #0e9f6e;
 }
+.wk-spontaneous {
+  background: #4f6fd8;
+}
 .wk-adapted {
   background: #d98a0b;
 }

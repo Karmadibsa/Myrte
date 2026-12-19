@@ -7,7 +7,7 @@ import { usePrivateRead } from '../lib/usePrivateRead';
 import { requireHistoryRows, type HistoryRow } from '../history/read-contract';
 import { SessionFlowSankey } from '../trends/SessionFlowSankey';
 import { WeeklyBars } from '../trends/WeeklyBars';
-import { buildWeeklyBars } from '../trends/weekly-bars';
+import { buildWeeklyBars, todayInZone } from '../trends/weekly-bars';
 
 async function loadRows(): Promise<HistoryRow[]> {
   const result = await getSessionHistory(supabase, 100);
@@ -19,7 +19,7 @@ const rowsError = (cause: unknown) => publicErrorMessage(cause, 'history');
 /** Vue d'ensemble du Bilan : du prévu au réel, puis semaine par semaine (CDC V2 §13). */
 export function BilanPage() {
   const { data, phase, error, retry } = usePrivateRead(loadRows, rowsError);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInZone();
   return (
     <section aria-labelledby="bilan-title">
       <h1 id="bilan-title">Bilan</h1>
