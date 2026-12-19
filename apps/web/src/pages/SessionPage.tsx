@@ -1052,7 +1052,7 @@ function AccountSessionPage() {
           <button
             type="button"
             className="btn now"
-            disabled={busy || !draft}
+            disabled={busy || !draft || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
             onClick={() => {
               if (!draft) return;
               editDraft({ status: 'completed_as_planned' });
@@ -1061,18 +1061,22 @@ function AccountSessionPage() {
           >
             Fait comme prévu
           </button>
-          <HomePlanBCard
-            session={{
-              id: session.id,
-              planned_date: session.planned_date,
-              planned_time: session.planned_time,
-              planned_week_start: null,
-              plan_b_description: session.plan_b_description ?? null,
-            }}
-            onUpdated={() => {
-              if (user) void loadSession(session.id, user.id);
-            }}
-          />
+          {/* Même garde que le formulaire : pas de Plan B pendant un envoi en cours ou incertain,
+              sinon il écraserait un résultat peut-être déjà accepté. */}
+          {busy || fallbackInput || draft?.potentiallySent ? null : (
+            <HomePlanBCard
+              session={{
+                id: session.id,
+                planned_date: session.planned_date,
+                planned_time: session.planned_time,
+                planned_week_start: null,
+                plan_b_description: session.plan_b_description ?? null,
+              }}
+              onUpdated={() => {
+                if (user) void loadSession(session.id, user.id);
+              }}
+            />
+          )}
         </div>
       ) : null}
       <p>

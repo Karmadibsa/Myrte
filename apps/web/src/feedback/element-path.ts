@@ -24,22 +24,31 @@ const clip = (text: string, max = 40) => {
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 };
 
-/** Nom d'un élément d'interface : jamais la valeur saisie dans un champ. */
+/**
+ * Nom d'un élément d'interface. Jamais la valeur saisie ni un texte rédigé par la personne :
+ * seuls les libellés de structure (boutons, liens, titres, étiquettes de champ) sont repris, et
+ * un titre ou un libellé propre au contenu (objectif, post, nom d'ami) est remplacé par son type.
+ */
 function elementName(el: Element): string {
-  const aria = el.getAttribute('aria-label');
-  if (aria) return clip(aria);
-  if (
-    el instanceof HTMLInputElement ||
-    el instanceof HTMLTextAreaElement ||
-    el instanceof HTMLSelectElement
-  ) {
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
     const id = el.id;
     const label = id
       ? document.querySelector(`label[for="${CSS.escape(id)}"]`)
       : el.closest('label');
     return clip(label?.textContent ?? 'Champ');
   }
-  return clip(el.textContent ?? '') || 'Élément';
+  if (el.closest('[data-user-content]')) return 'Contenu personnel';
+  if (tag === 'button' || tag === 'summary' || el.getAttribute('role') === 'button') {
+    return clip(el.getAttribute('aria-label') ?? el.textContent ?? '') || 'Bouton';
+  }
+  if (tag === 'a') return clip(el.textContent ?? '') || 'Lien';
+  if (tag === 'label') return clip(el.textContent ?? '') || 'Étiquette';
+  if (/^h[1-3]$/.test(tag)) return 'Titre';
+  if (tag === 'img' || tag === 'svg') return 'Image';
+  if (tag === 'table') return 'Tableau';
+  if (tag === 'nav') return 'Navigation';
+  return 'Élément';
 }
 
 /** « Écran → Zone → Élément » : contexte d'interface seul, sans donnée saisie. */
@@ -52,7 +61,9 @@ export function describeElement(target: Element, routePath: string): string {
   let zone = 'Page';
   if (zoneEl) {
     const heading = zoneEl.querySelector('h1,h2,h3');
-    zone = clip(zoneEl.getAttribute('aria-label') ?? heading?.textContent ?? 'Page');
+    zone = zoneEl.closest('[data-user-content]')
+      ? 'Contenu personnel'
+      : clip(zoneEl.getAttribute('aria-label') ?? heading?.textContent ?? 'Page');
   }
   return `${screenLabel(routePath)} → ${zone} → ${element}`;
 }
