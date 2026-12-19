@@ -505,6 +505,59 @@ function AccountCircle({ userId }: { userId: string }) {
       {actionError ? <p role="alert">{actionError}</p> : null}
 
       <div className="circle-grid">
+        <section className="circle-card" aria-labelledby="friends-title">
+          <h2 id="friends-title">Amis</h2>
+          {accepted.length === 0 ? (
+            <p>Vous n’avez encore aucun ami dans Myrte.</p>
+          ) : (
+            <ul>
+              {accepted.map((relationship) => (
+                <li key={relationship.friendship_id}>
+                  <Link to={`/cercle/${relationship.friendship_id}`}>
+                    {relationship.display_name}
+                  </Link>
+                  {relationship.is_close_friend ? ' — Ami proche' : ''}{' '}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void runAction(
+                        () =>
+                          setCloseFriend(
+                            supabase,
+                            relationship.other_user_id,
+                            !relationship.is_close_friend,
+                          ),
+                        relationship.is_close_friend
+                          ? 'Retiré des Amis proches.'
+                          : 'Ajouté aux Amis proches.',
+                      )
+                    }
+                  >
+                    {relationship.is_close_friend
+                      ? 'Retirer des Amis proches'
+                      : 'Classer Ami proche'}
+                  </button>
+                  <div aria-label={`Encourager ${relationship.display_name}`}>
+                    {reactions.map((reaction) => (
+                      <button
+                        key={reaction.key}
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void onEncouragement(relationship.other_user_id, reaction.key)
+                        }
+                      >
+                        {reaction.label_fr}
+                      </button>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <section className="circle-card" aria-labelledby="private-invite-title">
           <h2 id="private-invite-title">Invitation privée</h2>
           <p>
@@ -679,59 +732,6 @@ function AccountCircle({ userId }: { userId: string }) {
             </ul>
           </section>
         ) : null}
-
-        <section className="circle-card" aria-labelledby="friends-title">
-          <h2 id="friends-title">Amis</h2>
-          {accepted.length === 0 ? (
-            <p>Vous n’avez encore aucun ami dans Myrte.</p>
-          ) : (
-            <ul>
-              {accepted.map((relationship) => (
-                <li key={relationship.friendship_id}>
-                  <Link to={`/cercle/${relationship.friendship_id}`}>
-                    {relationship.display_name}
-                  </Link>
-                  {relationship.is_close_friend ? ' — Ami proche' : ''}{' '}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void runAction(
-                        () =>
-                          setCloseFriend(
-                            supabase,
-                            relationship.other_user_id,
-                            !relationship.is_close_friend,
-                          ),
-                        relationship.is_close_friend
-                          ? 'Retiré des Amis proches.'
-                          : 'Ajouté aux Amis proches.',
-                      )
-                    }
-                  >
-                    {relationship.is_close_friend
-                      ? 'Retirer des Amis proches'
-                      : 'Classer Ami proche'}
-                  </button>
-                  <div aria-label={`Encourager ${relationship.display_name}`}>
-                    {reactions.map((reaction) => (
-                      <button
-                        key={reaction.key}
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void onEncouragement(relationship.other_user_id, reaction.key)
-                        }
-                      >
-                        {reaction.label_fr}
-                      </button>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
 
         <section aria-labelledby="blocked-title">
           <h2 id="blocked-title">Personnes bloquées</h2>
