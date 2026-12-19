@@ -52,16 +52,14 @@ test.describe('friendship lifecycle', () => {
     await expect(page.getByRole('heading', { name: 'Hugo Test' })).toBeVisible();
     await expect(page.getByText('@ptest02', { exact: true })).toBeVisible();
 
-    page.once('dialog', async (dialog) => {
-      expect(dialog.message()).toContain('Retirer Hugo Test de vos amis ?');
-      await dialog.accept();
-    });
-
     await page.getByRole('button', { name: 'Retirer de mes amis' }).click();
     await expect(page).toHaveURL(/\/cercle$/);
 
     const refreshedFriends = page.locator('section[aria-labelledby="friends-title"]');
     await expect(refreshedFriends).not.toContainText('Hugo Test');
+    // Le retrait n'est envoyé qu'après le délai d'annulation de 5 s.
+    await expect(page.getByRole('status').filter({ hasText: 'retiré de vos amis' })).toBeVisible();
+    await page.waitForTimeout(6000);
 
     const inviteSection = page.locator('section[aria-labelledby="private-invite-title"]');
     await inviteSection.getByRole('button', { name: 'Créer une invitation privée' }).click();
@@ -87,11 +85,6 @@ test.describe('friendship lifecycle', () => {
     await invitedRelationLink.click();
 
     await expect(page.getByRole('heading', { name: 'Camille Test' })).toBeVisible();
-
-    page.once('dialog', async (dialog) => {
-      expect(dialog.message()).toContain('Retirer Camille Test de vos amis ?');
-      await dialog.accept();
-    });
 
     await page.getByRole('button', { name: 'Retirer de mes amis' }).click();
     await expect(page).toHaveURL(/\/cercle$/);

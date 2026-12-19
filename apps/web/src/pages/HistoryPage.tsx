@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { LoadingState, SegmentedControl, XIcon } from '@myrte/ui';
+import { useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { flip, LoadingState, SegmentedControl, XIcon } from '@myrte/ui';
 import { Link } from 'react-router';
 import { getSessionHistory } from '@myrte/database';
 import { supabase } from '../lib/supabase';
@@ -37,6 +38,20 @@ export function HistoryPage() {
   const loading = phase === 'loading';
   const [result, setResult] = useState<ResultFilter>('all');
   const [activity, setActivity] = useState<string>('');
+  const listRef = useRef<HTMLUListElement>(null);
+  // Les séances restantes glissent vers leur nouvelle place au lieu de sauter (FLIP).
+  const animate = (change: () => void) => {
+    const list = listRef.current;
+    if (!list) return change();
+    flip(list, () => flushSync(change));
+  };
+  const changeResult = (value: ResultFilter) => animate(() => setResult(value));
+  const changeActivity = (value: string) => animate(() => setActivity(value));
+  const clearFilters = () =>
+    animate(() => {
+      setResult('all');
+      setActivity('');
+    });
 
   const activities = useMemo(
     () => Array.from(new Set((rows ?? []).map((row) => row.activity_label))).sort(),
@@ -79,12 +94,12 @@ export function HistoryPage() {
             label="Afficher"
             options={resultFilterOptions}
             value={result}
-            onChange={setResult}
+            onChange={changeResult}
           />
           {activities.length > 1 ? (
             <label className="filters-activity">
               Activité
-              <select value={activity} onChange={(event) => setActivity(event.target.value)}>
+              <select value={activity} onChange={(event) => changeActivity(event.target.value)}>
                 <option value="">Toutes les activités</option>
                 {activities.map((label) => (
                   <option key={label} value={label}>
@@ -107,7 +122,7 @@ export function HistoryPage() {
                       type="button"
                       className="filter-chip"
                       aria-label={`Retirer le filtre ${result === 'done' ? 'Réalisées' : 'Annulées'}`}
-                      onClick={() => setResult('all')}
+                      onClick={() => changeResult('all')}
                     >
                       {result === 'done' ? 'Réalisées' : 'Annulées'}
                       <XIcon size={14} />
@@ -120,7 +135,7 @@ export function HistoryPage() {
                       type="button"
                       className="filter-chip"
                       aria-label={`Retirer le filtre ${activity}`}
-                      onClick={() => setActivity('')}
+                      onClick={() => changeActivity('')}
                     >
                       {activity}
                       <XIcon size={14} />
@@ -128,14 +143,7 @@ export function HistoryPage() {
                   </li>
                 ) : null}
                 <li>
-                  <button
-                    type="button"
-                    className="filter-clear"
-                    onClick={() => {
-                      setResult('all');
-                      setActivity('');
-                    }}
-                  >
+                  <button type="button" className="filter-clear" onClick={clearFilters}>
                     Tout effacer
                   </button>
                 </li>
@@ -148,9 +156,9 @@ export function HistoryPage() {
         </div>
       ) : null}
       {!loading && !error && rows && shown.length > 0 ? (
-        <ul>
+        <ul ref={listRef}>
           {shown.map((row) => (
-            <li key={row.session_id}>
+            <li key={row.session_id} data-flip>
               <p>
                 <strong>{row.activity_label}</strong> —{' '}
                 {new Date(`${row.display_date}T12:00:00`).toLocaleDateString('fr-FR')} —{' '}
