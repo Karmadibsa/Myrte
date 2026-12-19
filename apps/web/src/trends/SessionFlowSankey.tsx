@@ -8,7 +8,9 @@ import { buildSessionFlowSankey } from './flow-sankey';
 
 const WINDOWS = [14, 28, 90] as const;
 
-export function SessionFlowSankey() {
+export type SankeyFilter = { selectedId: string | null; days: number };
+
+export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilter) => void }) {
   const { user } = useAuth();
   const [days, setDays] = useState<number>(28);
   const [summary, setSummary] = useState<SessionFlowSummary | null>(null);
@@ -40,6 +42,10 @@ export function SessionFlowSankey() {
       cancelled = true;
     };
   }, [days, user?.id]);
+
+  useEffect(() => {
+    onFilter?.({ selectedId, days });
+  }, [onFilter, selectedId, days]);
 
   const layout = summary ? buildSessionFlowSankey(summary) : null;
   const selectedNode = layout?.nodes.find((node) => node.id === selectedId) ?? null;

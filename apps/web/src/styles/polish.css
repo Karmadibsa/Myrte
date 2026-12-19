@@ -959,6 +959,7 @@ body {
 /* Objectifs : courbe d'évolution */
 .goal-curve {
   margin: 4px 0 0;
+  max-width: 520px;
 }
 .goal-curve svg {
   width: 100%;
@@ -1103,4 +1104,29 @@ body {
   #main-content .week-nav button:last-of-type {
     grid-column: auto;
   }
+}
+
+/* Bilan : séances de l'étape choisie dans le diagramme, et état peu fourni. */
+#main-content ul.bilan-sessions {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+#main-content ul.bilan-sessions li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 16px;
+  border: 1px solid var(--line, var(--web-line));
+  border-radius: 12px;
+}
+#main-content ul.bilan-sessions span {
+  min-width: 96px;
+  color: var(--web-muted, #52525b);
+  font-variant-numeric: tabular-nums;
+}
+.bilan-sparse {
+  margin-block: 16px;
 }
