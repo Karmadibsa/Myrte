@@ -191,5 +191,10 @@ input:focus-visible + .cf-file-btn,
 #main-content .cf-page label.cf-check {
   display: flex;
   flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
+}
+#main-content .cf-page label.cf-check span {
+  flex: 1;
+  min-width: 0;
 }
