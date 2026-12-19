@@ -37,6 +37,8 @@ test.describe('private invite replay safety', () => {
 
     await page.goto('/cercle');
     await expect(page.getByRole('heading', { name: 'Cercle' })).toBeVisible();
+    // Le contenu du Cercle se charge après le titre : attendre le bouton avant de cliquer.
+    await expect(page.getByRole('button', { name: 'Créer une invitation privée' })).toBeEnabled();
     await page.evaluate(() => {
       const button = Array.from(document.querySelectorAll('button')).find(
         (item) => item.textContent === 'Créer une invitation privée',
@@ -87,6 +89,7 @@ test.describe('private invite replay safety', () => {
       },
     );
     await page.goto('/cercle');
+    await expect(page.getByRole('button', { name: 'Créer une invitation privée' })).toBeEnabled();
     await page.getByRole('button', { name: 'Créer une invitation privée' }).click();
     await expect(page.getByRole('alert')).toContainText('n’a pas pu être confirmée');
     await expect(page.getByText('Code temporaire :')).toHaveCount(0);

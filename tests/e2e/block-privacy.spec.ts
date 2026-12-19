@@ -33,7 +33,7 @@ test.describe('Circle block privacy', () => {
     await page.getByLabel('Identifiant exact').fill('ptest06');
     await page.getByRole('button', { name: 'Envoyer une demande' }).click();
     await expect(page.getByRole('alert')).toContainText(
-      'Aucun profil disponible avec cet identifiant.',
+      'Cette demande n’est pas disponible pour cet identifiant.',
     );
     await expect(page.getByRole('alert')).not.toContainText('relationship_blocked');
 
