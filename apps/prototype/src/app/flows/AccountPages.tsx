@@ -436,7 +436,7 @@ const LEGAL: Record<LegalTab, { title: string; paras: string[] }> = {
     title: 'Confidentialité et données',
     paras: [
       'Dans la maquette, toutes les données sont fictives et restent dans ton navigateur. Rien n’est envoyé à un serveur, sauf ce que tu choisis d’envoyer : un retour « Bug ou idée ? », tes réponses de test ou ton adresse pour la liste d’attente.',
-      'Poids et mensurations sont des données de santé : privés par défaut, masqués, jamais visibles par tes amis.',
+      'Le poids est une donnée de santé : privés par défaut, masqués, jamais visibles par tes amis.',
       'Tes droits : accès, rectification, effacement, limitation, portabilité (export JSON ou CSV dans ton profil), et réclamation auprès de la CNIL.',
     ],
   },

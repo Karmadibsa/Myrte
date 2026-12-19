@@ -407,7 +407,7 @@ describe('prototype-store', () => {
     expect(store.goals.find((g) => g.id === 'goal-axel-pullups')?.targetValue).toBe(5);
 
     store = setBodyMetricsConsent(store, 'prisca', true);
-    store = addBodyMetricEntry(store, 'prisca', { label: '04/12', weightKg: 61.2, waistCm: 71 });
+    store = addBodyMetricEntry(store, 'prisca', { label: '04/12', weightKg: 61.2 });
     expect(store.bodyMetrics.prisca.weightKg).toHaveLength(1);
     store = deleteBodyMetricEntry(store, 'prisca', 'weight', 0);
     expect(store.bodyMetrics.prisca.weightKg).toHaveLength(0);

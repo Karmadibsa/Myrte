@@ -1,3 +1,11 @@
 packages:
   - apps/*
   - packages/*
+
+# Correctifs de sécurité pour des dépendances transitives d'outils de build (WWCDB-003).
+# glob et minimatch (workbox-build) exigent un saut de version majeure : non forcé ici,
+# à traiter avec une mise à jour de vite-plugin-pwa.
+overrides:
+  cross-spawn: '>=7.1.1'
+  terser: '>=5.51.3'
+  zod: '>=4.6.6'

@@ -90,7 +90,7 @@ Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en
 ## 4 bis. Objectifs, consentement à l’étude et questionnaires (`apps/web`, 18 décembre 2026)
 
 - **Base (migrations `0103` à `0105`, tests pgTAP du même numéro) :**
-  - `0103` : objectifs personnels (`user_goals`, `user_goal_entries`), 6 en cours au plus, toujours privés. Poids et mensurations exclus : ils demandent leur propre consentement (lot suivant).
+  - `0103` : objectifs personnels (`user_goals`, `user_goal_entries`), 6 en cours au plus, toujours privés. Poids exclus : ils demandent leur propre consentement (lot suivant).
   - `0104` : inscription à l’étude dans l’appli (`join_study`, deux cases jamais pré-cochées, code `P01`, `P02`…), questionnaires `J0`, `J14`, `J28`, puis tous les 14 jours, et questionnaire de pause après 14 jours d’absence. Réponses vérifiées une à une par le serveur. Le retrait efface les réponses.
   - **Les inscriptions sont fermées par défaut** (`private.study_settings.enrollment_open = false`) : les ouvrir est une action SQL volontaire, une fois l’AIPD signée.
   - `0105` : export personnel `v5` (ajoute objectifs, tags personnels, retours « Bug ou idée ? » et questionnaires, qui manquaient) et export recherche `v3` (questionnaires et faits du Plan B, jamais son texte).
@@ -152,7 +152,7 @@ Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en
    - alignement visuel V2 de `apps/web` et `apps/admin`, tags personnels (`user_custom_tags`), module « Bug ou idée ? », Plan B, Sankey 28 j et migrations `0100`–`0101` promus dans `main` (PR #54) ;
    - boucle de triage des retours en cours sur `feat/v2-admin-feedback-triage` : migration Supabase `0102` (`admin_list_feedback_reports`, `admin_update_feedback_report_status` + journalisation `private.admin_audit_log`) et test pgTAP `0102`, wrappers `@myrte/database`, écran `/retours` (`FeedbackTriagePage`) dans `apps/admin` ;
    - objectifs, consentement à l’étude, questionnaires et exports : voir la section 4 bis ;
-   - lots suivants, dans l’ordre utile à l’étude : poids et mensurations avec leur consentement, semaine-type avec créneau de secours, classement `H1` et décomptes `H2` dans `apps/admin`, défis, sorties locales, publications, 4 e-mails ;
+   - lots suivants, dans l’ordre utile à l’étude : poids avec leur consentement, semaine-type avec créneau de secours, classement `H1` et décomptes `H2` dans `apps/admin`, défis, sorties locales, publications, 4 e-mails ;
    - suite : revue fonctionnelle locale par Axel puis préparation avant J0.
 4. **Avant J0 :**
    - Supabase de production en région UE ;

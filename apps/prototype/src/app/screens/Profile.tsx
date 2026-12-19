@@ -260,9 +260,7 @@ export function ProfileScreen(): JSX.Element {
             onChange={(v) => setPriv({ closeFriendsCanReceiveSos: v })}
             title="Mes amis proches reçoivent mes coups de mou"
           />
-          <p className="hint">
-            Poids et mensurations ne sont jamais partagés, quel que soit ce réglage.
-          </p>
+          <p className="hint">Le poids n’est jamais partagé, quel que soit ce réglage.</p>
         </section>
 
         <section
