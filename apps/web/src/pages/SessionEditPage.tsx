@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
@@ -811,7 +812,7 @@ function ScopedSessionEditPage() {
     }
   }
 
-  if (loading) return <p role="status">Chargement de la séance et du brouillon local…</p>;
+  if (loading) return <LoadingState label="Chargement de la séance et du brouillon local…" />;
   if (error && !session)
     return (
       <section>

@@ -10,21 +10,12 @@ test.describe('remote IndexedDB purge must fail closed', () => {
     page,
     context,
   }) => {
-    await page.goto('/connexion');
-    await page.getByLabel('Adresse e-mail').fill(email!);
-    await page.getByLabel('Mot de passe').fill(password!);
-    await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).not.toHaveURL(/\/connexion$/);
-    await page.goto('/semaine');
-    await expect(page.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
-
-    // Intercept only the deletion transaction initiated by the remote privacy
-    // purge. No real user data or server request is involved in this fixture.
-    await page.evaluate(() => {
+    await context.addInitScript(() => {
       const original = IDBDatabase.prototype.transaction;
       IDBDatabase.prototype.transaction = function (storeNames, mode, options) {
         const stores = typeof storeNames === 'string' ? [storeNames] : Array.from(storeNames);
         if (
+          (window as unknown as { __myrteIdbFault?: boolean }).__myrteIdbFault &&
           this.name === 'myrte-local' &&
           mode === 'readwrite' &&
           stores.includes('drafts') &&
@@ -34,6 +25,21 @@ test.describe('remote IndexedDB purge must fail closed', () => {
         }
         return original.call(this, storeNames, mode!, options);
       };
+    });
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill(email!);
+    await page.getByLabel('Mot de passe').fill(password!);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\/connexion$/);
+    await page.goto('/semaine');
+    await expect(page.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
+
+    // Dexie garde sa propre référence à la transaction IndexedDB : le correctif
+    // doit être installé avant le chargement de l'application (addInitScript) et
+    // n'agit que lorsque le drapeau est levé. Seule la suppression déclenchée par
+    // la purge distante est visée ; aucune donnée réelle n'est concernée.
+    await page.evaluate(() => {
+      (window as unknown as { __myrteIdbFault: boolean }).__myrteIdbFault = true;
     });
 
     const otherTab = await context.newPage();

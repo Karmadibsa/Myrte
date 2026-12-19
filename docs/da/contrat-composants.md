@@ -20,3 +20,7 @@ Décision d’Axel : rendre les sélecteurs et les écrans plus soignés, dans l
 | Valeurs (curseur, pas à pas, interrupteur) | `kit/value.*` | `ScaleSlider`, `Stepper`, `Switch` |
 | Champs et listes (champ texte, zone de texte, ligne de réglage, groupe) | `kit/field.*` | champs de formulaire de `apps/web` |
 | Actions et repères (boutons, en-tête, progression, états vides et erreurs) | `kit/action.*` | `.btn`, `.quiet`, `.web-top`, `.q-bar` |
+
+## Mouvement
+
+Le mouvement suit le Motion Design System : voir [motion.md](motion.md). Les durées et courbes viennent des jetons `--m-*`.

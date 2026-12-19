@@ -42,6 +42,7 @@ test.describe('cross-tab draft version safety', () => {
           contentType: 'application/vnd.pgrst.object+json',
           body: JSON.stringify({
             id: sessionId,
+            user_id: '00000000-0000-4000-8000-000000000001',
             updated_at: '2026-10-15T10:00:00.000+00:00',
             origin: 'planned',
             result_status: null,
@@ -73,10 +74,13 @@ test.describe('cross-tab draft version safety', () => {
     ).toBeVisible();
 
     await tabB.getByLabel('Note d’intention').fill('VERSION-DEUX-ONGLET-B');
-    await tabB.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
-    await expect(
-      tabB.getByText('Ce brouillon a été modifié dans un autre onglet', { exact: false }),
-    ).toBeVisible();
+    // L'onglet B peut déjà avoir détecté la version de l'onglet A (le bouton est
+    // alors désactivé) ou ne la détecter qu'à l'enregistrement : les deux sont sûrs.
+    const saveB = tabB.getByRole('button', { name: 'Enregistrer le brouillon maintenant' });
+    await expect(async () => {
+      if (await saveB.isEnabled()) await saveB.click({ timeout: 1000 });
+      await expect(tabB.getByText(/changé dans un autre onglet/)).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     await expect(tabB.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
     await expect(
       tabB.getByRole('button', { name: 'Effacer le brouillon de modification' }),

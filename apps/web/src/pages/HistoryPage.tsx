@@ -1,3 +1,5 @@
+import { useMemo, useState } from 'react';
+import { LoadingState, SegmentedControl, XIcon } from '@myrte/ui';
 import { Link } from 'react-router';
 import { getSessionHistory } from '@myrte/database';
 import { supabase } from '../lib/supabase';
@@ -6,6 +8,14 @@ import { usePrivateRead } from '../lib/usePrivateRead';
 import { requireHistoryRows, type HistoryRow } from '../history/read-contract';
 
 type Row = HistoryRow;
+
+type ResultFilter = 'all' | 'done' | 'cancelled';
+
+const resultFilterOptions = [
+  { id: 'all', label: 'Toutes' },
+  { id: 'done', label: 'Réalisées' },
+  { id: 'cancelled', label: 'Annulées' },
+] as const;
 
 const resultLabels: Record<Row['result_status'], string> = {
   completed_as_planned: 'Réalisée comme prévu',
@@ -25,6 +35,23 @@ const historyError = (cause: unknown) => publicErrorMessage(cause, 'history');
 export function HistoryPage() {
   const { data: rows, phase, error, retry } = usePrivateRead(loadHistory, historyError);
   const loading = phase === 'loading';
+  const [result, setResult] = useState<ResultFilter>('all');
+  const [activity, setActivity] = useState<string>('');
+
+  const activities = useMemo(
+    () => Array.from(new Set((rows ?? []).map((row) => row.activity_label))).sort(),
+    [rows],
+  );
+  const shown = useMemo(
+    () =>
+      (rows ?? []).filter(
+        (row) =>
+          (result === 'all' || (result === 'cancelled') === (row.result_status === 'cancelled')) &&
+          (activity === '' || row.activity_label === activity),
+      ),
+    [rows, result, activity],
+  );
+  const filtered = result !== 'all' || activity !== '';
 
   return (
     <section>
@@ -33,7 +60,7 @@ export function HistoryPage() {
         Les séances à venir restent dans la semaine. Cet historique contient uniquement les séances
         déjà renseignées.
       </p>
-      {loading ? <p role="status">Chargement de l’historique…</p> : null}
+      {loading ? <LoadingState label="Chargement de l’historique…" /> : null}
       {error ? (
         <div>
           <p role="alert">{error}</p>
@@ -47,8 +74,82 @@ export function HistoryPage() {
       ) : null}
       {!loading && !error && rows?.length === 0 ? <p>Aucune séance enregistrée.</p> : null}
       {!loading && !error && rows && rows.length > 0 ? (
+        <div className="filters">
+          <SegmentedControl
+            label="Afficher"
+            options={resultFilterOptions}
+            value={result}
+            onChange={setResult}
+          />
+          {activities.length > 1 ? (
+            <label className="filters-activity">
+              Activité
+              <select value={activity} onChange={(event) => setActivity(event.target.value)}>
+                <option value="">Toutes les activités</option>
+                {activities.map((label) => (
+                  <option key={label} value={label}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <div className="filters-state">
+            <p role="status" className="filters-count">
+              {shown.length} séance{shown.length > 1 ? 's' : ''}
+              {filtered ? ` sur ${rows.length}` : ''}
+            </p>
+            {filtered ? (
+              <ul className="filters-chips raw-list" aria-label="Filtres actifs">
+                {result !== 'all' ? (
+                  <li>
+                    <button
+                      type="button"
+                      className="filter-chip"
+                      aria-label={`Retirer le filtre ${result === 'done' ? 'Réalisées' : 'Annulées'}`}
+                      onClick={() => setResult('all')}
+                    >
+                      {result === 'done' ? 'Réalisées' : 'Annulées'}
+                      <XIcon size={14} />
+                    </button>
+                  </li>
+                ) : null}
+                {activity !== '' ? (
+                  <li>
+                    <button
+                      type="button"
+                      className="filter-chip"
+                      aria-label={`Retirer le filtre ${activity}`}
+                      onClick={() => setActivity('')}
+                    >
+                      {activity}
+                      <XIcon size={14} />
+                    </button>
+                  </li>
+                ) : null}
+                <li>
+                  <button
+                    type="button"
+                    className="filter-clear"
+                    onClick={() => {
+                      setResult('all');
+                      setActivity('');
+                    }}
+                  >
+                    Tout effacer
+                  </button>
+                </li>
+              </ul>
+            ) : null}
+          </div>
+          {filtered && shown.length === 0 ? (
+            <p>Aucune séance ne correspond à ces filtres. Retirez-en un pour en voir davantage.</p>
+          ) : null}
+        </div>
+      ) : null}
+      {!loading && !error && rows && shown.length > 0 ? (
         <ul>
-          {rows.map((row) => (
+          {shown.map((row) => (
             <li key={row.session_id}>
               <p>
                 <strong>{row.activity_label}</strong> —{' '}

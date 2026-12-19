@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { settle } from './settle';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 const email = 'ptest08@myrte.local';
@@ -14,12 +15,11 @@ test.describe('first onboarding', () => {
 
     // A transient profile fetch failure must not bypass onboarding, and
     // retrying must recover without refreshing or revealing server details.
-    let failProfileOnce = true;
+    let failProfile = true;
     await page.route(
       (url) => url.pathname.endsWith('/rest/v1/profiles'),
       async (route) => {
-        if (failProfileOnce) {
-          failProfileOnce = false;
+        if (failProfile) {
           await route.abort('failed');
         } else {
           await route.continue();
@@ -30,12 +30,17 @@ test.describe('first onboarding', () => {
     await page.getByLabel('Adresse e-mail').fill(email);
     await page.getByLabel('Mot de passe').fill(password!);
     await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\/connexion$/);
 
     await expect(page.getByRole('button', { name: 'Réessayer la vérification' })).toBeVisible();
+    // Les lectures de profil échouent tant que l'utilisateur n'a pas relancé la
+    // vérification : le nombre exact de lectures parallèles n'a pas d'importance.
+    failProfile = false;
     await page.getByRole('button', { name: 'Réessayer la vérification' }).click();
     await expect(page).toHaveURL(/\/onboarding$/);
     await expect(page.getByRole('heading', { name: 'Configurer Myrte' })).toBeVisible();
 
+    await settle(page);
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
 

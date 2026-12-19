@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -309,7 +310,7 @@ function ScopedProfilePage() {
     }
   }
 
-  if (loading) return <p role="status">Chargement du profil…</p>;
+  if (loading) return <LoadingState label="Chargement du profil…" />;
   if (error && (!profile || !practice))
     return (
       <section>
