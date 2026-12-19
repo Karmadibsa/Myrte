@@ -1,5 +1,5 @@
 begin;
-select plan(71);
+select plan(72);
 
 insert into auth.users(id,email) values
  ('11111111-1111-4111-8111-111111110125','soc_a@example.com'),('21111111-1111-4111-8111-111111110125','soc_p@example.com'),('31111111-1111-4111-8111-111111110125','soc_c@example.com'),
@@ -21,6 +21,7 @@ select throws_ok($q$update public.posts set body='x'$q$, '42501', null, 'direct 
 select throws_ok($q$delete from public.posts$q$, '42501', null, 'direct DELETE on posts is refused');
 select throws_ok($q$insert into public.comments(post_id,author_user_id,body) values (gen_random_uuid(),auth.uid(),'x')$q$, '42501', null, 'direct INSERT on comments is refused');
 select throws_ok($q$delete from public.comments$q$, '42501', null, 'direct DELETE on comments is refused');
+select throws_ok($q$select author_user_id from public.comments$q$, '42501', null, 'the commenter identity cannot be read directly');
 reset role; set local role anon;
 select throws_ok($q$select count(*) from public.posts$q$, '42501', null, 'anon cannot read posts');
 select throws_ok($q$select public.get_feed()$q$, '42501', null, 'anon cannot call get_feed');

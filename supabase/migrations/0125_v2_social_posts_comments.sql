@@ -213,7 +213,12 @@ alter table public.posts enable row level security;
 alter table public.comments enable row level security;
 
 revoke all on table public.social_preferences, public.posts, public.comments from public, anon, authenticated;
-grant select on table public.social_preferences, public.posts, public.comments to authenticated;
+grant select on table public.social_preferences, public.posts to authenticated;
+-- Commentaires : l'identifiant de l'auteur n'est jamais lisible en direct (un
+-- commentateur non ami doit rester non cliquable) ; il n'est donné que par
+-- get_post_comments, qui le masque pour les non-amis.
+grant select (id, post_id, body, private_to_post_author, created_at, edited_at)
+  on table public.comments to authenticated;
 
 create policy social_preferences_owner_select on public.social_preferences
   for select to authenticated using (user_id = (select auth.uid()));

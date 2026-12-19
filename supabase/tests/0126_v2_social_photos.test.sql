@@ -1,5 +1,5 @@
 begin;
-select plan(28);
+select plan(27);
 
 -- Nécessite le stockage (présent dans `supabase start` complet).
 insert into auth.users(id,email) values
@@ -73,12 +73,10 @@ reset role;
 delete from public.user_blocks;
 set local role authenticated;
 
--- 6. Suppression : propriétaire seulement ; pas d'écrasement
+-- 6. Pas d'écrasement (la suppression passe par l'API de stockage, qui interdit le DELETE SQL direct)
 set local request.jwt.claim.sub = 'b1111111-1111-4111-8111-111111110126';
-delete from storage.objects where name like '%aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1.webp';
 update storage.objects set name = name where name like '%aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1.webp';
 reset role;
-select is((select count(*)::int from storage.objects where name like '%aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1.webp'), 1, 'a friend cannot delete someone else photo');
 set local role authenticated;
 set local request.jwt.claim.sub = 'a1111111-1111-4111-8111-111111110126';
 update storage.objects set metadata = '{"size":1}' where name like '%aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1.webp';
