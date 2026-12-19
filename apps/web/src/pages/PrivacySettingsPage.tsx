@@ -256,14 +256,18 @@ function ScopedPrivacySettingsPage() {
   return (
     <section aria-labelledby="privacy-title">
       <h1 id="privacy-title">Confidentialité et partage</h1>
-      <p>
-        Une information sans permission reste privée. Les réglages ci-dessous sont les valeurs
-        générales ; vous pouvez aussi définir des exceptions depuis le Cercle.
-      </p>
-      <p>
-        Une règle « Amis proches » explicite peut être plus restrictive ou plus permissive que la
-        règle « Amis ». Sans règle spécifique, les amis proches héritent du réglage « Amis ».
-      </p>
+      <p>Une information sans permission reste privée. Vous décidez ce que vos proches voient.</p>
+      <details className="more-details">
+        <summary>Comment lire ces règles</summary>
+        <p>
+          Les réglages ci-dessous sont les valeurs générales ; vous pouvez aussi définir des
+          exceptions depuis le Cercle.
+        </p>
+        <p>
+          Une règle « Amis proches » explicite peut être plus restrictive ou plus permissive que la
+          règle « Amis ». Sans règle spécifique, les amis proches héritent du réglage « Amis ».
+        </p>
+      </details>
       {loading ? <LoadingState label="Chargement de vos réglages de partage…" /> : null}
       {status ? <p role="status">{status}</p> : null}
       {error ? (
