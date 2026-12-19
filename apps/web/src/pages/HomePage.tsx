@@ -1,3 +1,4 @@
+import { formatPlanned, formatPlannedWeek } from '../lib/format-planned';
 import { Link } from 'react-router';
 import { AnimatedNumber, LoadingState } from '@myrte/ui';
 import { HomePlanBCard } from '../home/HomePlanBCard';
@@ -106,7 +107,10 @@ export function HomePage() {
                     to={`/seances/${session.id}`}
                     state={{ from: { to: '/accueil', label: 'Aujourd’hui' } }}
                   >
-                    Renseigner la séance du {session.planned_date}
+                    Renseigner la séance
+                    {session.activity_label
+                      ? ` de ${session.activity_label.toLowerCase()}`
+                      : ''} du {formatPlanned(session.planned_date, null, data.today)}
                   </Link>
                 </li>
               ))}
@@ -140,8 +144,12 @@ export function HomePage() {
                       to={`/seances/${session.id}`}
                       state={{ from: { to: '/accueil', label: 'Aujourd’hui' } }}
                     >
-                      {session.planned_date ?? session.planned_week_start}{' '}
-                      {session.planned_time ?? ''}
+                      {session.activity_label ? `${session.activity_label} · ` : ''}
+                      {session.planned_date
+                        ? formatPlanned(session.planned_date, session.planned_time, data.today)
+                        : session.planned_week_start
+                          ? formatPlannedWeek(session.planned_week_start)
+                          : 'Jour libre'}
                     </Link>
                   </li>
                 ))}

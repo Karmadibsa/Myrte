@@ -85,8 +85,8 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
 
       {!loading && !error && summary && summary.saved_counterfactual > 0 ? (
         <p className="sk-saved-badge" role="status">
-          {summary.saved_counterfactual} séance{summary.saved_counterfactual > 1 ? 's' : ''} sauvée
-          {summary.saved_counterfactual > 1 ? 's' : ''} grâce au Plan B sur {days} jours.
+          {summary.saved_counterfactual} séance{summary.saved_counterfactual > 1 ? 's' : ''} que
+          vous pensiez annuler sans le Plan B sur {days} jours.
         </p>
       ) : null}
 

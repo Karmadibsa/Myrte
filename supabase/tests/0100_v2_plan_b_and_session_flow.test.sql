@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(16);
 
 select has_column('public', 'sessions', 'plan_b_description', 'sessions has plan_b_description column');
 select has_column('public', 'sessions', 'used_plan_b', 'sessions has used_plan_b column');
@@ -56,7 +56,7 @@ select throws_ok(
 );
 
 select is(
-  (public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, array['fatigue'], true, true))->>'result_status',
+  (public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, array['fatigue'], true, 'cancelled'))->>'result_status',
   'completed_adapted',
   'activating plan B with mark_completed records completed_adapted'
 );
@@ -67,15 +67,28 @@ select is(
   'activating plan B records counterfactual_saved flag'
 );
 
+select is(
+  (select counterfactual_answer from public.sessions where id = '33333333-3333-4333-8333-333333330101'::uuid),
+  'cancelled',
+  'activating plan B records the neutral counterfactual answer'
+);
+
 select throws_ok(
-  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, array['invalid_cond'], false, false)$$,
+  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, null, true, 'maybe')$$,
+  '22023',
+  'invalid_counterfactual_answer',
+  'an unknown counterfactual answer is rejected'
+);
+
+select throws_ok(
+  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, array['invalid_cond'], false, null)$$,
   '22023',
   'invalid_day_condition',
   'an unknown day condition is rejected'
 );
 
 select throws_ok(
-  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330103'::uuid, array['weather'], true, false)$$,
+  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330103'::uuid, array['weather'], true, null)$$,
   '22023',
   'session_already_cancelled',
   'cancelled session cannot activate plan B'
@@ -96,7 +109,7 @@ select is(
 set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222220100';
 
 select throws_ok(
-  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, array['late_work'], true, false)$$,
+  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, array['late_work'], true, null)$$,
   'P0002',
   'session_not_found',
   'other user cannot activate another user session plan B'
