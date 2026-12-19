@@ -51,3 +51,8 @@
 - WWCDB-004 : audit de dépendances non bloquant et `.github/dependabot.yml` en place ; les réglages GitHub (alertes, secret scanning) restent à activer par Axel.
 - WWCDB-001 : registre (`TR-09` liste d'attente, `TR-10` poids et mensurations), AIPD et notice à jour ; la fonction de purge de la liste d'attente existe (migration 0118), son appel planifié reste à confirmer.
 - WWCDB-012 : projet `docs/memoire/DEFINITIONS-ETUDE-v1.md` rédigé, à relire et figer.
+
+### Corrections faites le 19/12/2026 (PR #97)
+
+- #91 : `pnpm audit --prod` bloquant en CI, budget de bundle initial (`scripts/check-bundle-budget.mjs`, 124 Ko gz mesurés pour 150 Ko), workflow `e2e.yml` nocturne et manuel (**non exécuté** : à lancer une fois en manuel après fusion), surcharges `cross-spawn`, `terser`, `zod` (9 avis → 4 modérés, `glob` et `minimatch` de `workbox-build` exigent un saut majeur).
+- Migration 0123 (poids et tour de taille, consentement séparé, retrait qui supprime les mesures) et 0124 (purge planifiée par `pg_cron`, avertissement si absent). Tests pgTAP 0123 et 0124 passés sur un Postgres 16 de bac à sable avec pgTAP ; la suite complète n'a pas pu être rejouée hors Supabase (CI).

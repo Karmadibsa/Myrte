@@ -37,5 +37,6 @@
 - [ ] Confirmer le code exact de région UE lors du provisionnement Supabase production, vérifier les coordonnées LCEN sur les profils Netlify/Supabase et archiver les DPA signés (art. 28) de Supabase et Netlify avant `J0`.
 - [ ] Valider formellement le présent document avant l'ouverture des inscriptions `J0`.
 - [x] Poids et mensurations ajoutés au registre (`TR-10`) et au §3 (risque de fuite de données de santé).
-- [ ] Écrire le texte du consentement séparé et le brancher à l'activation de la fonction, avec migration, RLS et tests pgTAP, avant de l'exposer à un testeur.
+- [x] Migration 0123 : consentement séparé (portée poids ou poids et tour de taille), mesures privées, retrait qui supprime tout, tests pgTAP.
+- [ ] Écrire le texte du consentement (`body-metrics-v1`), le faire valider et construire l'écran d'activation dans `apps/web` avant d'exposer la fonction à un testeur.
 - [ ] Ajouter la liste d'attente (`TR-09`) au §1 et au §3, valider la durée de conservation, puis publier la notice `docs/legal/notice-liste-attente.md` sous le formulaire.
