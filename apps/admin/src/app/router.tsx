@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createBrowserRouter, Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { signOut } from '@myrte/database';
 import { MoonIcon, MyrteFlower, SunIcon } from '@myrte/ui';
-import { supabase } from '../lib/supabase';
+import { IS_DEMO, supabase } from '../lib/supabase';
 import { useAdminTheme } from './useAdminTheme';
 import { AdminAal2Gate, AdminRoleGate, useAdminRoles } from '../auth/AdminAal2Gate';
 import { SignInPage } from '../pages/SignInPage';
@@ -12,6 +12,7 @@ import { ParticipantsPage } from '../pages/ParticipantsPage';
 import { ParticipantPage } from '../pages/ParticipantPage';
 import { FunnelPage } from '../pages/FunnelPage';
 import { H1Page } from '../pages/H1Page';
+import { ChallengesPage } from '../pages/ChallengesPage';
 import { ModerationPage } from '../pages/ModerationPage';
 import { WaitlistPage } from '../pages/WaitlistPage';
 import { H2Page } from '../pages/H2Page';
@@ -66,6 +67,12 @@ function Shell() {
       <a className="skip-link" href="#main-content">
         Aller au contenu principal
       </a>
+      {IS_DEMO ? (
+        <p className="demo-banner" role="note">
+          <strong>Données fictives.</strong> Démonstration de l’administration : aucune donnée
+          réelle, les actions ne sont pas conservées.
+        </p>
+      ) : null}
       <header className="admin-top">
         <Link to="/" className="admin-brand">
           <MyrteFlower size={30} />
@@ -84,6 +91,9 @@ function Shell() {
               </Link>
               <Link to="/entonnoir" className={navLinkClass('/entonnoir')} viewTransition>
                 Entonnoir
+              </Link>
+              <Link to="/defis" className={navLinkClass('/defis')} viewTransition>
+                Défis
               </Link>
               <Link to="/moderation" className={navLinkClass('/moderation')} viewTransition>
                 Modération
@@ -194,6 +204,14 @@ export const router = createBrowserRouter([
         element: (
           <AdminRoleGate role="researcher_admin">
             <FunnelPage />
+          </AdminRoleGate>
+        ),
+      },
+      {
+        path: '/defis',
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <ChallengesPage />
           </AdminRoleGate>
         ),
       },

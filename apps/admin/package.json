@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 5174",
     "build": "vite build",
+    "build:demo": "VITE_ADMIN_DEMO=1 vite build --outDir dist-demo",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "unit": "vitest run"
   },

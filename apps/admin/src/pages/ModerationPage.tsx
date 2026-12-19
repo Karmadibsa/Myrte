@@ -13,6 +13,7 @@ import {
 import { publicErrorMessage } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
+import { ContentModeration } from './ContentModeration';
 
 type Loaded = {
   activity: AdminPlatformActivity;
@@ -247,6 +248,7 @@ export function ModerationPage() {
           </section>
         </>
       ) : null}
+      <ContentModeration />
     </section>
   );
 }

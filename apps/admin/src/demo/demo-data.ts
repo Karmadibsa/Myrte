@@ -1,0 +1,568 @@
+/**
+ * Données fictives de l'admin de démonstration.
+ *
+ * Générateur à graine : mêmes graine et date de référence, mêmes données. Les personnes sont
+ * celles du « Cercle d'Axel » (prénoms seulement), mais l'admin ne montre que des codes
+ * pseudonymes (P01…) : aucun prénom, aucune donnée réelle n'est affiché. Les chiffres sont
+ * tous fictifs ; `demo-data.test.ts` vérifie les invariants (étapes décroissantes, comptes
+ * cohérents, verdict conforme à la règle).
+ */
+import type {
+  AdminCommunityChallenge,
+  AdminContractAdherence,
+  AdminGoalTrajectories,
+  AdminGroupSankey,
+  AdminH1Category,
+  AdminH1Classification,
+  AdminH2Mechanisms,
+  AdminPendingSocial,
+  AdminPlatformActivity,
+  AdminSocialContent,
+  AdminStudyFunnel,
+  AdminWaitlistOverview,
+} from '@myrte/database';
+
+export const DEMO_SEED = 20261219;
+export const DEMO_REFERENCE_DATE = '2026-12-19T09:00:00.000Z';
+const DAY = 86_400_000;
+
+/** Générateur pseudo-aléatoire déterministe (mulberry32). */
+export function createRng(seed: number) {
+  let a = seed >>> 0;
+  const next = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    next,
+    chance: (p: number) => next() < p,
+    int: (min: number, max: number) => min + Math.floor(next() * (max - min + 1)),
+  };
+}
+
+/** Le Cercle d'Axel (CDC §15.2) : prénoms seuls, sert à garder un jeu cohérent. */
+export const CIRCLE_FIRST_NAMES = [
+  'Axel',
+  'Prisca',
+  'Marie',
+  'William',
+  'Samuel',
+  'Vincent',
+  'Gérôme',
+  'Matis',
+  'Florian',
+  'Océane',
+  'Mathieu',
+  'Maëllia',
+  'Stéphane',
+  'Thomas',
+  'Maxime',
+] as const;
+
+type Reading = 'favorable' | 'unfavorable' | 'mixed' | 'not_evaluable' | 'pending';
+
+export type DemoParticipant = {
+  code: string;
+  persona: string;
+  enrolledAt: string;
+  j1: string;
+  daysSinceJ1: number;
+  withdrawnAt: string | null;
+  consentVerifiedAt: string;
+  completed: boolean;
+  hasJ0: boolean;
+  activeWeeks: number;
+  hasMid: boolean;
+  hasFinal: boolean;
+  hasFollowUp: boolean;
+  voletE: boolean;
+  unforeseen: boolean;
+  adjustmentTraced: boolean;
+  c1: number | null;
+  c2a: number | null;
+  d1: number | null;
+  d2: 'kept' | 'adjusted' | 'cancelled' | 'none' | null;
+  d3: boolean | null;
+  category: Reading;
+  contract: number;
+};
+
+function firstMondayOnOrAfter(date: Date): Date {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const shift = (8 - (d.getUTCDay() || 7)) % 7;
+  return new Date(d.getTime() + shift * DAY);
+}
+
+function classify(p: Omit<DemoParticipant, 'category'>): Reading {
+  if (!p.hasFinal && !p.withdrawnAt && p.daysSinceJ1 < 28) return 'pending';
+  if (!p.hasMid && !p.hasFinal) return 'not_evaluable';
+  if (p.hasFinal && !p.unforeseen) return 'not_evaluable';
+  if (!p.hasFinal) return p.hasMid && p.adjustmentTraced ? 'mixed' : 'not_evaluable';
+  if (p.d2 === 'none' && p.adjustmentTraced) return 'mixed';
+  if (p.adjustmentTraced && ((p.c2a ?? 0) >= 4 || p.d3)) return 'favorable';
+  if (!p.adjustmentTraced || (p.c2a ?? 5) <= 2) return 'unfavorable';
+  return 'mixed';
+}
+
+export function buildDemoParticipants(seed = DEMO_SEED, reference = DEMO_REFERENCE_DATE) {
+  const rng = createRng(seed);
+  const now = new Date(reference);
+  return CIRCLE_FIRST_NAMES.map((persona, index): DemoParticipant => {
+    const enrolled = new Date(now.getTime() - (3 + index * 3.6) * DAY);
+    const j1 = firstMondayOnOrAfter(enrolled);
+    const daysSinceJ1 = Math.floor((now.getTime() - j1.getTime()) / DAY);
+    const withdrawn = index === 5 ? new Date(j1.getTime() + 12 * DAY) : null;
+    const elapsed = withdrawn ? 12 : daysSinceJ1;
+    const hasJ0 = rng.chance(0.93) || index === 0;
+    const activeWeeks = Math.max(0, Math.min(4, Math.ceil((elapsed + 1) / 7)));
+    const hasMid = hasJ0 && elapsed >= 14 && !(withdrawn && elapsed < 14) && rng.chance(0.9);
+    const hasFinal = !withdrawn && hasJ0 && elapsed >= 28 && rng.chance(0.88);
+    const unforeseen = rng.chance(0.78);
+    const adjustmentTraced = unforeseen && rng.chance(0.72);
+    const base = {
+      code: `P${String(index + 1).padStart(2, '0')}`,
+      persona,
+      enrolledAt: enrolled.toISOString(),
+      j1: j1.toISOString().slice(0, 10),
+      daysSinceJ1,
+      withdrawnAt: withdrawn ? withdrawn.toISOString() : null,
+      consentVerifiedAt: new Date(enrolled.getTime() + 3_600_000).toISOString(),
+      completed: hasFinal && elapsed >= 28,
+      hasJ0,
+      activeWeeks,
+      hasMid,
+      hasFinal,
+      hasFollowUp: hasFinal && elapsed >= 42 && rng.chance(0.7),
+      voletE: rng.chance(0.4),
+      unforeseen,
+      adjustmentTraced,
+      c1: hasFinal ? rng.int(2, 5) : null,
+      c2a: hasFinal ? rng.int(2, 5) : null,
+      d1: hasFinal ? rng.int(4, 9) : null,
+      d2: hasFinal ? (['kept', 'adjusted', 'cancelled', 'none'] as const)[rng.int(0, 3)]! : null,
+      d3: hasFinal ? rng.chance(0.6) : null,
+      contract: rng.int(2, 4),
+    };
+    return { ...base, category: classify(base) };
+  });
+}
+
+export function buildFunnel(ps: DemoParticipant[]): AdminStudyFunnel {
+  const withdrawn = ps.filter((p) => p.withdrawnAt).length;
+  const enrolled = ps.length - withdrawn;
+  ps = ps.filter((p) => !p.withdrawnAt);
+  // Étapes emboîtées : on ne compte une étape que pour qui a passé la précédente.
+  const j0 = ps.filter((p) => p.hasJ0);
+  const s = [1, 2, 3, 4].map((w) => ps.filter((p) => p.hasJ0 && p.activeWeeks >= w));
+  for (let w = 1; w < 4; w += 1) {
+    s[w] = s[w]!.filter((p) => s[w - 1]!.includes(p) && !(p.withdrawnAt && w >= 2));
+  }
+  const j14 = s[1]!.filter((p) => p.hasMid);
+  const j28 = j14.filter((p) => p.hasFinal);
+  const j42 = j28.filter((p) => p.hasFollowUp);
+  return {
+    enrolled,
+    withdrawn,
+    steps: [
+      { key: 'j0', label: 'Questionnaire J0', count: j0.length },
+      ...s.map((list, i) => ({
+        key: `s${i + 1}`,
+        label: `Actifs semaine ${i + 1}`,
+        count: list.length,
+      })),
+      { key: 'j14', label: 'Point J14–J18', count: j14.length },
+      { key: 'j28', label: 'Bilan J28–J32', count: j28.length },
+      { key: 'j42', label: 'Suivi J42 et au-delà', count: j42.length },
+    ],
+    volet_e_responses: ps.filter((p) => p.voletE && p.hasJ0).length,
+  };
+}
+
+export function buildH1(ps: DemoParticipant[]): AdminH1Classification {
+  const counts: Record<AdminH1Category, number> = {
+    favorable: 0,
+    unfavorable: 0,
+    mixed: 0,
+    not_evaluable: 0,
+    pending: 0,
+  };
+  for (const p of ps) counts[p.category] += 1;
+  const evaluable = counts.favorable + counts.unfavorable + counts.mixed;
+  const verdict: AdminH1Classification['verdict'] =
+    evaluable < 5
+      ? 'insufficient'
+      : counts.favorable * 2 > evaluable
+        ? 'supported'
+        : 'not_supported';
+  return {
+    counts,
+    evaluable,
+    verdict,
+    participants: ps.map((p) => ({
+      participant_code: p.code,
+      category: p.category,
+      unforeseen: p.unforeseen,
+      adjustment_traced: p.adjustmentTraced,
+      c1: p.c1,
+      c2a: p.c2a,
+      d1: p.d1,
+      d2: p.d2,
+      d3: p.d3,
+    })),
+  };
+}
+
+export function buildH2(ps: DemoParticipant[], seed = DEMO_SEED): AdminH2Mechanisms {
+  const rng = createRng(seed + 2);
+  const cohort = ps.filter((p) => p.hasJ0).length;
+  const mech = (
+    key: AdminH2Mechanisms['mechanisms'][number]['key'],
+    label: string,
+    trace: boolean,
+    exposed: number,
+  ) => {
+    const effective = trace ? rng.int(0, exposed) : null;
+    return {
+      key,
+      label,
+      trace_available: trace,
+      exposed: trace ? exposed : null,
+      effective,
+      motivation: trace ? { yes: rng.int(0, effective ?? 0), no: rng.int(0, 2) } : {},
+      maintenance: trace ? { kept: rng.int(0, effective ?? 0), lost: rng.int(0, 2) } : {},
+      pressure_reported: trace ? rng.int(0, 1) : 0,
+    };
+  };
+  const sent = rng.int(3, 7);
+  return {
+    cohort_size: cohort,
+    final_questionnaires: ps.filter((p) => p.hasFinal).length,
+    mechanisms: [
+      mech('circle', 'Cercle d’amis', true, Math.max(1, cohort - 2)),
+      mech('support', 'Coup de mou', true, Math.max(1, cohort - 4)),
+      mech('outings', 'Sorties locales', false, 0),
+      mech('challenges', 'Défis', false, 0),
+      mech('community', 'Défi communautaire', false, 0),
+    ],
+    support_24h_link: {
+      requests: sent,
+      no_session_in_window: Math.floor(sent / 3),
+      by_final_state: {
+        completed_as_planned: Math.ceil(sent / 2),
+        completed_adapted: 1,
+        cancelled: 1,
+      },
+    },
+  };
+}
+
+export function buildSankey(ps: DemoParticipant[], seed = DEMO_SEED): AdminGroupSankey {
+  const rng = createRng(seed + 3);
+  const sources = ['planned', 'spontaneous'] as const;
+  const contexts = ['normal', 'weather', 'late_work', 'fatigue', 'other'] as const;
+  const outcomes = ['maintained', 'rescheduled', 'adapted', 'rest', 'cancelled'] as const;
+  const planned = ps.reduce((n, p) => n + p.contract * Math.min(4, p.activeWeeks), 0);
+  const flowsContext = new Map<string, number>();
+  const flowsOutcome = new Map<string, number>();
+  let sessions = 0;
+  for (let i = 0; i < planned; i += 1) {
+    const source = rng.chance(0.12) ? sources[1] : sources[0];
+    const context =
+      source === 'spontaneous' ? 'normal' : contexts[rng.chance(0.62) ? 0 : rng.int(1, 4)]!;
+    const outcome =
+      context === 'normal' ? outcomes[rng.chance(0.9) ? 0 : 4]! : outcomes[rng.int(0, 4)]!;
+    flowsContext.set(`${source}|${context}`, (flowsContext.get(`${source}|${context}`) ?? 0) + 1);
+    flowsOutcome.set(`${context}|${outcome}`, (flowsOutcome.get(`${context}|${outcome}`) ?? 0) + 1);
+    sessions += 1;
+  }
+  const rows = <T>(map: Map<string, number>, make: (a: string, b: string, n: number) => T) =>
+    [...map.entries()].sort().map(([k, n]) => make(...(k.split('|') as [string, string]), n));
+  return {
+    sessions,
+    rest_available: true,
+    source_to_context: rows(flowsContext, (source, context, count) => ({ source, context, count })),
+    context_to_outcome: rows(flowsOutcome, (context, outcome, count) => ({
+      context,
+      outcome,
+      count,
+    })),
+  };
+}
+
+export function buildGoalTrajectories(
+  ps: DemoParticipant[],
+  seed = DEMO_SEED,
+): AdminGoalTrajectories {
+  const rng = createRng(seed + 4);
+  const series: AdminGoalTrajectories['series'] = [];
+  for (const p of ps.filter((x) => x.hasJ0)) {
+    const start = rng.int(3, 6);
+    const points = [{ day: 0, value: start }];
+    if (p.hasMid) points.push({ day: 14, value: Math.min(10, start + rng.int(0, 2)) });
+    if (p.hasFinal) points.push({ day: 28, value: Math.min(10, start + rng.int(0, 3)) });
+    series.push({
+      participant_code: p.code,
+      category: 'wellbeing',
+      unit: 'sur 10',
+      start_value: start,
+      points,
+    });
+  }
+  return { goals: series.length, series };
+}
+
+export function buildAdherence(ps: DemoParticipant[], seed = DEMO_SEED): AdminContractAdherence {
+  const rng = createRng(seed + 5);
+  const rows: AdminContractAdherence['participants'] = [];
+  const weeks: AdminContractAdherence['weeks'] = [];
+  for (let w = 1; w <= 4; w += 1) {
+    let done = 0,
+      initial = 0,
+      active = 0,
+      n = 0;
+    for (const p of ps) {
+      if (!p.hasJ0 || p.daysSinceJ1 < w * 7) continue;
+      const paused = rng.chance(0.06);
+      const target = p.contract;
+      const activeTarget = paused ? 0 : Math.max(1, target - (rng.chance(0.25) ? 1 : 0));
+      const made = Math.min(
+        target + 1,
+        Math.max(0, activeTarget - (rng.chance(0.3) ? 1 : 0) + (rng.chance(0.1) ? 1 : 0)),
+      );
+      n += 1;
+      done += made;
+      initial += target;
+      active += activeTarget;
+      rows.push({
+        participant_code: p.code,
+        week_index: w,
+        paused,
+        a_initial: Math.round((made / target) * 100) / 100,
+        a_actif: activeTarget === 0 ? null : Math.round((made / activeTarget) * 100) / 100,
+      });
+    }
+    if (n > 0) {
+      weeks.push({
+        week_index: w,
+        participants: n,
+        done,
+        initial_contract: initial,
+        active_contract: active,
+        a_initial: Math.round((done / initial) * 100) / 100,
+        a_actif: active === 0 ? null : Math.round((done / active) * 100) / 100,
+      });
+    }
+  }
+  return { context_breakdown_available: false, weeks, participants: rows };
+}
+
+export function buildPlatform(ps: DemoParticipant[]): AdminPlatformActivity {
+  return {
+    enrollment_open: true,
+    max_participants: 30,
+    participants: ps.length,
+    friend_requests_pending: 2,
+    friend_requests_24h: 5,
+    invites_active: 3,
+    encouragements_24h: 11,
+    thresholds: { requests_24h: 20, encouragements_24h: 30, invites_24h: 10 },
+    to_review: [],
+  };
+}
+
+export function buildPending(): AdminPendingSocial {
+  return {
+    friend_requests: [
+      { id: 'demo-fr-1', created_at: '2026-12-19T07:40:00.000Z', from: 'P03', to: 'U-4f1c2a' },
+      { id: 'demo-fr-2', created_at: '2026-12-18T21:05:00.000Z', from: 'U-9ab310', to: 'P07' },
+    ],
+    invitations: [
+      {
+        id: 'demo-inv-1',
+        created_at: '2026-12-17T10:00:00.000Z',
+        expires_at: '2026-12-24T10:00:00.000Z',
+        used_count: 1,
+        max_uses: 3,
+        creator: 'P01',
+      },
+    ],
+  };
+}
+
+export function buildWaitlist(): AdminWaitlistOverview {
+  const entries = [
+    ['d1', 'a***@example.org', 'landing', '2026-12-16T18:02:00.000Z', false],
+    ['d2', 'm***@example.org', 'signup_closed', '2026-12-17T08:41:00.000Z', false],
+    ['d3', 'l***@example.org', 'landing', '2026-12-18T12:15:00.000Z', false],
+    ['d4', 'p***@example.org', 'signup_closed', '2026-12-18T19:30:00.000Z', false],
+    ['d5', 's***@example.org', 'landing', '2026-12-19T06:50:00.000Z', false],
+  ] as const;
+  return {
+    total: entries.length,
+    study_interested: 3,
+    not_notified: entries.length,
+    by_source: { landing: 3, signup_closed: 2 },
+    entries: entries.map(([id, email, source, created_at, notified]) => ({
+      id,
+      email,
+      source,
+      created_at,
+      notified,
+    })),
+  };
+}
+
+export function buildChallenges(): AdminCommunityChallenge[] {
+  return [
+    {
+      id: 'demo-ch-1',
+      title: 'Pierre à l’édifice de janvier',
+      starts_on: '2027-01-04',
+      ends_on: '2027-01-31',
+      target_sessions: 120,
+      created_at: '2026-12-18T09:00:00.000Z',
+      cancelled: false,
+      status: 'upcoming',
+      participants_count: 4,
+      total_sessions: 0,
+      collective_pct: 0,
+    },
+  ];
+}
+
+export function buildSocialContent(): AdminSocialContent {
+  return {
+    posts: [
+      {
+        id: 'demo-p1',
+        author: 'P01',
+        body: 'Sortie tranquille ce matin, 8 km à mon rythme.',
+        has_photo: false,
+        visibility: 'friends',
+        created_at: '2026-12-19T07:10:00.000Z',
+        hidden: false,
+      },
+      {
+        id: 'demo-p2',
+        author: 'U-4f1c2a',
+        body: 'Plan B activé sous la pluie : renfo à la maison.',
+        has_photo: true,
+        visibility: 'close_friends',
+        created_at: '2026-12-18T17:45:00.000Z',
+        hidden: false,
+      },
+    ],
+    comments: [
+      {
+        id: 'demo-c1',
+        post_id: 'demo-p1',
+        author: 'P03',
+        body: 'Bravo, on s’y met aussi !',
+        created_at: '2026-12-19T07:30:00.000Z',
+        hidden: false,
+      },
+    ],
+    posts_more: false,
+    comments_more: false,
+  };
+}
+
+export function buildParticipantList(ps: DemoParticipant[]) {
+  return ps.map((p) => ({
+    participant_code: p.code,
+    study_version: 'demo',
+    enrolled_at: p.enrolledAt,
+    consent_verified_at: p.consentVerifiedAt,
+    withdrawn_at: p.withdrawnAt,
+    study_completed_at: p.completed ? new Date(Date.parse(p.j1) + 28 * DAY).toISOString() : null,
+    research_data_allowed: true,
+  }));
+}
+
+export function buildCohortOverview(ps: DemoParticipant[]) {
+  return [
+    {
+      participants_count: ps.length,
+      onboarding_completed_count: ps.filter((p) => p.hasJ0).length,
+      active_last_7_days_count: ps.filter((p) => !p.withdrawnAt && p.daysSinceJ1 >= 0).length,
+      weekly_reviews_last_7_days_count:
+        ps.filter((p) => p.activeWeeks >= 1 && !p.withdrawnAt).length - 2,
+      sessions_last_7_days_count: ps.reduce((n, p) => n + (p.withdrawnAt ? 0 : p.contract), 0),
+      trends_last_42_days_count: 38,
+      encouragements_last_42_days_count: 64,
+      support_requests_last_42_days_count: 9,
+    },
+  ];
+}
+
+export function buildH1WeeklyMetrics(ps: DemoParticipant[], seed = DEMO_SEED) {
+  const rng = createRng(seed + 6);
+  return ps
+    .filter((p) => p.hasJ0 && !p.withdrawnAt && p.daysSinceJ1 >= 0)
+    .map((p) => {
+      const planned = p.contract;
+      const adapted = rng.int(0, 1);
+      const cancelled = rng.chance(0.25) ? 1 : 0;
+      return {
+        participant_code: p.code,
+        planned_count: planned,
+        completed_as_planned_count: Math.max(0, planned - adapted - cancelled),
+        completed_adapted_count: adapted,
+        cancelled_count: cancelled,
+        spontaneous_count: rng.chance(0.2) ? 1 : 0,
+        rescheduled_events_count: rng.int(0, 2),
+        weekly_review_completed: rng.chance(0.8),
+      };
+    });
+}
+
+export function buildH2Metrics(ps: DemoParticipant[], seed = DEMO_SEED) {
+  const rng = createRng(seed + 7);
+  return ps
+    .filter((p) => p.hasJ0 && !p.withdrawnAt)
+    .map((p) => ({
+      participant_code: p.code,
+      accepted_friendships_count: rng.int(1, 6),
+      close_friend_flags_count: rng.int(0, 2),
+      encouragements_sent_count: rng.int(0, 12),
+      encouragements_received_count: rng.int(0, 12),
+      support_requests_sent_count: rng.int(0, 2),
+      support_requests_received_count: rng.int(0, 2),
+      support_requests_responded_count: rng.int(0, 2),
+    }));
+}
+
+export function buildStudyStatus(ps: DemoParticipant[]) {
+  const rows: Array<{
+    participant_code: string;
+    action_type: string;
+    due_at: string;
+    status: string;
+    completed_at: string | null;
+  }> = [];
+  for (const p of ps) {
+    const j1 = Date.parse(p.j1);
+    const steps: Array<[string, number, boolean]> = [
+      ['questionnaire_j0', 0, p.hasJ0],
+      ['questionnaire_j14', 14, p.hasMid],
+      ['questionnaire_j28', 28, p.hasFinal],
+    ];
+    for (const [action, offset, done] of steps) {
+      rows.push({
+        participant_code: p.code,
+        action_type: action,
+        due_at: new Date(j1 + offset * DAY).toISOString(),
+        status: done
+          ? 'completed'
+          : j1 + offset * DAY > Date.parse(DEMO_REFERENCE_DATE)
+            ? 'pending'
+            : 'overdue',
+        completed_at: done ? new Date(j1 + offset * DAY + 3_600_000).toISOString() : null,
+      });
+    }
+  }
+  return rows;
+}

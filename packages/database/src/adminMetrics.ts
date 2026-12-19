@@ -263,3 +263,80 @@ export type AdminContractAdherence = {
 export async function getAdminContractAdherence(client: SupabaseClient) {
   return client.rpc('admin_contract_adherence');
 }
+
+export type AdminCommunityChallenge = {
+  id: string;
+  title: string;
+  starts_on: string;
+  ends_on: string;
+  target_sessions: number;
+  created_at: string;
+  cancelled: boolean;
+  status: 'upcoming' | 'active' | 'ended' | 'cancelled';
+  participants_count: number;
+  total_sessions: number;
+  collective_pct: number;
+};
+
+export async function createAdminCommunityChallenge(
+  client: SupabaseClient,
+  input: { title: string; startsOn: string; endsOn: string; targetSessions: number },
+) {
+  return client.rpc('admin_create_community_challenge', {
+    p_title: input.title,
+    p_starts_on: input.startsOn,
+    p_ends_on: input.endsOn,
+    p_target_sessions: input.targetSessions,
+  });
+}
+
+export async function getAdminCommunityChallenges(client: SupabaseClient) {
+  return client.rpc('admin_list_community_challenges');
+}
+
+export async function cancelAdminCommunityChallenge(client: SupabaseClient, challengeId: string) {
+  return client.rpc('admin_cancel_community_challenge', { p_challenge_id: challengeId });
+}
+
+export type AdminSocialContent = {
+  posts: Array<{
+    id: string;
+    author: string;
+    body: string;
+    has_photo: boolean;
+    visibility: 'friends' | 'close_friends';
+    created_at: string;
+    hidden: boolean;
+  }>;
+  comments: Array<{
+    id: string;
+    post_id: string;
+    author: string;
+    body: string;
+    created_at: string;
+    hidden: boolean;
+  }>;
+  posts_more: boolean;
+  comments_more: boolean;
+};
+
+export async function getAdminSocialContent(
+  client: SupabaseClient,
+  limit = 50,
+  before: { posts?: string | null | undefined; comments?: string | null | undefined } = {},
+) {
+  return client.rpc('admin_list_social_content', {
+    p_limit: limit,
+    p_posts_before: before.posts ?? null,
+    p_comments_before: before.comments ?? null,
+  });
+}
+
+export async function setAdminContentHidden(
+  client: SupabaseClient,
+  kind: 'post' | 'comment',
+  id: string,
+  hidden: boolean,
+) {
+  return client.rpc('admin_set_content_hidden', { p_kind: kind, p_id: id, p_hidden: hidden });
+}
