@@ -531,15 +531,17 @@ function AccountCircle({ userId }: { userId: string }) {
                               failed = true;
                             }
                             if (!activeRef.current) return;
+                            // On rafraîchit d'abord : refresh() efface les messages, le résultat s'affiche après.
+                            await refresh();
+                            if (!activeRef.current) return;
                             if (failed) {
                               setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id));
                               setError(
-                                'La révocation a échoué. Vérifiez la liste des invitations.',
+                                'La révocation a échoué : l’invitation reste active. Réessayez.',
                               );
                             } else {
                               setStatusMessage('Invitation révoquée.');
                             }
-                            await refresh();
                           },
                         });
                       }}
