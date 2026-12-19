@@ -1,4 +1,4 @@
-import { LoadingState } from '@myrte/ui';
+import { LoadingState, useUndo } from '@myrte/ui';
 import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -133,6 +133,8 @@ function AccountCircle({ userId }: { userId: string }) {
   const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState(inviteTokenFromHash);
   const [busy, setBusy] = useState(false);
+  const undo = useUndo();
+  const [hiddenInviteIds, setHiddenInviteIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const activeRef = useRef(false);
   const refreshVersionRef = useRef(0);
@@ -503,24 +505,37 @@ function AccountCircle({ userId }: { userId: string }) {
           ) : null}
           {activeInvites.length > 0 ? (
             <ul>
-              {activeInvites.map((invite) => (
-                <li key={invite.id}>
-                  Invitation créée le {new Date(invite.created_at).toLocaleString('fr-FR')} — expire
-                  le {new Date(invite.expires_at).toLocaleString('fr-FR')}{' '}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void runAction(
-                        () => revokeFriendInvite(supabase, invite.id),
-                        'Invitation révoquée.',
-                      )
-                    }
-                  >
-                    Révoquer
-                  </button>
-                </li>
-              ))}
+              {activeInvites
+                .filter((invite) => !hiddenInviteIds.includes(invite.id))
+                .map((invite) => (
+                  <li key={invite.id}>
+                    Invitation créée le {new Date(invite.created_at).toLocaleString('fr-FR')} —
+                    expire le {new Date(invite.expires_at).toLocaleString('fr-FR')}{' '}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        // Droit à l'erreur : l'invitation disparaît, la révocation n'est validée qu'après 5 s.
+                        setHiddenInviteIds((ids) => [...ids, invite.id]);
+                        undo({
+                          message: 'Invitation révoquée',
+                          onUndo: () =>
+                            setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id)),
+                          commit: async () => {
+                            const done = await runAction(
+                              () => revokeFriendInvite(supabase, invite.id),
+                              'Invitation révoquée.',
+                            );
+                            if (!done)
+                              setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id));
+                          },
+                        });
+                      }}
+                    >
+                      Révoquer
+                    </button>
+                  </li>
+                ))}
             </ul>
           ) : null}
           <form onSubmit={onAcceptInvite}>
