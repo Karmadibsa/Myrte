@@ -273,11 +273,6 @@ body {
   margin-inline: auto;
 }
 
-/* Thème sombre : le violet des boutons pleins passe à 4,76:1 avec du texte blanc (il était à 4,14:1, sous WCAG AA). */
-.mv.mv[data-theme='dark'] {
-  --now: #7357f5;
-}
-
 /* Mouvement : les durées et courbes historiques pointent vers le Motion Design System de @myrte/ui. */
 .mv {
   --d-fast: var(--m-dur-fast);
