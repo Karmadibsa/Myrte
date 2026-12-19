@@ -11,10 +11,13 @@ export function CompanyPills({
   label,
   value,
   onChoose,
+  disabled = false,
 }: {
   label: string;
   value: SessionCompany | null;
   onChoose: (company: SessionCompany) => void;
+  /** Pendant un enregistrement : un seul choix à la fois, pour que l'écran dise ce qui est stocké. */
+  disabled?: boolean;
 }) {
   return (
     <div className="company-pills" role="group" aria-label={label}>
@@ -25,6 +28,7 @@ export function CompanyPills({
           type="button"
           className="company-pill"
           aria-pressed={value === option.id}
+          disabled={disabled}
           onClick={() => onChoose(option.id)}
         >
           {option.label}

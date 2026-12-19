@@ -112,7 +112,10 @@ function AccountSessionPage() {
   // « Avec qui ? » : facultatif, enregistré tout de suite, indépendant du formulaire de résultat.
   const [companyChoice, setCompanyChoice] = useState<SessionCompany | null>(null);
   const [companyError, setCompanyError] = useState<string | null>(null);
+  const [companySaving, setCompanySaving] = useState(false);
   async function chooseCompany(sessionId: string, company: SessionCompany) {
+    if (companySaving) return;
+    setCompanySaving(true);
     setCompanyError(null);
     setCompanyChoice(company);
     try {
@@ -121,6 +124,8 @@ function AccountSessionPage() {
     } catch (cause) {
       setCompanyChoice(null);
       setCompanyError(publicErrorMessage(cause, 'session'));
+    } finally {
+      setCompanySaving(false);
     }
   }
   const [fallbackInput, setFallbackInput] = useState<RecordSessionResultInput | null>(null);
@@ -922,6 +927,7 @@ function AccountSessionPage() {
             <CompanyPills
               label="Avec qui avez-vous fait cette séance ?"
               value={companyChoice ?? detail.company}
+              disabled={companySaving}
               onChoose={(company) => void chooseCompany(detail.session_id, company)}
             />
             {companyError ? <p role="alert">{companyError}</p> : null}
