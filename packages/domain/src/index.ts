@@ -10,3 +10,4 @@ export * from './social';
 export * from './public-errors';
 export * from './day-conditions';
 export * from './social-posts';
+export * from './challenge-scoring';
