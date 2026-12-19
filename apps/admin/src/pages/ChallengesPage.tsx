@@ -9,6 +9,7 @@ import { publicErrorMessage } from '@myrte/domain';
 import { LoadingState, Reveal, useUndo } from '@myrte/ui';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
+import { announceMutation, useMutationListener } from '../lib/mutation-bus';
 import { CHALLENGE_STATUS_LABEL, checkChallengeForm, gaugeWidth } from './admin-challenges-view';
 
 const EMPTY_FORM = { title: '', startsOn: '', endsOn: '', target: '' };
@@ -32,6 +33,10 @@ export function ChallengesPage() {
   const undo = useUndo();
   const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
+  useMutationListener('challenges', (r) => {
+    if (r.ok) retry();
+    else setFormError(publicErrorMessage(r.error, 'social'));
+  });
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -73,9 +78,9 @@ export function ChallengesPage() {
         try {
           const result = await cancelAdminCommunityChallenge(supabase, c.id);
           if (result.error) throw result.error;
-          retry();
+          announceMutation('challenges', { ok: true });
         } catch (e) {
-          setFormError(publicErrorMessage(e, 'social'));
+          announceMutation('challenges', { ok: false, error: e });
         } finally {
           restore();
         }

@@ -13,6 +13,7 @@ import {
 import { publicErrorMessage } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
+import { announceMutation, useMutationListener } from '../lib/mutation-bus';
 import { useUndo } from '@myrte/ui';
 import { ContentModeration } from './ContentModeration';
 
@@ -51,6 +52,10 @@ export function ModerationPage() {
   const [removing, setRemoving] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  useMutationListener('moderation', (r) => {
+    if (r.ok) retry();
+    else setActionError(publicErrorMessage(r.error, 'social'));
+  });
 
   function removeWithUndo(
     id: string,
@@ -72,9 +77,9 @@ export function ModerationPage() {
         try {
           const result = await action();
           if (result.error) throw result.error;
-          retry();
+          announceMutation('moderation', { ok: true });
         } catch (e) {
-          setActionError(publicErrorMessage(e, 'social'));
+          announceMutation('moderation', { ok: false, error: e });
         } finally {
           restore();
         }
