@@ -1085,7 +1085,7 @@ function AccountSessionPage() {
           <p role="status">
             {queueStatus === 'conflict' || queueStatus === 'failed'
               ? 'Un résultat existe déjà sur cet appareil, mais sa synchronisation demande votre attention. Aucun nouvel envoi ne sera créé depuis ce formulaire.'
-              : 'Un résultat de cette séance est déjà en attente de synchronisation sur cet appareil. Le formulaire reste bloqué pour éviter un doublon.'}
+              : 'Enregistré sur cet appareil — synchronisation en attente. Le formulaire reste bloqué pour éviter un doublon.'}
           </p>
           <p>
             Consultez le suivi de synchronisation et{' '}

@@ -1,5 +1,5 @@
 /* Famille « Champs et listes groupées » du kit « Myrte calme ». Styles dans field.css. */
-import { useId, type ComponentType, type JSX, type ReactNode } from 'react';
+import { useId, useState, type ComponentType, type JSX, type ReactNode } from 'react';
 
 const cx = (...parts: Array<string | false | undefined>): string => parts.filter(Boolean).join(' ');
 
@@ -158,6 +158,8 @@ export function TextFieldRow({
   error,
   disabled,
 }: TextFieldRowProps): JSX.Element {
+  const [shown, setShown] = useState(false);
+  const isPassword = type === 'password';
   return (
     <div className={cx('k-row k-field', Boolean(error) && 'is-error', disabled && 'is-disabled')}>
       <label className="k-label" htmlFor={id}>
@@ -167,7 +169,7 @@ export function TextFieldRow({
         <input
           className="k-input"
           id={id}
-          type={type}
+          type={isPassword && shown ? 'text' : type}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
@@ -182,6 +184,17 @@ export function TextFieldRow({
           <span className="k-suffix" aria-hidden="true">
             {suffix}
           </span>
+        ) : null}
+        {isPassword ? (
+          <button
+            type="button"
+            className="k-reveal"
+            aria-pressed={shown}
+            onClick={() => setShown((current) => !current)}
+          >
+            {shown ? 'Masquer' : 'Afficher'}
+            <span className="k-sr"> le mot de passe</span>
+          </button>
         ) : null}
       </div>
       <Notes id={id} {...(hint ? { hint } : {})} {...(error ? { error } : {})} />

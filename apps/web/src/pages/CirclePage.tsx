@@ -9,7 +9,6 @@ import {
   closeSupportRequest,
   getActiveFriendInvites,
   getCircleRelationships,
-  getMyBlockedUsers,
   getEncouragementInbox,
   getSocialReactionCatalog,
   getSocialRecentActivity,
@@ -22,7 +21,6 @@ import {
   respondSupportRequest,
   sendEncouragement,
   setCloseFriend,
-  unblockUser,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -83,11 +81,6 @@ type Encouragement = {
   reaction_key: string;
   created_at: string;
 };
-type BlockedUser = {
-  blocked_user_id: string;
-  display_name: string;
-  blocked_at: string;
-};
 
 function inviteTokenFromHash() {
   if (typeof window === 'undefined' || !window.location.hash.startsWith('#')) return '';
@@ -115,7 +108,6 @@ function AccountCircle({ userId }: { userId: string }) {
   const [supportInbox, setSupportInbox] = useState<SupportInbox[]>([]);
   const [sentSupportRequests, setSentSupportRequests] = useState<SentSupportRequest[]>([]);
   const [encouragements, setEncouragements] = useState<Encouragement[]>([]);
-  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
   const [selectedSupportRecipients, setSelectedSupportRecipients] = useState<string[]>([]);
   const [supportClientRequestId, setSupportClientRequestId] = useState(() => crypto.randomUUID());
   const [encouragementRequestIds, setEncouragementRequestIds] = useState<Record<string, string>>(
@@ -165,7 +157,6 @@ function AccountCircle({ userId }: { userId: string }) {
         sentSupportResult,
         encouragementResult,
         invitesResult,
-        blockedResult,
       ] = await Promise.all([
         getCircleRelationships(supabase),
         getSocialRecentActivity(supabase),
@@ -175,7 +166,6 @@ function AccountCircle({ userId }: { userId: string }) {
         getMySentSupportRequests(supabase),
         getEncouragementInbox(supabase),
         getActiveFriendInvites(supabase),
-        getMyBlockedUsers(supabase),
       ]);
       if (!activeRef.current || version !== refreshVersionRef.current) return false;
       const failed = [
@@ -187,7 +177,6 @@ function AccountCircle({ userId }: { userId: string }) {
         sentSupportResult,
         encouragementResult,
         invitesResult,
-        blockedResult,
       ].find((result) => result.error);
       if (failed?.error) {
         setError(publicErrorMessage(failed.error, 'social'));
@@ -203,7 +192,6 @@ function AccountCircle({ userId }: { userId: string }) {
       setSentSupportRequests((sentSupportResult.data ?? []) as SentSupportRequest[]);
       setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
       setActiveInvites((invitesResult.data ?? []) as typeof activeInvites);
-      setBlockedUsers((blockedResult.data ?? []) as BlockedUser[]);
       return true;
     } catch (cause) {
       if (activeRef.current && version === refreshVersionRef.current)
@@ -745,36 +733,10 @@ function AccountCircle({ userId }: { userId: string }) {
           </section>
         ) : null}
 
-        <details className="circle-card circle-blocked">
-          <summary>Personnes bloquées ({blockedUsers.length})</summary>
-          <section aria-labelledby="blocked-title">
-            <h2 id="blocked-title">Personnes bloquées</h2>
-            {blockedUsers.length === 0 ? (
-              <p>Vous n’avez bloqué personne.</p>
-            ) : (
-              <ul>
-                {blockedUsers.map((blocked) => (
-                  <li key={blocked.blocked_user_id}>
-                    {blocked.display_name} — bloqué le{' '}
-                    {new Date(blocked.blocked_at).toLocaleDateString('fr-FR')}{' '}
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void runAction(
-                          () => unblockUser(supabase, blocked.blocked_user_id),
-                          'Personne débloquée.',
-                        )
-                      }
-                    >
-                      Débloquer
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </details>
+        <p className="circle-card">
+          Vous gérez les personnes bloquées dans{' '}
+          <Link to="/parametres/confidentialite">Confidentialité</Link>.
+        </p>
 
         <section aria-labelledby="support-title">
           <h2 id="support-title">J’aurais bien besoin d’un encouragement</h2>
