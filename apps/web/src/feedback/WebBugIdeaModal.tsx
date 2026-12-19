@@ -311,9 +311,7 @@ export function WebBugIdeaModal({
           </label>
 
           <details className="more-details">
-            <summary>
-              Préciser (facultatif) <span aria-hidden="true">▾</span>
-            </summary>
+            <summary>Préciser (facultatif)</summary>
             <fieldset className="fb-fieldset">
               <legend>Zone de l’application</legend>
               <div className="fb-pills">

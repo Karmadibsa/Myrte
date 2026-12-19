@@ -64,6 +64,11 @@ function ScopedOnboardingPage() {
     error: activityError,
   } = currentOnboardingActivityCatalog(catalogState, userId);
   const [error, setError] = useState<PublicActionError | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    // Le message reste visible au moment de l'erreur, même si le bouton est loin des champs.
+    if (error) errorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [error]);
   const [saving, setSaving] = useState(false);
   const [localConflict, setLocalConflict] = useState(false);
 
@@ -778,8 +783,9 @@ function ScopedOnboardingPage() {
             </p>
           ) : null}
           {error ? (
-            <p role="alert">
-              {error.message} (Code : {error.code})
+            <p role="alert" ref={errorRef} tabIndex={-1}>
+              {error.message}
+              {error.code === 'validation' ? '' : ` (Code : ${error.code})`}
             </p>
           ) : null}
           <button type="submit" disabled={saving || localConflict}>

@@ -114,7 +114,7 @@ test.describe('recovering a per-session result draft', () => {
       await dialog.accept();
     });
     await page.getByRole('button', { name: 'Effacer le brouillon de résultat' }).click();
-    await expect(page.getByLabel('Réalisée comme prévu')).toBeChecked();
+    await expect(page.getByLabel('Réalisée avec adaptation')).not.toBeChecked();
     await expect.poll(() => readDraft(page)).toBeNull();
   });
 

@@ -1210,8 +1210,7 @@ function ScopedSessionEditPage() {
         </form>
       ) : null}
 
-      <hr />
-      <h2>Supprimer la séance</h2>
+      <h2 className="danger-title">Supprimer la séance</h2>
       <p>
         La suppression concerne uniquement cette séance prévue et nécessite une confirmation
         explicite.

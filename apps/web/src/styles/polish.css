@@ -419,41 +419,6 @@
   gap: 8px;
 }
 
-#main-content nav[aria-label='Changer de semaine'] {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-#main-content nav[aria-label='Changer de semaine'] > strong {
-  grid-column: 1 / -1;
-  order: -1;
-  text-align: center;
-  font-size: 1.0625rem;
-  font-variant-numeric: tabular-nums;
-}
-
-#main-content nav[aria-label='Changer de semaine'] > button:last-of-type {
-  grid-column: 1 / -1;
-  background: none;
-  color: var(--now-line, var(--web-now-line));
-}
-
-@media (min-width: 720px) {
-  #main-content nav[aria-label='Changer de semaine'] {
-    grid-template-columns: auto 1fr auto auto;
-  }
-
-  #main-content nav[aria-label='Changer de semaine'] > strong {
-    grid-column: auto;
-    order: 0;
-  }
-
-  #main-content nav[aria-label='Changer de semaine'] > button:last-of-type {
-    grid-column: auto;
-  }
-}
-
 /* ---------- Jetons : les composants V2 anciens lisent --web-*, on les rattache à `.mv` ----------
    Ainsi le thème sombre et le thème clair suivent les mêmes valeurs partout. */
 .mv.web-shell {
@@ -1187,8 +1152,8 @@ fieldset > legend + * {
 }
 
 /* Liens d'écrans d'accès : cibles de 44 px. */
-#main-content section.auth a:not(.btn),
-#main-content section.auth .auth-fine a {
+#main-content :is(section, div).auth a:not(.btn),
+.auth .auth-links a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -1227,4 +1192,15 @@ input[type='radio'] {
 .circle-grid > section {
   height: 100%;
   box-sizing: border-box;
+}
+
+/* Ordinateur : les formulaires occupent la largeur de la carte, sauf accès et questionnaires. */
+@media (min-width: 900px) {
+  #main-content form {
+    max-width: none;
+  }
+  #main-content section.auth form,
+  #main-content .q-screen form {
+    max-width: 520px;
+  }
 }

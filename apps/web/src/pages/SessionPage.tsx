@@ -1214,7 +1214,7 @@ function AccountSessionPage() {
           <fieldset
             disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           >
-            <legend>{quickShown ? 'Ou préciser le résultat' : 'Résultat'}</legend>
+            <legend>{quickShown ? 'Une autre issue ?' : 'Résultat'}</legend>
             {(
               [
                 ['completed_as_planned', 'Réalisée comme prévu'],
@@ -1222,18 +1222,25 @@ function AccountSessionPage() {
                 ['moved', 'Déplacée / reportée'],
                 ['cancelled', 'Annulée'],
               ] as const
-            ).map(([value, label]) => (
-              <label key={value}>
-                <input
-                  type="radio"
-                  name="status"
-                  value={value}
-                  checked={draft.status === value}
-                  onChange={() => editDraft({ status: value })}
-                />{' '}
-                {label}{' '}
-              </label>
-            ))}
+            )
+              // Séance prévue : « Réalisée comme prévu » est le bouton ci-dessus, pas une case cochée
+              // d'avance ; elle ne réapparaît que pour revenir en arrière après un autre choix.
+              .filter(
+                ([value]) =>
+                  !quickShown || value !== 'completed_as_planned' || draft.status !== value,
+              )
+              .map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="status"
+                    value={value}
+                    checked={draft.status === value}
+                    onChange={() => editDraft({ status: value })}
+                  />{' '}
+                  {label}{' '}
+                </label>
+              ))}
           </fieldset>
           {draft.status !== 'cancelled' && draft.status !== 'moved' ? (
             <>
