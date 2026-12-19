@@ -44,7 +44,7 @@ export const CONTEXT_LABEL: Record<string, string> = {
 };
 export const OUTCOME_LABEL: Record<string, string> = {
   maintained: 'Maintenues',
-  rescheduled: 'Décalées',
+  saved: 'Sauvées (plan de secours ou décalées)',
   adapted: 'Adaptées',
   rest: 'Repos choisi',
   cancelled: 'Annulées',
@@ -52,7 +52,7 @@ export const OUTCOME_LABEL: Record<string, string> = {
 /** Couleurs sémantiques du CDC : vert = fait, indigo = décalé, ambre = adapté, ardoise = repos, corail = annulé. */
 export const OUTCOME_TONE: Record<string, string> = {
   maintained: 'var(--st-done-fill)',
-  rescheduled: 'var(--st-planb)',
+  saved: 'var(--st-planb)',
   adapted: 'var(--st-adapted-fill)',
   rest: 'var(--st-rest-fill)',
   cancelled: 'var(--st-cancelled)',
@@ -62,7 +62,7 @@ const NEUTRAL = 'var(--st-rest-fill)';
 const COLUMN_ORDER: Record<FlowColumn, string[]> = {
   0: ['planned', 'spontaneous'],
   1: ['normal', 'weather', 'late_work', 'fatigue', 'other'],
-  2: ['maintained', 'rescheduled', 'adapted', 'rest', 'cancelled'],
+  2: ['maintained', 'saved', 'adapted', 'rest', 'cancelled'],
 };
 
 function sortKey(column: FlowColumn, key: string): number {
@@ -172,6 +172,9 @@ export function sharePct(count: number, total: number): number {
   return total > 0 ? Math.round((count / total) * 100) : 0;
 }
 
+/** Dernière échéance tracée (J28) : les relevés plus tardifs sont hors de l'axe. */
+export const CURVE_LAST_DAY = 28;
+
 export type CurvePoint = { day: number; mean: number; n: number };
 
 /** Moyenne par échéance (J0, J14, J28) de la série « repère sur 10 », avec l'effectif de chaque point. */
@@ -182,7 +185,10 @@ export function meanCurve(
   const byDay = new Map<number, number[]>();
   for (const s of goals.series) {
     if (s.category !== category) continue;
-    for (const p of s.points) byDay.set(p.day, [...(byDay.get(p.day) ?? []), p.value]);
+    for (const p of s.points) {
+      if (p.day > CURVE_LAST_DAY) continue;
+      byDay.set(p.day, [...(byDay.get(p.day) ?? []), p.value]);
+    }
   }
   return [...byDay.entries()]
     .sort(([a], [b]) => a - b)

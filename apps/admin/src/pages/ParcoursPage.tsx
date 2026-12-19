@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import {
   OUTCOME_LABEL,
+  CURVE_LAST_DAY,
   buildFlowLayout,
   linkPath,
   meanCurve,
@@ -138,7 +139,7 @@ function Curves({ goals }: { goals: AdminGoalTrajectories }) {
   const W = 560,
     H = 220,
     pad = 36;
-  const x = (day: number) => pad + (day / 28) * (W - pad * 2);
+  const x = (day: number) => pad + (day / CURVE_LAST_DAY) * (W - pad * 2);
   const y = (v: number) => H - pad - (v / 10) * (H - pad * 2);
   const path = (pts: Array<{ day: number; value: number }>) =>
     pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.day)},${y(p.value)}`).join(' ');

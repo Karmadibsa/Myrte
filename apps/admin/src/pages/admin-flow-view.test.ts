@@ -12,7 +12,7 @@ const sankey = {
     { context: 'normal', outcome: 'maintained', count: 7 },
     { context: 'normal', outcome: 'cancelled', count: 1 },
     { context: 'weather', outcome: 'adapted', count: 1 },
-    { context: 'weather', outcome: 'rescheduled', count: 1 },
+    { context: 'weather', outcome: 'saved', count: 1 },
   ],
 };
 
@@ -43,7 +43,7 @@ describe('flow layout', () => {
     const tone = (id: string) => layout.nodes.find((n) => n.id === id)!.tone;
     expect(tone('2:maintained')).toContain('done');
     expect(tone('2:cancelled')).toContain('cancelled');
-    expect(tone('2:rescheduled')).toContain('planb');
+    expect(tone('2:saved')).toContain('planb');
   });
 
   it('handles an empty flow', () => {
@@ -83,6 +83,8 @@ describe('mean curve', () => {
         points: [{ day: 0, value: 5 }],
       },
     ];
+    // Un relevé après J28 reste hors de la courbe.
+    series[0]!.points.push({ day: 35, value: 9 });
     expect(meanCurve({ series })).toEqual([
       { day: 0, mean: 4.5, n: 2 },
       { day: 28, mean: 6, n: 1 },
