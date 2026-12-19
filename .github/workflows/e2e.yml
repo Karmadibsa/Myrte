@@ -1,0 +1,56 @@
+name: E2E
+
+# Tests navigateur (Playwright) sur une base Supabase locale synthétique.
+# Nocturne et manuel : ne bloque pas les PR tant qu'il n'a pas été stable 5 jours de suite (issue #91).
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.21.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:start
+      - run: pnpm db:reset
+      - name: Préparer .env avec des identifiants synthétiques locaux
+        run: |
+          set -euo pipefail
+          eval "$(pnpm exec supabase status -o env | sed 's/^/export /')"
+          PW="$(openssl rand -base64 24)"
+          ADMIN_PW="$(openssl rand -base64 24)"
+          echo "::add-mask::$PW"
+          echo "::add-mask::$ADMIN_PW"
+          {
+            echo "VITE_SUPABASE_URL=${API_URL}"
+            echo "VITE_SUPABASE_PUBLISHABLE_KEY=${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+            echo "VITE_APP_VERSION=ci"
+            echo "MYRTE_E2E_EMAIL=ptest01@myrte.local"
+            echo "MYRTE_E2E_PASSWORD=${PW}"
+            echo "MYRTE_ADMIN_E2E_EMAIL=research-admin@myrte.local"
+            echo "MYRTE_ADMIN_E2E_PASSWORD=${ADMIN_PW}"
+          } > .env
+      - run: node scripts/check-e2e-env.mjs
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e:provision
+      - name: Playwright web
+        run: pnpm test:e2e --trace off
+      - name: Playwright admin
+        run: pnpm test:e2e:admin --trace off
+      - name: Rapport en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

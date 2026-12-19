@@ -34,4 +34,4 @@ Priorités : **P0** bloque l'ouverture aux testeurs ou expose des données ; **P
 
 ## Règles suivies
 
-Rien n'est publié ni supprimé sans validation d'Axel. Les issues proposées sont décrites dans `12-Roadmap-And-Issues-Plan.md` et ne sont pas créées. Les décisions déjà prises par Axel (garder poids et mensurations, tout le CDC livré, pas de plafonds anti-abus dans #12, Netlify après feu vert) ne sont pas rouvertes : l'audit ne les discute que pour en signaler les conséquences.
+Rien n'est publié ni supprimé sans validation d'Axel. Les issues proposées sont décrites dans `12-Roadmap-And-Issues-Plan.md` et ne sont pas créées. Les décisions déjà prises par Axel (garder poids, tout le CDC livré, pas de plafonds anti-abus dans #12, Netlify après feu vert) ne sont pas rouvertes : l'audit ne les discute que pour en signaler les conséquences.

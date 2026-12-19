@@ -36,7 +36,7 @@ Reprise de la matrice `revues/matrice-conformite-CDC-V2.md` (18/12, base PR #58)
 | 5 onglets                                                              | PR #74 en cours                                | Oui                |                                                            |
 | Posts, commentaires, photos                                            |                                                | Oui                | Aucune table                                               |
 | Six formats de défis, sorties locales                                  |                                                | Oui                | Aucune table                                               |
-| Poids et mensurations privés                                           |                                                | Oui                | Décision prise de les garder, consentement art. 9 à écrire |
+| Poids privés                                                           |                                                | Oui                | Décision prise de les garder, consentement art. 9 à écrire |
 | Admin : entonnoir, H1 large, H2                                        | PR #63                                         | Oui                |                                                            |
 | E-mails transactionnels                                                | PR #68                                         |                    |                                                            |
 | Liste d'attente                                                        | PR #73 (migration 0117)                        | Oui                |                                                            |

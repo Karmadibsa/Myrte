@@ -50,7 +50,7 @@ Nous avons décidé de **ne plus passer par Figma** et de construire directement
    - Visualise en 3 colonnes le flux des séances du mois (horizontal sur Desktop, vertical/compact sur Mobile `390 px` pour éviter tout scroll horizontal) :
      `Colonne 1 : Séances prévues au contrat initial (+ Séances spontanées)` $\longrightarrow$ `Colonne 2 : Créneau normal vs Imprévus (Météo, Retard travail, Fatigue, Gêne)` $\longrightarrow$ `Colonne 3 : Maintenues (Vert) / Sauvées par Plan de secours ou Décalées (Indigo) / Adaptées (Ambre) / Repos choisi (Ardoise) / Annulées (Corail)`.
    - Cliquer sur un flux du Sankey filtre les séances correspondantes en dessous.
-   - Complété par les 3 graphiques du Bilan : barres hebdomadaires `S1 → S4`, courbes d’évolution des objectifs `J0 → J14 → J28` (caps sportifs, repère sur 10, poids kg et mensurations cm), et comparaison `En solo` vs `À deux` vs `En groupe (Blablarun)`.
+   - Complété par les 3 graphiques du Bilan : barres hebdomadaires `S1 → S4`, courbes d’évolution des objectifs `J0 → J14 → J28` (caps sportifs, repère sur 10, poids kg), et comparaison `En solo` vs `À deux` vs `En groupe (Blablarun)`.
 5. **Module fonctionnel « Bug ou idée ? » avec sélection visuelle d’élément et Netlify Forms (Section 14 du CDC V2) :**
    - Parcours obligatoire : **`[ Bug ou idée ? ]` → 1. Mode sélection visuelle sur l’écran (contour `#F08A24` au survol/toucher, clic intercepté sans déclencher l’action, bouton `[ Pas d’élément précis ]`, annulation `Échap`) → 2. Formulaire léger affichant le chemin de l’élément (`Écran → Zone → Élément`), choix `Un bug` ou `Une idée`, titre court, message principal en bas et accordéon optionnel `Préciser` → 3. Capture uniquement du contexte d’interface non sensible (`Privacy by Design` : jamais de données personnelles saisies) → 4. Écran d’aperçu et confirmation explicite.**
    - **Envoi réel sur Netlify (`0 €`) :** formulaire HTML `data-netlify="true" name="myrte-feedback"` soumis en `fetch('/', { method: 'POST', ... })` + sauvegarde locale dans `localStorage` avec export JSON.
@@ -68,7 +68,7 @@ Une fois la maquette HTML validée par Axel et ses pré-testeurs :
 2. Créer les migrations SQL Supabase V2 (après `0099`) et leurs tests `pgTAP` couvrant :
    - les 7 sports + étiquettes personnalisées (`custom_tags`),
    - le créneau de secours pré-configuré (`backup_slot`) et les conditions du jour (`weather`, `late_work`, `fatigue`, `mild_discomfort`),
-   - les 3 catégories d’objectifs (incluant le repère personnalisé sur 10 et le suivi privé facultatif du poids `kg` et des mensurations `cm`),
+   - les 3 catégories d’objectifs (incluant le repère personnalisé sur 10 et le suivi privé facultatif du poids `kg`),
    - les 6 formats de défis équilibrés (plafonds `110 %` en coopératif et `115 %` en duel relatif, mode _Équipe contre Équipe_, _Bingo 5 cases_, _Défi Communautaire Coopératif global_),
    - les sorties collectives locales par sélection manuelle de ville et rayon en km (sans GPS),
    - les posts libres, photos compressées en `WebP` ($\le 100\text{ Ko}$) et commentaires (modes `salon`, `cloisonné`, `privé pour l’auteur`),

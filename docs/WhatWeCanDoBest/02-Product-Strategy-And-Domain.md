@@ -23,7 +23,7 @@ Deux faits à poser sans rouvrir la décision « tout le CDC » :
 | Statuts Fait +, Repos choisi, Décalé | Nécessaire aux KPI et au Sankey    | Moyen  | Migration touchant des contraintes de `0002` (PR #67)                                  |
 | Sankey du Bilan                      | Forte valeur de compréhension      | Faible | Calcul testé ; rendu à tester en navigateur                                            |
 | Questionnaires intégrés              | Cœur de la mesure                  | Moyen  | Fenêtres de dates et report « demain » à tester de bout en bout                        |
-| Poids et mensurations                | Utile à l'objectif B pour certains | Élevé  | Donnée de santé au sens du RGPD, voir [05-Security-Privacy.md](05-Security-Privacy.md) |
+| Poids                                | Utile à l'objectif B pour certains | Élevé  | Donnée de santé au sens du RGPD, voir [05-Security-Privacy.md](05-Security-Privacy.md) |
 | Défis 6 formats                      | Moteur d'adhésion                  | Moyen  | Plafonds 110 % et 115 % du CDC ; moteur de score déjà écrit côté maquette              |
 | Posts, commentaires, photos          | Convivialité                       | Élevé  | Modération dans `/moderation` (décision #12) ; photos de personnes                     |
 | Sorties locales                      | Convivialité                       | Moyen  | Sans GPS, bon choix                                                                    |

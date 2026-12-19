@@ -49,3 +49,7 @@ Les e-mails 2 à 4 passent par la file `private.email_outbox`, vidée par la fon
 | `NOTIFICATION_WORKER_SECRET` | le même que pour `send-notifications`                                           |
 
 Le scheduler appelle la fonction en POST avec l'en-tête `x-myrte-worker-secret`, toutes les 15 minutes par exemple. Tant que `RESEND_API_KEY` ou `EMAIL_FROM` manquent, la fonction répond 503 et la file attend sans rien perdre.
+
+## Purge de la liste d'attente
+
+La fonction `purge_waitlist()` (migration 0118) supprime les adresses prévenues depuis plus de `waitlist_retention_days` jours (30 par défaut). Elle est appelée par deux chemins idempotents : la fonction `send-emails` à chaque passage, et une tâche `pg_cron` quotidienne à 03:23 UTC (migration 0124, job `myrte-purge-waitlist`). Si `pg_cron` n'est pas activé sur le projet Supabase, la migration affiche un avertissement et ne planifie rien : activer l'extension dans le tableau de bord puis relancer `select cron.schedule('myrte-purge-waitlist','23 3 * * *','select public.purge_waitlist()')`. Vérifier avant l'ouverture : `select * from cron.job where jobname='myrte-purge-waitlist'`.
