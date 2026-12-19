@@ -1,4 +1,4 @@
-import { LoadingState } from '@myrte/ui';
+import { ChevronLeftIcon, ChevronRightIcon, LoadingState } from '@myrte/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -31,6 +31,7 @@ import {
   plannedDraftToCreateInput,
   plannedFormDraftId,
   readPlannedFormDraft,
+  suggestedPlannedDate,
   type PlannedFormDraft,
 } from '../offline/planned-form-draft';
 import {
@@ -897,15 +898,13 @@ function AccountWeekPage() {
   }
 
   function moveWeek(offsetDays: number) {
-    changeDraft({
-      weekStart: addDays(draft.weekStart, offsetDays),
-      plannedDate: addDays(draft.weekStart, offsetDays),
-    });
+    const next = addDays(draft.weekStart, offsetDays);
+    changeDraft({ weekStart: next, plannedDate: suggestedPlannedDate(next) });
   }
 
   function chooseCurrentWeek() {
     const currentWeek = toIsoDate(mondayOf(new Date()));
-    changeDraft({ weekStart: currentWeek, plannedDate: currentWeek });
+    changeDraft({ weekStart: currentWeek, plannedDate: suggestedPlannedDate(currentWeek) });
   }
 
   const toPlace = sessions.filter(
@@ -922,29 +921,111 @@ function AccountWeekPage() {
       <nav aria-label="Changer de semaine" className="week-nav">
         <button
           type="button"
+          className="week-nav-arrow"
+          aria-label="Semaine précédente"
           disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           onClick={() => moveWeek(-7)}
         >
-          Semaine précédente
-        </button>{' '}
-        <strong>
+          <ChevronLeftIcon size={20} />
+        </button>
+        <strong className="week-nav-range">
           {formatDay(weekStart)} → {formatDay(addDays(weekStart, 6))}
-        </strong>{' '}
+        </strong>
         <button
           type="button"
+          className="week-nav-arrow"
+          aria-label="Semaine suivante"
           disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           onClick={() => moveWeek(7)}
         >
-          Semaine suivante
-        </button>{' '}
-        <button
-          type="button"
-          disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
-          onClick={chooseCurrentWeek}
-        >
-          Cette semaine
+          <ChevronRightIcon size={20} />
         </button>
+        {weekStart !== toIsoDate(mondayOf(new Date())) ? (
+          <button
+            type="button"
+            className="quiet"
+            disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+            onClick={chooseCurrentWeek}
+          >
+            Cette semaine
+          </button>
+        ) : null}
       </nav>
+
+      <h2>Semaine</h2>
+      {loading ? <LoadingState label="Chargement de la semaine…" /> : null}
+      {!loading && weekLoadError ? (
+        <div>
+          <p role="alert">{weekLoadError}</p>
+          <p>
+            Impossible de vérifier les séances de cette semaine. Cela ne signifie pas qu'il n'y en a
+            aucune.
+          </p>
+          <button type="button" onClick={() => void refresh(weekStart)}>
+            Réessayer le chargement de la semaine
+          </button>
+        </div>
+      ) : null}
+      {!loading && sessionsVerified && sessions.length === 0 ? (
+        <p>Aucune séance prévue ou réalisée cette semaine.</p>
+      ) : null}
+
+      {!loading && sessionsVerified && toPlace.length > 0 ? (
+        <section aria-labelledby="to-place-title">
+          <h3 id="to-place-title">À placer</h3>
+          <ul>
+            {toPlace.map((session) => (
+              <li key={session.id}>
+                <Link
+                  to={`/seances/${session.id}`}
+                  state={{ from: { to: '/semaine', label: 'Ma semaine' } }}
+                >
+                  {activityLabels.get(session.activity_type_id) ?? 'Activité'} —{' '}
+                  {sessionStatus(session)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {!loading && sessionsVerified
+        ? days.map((day) => {
+            const daySessions = sessions.filter((session) => {
+              if (session.planning_precision === 'week') return false;
+              if (session.origin === 'planned') return session.planned_date === day;
+              return (
+                session.actual_started_at !== null &&
+                currentWeek.timezone !== null &&
+                spontaneousSessionDate(session.actual_started_at, currentWeek.timezone) === day
+              );
+            });
+            return (
+              <section key={day} aria-labelledby={`day-${day}`}>
+                <h3 id={`day-${day}`}>{formatDay(day)}</h3>
+                {daySessions.length === 0 ? (
+                  <p>Aucune séance.</p>
+                ) : (
+                  <ul>
+                    {daySessions.map((session) => (
+                      <li key={session.id}>
+                        <Link
+                          to={`/seances/${session.id}`}
+                          state={{ from: { to: '/semaine', label: 'Ma semaine' } }}
+                        >
+                          {activityLabels.get(session.activity_type_id) ?? 'Activité'}
+                          {session.planned_time ? ` à ${session.planned_time.slice(0, 5)}` : ''}
+                          {' — '}
+                          {sessionStatus(session)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })
+        : null}
 
       <form onSubmit={onSubmit} aria-busy={submitting}>
         <h2>Prévoir une séance</h2>
@@ -1235,81 +1316,6 @@ function AccountWeekPage() {
           Effacer le brouillon de séance
         </button>
       </form>
-
-      <h2>Semaine</h2>
-      {loading ? <LoadingState label="Chargement de la semaine…" /> : null}
-      {!loading && weekLoadError ? (
-        <div>
-          <p role="alert">{weekLoadError}</p>
-          <p>
-            Impossible de vérifier les séances de cette semaine. Cela ne signifie pas qu'il n'y en a
-            aucune.
-          </p>
-          <button type="button" onClick={() => void refresh(weekStart)}>
-            Réessayer le chargement de la semaine
-          </button>
-        </div>
-      ) : null}
-      {!loading && sessionsVerified && sessions.length === 0 ? (
-        <p>Aucune séance prévue ou réalisée cette semaine.</p>
-      ) : null}
-
-      {!loading && sessionsVerified && toPlace.length > 0 ? (
-        <section aria-labelledby="to-place-title">
-          <h3 id="to-place-title">À placer</h3>
-          <ul>
-            {toPlace.map((session) => (
-              <li key={session.id}>
-                <Link
-                  to={`/seances/${session.id}`}
-                  state={{ from: { to: '/semaine', label: 'Ma semaine' } }}
-                >
-                  {activityLabels.get(session.activity_type_id) ?? 'Activité'} —{' '}
-                  {sessionStatus(session)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {!loading && sessionsVerified
-        ? days.map((day) => {
-            const daySessions = sessions.filter((session) => {
-              if (session.planning_precision === 'week') return false;
-              if (session.origin === 'planned') return session.planned_date === day;
-              return (
-                session.actual_started_at !== null &&
-                currentWeek.timezone !== null &&
-                spontaneousSessionDate(session.actual_started_at, currentWeek.timezone) === day
-              );
-            });
-            return (
-              <section key={day} aria-labelledby={`day-${day}`}>
-                <h3 id={`day-${day}`}>{formatDay(day)}</h3>
-                {daySessions.length === 0 ? (
-                  <p>Aucune séance.</p>
-                ) : (
-                  <ul>
-                    {daySessions.map((session) => (
-                      <li key={session.id}>
-                        <Link
-                          to={`/seances/${session.id}`}
-                          state={{ from: { to: '/semaine', label: 'Ma semaine' } }}
-                        >
-                          {activityLabels.get(session.activity_type_id) ?? 'Activité'}
-                          {session.planned_time ? ` à ${session.planned_time.slice(0, 5)}` : ''}
-                          {' — '}
-                          {sessionStatus(session)}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            );
-          })
-        : null}
     </section>
   );
 }

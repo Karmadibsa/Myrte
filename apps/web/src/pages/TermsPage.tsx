@@ -41,7 +41,7 @@ export function TermsPage() {
       </p>
 
       <h2>6. Données personnelles et droit applicable</h2>
-      <p>
+      <p className="prose">
         Le traitement de vos données est régi par la{' '}
         <Link to="/confidentialite">politique de confidentialité</Link>. Les présentes CGU sont
         soumises au droit français. Voir également les{' '}

@@ -92,7 +92,13 @@ test.describe('planned session lifecycle', () => {
       await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 
       await expect(page).toHaveURL(new RegExp(`/seances/${sessionId}$`));
-      await expect(page.getByText(targetDate, { exact: false })).toBeVisible();
+      // La date s'affiche en clair (« samedi 19 décembre »), jamais en AAAA-MM-JJ.
+      const targetLabel = new Intl.DateTimeFormat('fr-FR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+      }).format(new Date(`${targetDate}T12:00:00`));
+      await expect(page.getByText(targetLabel, { exact: false }).first()).toBeVisible();
 
       await page.getByRole('link', { name: 'Modifier les détails de la séance' }).click();
       await expect(page.getByRole('heading', { name: 'Modifier la séance' })).toBeVisible();

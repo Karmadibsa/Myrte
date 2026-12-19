@@ -51,8 +51,8 @@
   align-items: center;
 }
 .cf-muted {
-  color: var(--ink-2, #5b5670);
-  font-size: 13px;
+  color: var(--soft, #5b5670);
+  font-size: 14px;
   margin: 0;
 }
 .cf-tag {

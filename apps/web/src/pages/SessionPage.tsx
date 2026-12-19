@@ -1,5 +1,7 @@
 import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
+import { HomePlanBCard } from '../home/HomePlanBCard';
+import { formatPlanned, formatPlannedWeek } from '../lib/format-planned';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 /** Retour vers l'écran d'origine (Aujourd'hui, Ma semaine, Historique), sinon l'Historique. */
@@ -72,6 +74,7 @@ type SessionRow = {
   result_status: string | null;
   planned_date: string | null;
   planned_time: string | null;
+  plan_b_description?: string | null;
   activity_type_id: string;
 };
 
@@ -108,6 +111,8 @@ function AccountSessionPage() {
   const origin = originOf(useLocation().state);
   const navigate = useNavigate();
   const [session, setSession] = useState<SessionRow | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [quickSubmit, setQuickSubmit] = useState(false);
   const [detail, setDetail] = useState<SessionDetail | null>(null);
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -217,6 +222,14 @@ function AccountSessionPage() {
     );
     setReceiptStatus(null);
   }
+
+  // « Fait comme prévu » : le statut est choisi, puis le formulaire existant est envoyé.
+  useEffect(() => {
+    if (quickSubmit && draft?.status === 'completed_as_planned') {
+      setQuickSubmit(false);
+      formRef.current?.requestSubmit();
+    }
+  }, [quickSubmit, draft?.status]);
 
   async function persistDraft(snapshot: SessionResultFormDraft, userId: string) {
     const outcome = await saveDraftGuarded(
@@ -956,7 +969,13 @@ function AccountSessionPage() {
               <dt>Activité</dt>
               <dd>{detail.planned_activity_label}</dd>
               <dt>Date</dt>
-              <dd>{detail.planned_date ?? detail.planned_week_start ?? 'Non précisée'}</dd>
+              <dd>
+                {detail.planned_date
+                  ? formatPlanned(detail.planned_date)
+                  : detail.planned_week_start
+                    ? formatPlannedWeek(detail.planned_week_start)
+                    : 'Non précisée'}
+              </dd>
               <dt>Heure</dt>
               <dd>{detail.planned_time?.slice(0, 5) ?? 'Non précisée'}</dd>
               <dt>Durée</dt>
@@ -1027,9 +1046,39 @@ function AccountSessionPage() {
   return (
     <section aria-labelledby="session-result-title">
       <h1 id="session-result-title">Comment s’est passée votre séance ?</h1>
-      <p>
-        {session.planned_date ?? 'Jour libre'} {session.planned_time ?? ''}
-      </p>
+      <p>{formatPlanned(session.planned_date, session.planned_time)}</p>
+      {session.origin === 'planned' && !session.result_status && !queued && !saved ? (
+        <div className="session-quick">
+          <button
+            type="button"
+            className="btn now"
+            disabled={busy || !draft || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+            onClick={() => {
+              if (!draft) return;
+              editDraft({ status: 'completed_as_planned' });
+              setQuickSubmit(true);
+            }}
+          >
+            Fait comme prévu
+          </button>
+          {/* Même garde que le formulaire : pas de Plan B pendant un envoi en cours ou incertain,
+              sinon il écraserait un résultat peut-être déjà accepté. */}
+          {busy || fallbackInput || draft?.potentiallySent ? null : (
+            <HomePlanBCard
+              session={{
+                id: session.id,
+                planned_date: session.planned_date,
+                planned_time: session.planned_time,
+                planned_week_start: null,
+                plan_b_description: session.plan_b_description ?? null,
+              }}
+              onUpdated={() => {
+                if (user) void loadSession(session.id, user.id);
+              }}
+            />
+          )}
+        </div>
+      ) : null}
       <p>
         Vos réponses en cours restent sur cet appareil pendant au maximum sept jours. Elles sont
         effacées à la déconnexion ou après enregistrement confirmé.
@@ -1160,7 +1209,7 @@ function AccountSessionPage() {
       {error ? <p role="alert">{error}</p> : null}
 
       {draft ? (
-        <form onSubmit={onSubmit} aria-busy={busy}>
+        <form ref={formRef} onSubmit={onSubmit} aria-busy={busy}>
           <fieldset
             disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           >

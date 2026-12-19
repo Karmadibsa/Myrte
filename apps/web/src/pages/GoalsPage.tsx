@@ -72,7 +72,7 @@ function GoalCard({ goal, busy, run }: { goal: GoalRow; busy: boolean; run: Run 
   }
 
   return (
-    <li className="goal-card">
+    <li className="goal-card" data-user-content>
       <div>
         <h3>{goal.title}</h3>
         <p>

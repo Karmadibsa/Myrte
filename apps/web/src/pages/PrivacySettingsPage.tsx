@@ -335,26 +335,30 @@ function ScopedPrivacySettingsPage() {
                   </small>
                 </th>
                 <td>
-                  <input
-                    aria-label={`${permission.label} — Amis`}
-                    type="checkbox"
-                    checked={friend}
-                    disabled={unavailable}
-                    onChange={(event) =>
-                      void toggle('friend', permission.key, event.target.checked)
-                    }
-                  />
+                  <label className="hit44">
+                    <input
+                      aria-label={`${permission.label} — Amis`}
+                      type="checkbox"
+                      checked={friend}
+                      disabled={unavailable}
+                      onChange={(event) =>
+                        void toggle('friend', permission.key, event.target.checked)
+                      }
+                    />
+                  </label>
                 </td>
                 <td>
-                  <input
-                    aria-label={`${permission.label} — Amis proches`}
-                    type="checkbox"
-                    checked={close}
-                    disabled={unavailable}
-                    onChange={(event) =>
-                      void toggle('close_friend', permission.key, event.target.checked)
-                    }
-                  />
+                  <label className="hit44">
+                    <input
+                      aria-label={`${permission.label} — Amis proches`}
+                      type="checkbox"
+                      checked={close}
+                      disabled={unavailable}
+                      onChange={(event) =>
+                        void toggle('close_friend', permission.key, event.target.checked)
+                      }
+                    />
+                  </label>
                 </td>
               </tr>
             );

@@ -23,10 +23,16 @@ const DRAFT_KEY = 'myrte.feedback-draft';
 interface WebBugIdeaModalProps {
   open: boolean;
   routePath: string;
+  elementPath?: string | null;
   onClose: () => void;
 }
 
-export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalProps) {
+export function WebBugIdeaModal({
+  open,
+  routePath,
+  elementPath = null,
+  onClose,
+}: WebBugIdeaModalProps) {
   const [kind, setKind] = useState<FeedbackKind>('bug');
   const [category, setCategory] = useState<string>(() => guessFeedbackCategory(routePath));
   const [categoryTouched, setCategoryTouched] = useState(false);
@@ -115,6 +121,7 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
         summary: summary.trim(),
         metadata: {
           viewport: `${window.innerWidth}x${window.innerHeight}`,
+          ...(elementPath ? { element_path: elementPath.slice(0, 160) } : {}),
         },
       });
       if (result.error) throw result.error;
@@ -166,7 +173,15 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
           </button>
         </div>
 
-        <p className="muted">L’écran où vous êtes sera joint à votre retour.</p>
+        <p className="muted">
+          {elementPath ? (
+            <>
+              Élément choisi : <strong>{elementPath}</strong>
+            </>
+          ) : (
+            'Aucun élément précis : seul l’écran où vous êtes sera joint.'
+          )}
+        </p>
 
         <form onSubmit={(e) => void onSubmit(e)} className="fb-form">
           <fieldset className="fb-fieldset">
@@ -261,7 +276,7 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
           {sentMessage ? <p role="status">{sentMessage}</p> : null}
 
           <div className="fb-actions">
-            <button type="submit" disabled={busy}>
+            <button type="submit" className="btn now" disabled={busy}>
               {busy ? 'Envoi en cours…' : 'Envoyer le retour'}
             </button>
           </div>

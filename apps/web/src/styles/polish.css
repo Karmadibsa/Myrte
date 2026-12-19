@@ -79,7 +79,7 @@
 }
 
 /* Un lien seul sur sa ligne est une action : il devient un bouton discret. */
-#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]),
+#main-content :is(p, li, div):not([class*='k-'], .prose) > a:only-child:not([class]),
 #main-content :is(p, li, div):not([class*='k-']) > a.cta {
   display: inline-flex;
   align-items: center;
@@ -96,7 +96,7 @@
     transform 160ms;
 }
 
-#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]):hover,
+#main-content :is(p, li, div):not([class*='k-'], .prose) > a:only-child:not([class]):hover,
 #main-content :is(p, li, div):not([class*='k-']) > a.cta:hover {
   background: color-mix(in srgb, var(--now, #5a3ce0) 22%, var(--now-wash, #e6e0fb));
 }

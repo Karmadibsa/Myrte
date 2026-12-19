@@ -115,7 +115,12 @@ export function buildSessionFlowSankey(summary: SessionFlowSummary): FlowSankeyL
   const col2 = layoutColumn(
     [
       { id: 'out_completed', label: 'Réalisées', count: summary.completed_total, tone: 'mint' },
-      { id: 'out_in_progress', label: 'En cours', count: inProgressCount, tone: 'amber' },
+      {
+        id: 'out_in_progress',
+        label: 'À venir ou reportées',
+        count: inProgressCount,
+        tone: 'amber',
+      },
       { id: 'out_cancelled', label: 'Annulées', count: summary.cancelled, tone: 'neutral' },
     ],
     2,

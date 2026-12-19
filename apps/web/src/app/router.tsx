@@ -39,6 +39,7 @@ import { HelpPage } from '../pages/HelpPage';
 import { LegalNoticePage } from '../pages/LegalNoticePage';
 import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
 import { TermsPage } from '../pages/TermsPage';
+import { ElementPicker } from '../feedback/ElementPicker';
 import { WebBugIdeaModal } from '../feedback/WebBugIdeaModal';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
@@ -53,6 +54,8 @@ function Shell() {
   const { user } = useAuth();
   const location = useLocation();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [pickedPath, setPickedPath] = useState<string | null>(null);
   // One question per screen: menu and footer would only take room away.
   const focused = location.pathname === '/etude/questionnaire';
 
@@ -70,7 +73,14 @@ function Shell() {
             </Link>
             <div className="web-top-actions">
               {user ? (
-                <button type="button" className="web-bug-btn" onClick={() => setFeedbackOpen(true)}>
+                <button
+                  type="button"
+                  className="web-bug-btn"
+                  onClick={() => {
+                    setPickedPath(null);
+                    setPicking(true);
+                  }}
+                >
                   <BugIcon className="ic" size={16} />
                   Bug ou idée ?
                 </button>
@@ -79,8 +89,20 @@ function Shell() {
           </div>
           {focused ? null : <AppNavigation />}
         </header>
+        {picking ? (
+          <ElementPicker
+            routePath={location.pathname}
+            onPick={(path) => {
+              setPickedPath(path);
+              setPicking(false);
+              setFeedbackOpen(true);
+            }}
+            onCancel={() => setPicking(false)}
+          />
+        ) : null}
         <WebBugIdeaModal
           open={feedbackOpen}
+          elementPath={pickedPath}
           routePath={location.pathname}
           onClose={() => setFeedbackOpen(false)}
         />
