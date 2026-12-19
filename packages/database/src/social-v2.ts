@@ -140,8 +140,16 @@ export interface OutingResult {
   joined: boolean;
 }
 
-export async function getCommunes(client: SupabaseClient) {
-  return client.from('communes').select('id,name,department').order('name');
+export interface CommuneHit {
+  id: string;
+  name: string;
+  department: string;
+  population: number | null;
+}
+
+/** Recherche par préfixe (insensible aux accents) dans le référentiel INSEE ; 2 caractères minimum. */
+export async function searchCommunes(client: SupabaseClient, query: string, limit = 8) {
+  return client.rpc('search_communes', { p_query: query, p_limit: limit });
 }
 
 export async function searchOutings(client: SupabaseClient, communeId: string, radiusKm: number) {

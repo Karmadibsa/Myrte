@@ -62,7 +62,12 @@ test.describe('fil du Cercle', () => {
     await page.getByRole('radio', { name: 'Sorties' }).click();
     await expect(page.getByText('Aucune position n’est utilisée')).toBeVisible();
     await page.getByLabel('Rayon').selectOption('100');
-    await page.getByLabel('Ville').first().selectOption('luneville');
+    await page.getByLabel('Ville').first().fill('luneville');
+    await page
+      .getByRole('option', { name: /Lunéville/ })
+      .first()
+      .click();
+    await expect(page.getByLabel('Ville').first()).toHaveValue('Lunéville');
     await expect(page.getByLabel('Rayon')).toHaveValue('100');
   });
 });
