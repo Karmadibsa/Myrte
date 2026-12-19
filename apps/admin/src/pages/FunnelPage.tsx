@@ -1,8 +1,78 @@
 import { useCallback } from 'react';
-import { getAdminStudyFunnel } from '@myrte/database';
+import {
+  getAdminContractAdherence,
+  getAdminStudyFunnel,
+  type AdminContractAdherence,
+} from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import { funnelRetention, parseFunnel } from './admin-research-view';
+
+function pct(value: number | null) {
+  return value === null ? '—' : `${Math.round(value * 100)} %`;
+}
+
+function AdherenceSection() {
+  const load = useCallback(async (): Promise<AdminContractAdherence> => {
+    const result = await getAdminContractAdherence(supabase);
+    if (result.error) throw result.error;
+    const value = result.data as AdminContractAdherence | null;
+    if (!value || !Array.isArray(value.weeks)) throw new Error('admin_adherence_payload_invalid');
+    return value;
+  }, []);
+  const { phase, data, error, retry } = useAdminRead(load, 'adherence');
+  return (
+    <section aria-labelledby="adherence-title">
+      <h2 id="adherence-title">Régularité par semaine (A_initial et A_actif)</h2>
+      <p>
+        A_initial se mesure sur le contrat figé du lundi, A_actif sur le contrat révisé hors repos
+        choisi. Semaines terminées uniquement. La ventilation solo / à deux / en groupe viendra avec
+        le mode social des séances.
+      </p>
+      {phase === 'loading' ? <p role="status">Chargement…</p> : null}
+      {phase === 'error' ? (
+        <div>
+          <p role="alert">{error ?? 'Impossible de charger la régularité.'}</p>
+          <button type="button" onClick={retry}>
+            Réessayer
+          </button>
+        </div>
+      ) : null}
+      {phase === 'ready' && data ? (
+        data.weeks.length === 0 ? (
+          <p>Aucune semaine terminée avec un contrat pour l’instant.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Semaine</th>
+                <th>Participants</th>
+                <th>Séances faites</th>
+                <th>Contrat initial</th>
+                <th>Contrat actif</th>
+                <th>A_initial</th>
+                <th>A_actif</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.weeks.map((w) => (
+                <tr key={w.week_index}>
+                  <td>S{w.week_index}</td>
+                  <td>{w.participants}</td>
+                  <td>{w.done}</td>
+                  <td>{w.initial_contract}</td>
+                  <td>{w.active_contract}</td>
+                  <td>{pct(w.a_initial)}</td>
+                  <td>{pct(w.a_actif)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )
+      ) : null}
+    </section>
+  );
+}
 
 export function FunnelPage() {
   const load = useCallback(async () => {
@@ -69,6 +139,7 @@ export function FunnelPage() {
           </>
         )
       ) : null}
+      <AdherenceSection />
     </section>
   );
 }

@@ -10,7 +10,7 @@ export function PrivacyPolicyPage() {
       <p>
         Le responsable du traitement est <strong>Axel Momper</strong>, particulier à titre non
         professionnel (projet de mémoire MBA2 EPITECH Nancy — Myrte). Contact pour toute demande
-        relative à vos données : momper.axel.99@gmail.com.
+        relative à vos données : mail@axel-momper.fr.
       </p>
 
       <h2>2. Données collectées, finalités, bases légales et durées</h2>
@@ -76,9 +76,9 @@ export function PrivacyPolicyPage() {
         Conformément au RGPD (articles 15 à 22) et à la loi Informatique et Libertés, vous disposez
         des droits d’accès, de rectification, d’effacement, de limitation, d’opposition, de
         portabilité (export JSON intégré dans « Mes données »), de retrait du consentement et de
-        directives post mortem. Vous pouvez exercer ces droits en écrivant à
-        momper.axel.99@gmail.com (réponse sous un mois). Vous disposez également du droit
-        d’introduire une réclamation auprès de la <strong>CNIL</strong> (www.cnil.fr).
+        directives post mortem. Vous pouvez exercer ces droits en écrivant à mail@axel-momper.fr
+        (réponse sous un mois). Vous disposez également du droit d’introduire une réclamation auprès
+        de la <strong>CNIL</strong> (www.cnil.fr).
       </p>
 
       <p>
