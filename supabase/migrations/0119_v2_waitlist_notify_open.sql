@@ -57,4 +57,31 @@ $$;
 revoke all on function public.admin_notify_waitlist_open() from public, anon;
 grant execute on function public.admin_notify_waitlist_open() to authenticated;
 
+-- Retrait du consentement : quitter la liste annule aussi l'e-mail déjà en file et
+-- efface l'adresse et le jeton copiés dans la file d'envoi.
+create or replace function public.leave_waitlist(p_token uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog
+as $$
+declare
+  v_id uuid;
+begin
+  if p_token is null then
+    raise exception 'invalid_token' using errcode = '22023';
+  end if;
+  delete from private.waitlist_entries where unsubscribe_token = p_token returning id into v_id;
+  if v_id is not null then
+    update private.email_outbox
+       set status = 'cancelled', to_email = null, payload = '{}'::jsonb
+     where idempotency_key = 'waitlist:' || v_id::text
+       and status in ('pending', 'sending');
+  end if;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+revoke all on function public.leave_waitlist(uuid) from public, anon, authenticated;
+grant execute on function public.leave_waitlist(uuid) to service_role;
+
 commit;

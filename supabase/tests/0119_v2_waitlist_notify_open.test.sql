@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(10);
 
 select has_function('public', 'admin_notify_waitlist_open', array[]::text[], 'admin_notify_waitlist_open exists');
 
@@ -42,5 +42,7 @@ reset role;
 select is((select count(*) from private.email_outbox where kind = 'waitlist_open' and status = 'pending'), 2::bigint, 'two waitlist e-mails are pending');
 select ok((select bool_and(payload ? 'token') from private.email_outbox where kind = 'waitlist_open'), 'each e-mail carries its unsubscribe token');
 select ok((select count(*) from private.admin_audit_log where action_type = 'waitlist_open_notified') >= 1, 'the notification is audited');
+select is(public.leave_waitlist((select unsubscribe_token from private.waitlist_entries where email = 'one0119@example.org'))->>'ok', 'true', 'leaving the waitlist works after the e-mail was queued');
+select is((select count(*) from private.email_outbox where kind = 'waitlist_open' and status = 'cancelled' and to_email is null and payload = '{}'::jsonb), 1::bigint, 'the queued e-mail is cancelled and scrubbed');
 select * from finish();
 rollback;

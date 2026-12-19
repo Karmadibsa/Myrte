@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(8);
 
 select has_function('public', 'admin_contract_adherence', array[]::text[], 'admin_contract_adherence exists');
 
@@ -42,6 +42,7 @@ set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222220120';
 set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222220120","role":"authenticated","aal":"aal2"}';
 select is((select (w->>'a_initial')::numeric from jsonb_array_elements(public.admin_contract_adherence()->'weeks') w where (w->>'week_index')::int = 1), 0.5::numeric, 'A_initial = 2 faites / contrat initial 4');
 select is((select (w->>'a_actif')::numeric from jsonb_array_elements(public.admin_contract_adherence()->'weeks') w where (w->>'week_index')::int = 1), 1::numeric, 'A_actif = 2 faites / (3 - 1 repos) = 100 %');
+select is((select (w->>'estimated_weeks')::int from jsonb_array_elements(public.admin_contract_adherence()->'weeks') w where (w->>'week_index')::int = 1), 0, 'a frozen contract is not flagged as estimated');
 select is((public.admin_contract_adherence()->>'context_breakdown_available')::boolean, false, 'solo / duo / group breakdown is flagged unavailable');
 select ok((public.admin_group_sankey()->>'rest_available')::boolean, 'rest outcome is available');
 select ok(exists(select 1 from jsonb_array_elements(public.admin_group_sankey()->'context_to_outcome') l where l->>'outcome' = 'rest'), 'rest sessions have their own Sankey outcome');
