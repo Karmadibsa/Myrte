@@ -1733,6 +1733,7 @@ export type Database = {
       };
       defer_my_questionnaire: { Args: { p_milestone: string }; Returns: Json };
       delete_custom_tag: { Args: { p_tag_id: string }; Returns: Json };
+      delete_my_body_metric: { Args: { p_metric: string; p_recorded_on: string }; Returns: Json };
       delete_my_goal: { Args: { p_goal_id: string }; Returns: Json };
       delete_planned_session: {
         Args: { p_expected_updated_at: string; p_session_id: string };
@@ -1796,6 +1797,10 @@ export type Database = {
             };
           };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
+      grant_my_body_metrics_consent: {
+        Args: { p_notice_version?: string; p_scope: string };
+        Returns: Json;
+      };
       get_active_friend_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1851,6 +1856,7 @@ export type Database = {
       };
       get_my_custom_tags: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_feedback_reports: { Args: { p_limit?: number }; Returns: Json };
+      get_my_body_metrics: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_goals: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_notification_preferences: {
         Args: Record<PropertyKey, never>;
@@ -2097,6 +2103,10 @@ export type Database = {
       notification_job_still_deliverable: {
         Args: { p_claim_token: string; p_job_id: string };
         Returns: boolean;
+      };
+      record_my_body_metric: {
+        Args: { p_metric: string; p_recorded_on?: string; p_value: number };
+        Returns: Json;
       };
       record_my_goal_progress: { Args: { p_goal_id: string; p_value: number }; Returns: Json };
       record_session_result: {
@@ -2694,6 +2704,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      withdraw_my_body_metrics_consent: { Args: Record<PropertyKey, never>; Returns: Json };
       withdraw_from_study: {
         Args: Record<PropertyKey, never>;
         Returns: {
