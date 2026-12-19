@@ -25,10 +25,14 @@ function FlexibleStartLinks() {
         avez fait, ou poser une intention pour la semaine, sans choisir de jour ni d’heure.
       </p>
       <p>
-        <Link to="/seances/spontanee">Noter une activité déjà réalisée</Link>
+        <Link className="btn now" to="/seances/spontanee">
+          Noter une activité déjà réalisée
+        </Link>
       </p>
       <p>
-        <Link to="/semaine?mode=souple">Prévoir une activité sans fixer de date</Link>
+        <Link className="btn soft" to="/semaine?mode=souple">
+          Prévoir une activité sans fixer de date
+        </Link>
       </p>
     </section>
   );
