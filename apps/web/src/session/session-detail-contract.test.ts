@@ -19,6 +19,7 @@ const row = {
   actual_distance_meters: 2500,
   feeling_score: 3,
   was_moved: false,
+  company: null,
   intention_note: null,
   primary_reason_label: 'Emploi du temps',
   reason_free_text: null,

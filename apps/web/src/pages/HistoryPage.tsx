@@ -6,6 +6,7 @@ import { getSessionHistory, setMySessionCompany, type SessionCompany } from '@my
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { usePrivateRead } from '../lib/usePrivateRead';
+import { CompanyPills } from '../session/CompanyPills';
 import { requireHistoryRows, type HistoryRow } from '../history/read-contract';
 
 type Row = HistoryRow;
@@ -17,12 +18,6 @@ const resultFilterOptions = [
   { id: 'done', label: 'Réalisées' },
   { id: 'cancelled', label: 'Annulées' },
 ] as const;
-
-const companyOptions: readonly { id: SessionCompany; label: string }[] = [
-  { id: 'solo', label: 'Seul' },
-  { id: 'duo', label: 'À deux' },
-  { id: 'group', label: 'En groupe' },
-];
 
 const resultLabels: Record<Row['result_status'], string> = {
   completed_as_planned: 'Réalisée comme prévu',
@@ -205,24 +200,11 @@ export function HistoryPage() {
                 <p>Raisons renseignées : {row.reason_labels.join(', ')}</p>
               ) : null}
               {row.result_status !== 'cancelled' ? (
-                <div
-                  className="company-pills"
-                  role="group"
-                  aria-label={`Avec qui ? ${row.activity_label}`}
-                >
-                  <span aria-hidden="true">Avec qui ?</span>
-                  {companyOptions.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      className="company-pill"
-                      aria-pressed={(companyOverrides[row.session_id] ?? row.company) === option.id}
-                      onClick={() => void chooseCompany(row.session_id, option.id)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
+                <CompanyPills
+                  label={`Avec qui ? ${row.activity_label}`}
+                  value={companyOverrides[row.session_id] ?? row.company}
+                  onChoose={(company) => void chooseCompany(row.session_id, company)}
+                />
               ) : null}
               <Link to={`/seances/${row.session_id}`}>Voir la séance</Link>
             </li>
