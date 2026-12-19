@@ -13,6 +13,8 @@ import {
 import { publicErrorMessage } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
+import { announceMutation, useMutationListener } from '../lib/mutation-bus';
+import { useUndo } from '@myrte/ui';
 import { ContentModeration } from './ContentModeration';
 
 type Loaded = {
@@ -45,9 +47,45 @@ export function ModerationPage() {
     return value;
   }, []);
   const { phase, data, error, retry } = useAdminRead(load, 'moderation');
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const undo = useUndo();
+  // Lignes retirées tout de suite ; l'action n'est envoyée qu'après le délai d'annulation.
+  const [removing, setRemoving] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  useMutationListener('moderation', (r) => {
+    if (r.ok) retry();
+    else setActionError(publicErrorMessage(r.error, 'social'));
+  });
+
+  function removeWithUndo(
+    id: string,
+    message: string,
+    action: () => PromiseLike<{ error: unknown }>,
+  ) {
+    setActionError(null);
+    setRemoving((cur) => new Set(cur).add(id));
+    const restore = () =>
+      setRemoving((cur) => {
+        const next = new Set(cur);
+        next.delete(id);
+        return next;
+      });
+    undo({
+      message,
+      onUndo: restore,
+      commit: async () => {
+        try {
+          const result = await action();
+          if (result.error) throw result.error;
+          announceMutation('moderation', { ok: true });
+        } catch (e) {
+          announceMutation('moderation', { ok: false, error: e });
+        } finally {
+          restore();
+        }
+      },
+    });
+  }
 
   async function run(action: () => PromiseLike<{ error: unknown }>) {
     setBusy(true);
@@ -55,7 +93,6 @@ export function ModerationPage() {
     try {
       const result = await action();
       if (result.error) throw result.error;
-      setConfirming(null);
       retry();
     } catch (e) {
       setActionError(publicErrorMessage(e, 'social'));
@@ -164,35 +201,27 @@ export function ModerationPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.pending.friend_requests.map((r) => (
-                    <tr key={r.id}>
-                      <td>{r.from}</td>
-                      <td>{r.to}</td>
-                      <td>{new Date(r.created_at).toLocaleString('fr-FR')}</td>
-                      <td>
-                        {confirming === r.id ? (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void run(() => cancelAdminFriendRequest(supabase, r.id))
-                              }
-                            >
-                              Confirmer l’annulation
-                            </button>{' '}
-                            <button type="button" onClick={() => setConfirming(null)}>
-                              Garder
-                            </button>
-                          </>
-                        ) : (
-                          <button type="button" onClick={() => setConfirming(r.id)}>
+                  {data.pending.friend_requests
+                    .filter((r) => !removing.has(r.id))
+                    .map((r) => (
+                      <tr key={r.id}>
+                        <td>{r.from}</td>
+                        <td>{r.to}</td>
+                        <td>{new Date(r.created_at).toLocaleString('fr-FR')}</td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeWithUndo(r.id, 'Demande d’ami annulée', () =>
+                                cancelAdminFriendRequest(supabase, r.id),
+                              )
+                            }
+                          >
                             Annuler la demande
                           </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             )}
@@ -213,35 +242,29 @@ export function ModerationPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.pending.invitations.map((t) => (
-                    <tr key={t.id}>
-                      <td>{t.creator}</td>
-                      <td>
-                        {t.used_count} / {t.max_uses}
-                      </td>
-                      <td>{new Date(t.expires_at).toLocaleDateString('fr-FR')}</td>
-                      <td>
-                        {confirming === t.id ? (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void run(() => revokeAdminInvitation(supabase, t.id))}
-                            >
-                              Confirmer la révocation
-                            </button>{' '}
-                            <button type="button" onClick={() => setConfirming(null)}>
-                              Garder
-                            </button>
-                          </>
-                        ) : (
-                          <button type="button" onClick={() => setConfirming(t.id)}>
+                  {data.pending.invitations
+                    .filter((t) => !removing.has(t.id))
+                    .map((t) => (
+                      <tr key={t.id}>
+                        <td>{t.creator}</td>
+                        <td>
+                          {t.used_count} / {t.max_uses}
+                        </td>
+                        <td>{new Date(t.expires_at).toLocaleDateString('fr-FR')}</td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeWithUndo(t.id, 'Invitation révoquée', () =>
+                                revokeAdminInvitation(supabase, t.id),
+                              )
+                            }
+                          >
                             Révoquer l’invitation
                           </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             )}

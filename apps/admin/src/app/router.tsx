@@ -70,8 +70,8 @@ function Shell() {
       </a>
       {IS_DEMO ? (
         <p className="demo-banner" role="note">
-          <strong>Données fictives.</strong> Démonstration de l’administration : aucune donnée
-          réelle, les actions ne sont pas conservées.
+          <strong>Données fictives.</strong> Aucune donnée réelle ; les actions ne sont pas
+          conservées.
         </p>
       ) : null}
       <header className="admin-top">
