@@ -164,6 +164,31 @@ body {
   flex: 0 0 auto;
 }
 
+.admin-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding-left: 12px;
+  margin-left: 8px;
+  border-left: 1px solid var(--line, var(--admin-line));
+}
+
+.admin-nav-group:first-child {
+  padding-left: 0;
+  margin-left: 0;
+  border-left: 0;
+}
+
+.admin-nav-title {
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--soft, var(--admin-soft));
+  padding-right: 4px;
+}
+
 .admin-nav a {
   display: inline-flex;
   align-items: center;

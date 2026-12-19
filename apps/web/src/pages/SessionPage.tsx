@@ -1201,6 +1201,12 @@ function AccountSessionPage() {
                     onChange={(event) => editDraft({ actualDistance: event.target.value })}
                   />
                 </label>
+                {Number(draft.actualDistance) >= 1000 ? (
+                  <small>
+                    {' '}
+                    soit {(Number(draft.actualDistance) / 1000).toLocaleString('fr-FR')} km
+                  </small>
+                ) : null}
               </p>
               <p>
                 <label>
@@ -1216,6 +1222,9 @@ function AccountSessionPage() {
                     onChange={(event) => editDraft({ feeling: event.target.value })}
                   />
                 </label>
+              </p>
+              <p>
+                <small>−5 : très pénible · 0 : neutre · +5 : très agréable.</small>
               </p>
             </>
           ) : null}
@@ -1280,25 +1289,33 @@ function AccountSessionPage() {
             </fieldset>
           ) : null}
           {draft.status !== 'moved' ? (
-            <fieldset
-              disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+            <details
+              className="more-details"
+              open={draft.dayConditions.length > 0 || draft.secondaryReasons.length > 0}
             >
-              <legend>Conditions du jour — facultatif</legend>
-              {DAY_CONDITIONS.map((condition) => (
-                <label key={condition.value} style={{ display: 'block' }}>
-                  <input
-                    type="checkbox"
-                    checked={draft.dayConditions.includes(condition.value)}
-                    onChange={() =>
-                      editDraft({
-                        dayConditions: toggleDayCondition(draft.dayConditions, condition.value),
-                      })
-                    }
-                  />{' '}
-                  {condition.label}
-                </label>
-              ))}
-            </fieldset>
+              <summary>Ajouter des précisions (facultatif)</summary>
+              <fieldset
+                disabled={
+                  busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)
+                }
+              >
+                <legend>Conditions du jour</legend>
+                {DAY_CONDITIONS.map((condition) => (
+                  <label key={condition.value} style={{ display: 'block' }}>
+                    <input
+                      type="checkbox"
+                      checked={draft.dayConditions.includes(condition.value)}
+                      onChange={() =>
+                        editDraft({
+                          dayConditions: toggleDayCondition(draft.dayConditions, condition.value),
+                        })
+                      }
+                    />{' '}
+                    {condition.label}
+                  </label>
+                ))}
+              </fieldset>
+            </details>
           ) : null}
           {draft.status !== 'completed_as_planned' && draft.status !== 'moved' ? (
             <>

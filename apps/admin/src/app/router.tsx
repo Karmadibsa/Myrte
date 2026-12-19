@@ -29,6 +29,42 @@ function RoleAwareHome() {
   return <TechnicalPage />;
 }
 
+type NavAccess = 'all' | 'researcher' | 'any' | 'technical';
+const navGroups: ReadonlyArray<{
+  title: string;
+  items: ReadonlyArray<{ to: string; label: string; access: NavAccess }>;
+}> = [
+  {
+    title: 'Pilotage',
+    items: [
+      { to: '/', label: 'Accueil', access: 'all' },
+      { to: '/participants', label: 'Participants', access: 'researcher' },
+      { to: '/entonnoir', label: 'Entonnoir', access: 'researcher' },
+      { to: '/liste-attente', label: 'Liste d’attente', access: 'researcher' },
+    ],
+  },
+  {
+    title: 'Analyse',
+    items: [
+      { to: '/parcours', label: 'Parcours', access: 'researcher' },
+      { to: '/h1', label: 'H1', access: 'researcher' },
+      { to: '/h2', label: 'H2', access: 'researcher' },
+      { to: '/defis', label: 'Défis', access: 'researcher' },
+      { to: '/exports', label: 'Exports', access: 'researcher' },
+    ],
+  },
+  {
+    title: 'Gestion',
+    items: [
+      { to: '/etude', label: 'Étude', access: 'researcher' },
+      { to: '/moderation', label: 'Modération', access: 'researcher' },
+      { to: '/retours', label: 'Retours', access: 'any' },
+      { to: '/technique', label: 'Technique', access: 'technical' },
+      { to: '/parametres', label: 'Paramètres', access: 'all' },
+    ],
+  },
+];
+
 function Shell() {
   const roles = useAdminRoles();
   const navigate = useNavigate();
@@ -82,56 +118,35 @@ function Shell() {
           </span>
         </Link>
         <nav className="admin-nav" aria-label="Administration Myrte">
-          <Link to="/" className={navLinkClass('/')} viewTransition>
-            Accueil
-          </Link>
-          {researcher ? (
-            <>
-              <Link to="/participants" className={navLinkClass('/participants')} viewTransition>
-                Participants
-              </Link>
-              <Link to="/entonnoir" className={navLinkClass('/entonnoir')} viewTransition>
-                Entonnoir
-              </Link>
-              <Link to="/parcours" className={navLinkClass('/parcours')} viewTransition>
-                Parcours
-              </Link>
-              <Link to="/defis" className={navLinkClass('/defis')} viewTransition>
-                Défis
-              </Link>
-              <Link to="/moderation" className={navLinkClass('/moderation')} viewTransition>
-                Modération
-              </Link>
-              <Link to="/liste-attente" className={navLinkClass('/liste-attente')} viewTransition>
-                Liste d’attente
-              </Link>
-              <Link to="/h1" className={navLinkClass('/h1')} viewTransition>
-                H1
-              </Link>
-              <Link to="/h2" className={navLinkClass('/h2')} viewTransition>
-                H2
-              </Link>
-              <Link to="/etude" className={navLinkClass('/etude')} viewTransition>
-                Étude
-              </Link>
-              <Link to="/exports" className={navLinkClass('/exports')} viewTransition>
-                Exports
-              </Link>
-            </>
-          ) : null}
-          {technical ? (
-            <Link to="/technique" className={navLinkClass('/technique')} viewTransition>
-              Technique
-            </Link>
-          ) : null}
-          {researcher || technical ? (
-            <Link to="/retours" className={navLinkClass('/retours')} viewTransition>
-              Retours
-            </Link>
-          ) : null}
-          <Link to="/parametres" className={navLinkClass('/parametres')} viewTransition>
-            Paramètres
-          </Link>
+          {navGroups
+            .map((group) => ({
+              ...group,
+              items: group.items.filter(
+                (item) =>
+                  item.access === 'all' ||
+                  (item.access === 'researcher' && researcher) ||
+                  (item.access === 'any' && (researcher || technical)) ||
+                  (item.access === 'technical' && technical),
+              ),
+            }))
+            .filter((group) => group.items.length > 0)
+            .map((group) => (
+              <div
+                key={group.title}
+                className="admin-nav-group"
+                role="group"
+                aria-label={group.title}
+              >
+                <span className="admin-nav-title" aria-hidden="true">
+                  {group.title}
+                </span>
+                {group.items.map((item) => (
+                  <Link key={item.to} to={item.to} className={navLinkClass(item.to)} viewTransition>
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            ))}
         </nav>
         <div className="admin-top-actions">
           <button

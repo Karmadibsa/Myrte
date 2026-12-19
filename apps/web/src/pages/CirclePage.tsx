@@ -132,6 +132,11 @@ function AccountCircle({ userId }: { userId: string }) {
   >([]);
   const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState(inviteTokenFromHash);
+  // Une invitation reçue ouvre tout de suite le volet « Ajouter un ami ».
+  const [addOpen, setAddOpen] = useState(() => inviteTokenFromHash() !== '');
+  useEffect(() => {
+    if (inviteToken) setAddOpen(true);
+  }, [inviteToken]);
   const [busy, setBusy] = useState(false);
   const undo = useUndo();
   const [hiddenInviteIds, setHiddenInviteIds] = useState<string[]>([]);
@@ -558,107 +563,114 @@ function AccountCircle({ userId }: { userId: string }) {
           )}
         </section>
 
-        <section className="circle-card" aria-labelledby="private-invite-title">
-          <h2 id="private-invite-title">Invitation privée</h2>
-          <p>
-            Le lien/code est privé, à usage unique et expire après 7 jours. Il n’ajoute aucun
-            annuaire public.
-          </p>
-          <button type="button" disabled={busy} onClick={() => void onCreateInvite()}>
-            Créer une invitation privée
-          </button>{' '}
-          <button type="button" disabled={busy} onClick={() => void onRefreshInvites()}>
-            Actualiser les invitations
-          </button>
-          {newInviteToken ? (
-            <div>
-              <p>
-                <strong>Code temporaire :</strong> <code>{newInviteToken}</code>
-              </p>
-              <p>
-                <strong>Lien :</strong>{' '}
-                <code>{`${window.location.origin}/cercle#invite=${encodeURIComponent(newInviteToken)}`}</code>
-              </p>
-              <InviteByEmail token={newInviteToken} />
-            </div>
-          ) : null}
-          {activeInvites.length > 0 ? (
-            <ul>
-              {activeInvites
-                .filter((invite) => !hiddenInviteIds.includes(invite.id))
-                .map((invite) => (
-                  <li key={invite.id}>
-                    Invitation créée le {new Date(invite.created_at).toLocaleString('fr-FR')} —
-                    expire le {new Date(invite.expires_at).toLocaleString('fr-FR')}{' '}
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        // Droit à l'erreur : l'invitation disparaît, la révocation n'est validée qu'après 5 s.
-                        setHiddenInviteIds((ids) => [...ids, invite.id]);
-                        undo({
-                          message: 'Invitation révoquée',
-                          onUndo: () =>
-                            setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id)),
-                          commit: async () => {
-                            // Indépendant de la page : la révocation part même si on a quitté le Cercle.
-                            let failed: boolean;
-                            try {
-                              const result = await revokeFriendInvite(supabase, invite.id);
-                              failed = Boolean(result.error);
-                            } catch {
-                              failed = true;
-                            }
-                            if (!activeRef.current) return;
-                            // On rafraîchit d'abord : refresh() efface les messages, le résultat s'affiche après.
-                            await refresh();
-                            if (!activeRef.current) return;
-                            if (failed) {
-                              setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id));
-                              setActionError(
-                                'La révocation a échoué : l’invitation reste active. Réessayez.',
-                              );
-                            } else {
-                              setStatusMessage('Invitation révoquée.');
-                            }
-                          },
-                        });
-                      }}
-                    >
-                      Révoquer
-                    </button>
-                  </li>
-                ))}
-            </ul>
-          ) : null}
-          <form onSubmit={onAcceptInvite}>
+        <details
+          className="circle-card circle-add"
+          open={addOpen}
+          onToggle={(event) => setAddOpen(event.currentTarget.open)}
+        >
+          <summary>Ajouter un ami</summary>
+          <section className="circle-card" aria-labelledby="private-invite-title">
+            <h2 id="private-invite-title">Invitation privée</h2>
+            <p>
+              Le lien/code est privé, à usage unique et expire après 7 jours. Il n’ajoute aucun
+              annuaire public.
+            </p>
+            <button type="button" disabled={busy} onClick={() => void onCreateInvite()}>
+              Créer une invitation privée
+            </button>{' '}
+            <button type="button" disabled={busy} onClick={() => void onRefreshInvites()}>
+              Actualiser les invitations
+            </button>
+            {newInviteToken ? (
+              <div>
+                <p>
+                  <strong>Code temporaire :</strong> <code>{newInviteToken}</code>
+                </p>
+                <p>
+                  <strong>Lien :</strong>{' '}
+                  <code>{`${window.location.origin}/cercle#invite=${encodeURIComponent(newInviteToken)}`}</code>
+                </p>
+                <InviteByEmail token={newInviteToken} />
+              </div>
+            ) : null}
+            {activeInvites.length > 0 ? (
+              <ul>
+                {activeInvites
+                  .filter((invite) => !hiddenInviteIds.includes(invite.id))
+                  .map((invite) => (
+                    <li key={invite.id}>
+                      Invitation créée le {new Date(invite.created_at).toLocaleString('fr-FR')} —
+                      expire le {new Date(invite.expires_at).toLocaleString('fr-FR')}{' '}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          // Droit à l'erreur : l'invitation disparaît, la révocation n'est validée qu'après 5 s.
+                          setHiddenInviteIds((ids) => [...ids, invite.id]);
+                          undo({
+                            message: 'Invitation révoquée',
+                            onUndo: () =>
+                              setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id)),
+                            commit: async () => {
+                              // Indépendant de la page : la révocation part même si on a quitté le Cercle.
+                              let failed: boolean;
+                              try {
+                                const result = await revokeFriendInvite(supabase, invite.id);
+                                failed = Boolean(result.error);
+                              } catch {
+                                failed = true;
+                              }
+                              if (!activeRef.current) return;
+                              // On rafraîchit d'abord : refresh() efface les messages, le résultat s'affiche après.
+                              await refresh();
+                              if (!activeRef.current) return;
+                              if (failed) {
+                                setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id));
+                                setActionError(
+                                  'La révocation a échoué : l’invitation reste active. Réessayez.',
+                                );
+                              } else {
+                                setStatusMessage('Invitation révoquée.');
+                              }
+                            },
+                          });
+                        }}
+                      >
+                        Révoquer
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            ) : null}
+            <form onSubmit={onAcceptInvite}>
+              <label>
+                Code d’invitation{' '}
+                <input
+                  name="inviteToken"
+                  value={inviteToken}
+                  onChange={(event) => setInviteToken(event.target.value)}
+                  required
+                  minLength={64}
+                  maxLength={64}
+                  pattern="[0-9a-f]{64}"
+                />
+              </label>{' '}
+              <button type="submit" disabled={busy}>
+                Accepter l’invitation
+              </button>
+            </form>
+          </section>
+
+          <form className="circle-card" onSubmit={onFriendRequest} aria-busy={busy}>
+            <h2>Ajouter par identifiant exact</h2>
             <label>
-              Code d’invitation{' '}
-              <input
-                name="inviteToken"
-                value={inviteToken}
-                onChange={(event) => setInviteToken(event.target.value)}
-                required
-                minLength={64}
-                maxLength={64}
-                pattern="[0-9a-f]{64}"
-              />
+              Identifiant exact <input name="socialHandle" required minLength={3} maxLength={30} />
             </label>{' '}
             <button type="submit" disabled={busy}>
-              Accepter l’invitation
+              Envoyer une demande
             </button>
           </form>
-        </section>
-
-        <form className="circle-card" onSubmit={onFriendRequest} aria-busy={busy}>
-          <h2>Ajouter par identifiant exact</h2>
-          <label>
-            Identifiant exact <input name="socialHandle" required minLength={3} maxLength={30} />
-          </label>{' '}
-          <button type="submit" disabled={busy}>
-            Envoyer une demande
-          </button>
-        </form>
+        </details>
 
         {incoming.length > 0 ? (
           <section aria-labelledby="incoming-title">
@@ -733,33 +745,36 @@ function AccountCircle({ userId }: { userId: string }) {
           </section>
         ) : null}
 
-        <section aria-labelledby="blocked-title">
-          <h2 id="blocked-title">Personnes bloquées</h2>
-          {blockedUsers.length === 0 ? (
-            <p>Vous n’avez bloqué personne.</p>
-          ) : (
-            <ul>
-              {blockedUsers.map((blocked) => (
-                <li key={blocked.blocked_user_id}>
-                  {blocked.display_name} — bloqué le{' '}
-                  {new Date(blocked.blocked_at).toLocaleDateString('fr-FR')}{' '}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void runAction(
-                        () => unblockUser(supabase, blocked.blocked_user_id),
-                        'Personne débloquée.',
-                      )
-                    }
-                  >
-                    Débloquer
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <details className="circle-card circle-blocked">
+          <summary>Personnes bloquées ({blockedUsers.length})</summary>
+          <section aria-labelledby="blocked-title">
+            <h2 id="blocked-title">Personnes bloquées</h2>
+            {blockedUsers.length === 0 ? (
+              <p>Vous n’avez bloqué personne.</p>
+            ) : (
+              <ul>
+                {blockedUsers.map((blocked) => (
+                  <li key={blocked.blocked_user_id}>
+                    {blocked.display_name} — bloqué le{' '}
+                    {new Date(blocked.blocked_at).toLocaleDateString('fr-FR')}{' '}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void runAction(
+                          () => unblockUser(supabase, blocked.blocked_user_id),
+                          'Personne débloquée.',
+                        )
+                      }
+                    >
+                      Débloquer
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </details>
 
         <section aria-labelledby="support-title">
           <h2 id="support-title">J’aurais bien besoin d’un encouragement</h2>

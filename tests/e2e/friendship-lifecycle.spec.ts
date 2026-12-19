@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openAddFriend } from './circle-helpers';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 const ptest01Email = process.env.MYRTE_E2E_EMAIL;
@@ -25,6 +26,7 @@ test.describe('friendship lifecycle', () => {
     await login(page, ptest02Email);
     await page.goto('/cercle');
 
+    await openAddFriend(page);
     await page.getByLabel('Identifiant exact').fill('ptest01');
     await page.getByRole('button', { name: 'Envoyer une demande' }).click();
 
@@ -61,6 +63,7 @@ test.describe('friendship lifecycle', () => {
     await expect(page.getByText('retiré de vos amis')).toBeVisible();
     await page.waitForTimeout(6000);
 
+    await openAddFriend(page);
     const inviteSection = page.locator('section[aria-labelledby="private-invite-title"]');
     await inviteSection.getByRole('button', { name: 'Créer une invitation privée' }).click();
     await expect(page.getByRole('status')).toContainText('Invitation privée créée.');
@@ -72,6 +75,7 @@ test.describe('friendship lifecycle', () => {
 
     await login(page, ptest02Email);
     await page.goto('/cercle');
+    await openAddFriend(page);
     await page.getByLabel('Code d’invitation').fill(inviteToken);
     await page.getByRole('button', { name: 'Accepter l’invitation' }).click();
 

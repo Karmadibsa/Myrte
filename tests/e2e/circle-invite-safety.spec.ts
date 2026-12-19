@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAddFriend } from './circle-helpers';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 
@@ -36,6 +37,7 @@ test.describe('private invite replay safety', () => {
     );
 
     await page.goto('/cercle');
+    await openAddFriend(page);
     await expect(page.getByRole('heading', { name: 'Cercle' })).toBeVisible();
     // Le contenu du Cercle se charge après le titre : attendre le bouton avant de cliquer.
     await expect(page.getByRole('button', { name: 'Créer une invitation privée' })).toBeEnabled();
@@ -89,6 +91,7 @@ test.describe('private invite replay safety', () => {
       },
     );
     await page.goto('/cercle');
+    await openAddFriend(page);
     await expect(page.getByRole('button', { name: 'Créer une invitation privée' })).toBeEnabled();
     await page.getByRole('button', { name: 'Créer une invitation privée' }).click();
     await expect(page.getByRole('alert')).toContainText('n’a pas pu être confirmée');
@@ -114,6 +117,7 @@ test.describe('private invite replay safety', () => {
         }),
     );
     await page.goto('/cercle');
+    await openAddFriend(page);
     await page.getByRole('button', { name: 'Créer une invitation privée' }).click();
     await expect(page.getByRole('alert')).toContainText('n’a pas fourni de code utilisable');
     await expect(page.getByText('Code temporaire :')).toHaveCount(0);

@@ -12,9 +12,13 @@ import { publicErrorMessage } from '../lib/user-errors';
 import {
   WEB_FEEDBACK_CATEGORIES,
   WEB_FEEDBACK_SEVERITIES,
+  guessFeedbackCategory,
+  sanitizeRoutePath,
   detectFeedbackPiiWarnings,
   validateFeedbackDraft,
 } from './web-feedback';
+
+const DRAFT_KEY = 'myrte.feedback-draft';
 
 interface WebBugIdeaModalProps {
   open: boolean;
@@ -24,14 +28,35 @@ interface WebBugIdeaModalProps {
 
 export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalProps) {
   const [kind, setKind] = useState<FeedbackKind>('bug');
-  const [category, setCategory] = useState<string>(WEB_FEEDBACK_CATEGORIES[0]);
+  const [category, setCategory] = useState<string>(() => guessFeedbackCategory(routePath));
+  const [categoryTouched, setCategoryTouched] = useState(false);
   const [severity, setSeverity] = useState<FeedbackSeverity>('annoying');
-  const [summary, setSummary] = useState('');
+  // Le brouillon survit à une fermeture accidentelle (même onglet seulement, jamais envoyé).
+  const [summary, setSummary] = useState(() => {
+    try {
+      return sessionStorage.getItem(DRAFT_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
   const [recent, setRecent] = useState<FeedbackReportRow[]>([]);
   const presence = usePresence(open, 220);
+
+  useEffect(() => {
+    if (!categoryTouched) setCategory(guessFeedbackCategory(routePath));
+  }, [routePath, categoryTouched]);
+
+  useEffect(() => {
+    try {
+      if (summary) sessionStorage.setItem(DRAFT_KEY, summary);
+      else sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // stockage indisponible : le brouillon reste seulement en mémoire
+    }
+  }, [summary]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +109,7 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
     try {
       const result = await submitFeedbackReport(supabase, {
         kind,
-        routePath,
+        routePath: sanitizeRoutePath(routePath),
         category,
         severity,
         summary: summary.trim(),
@@ -98,6 +123,11 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
         setRecent((prev) => [inserted, ...prev].slice(0, 5));
       }
       setSummary('');
+      try {
+        sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // sans importance
+      }
       setSentMessage('Merci ! Votre retour a bien été enregistré.');
     } catch (cause) {
       setError(publicErrorMessage(cause, 'profile'));
@@ -112,7 +142,10 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
         type="button"
         className="fb-scrim"
         aria-label="Fermer la fenêtre de retour"
-        onClick={onClose}
+        onClick={() => {
+          // Pas de fermeture accidentelle pendant la rédaction.
+          if (!summary.trim()) onClose();
+        }}
       />
       <div
         className="fb-dialog"
@@ -133,13 +166,11 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
           </button>
         </div>
 
-        <p className="muted">
-          Écran concerné : <code>{routePath}</code>
-        </p>
+        <p className="muted">L’écran où vous êtes sera joint à votre retour.</p>
 
         <form onSubmit={(e) => void onSubmit(e)} className="fb-form">
           <fieldset className="fb-fieldset">
-            <legend>1. Nature du retour</legend>
+            <legend>Nature du retour</legend>
             <div className="fb-pills">
               <button
                 type="button"
@@ -166,42 +197,8 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
             </div>
           </fieldset>
 
-          <fieldset className="fb-fieldset">
-            <legend>2. Zone de l’application</legend>
-            <div className="fb-pills">
-              {WEB_FEEDBACK_CATEGORIES.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={category === item ? 'pill active' : 'pill'}
-                  aria-pressed={category === item}
-                  onClick={() => setCategory(item)}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset className="fb-fieldset">
-            <legend>3. Impact</legend>
-            <div className="fb-pills">
-              {WEB_FEEDBACK_SEVERITIES.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  className={severity === item.value ? 'pill active' : 'pill'}
-                  aria-pressed={severity === item.value}
-                  onClick={() => setSeverity(item.value)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
           <label className="fb-label">
-            <span>4. Ce que vous avez observé ou ce qui aiderait</span>
+            <span>Qu’avez-vous remarqué ou qu’est-ce qui aiderait ?</span>
             <textarea
               rows={4}
               value={summary}
@@ -211,6 +208,46 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
               required
             />
           </label>
+
+          <details className="more-details">
+            <summary>Préciser (facultatif)</summary>
+            <fieldset className="fb-fieldset">
+              <legend>Zone de l’application</legend>
+              <div className="fb-pills">
+                {WEB_FEEDBACK_CATEGORIES.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className={category === item ? 'pill active' : 'pill'}
+                    aria-pressed={category === item}
+                    onClick={() => {
+                      setCategory(item);
+                      setCategoryTouched(true);
+                    }}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="fb-fieldset">
+              <legend>Gravité</legend>
+              <div className="fb-pills">
+                {WEB_FEEDBACK_SEVERITIES.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    className={severity === item.value ? 'pill active' : 'pill'}
+                    aria-pressed={severity === item.value}
+                    onClick={() => setSeverity(item.value)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          </details>
 
           {piiWarnings.length > 0 ? (
             <div className="fb-warn" role="status">
@@ -231,8 +268,8 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
         </form>
 
         {recent.length > 0 ? (
-          <section className="fb-recent" aria-label="Vos derniers retours envoyés">
-            <h3>Vos derniers retours</h3>
+          <details className="fb-recent more-details">
+            <summary>Mes retours ({recent.length})</summary>
             <ul>
               {recent.map((item) => (
                 <li key={item.id}>
@@ -241,7 +278,7 @@ export function WebBugIdeaModal({ open, routePath, onClose }: WebBugIdeaModalPro
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         ) : null}
       </div>
     </div>

@@ -28,7 +28,7 @@ export function SignInPage() {
     setError(null);
     const parsed = signInSchema.safeParse({ email: email.trim(), password });
     if (!parsed.success) {
-      setError('Vérifie ton adresse e-mail et ton mot de passe.');
+      setError('Vérifiez votre adresse e-mail et votre mot de passe.');
       return;
     }
     if (pending) return;
@@ -36,12 +36,12 @@ export function SignInPage() {
     try {
       const result = await signInWithPassword(supabase, parsed.data);
       if (result.error) {
-        setError('Connexion impossible. Vérifie ton adresse et ton mot de passe.');
+        setError('Connexion impossible. Vérifiez votre adresse et votre mot de passe.');
         return;
       }
       navigate(destination, { replace: true });
     } catch {
-      setError('Connexion impossible pour le moment. Réessaie dans un instant.');
+      setError('Connexion impossible pour le moment. Réessayez dans un instant.');
     } finally {
       setPending(false);
     }
@@ -52,7 +52,7 @@ export function SignInPage() {
       <header className="auth-head">
         <MyrteFlower size={48} />
         <h1 id="signin-title">Connexion</h1>
-        <p>Content de te revoir. Ta semaine t’attend.</p>
+        <p>Bon retour. Retrouvez votre semaine à votre rythme.</p>
       </header>
       <form onSubmit={onSubmit} noValidate aria-labelledby="signin-title">
         <FormGroup>
