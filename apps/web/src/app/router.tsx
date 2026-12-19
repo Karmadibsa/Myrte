@@ -58,6 +58,8 @@ function Shell() {
   const [pickedPath, setPickedPath] = useState<string | null>(null);
   // One question per screen: menu and footer would only take room away.
   const focused = location.pathname === '/etude/questionnaire';
+  // Pas de menu avant la fin de l'inscription (étapes 1 et 2) ; le pied de page légal reste.
+  const arriving = ['/bienvenue/etude', '/onboarding'].includes(location.pathname);
 
   return (
     <div className="mv web-shell" data-theme={theme}>
@@ -87,7 +89,7 @@ function Shell() {
               ) : null}
             </div>
           </div>
-          {focused ? null : <AppNavigation />}
+          {focused || arriving ? null : <AppNavigation />}
         </header>
         {picking ? (
           <ElementPicker

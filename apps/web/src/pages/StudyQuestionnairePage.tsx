@@ -206,8 +206,7 @@ export function StudyQuestionnairePage() {
 
   if (!page)
     return (
-      <section className="q-screen" aria-labelledby="questionnaire-title">
-        <div />
+      <section className="q-screen q-intro" aria-labelledby="questionnaire-title">
         <div className="q-body">
           <h1 id="questionnaire-title" ref={titleRef} tabIndex={-1}>
             {label.title}
@@ -220,7 +219,7 @@ export function StudyQuestionnairePage() {
         </div>
         <div className="q-foot">
           <div className="q-actions">
-            <button type="button" onClick={() => show({ ...draft, index: 0 })}>
+            <button type="button" className="btn now" onClick={() => show({ ...draft, index: 0 })}>
               Commencer
             </button>
           </div>

@@ -1,4 +1,5 @@
 import { ChevronLeftIcon, ChevronRightIcon, LoadingState } from '@myrte/ui';
+import { hourLabel } from '../lib/format-planned';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -1014,7 +1015,7 @@ function AccountWeekPage() {
                           state={{ from: { to: '/semaine', label: 'Ma semaine' } }}
                         >
                           {activityLabels.get(session.activity_type_id) ?? 'Activité'}
-                          {session.planned_time ? ` à ${session.planned_time.slice(0, 5)}` : ''}
+                          {session.planned_time ? ` à ${hourLabel(session.planned_time)}` : ''}
                           {' — '}
                           {sessionStatus(session)}
                         </Link>

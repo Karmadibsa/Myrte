@@ -1,5 +1,7 @@
 /* Fil du Cercle : cartes calmes, un seul accent, cibles tactiles de 44 px minimum. */
 .cf-page {
+  position: relative;
+  overflow-x: clip;
   max-width: none;
   margin: 0;
   padding: 0;
@@ -132,6 +134,11 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  margin: -1px;
+  padding: 0;
+  border: 0;
 }
 input:focus-visible + .cf-file-btn,
 .cf-file-btn:focus-within {

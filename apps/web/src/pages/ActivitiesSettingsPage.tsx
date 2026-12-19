@@ -302,8 +302,16 @@ function ScopedActivitiesSettingsPage() {
                 />{' '}
                 {activity.label}
               </label>
-              {activity.supports_duration ? ' — durée' : ''}
-              {activity.supports_distance ? ' — distance' : ''}
+              {activity.supports_duration || activity.supports_distance ? (
+                <span className="activity-measures">
+                  {[
+                    activity.supports_duration ? 'durée' : null,
+                    activity.supports_distance ? 'distance' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              ) : null}
               {!activity.is_system ? (
                 <>
                   {' '}

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { formatDayLabel } from '../lib/format-planned';
 import { flushSync } from 'react-dom';
 import { flip, LoadingState, SegmentedControl, XIcon } from '@myrte/ui';
 import { Link } from 'react-router';
@@ -194,8 +195,7 @@ export function HistoryPage() {
           {shown.map((row) => (
             <li key={row.session_id} data-flip>
               <p>
-                <strong>{row.activity_label}</strong> —{' '}
-                {new Date(`${row.display_date}T12:00:00`).toLocaleDateString('fr-FR')} —{' '}
+                <strong>{row.activity_label}</strong> — {formatDayLabel(row.display_date)} —{' '}
                 {resultLabels[row.result_status]}
               </p>
               {row.was_moved ? <p>Cette séance a été déplacée ou replanifiée.</p> : null}

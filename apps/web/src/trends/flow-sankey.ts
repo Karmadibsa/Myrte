@@ -117,7 +117,7 @@ export function buildSessionFlowSankey(summary: SessionFlowSummary): FlowSankeyL
       { id: 'out_completed', label: 'Réalisées', count: summary.completed_total, tone: 'mint' },
       {
         id: 'out_in_progress',
-        label: 'À venir ou reportées',
+        label: 'Pas encore faites',
         count: inProgressCount,
         tone: 'amber',
       },

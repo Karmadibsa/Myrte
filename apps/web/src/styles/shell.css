@@ -460,18 +460,24 @@
   overflow: hidden;
 }
 
-/* Ma semaine : une seule rangée compacte pour changer de semaine. */
+/* Ma semaine : [←] plage de dates [→] sur une rangée, « Cette semaine » dessous. */
 .week-nav {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
   gap: 8px;
+  margin-block: 8px 24px;
 }
 
 .week-nav-range {
-  flex: 1 1 auto;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.week-nav > .quiet {
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-height: 44px;
 }
 
 #main-content .week-nav .week-nav-arrow {
@@ -527,4 +533,46 @@
 
 [data-theme='dark'] .cf-muted {
   color: var(--soft, #c9c5d6);
+}
+
+.fb-label input[type='text'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line, var(--web-line, #c9c5d6));
+  background: var(--bg, var(--web-bg, #fff));
+  color: var(--ink, var(--web-ink, #1c1b22));
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.fb-form[hidden] {
+  display: none;
+}
+
+.fb-preview {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.fb-preview dt {
+  font-size: 13px;
+  color: var(--web-muted, #52525b);
+  margin-top: 8px;
+}
+.fb-preview dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.fb-preview-body {
+  white-space: pre-wrap;
+}
+
+.fb-dialog summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
 }
