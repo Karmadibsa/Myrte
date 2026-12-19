@@ -1924,6 +1924,7 @@ export type Database = {
           result_status: Database['public']['Enums']['session_result_status'];
           secondary_reason_labels: string[];
           session_id: string;
+          company: Database['public']['Enums']['session_company'] | null;
           was_moved: boolean;
         }[];
       };

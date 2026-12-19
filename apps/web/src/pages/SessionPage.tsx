@@ -7,6 +7,8 @@ import {
   getSessionDetail,
   getSystemAndOwnActivityTypes,
   recordSessionResult,
+  setMySessionCompany,
+  type SessionCompany,
 } from '@myrte/database';
 import {
   DAY_CONDITIONS,
@@ -14,6 +16,7 @@ import {
   toggleDayCondition,
   type RecordSessionResultInput,
 } from '@myrte/domain';
+import { CompanyPills } from '../session/CompanyPills';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionResultReceipt } from '../lib/session-result-receipt';
@@ -106,6 +109,25 @@ function AccountSessionPage() {
   const [queued, setQueued] = useState(false);
   const [queueStatus, setQueueStatus] = useState<OfflineMutationStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  // « Avec qui ? » : facultatif, enregistré tout de suite, indépendant du formulaire de résultat.
+  const [companyChoice, setCompanyChoice] = useState<SessionCompany | null>(null);
+  const [companyError, setCompanyError] = useState<string | null>(null);
+  const [companySaving, setCompanySaving] = useState(false);
+  async function chooseCompany(sessionId: string, company: SessionCompany) {
+    if (companySaving) return;
+    setCompanySaving(true);
+    setCompanyError(null);
+    setCompanyChoice(company);
+    try {
+      const result = await setMySessionCompany(supabase, sessionId, company);
+      if (result.error) throw result.error;
+    } catch (cause) {
+      setCompanyChoice(null);
+      setCompanyError(publicErrorMessage(cause, 'session'));
+    } finally {
+      setCompanySaving(false);
+    }
+  }
   const [fallbackInput, setFallbackInput] = useState<RecordSessionResultInput | null>(null);
 
   const editedRef = useRef(false);
@@ -899,6 +921,17 @@ function AccountSessionPage() {
         </p>
         {detail.was_moved ? (
           <p>Cette séance a été déplacée ou replanifiée avant son résultat.</p>
+        ) : null}
+        {detail.result_status && detail.result_status !== 'cancelled' ? (
+          <>
+            <CompanyPills
+              label="Avec qui avez-vous fait cette séance ?"
+              value={companyChoice ?? detail.company}
+              disabled={companySaving}
+              onChoose={(company) => void chooseCompany(detail.session_id, company)}
+            />
+            {companyError ? <p role="alert">{companyError}</p> : null}
+          </>
         ) : null}
 
         {detail.origin === 'planned' ? (

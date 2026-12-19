@@ -24,6 +24,7 @@ export type SessionDetail = {
   adaptation_labels: string[];
   adaptation_other_text: string | null;
   result_recorded_at: string | null;
+  company: 'solo' | 'duo' | 'group' | null;
 };
 
 const statuses = [
@@ -87,7 +88,8 @@ export function requireCompletedSessionDetail(
     !textArray(x.secondary_reason_labels) ||
     !textArray(x.adaptation_labels) ||
     !nullableText(x.adaptation_other_text) ||
-    !nullableText(x.result_recorded_at)
+    !nullableText(x.result_recorded_at) ||
+    (x.company !== null && !['solo', 'duo', 'group'].includes(String(x.company)))
   ) {
     throw new Error('session_detail_unconfirmed');
   }
