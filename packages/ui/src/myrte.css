@@ -975,7 +975,7 @@
   inset: 0;
   z-index: 40;
   background: #0d0a1a66;
-  animation: mv-fade 0.3s ease-out both;
+  animation: mv-fade var(--m-dur-base) var(--m-ease-out) both;
 }
 .mv .sheet {
   position: absolute;
@@ -989,7 +989,7 @@
   border-radius: 24px 24px 0 0;
   background: var(--bg);
   box-shadow: var(--lift);
-  animation: mv-sheet-up 0.46s var(--ease) both;
+  animation: mv-sheet-up var(--m-dur-slow) var(--m-ease-out) both;
 }
 .mv .sheet::before {
   content: '';
@@ -1027,6 +1027,25 @@
 }
 .mv .sheet .sh-foot .btn {
   flex: 1;
+}
+/* Sortie : même trajet à l'envers, plus court (la fermeture doit sembler immédiate). */
+.mv .scrim[data-state='exit'] {
+  animation: mv-fade-out var(--m-dur-base) var(--m-ease-in) both;
+  pointer-events: none;
+}
+.mv .sheet[data-state='exit'] {
+  animation: mv-sheet-down var(--m-dur-base) var(--m-ease-in) both;
+  pointer-events: none;
+}
+@keyframes mv-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes mv-sheet-down {
+  to {
+    transform: translateY(100%);
+  }
 }
 @keyframes mv-sheet-up {
   from {
