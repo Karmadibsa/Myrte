@@ -36,10 +36,18 @@
 | 18/12/2026 | Netlify seulement sur feu vert d'Axel                                                                                       | Axel         | Dépend de #70                            |
 | 18/12/2026 | Garder les vrais prénoms du Cercle (prénoms seuls)                                                                          | Axel         | Accord des proches avant mise en ligne   |
 | 18/12/2026 | Premier audit WhatWeCanDoBest, issues non publiées                                                                          | Axel         | Ce dossier                               |
-| 18/12/2026 | Liste d'attente : déclarer (registre, notice) avant d'ouvrir                                                                | Axel (23:33) | `TR-07`, `notice-liste-attente.md`       |
+| 18/12/2026 | Liste d'attente : déclarer (registre, notice) avant d'ouvrir                                                                | Axel (23:33) | `TR-09`, `notice-liste-attente.md`       |
 | 18/12/2026 | Poids et mensurations : corriger l'AIPD, consentement séparé ; question ouverte : retirer les mensurations ?                | Axel (23:33) | AIPD corrigée, mensurations en arbitrage |
 | 18/12/2026 | Pas d'échelle de repli : tout sera livré                                                                                    | Axel (23:33) | WWCDB-006 écartée                        |
 | 18/12/2026 | Le dépôt reste public, licence inchangée                                                                                    | Axel (23:33) | WWCDB-022 réduite                        |
 | 18/12/2026 | Contact : `mail@axel-momper.fr`                                                                                             | Axel (23:33) | Remplacé partout, historique conservé    |
 | 18/12/2026 | J14 et J28 comptés depuis le premier lundi de suivi                                                                         | Axel (23:33) | À coder par le fil CDC/questionnaires    |
 | 18/12/2026 | Conditions du jour : liste du Livrable 2 partout, question à la validation de séance, option « saisie trop longue » dans E1 | Axel (23:33) | À coder par le fil CDC/questionnaires    |
+
+## Mise à jour du 19/12/2026
+
+- Issues créées après le « continue » d'Axel : #90 (WWCDB-001), #91 (003, 004, 005), #92 (012), #95 (014), #96 (015). L'issue sur l'échelle de repli n'a pas été créée (décision : tout sera livré).
+- WWCDB-003 : sur `dev`, `pnpm audit --prod` ne trouve plus aucun avis (PR #61 fusionnée). Restent 9 avis dans les outils de build, dont 1 critique sous `vite-plugin-pwa` de l'admin.
+- WWCDB-004 : audit de dépendances non bloquant et `.github/dependabot.yml` en place ; les réglages GitHub (alertes, secret scanning) restent à activer par Axel.
+- WWCDB-001 : registre (`TR-09` liste d'attente, `TR-10` poids et mensurations), AIPD et notice à jour ; la fonction de purge de la liste d'attente existe (migration 0118), son appel planifié reste à confirmer.
+- WWCDB-012 : projet `docs/memoire/DEFINITIONS-ETUDE-v1.md` rédigé, à relire et figer.
