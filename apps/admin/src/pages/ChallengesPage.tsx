@@ -6,7 +6,7 @@ import {
   type AdminCommunityChallenge,
 } from '@myrte/database';
 import { publicErrorMessage } from '@myrte/domain';
-import { LoadingState, Reveal } from '@myrte/ui';
+import { LoadingState, Reveal, useUndo } from '@myrte/ui';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import { CHALLENGE_STATUS_LABEL, checkChallengeForm, gaugeWidth } from './admin-challenges-view';
@@ -29,7 +29,8 @@ export function ChallengesPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const undo = useUndo();
+  const [cancelling, setCancelling] = useState<ReadonlySet<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent) {
@@ -55,20 +56,31 @@ export function ChallengesPage() {
     }
   }
 
-  async function cancel(id: string) {
-    setBusy(true);
+  function cancel(c: AdminCommunityChallenge) {
     setNotice(null);
-    try {
-      const result = await cancelAdminCommunityChallenge(supabase, id);
-      if (result.error) throw result.error;
-      setConfirming(null);
-      setNotice('Défi annulé : il n’est plus proposé aux membres.');
-      retry();
-    } catch (e) {
-      setFormError(publicErrorMessage(e, 'social'));
-    } finally {
-      setBusy(false);
-    }
+    setFormError(null);
+    setCancelling((cur) => new Set(cur).add(c.id));
+    const restore = () =>
+      setCancelling((cur) => {
+        const next = new Set(cur);
+        next.delete(c.id);
+        return next;
+      });
+    undo({
+      message: `Défi « ${c.title} » annulé`,
+      onUndo: restore,
+      commit: async () => {
+        try {
+          const result = await cancelAdminCommunityChallenge(supabase, c.id);
+          if (result.error) throw result.error;
+          retry();
+        } catch (e) {
+          setFormError(publicErrorMessage(e, 'social'));
+        } finally {
+          restore();
+        }
+      },
+    });
   }
 
   return (
@@ -137,52 +149,44 @@ export function ChallengesPage() {
           <p>Aucun défi communautaire pour l’instant.</p>
         ) : (
           <ul className="challenge-list">
-            {data.map((c, index) => (
-              <li key={c.id}>
-                <Reveal index={index} className="challenge-card">
-                  <div className="challenge-head">
-                    <h3>{c.title}</h3>
-                    <span className={`challenge-status is-${c.status}`}>
-                      {CHALLENGE_STATUS_LABEL[c.status]}
-                    </span>
-                  </div>
-                  <p className="challenge-dates">
-                    Du {new Date(c.starts_on).toLocaleDateString('fr-FR')} au{' '}
-                    {new Date(c.ends_on).toLocaleDateString('fr-FR')} · {c.participants_count}{' '}
-                    {c.participants_count > 1 ? 'participants' : 'participant'}
-                  </p>
-                  <div
-                    className="challenge-gauge"
-                    role="meter"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={gaugeWidth(c.collective_pct)}
-                    aria-label={`Avancement collectif de ${c.title}`}
-                  >
-                    <span style={{ width: `${gaugeWidth(c.collective_pct)}%` }} />
-                  </div>
-                  <p className="challenge-dates">
-                    {c.total_sessions} séances sur {c.target_sessions} visées ({c.collective_pct} %)
-                  </p>
-                  {!c.cancelled && c.status !== 'ended' ? (
-                    confirming === c.id ? (
-                      <p>
-                        <button type="button" disabled={busy} onClick={() => void cancel(c.id)}>
-                          Confirmer l’annulation
-                        </button>{' '}
-                        <button type="button" onClick={() => setConfirming(null)}>
-                          Garder
-                        </button>
-                      </p>
-                    ) : (
-                      <button type="button" onClick={() => setConfirming(c.id)}>
+            {data
+              .filter((c) => !cancelling.has(c.id))
+              .map((c, index) => (
+                <li key={c.id}>
+                  <Reveal index={index} className="challenge-card">
+                    <div className="challenge-head">
+                      <h3>{c.title}</h3>
+                      <span className={`challenge-status is-${c.status}`}>
+                        {CHALLENGE_STATUS_LABEL[c.status]}
+                      </span>
+                    </div>
+                    <p className="challenge-dates">
+                      Du {new Date(c.starts_on).toLocaleDateString('fr-FR')} au{' '}
+                      {new Date(c.ends_on).toLocaleDateString('fr-FR')} · {c.participants_count}{' '}
+                      {c.participants_count > 1 ? 'participants' : 'participant'}
+                    </p>
+                    <div
+                      className="challenge-gauge"
+                      role="meter"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={gaugeWidth(c.collective_pct)}
+                      aria-label={`Avancement collectif de ${c.title}`}
+                    >
+                      <span style={{ width: `${gaugeWidth(c.collective_pct)}%` }} />
+                    </div>
+                    <p className="challenge-dates">
+                      {c.total_sessions} séances sur {c.target_sessions} visées ({c.collective_pct}{' '}
+                      %)
+                    </p>
+                    {!c.cancelled && c.status !== 'ended' && !cancelling.has(c.id) ? (
+                      <button type="button" onClick={() => cancel(c)}>
                         Annuler le défi
                       </button>
-                    )
-                  ) : null}
-                </Reveal>
-              </li>
-            ))}
+                    ) : null}
+                  </Reveal>
+                </li>
+              ))}
           </ul>
         )
       ) : null}
