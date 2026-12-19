@@ -273,6 +273,11 @@ body {
   margin-inline: auto;
 }
 
+/* Thème sombre : le violet des boutons pleins passe à 4,76:1 avec du texte blanc (il était à 4,14:1, sous WCAG AA). */
+.mv.mv[data-theme='dark'] {
+  --now: #7357f5;
+}
+
 /* Mouvement : les durées et courbes historiques pointent vers le Motion Design System de @myrte/ui. */
 .mv {
   --d-fast: var(--m-dur-fast);
@@ -2696,23 +2701,56 @@ body {
   }
 }
 
-/* Petits écrans : la barre de démonstration passe à la ligne au lieu de déborder. */
+/* Petits écrans : Aujourd'hui resserré pour que « J'ai bougé » et « Pas ce soir » restent visibles sans défiler. */
+@container app (max-width: 899px) {
+  .mv .today {
+    gap: var(--s3);
+  }
+  .mv .today > .head {
+    padding: 0 0 4px;
+  }
+  .mv .today > .session {
+    padding: 16px 16px 14px;
+  }
+  .mv .go {
+    min-height: 64px;
+  }
+}
+
+/* Petits écrans : le bandeau questionnaire tient sur une ligne pour garder l'action du jour au-dessus de la navigation. */
 @media (max-width: 640px) {
-  .mv .demobar {
-    flex-wrap: wrap;
-    row-gap: var(--s2);
+  .mv .qbanner {
+    flex-wrap: nowrap;
+    gap: var(--s2);
     padding: 8px 12px;
   }
-  .mv .demobar .seg {
-    width: 100%;
-    order: 5;
+  .mv .qbanner > .ic,
+  .mv .qbanner .muted {
+    display: none;
   }
-  .mv .db-select {
-    flex: 1 1 100%;
-    order: 6;
-  }
-  .mv .db-select select {
-    flex: 1;
+  .mv .qbanner p {
+    flex: 1 1 0;
     min-width: 0;
+  }
+}
+.mv .navbar button {
+  font-size: 0.6875rem;
+  letter-spacing: -0.01em;
+}
+
+/* Petits écrans : sur un vrai téléphone la maquette est en plein écran ;
+   la barre de démonstration se réduit à une ligne (titre, missions, réinitialiser, thème). */
+@media (max-width: 640px) {
+  .mv .demobar {
+    gap: var(--s2);
+    padding: 6px 12px;
+  }
+  .mv .demobar .seg,
+  .mv .db-select,
+  .mv .demobar .btn.edition {
+    display: none;
+  }
+  .mv .db-title small {
+    display: none;
   }
 }

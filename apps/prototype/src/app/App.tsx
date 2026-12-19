@@ -172,7 +172,7 @@ function DemoBar(): JSX.Element {
       {pub ? null : (
         <button
           type="button"
-          className="btn line"
+          className="btn line edition"
           onClick={() => {
             window.location.search = '?v=public&demo=1';
           }}
@@ -184,7 +184,7 @@ function DemoBar(): JSX.Element {
       {pub && new URLSearchParams(location.search).has('demo') ? (
         <button
           type="button"
-          className="btn line"
+          className="btn line edition"
           onClick={() => {
             window.location.search = '?v=complete';
           }}
