@@ -1,11 +1,21 @@
 name: E2E
 
 # Tests navigateur (Playwright) sur une base Supabase locale synthétique.
-# Nocturne et manuel : ne bloque pas les PR tant qu'il n'a pas été stable 5 jours de suite (issue #91).
+# Sur chaque PR vers dev (hors docs seuls), chaque nuit sur dev, et à la demande.
+# Ne pas le rendre obligatoire (protection de branche) avant 5 jours de passages stables (issue #91).
 on:
+  pull_request:
+    branches: [dev]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   e2e:
@@ -14,7 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dev
+          # La nuit : dev (la branche par défaut est main). Sinon : la PR ou la branche choisie.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
