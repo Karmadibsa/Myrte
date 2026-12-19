@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, usePresence } from './motion';
 
 /* ---------- Signes du myrte ---------- */
 
@@ -676,6 +677,8 @@ export function Sheet({
   const titleId = useId();
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  /* Sortie animée : le tiroir reste monté le temps de redescendre (annulée si on le rouvre). */
+  const { mounted, state } = usePresence(open, motion.dur.base);
   /* Focus piégé, Échap et retour du focus, branchés sur le tiroir lui-même. */
   useEffect(() => {
     if (!open) return undefined;
@@ -714,13 +717,14 @@ export function Sheet({
       prev?.focus?.({ preventScroll: true });
     };
   }, [open]);
-  if (!open) return null;
+  if (!mounted) return null;
   const host = typeof document !== 'undefined' ? document.getElementById('mv-sheet-host') : null;
   const ui = (
     <>
-      <div className="scrim" onClick={onClose} aria-hidden="true" />
+      <div className="scrim" data-state={state} onClick={onClose} aria-hidden="true" />
       <div
         ref={ref}
+        data-state={state}
         className={`sheet${wide ? ' wide' : ''}`}
         role="dialog"
         aria-modal="true"
