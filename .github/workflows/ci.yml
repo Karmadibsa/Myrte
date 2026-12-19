@@ -72,7 +72,7 @@ jobs:
           node-version: 24.21.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Démarrer Supabase (3 essais : les registres d'images limitent parfois le débit)
+      - name: Démarrer Supabase (3 essais si le registre d'images limite le débit)
         run: |
           for attempt in 1 2 3; do
             if pnpm db:start; then exit 0; fi
