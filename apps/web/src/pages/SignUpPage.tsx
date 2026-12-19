@@ -90,7 +90,7 @@ export function SignUpPage() {
           {pending ? 'Création…' : 'Créer mon compte'}
         </ActionButton>
       </form>
-      <p className="auth-fine">
+      <p className="prose auth-fine">
         Votre adresse e-mail sert uniquement à créer et sécuriser votre compte (exécution du
         service). Aucune donnée n’est vendue ni géolocalisée. Consultez la{' '}
         <Link to="/confidentialite">politique de confidentialité</Link> et les{' '}

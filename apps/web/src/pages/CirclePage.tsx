@@ -733,7 +733,7 @@ function AccountCircle({ userId }: { userId: string }) {
           </section>
         ) : null}
 
-        <p className="circle-card">
+        <p className="prose circle-card">
           Vous gérez les personnes bloquées dans{' '}
           <Link to="/parametres/confidentialite">Confidentialité</Link>.
         </p>

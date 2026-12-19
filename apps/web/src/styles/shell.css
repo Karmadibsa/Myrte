@@ -404,3 +404,127 @@
 .study-decline button {
   width: 100%;
 }
+
+/* Bug ou idée ? : sélection d'un élément à l'écran (contour orange du CDC §14). */
+.fb-pick-box {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  border: 2px solid #f08a24;
+  border-radius: 6px;
+  background: rgba(240, 138, 36, 0.12);
+}
+
+.fb-pick-bar {
+  position: fixed;
+  z-index: 71;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--card, var(--web-card, #fff));
+  color: var(--ink, var(--web-ink, #1c1b22));
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+}
+
+.fb-pick-bar p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 650;
+}
+
+.fb-label textarea {
+  min-height: 112px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line, var(--web-line, #c9c5d6));
+  background: var(--bg, var(--web-bg, #fff));
+  color: var(--ink, var(--web-ink, #1c1b22));
+  font: inherit;
+}
+
+.fb-actions .btn {
+  min-height: 48px;
+  width: 100%;
+}
+
+/* Le champ fichier masqué ne doit pas élargir la page (défaut du Fil). */
+.cf-file-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Ma semaine : une seule rangée compacte pour changer de semaine. */
+.week-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.week-nav-range {
+  flex: 1 1 auto;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#main-content .week-nav .week-nav-arrow {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--now-line, var(--web-now-line));
+  box-shadow: inset 0 0 0 1.5px var(--line, var(--web-line));
+}
+
+/* Cibles tactiles d'au moins 44 px pour les cases, filtres et onglets. */
+.hit44 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.hit44 input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+}
+
+/* Historique : une séparation nette entre les séances. */
+#main-content li[data-flip] {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line, var(--web-line));
+}
+
+/* Ordinateur : les formulaires prennent toute la largeur de leur carte. */
+@media (min-width: 720px) {
+  #main-content form,
+  #main-content .q-screen {
+    max-width: none;
+  }
+}
+
+/* Thème sombre : flux du diagramme plus lisibles. */
+[data-theme='dark'] .sk-link {
+  opacity: 0.6;
+}
+
+[data-theme='dark'] .sk-link.is-dim {
+  opacity: 0.2;
+}
+
+[data-theme='dark'] .cf-muted {
+  color: var(--soft, #c9c5d6);
+}

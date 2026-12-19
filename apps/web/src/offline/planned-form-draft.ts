@@ -55,6 +55,18 @@ export function readPlannedFormDraft(payload: unknown): PlannedFormDraft | null 
   return parsed.success ? parsed.data : null;
 }
 
+const isoLocal = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Aujourd'hui si la semaine affichée est la semaine en cours, sinon son lundi. */
+export function suggestedPlannedDate(weekStart: string, now: Date = new Date()): string {
+  const start = new Date(`${weekStart}T12:00:00`);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  const today = isoLocal(now);
+  return today >= weekStart && today <= isoLocal(end) ? today : weekStart;
+}
+
 export function defaultPlannedFormDraft(
   weekStart: string,
   precision: PlannedFormDraft['precision'] = 'datetime',
@@ -64,7 +76,7 @@ export function defaultPlannedFormDraft(
     activityTypeId: '',
     weekStart,
     precision,
-    plannedDate: weekStart,
+    plannedDate: suggestedPlannedDate(weekStart),
     plannedTime: '',
     duration: '',
     distance: '',

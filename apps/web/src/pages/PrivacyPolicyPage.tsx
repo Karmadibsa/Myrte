@@ -81,7 +81,7 @@ export function PrivacyPolicyPage() {
         de la <strong>CNIL</strong> (www.cnil.fr).
       </p>
 
-      <p>
+      <p className="prose">
         Voir aussi les <Link to="/mentions-legales">mentions légales</Link> et les{' '}
         <Link to="/cgu">conditions générales d’utilisation</Link>.
       </p>

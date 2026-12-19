@@ -43,7 +43,7 @@ export function LegalNoticePage() {
       </p>
 
       <h2>Données personnelles et utilisation du service</h2>
-      <p>
+      <p className="prose">
         Les modalités de traitement des données personnelles sont détaillées dans la{' '}
         <Link to="/confidentialite">politique de confidentialité</Link>. Les règles d’usage sont
         décrites dans les <Link to="/cgu">conditions générales d’utilisation</Link>.

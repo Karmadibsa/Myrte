@@ -98,7 +98,7 @@ export function StudyEnrollment({ onJoined }: { onJoined: () => void }) {
         <li>Le nombre de relations et d’encouragements de votre Cercle, jamais leur identité.</li>
         <li>Le jour de votre dernière visite, pour repérer une pause de 14 jours.</li>
       </ul>
-      <p>
+      <p className="prose">
         Dans l’étude, un code remplace votre nom et votre e-mail. Vous pouvez arrêter à tout moment
         depuis cette page : vos réponses aux questionnaires sont alors effacées et votre compte
         reste ouvert. Destinataires, durées de conservation et droits :{' '}
