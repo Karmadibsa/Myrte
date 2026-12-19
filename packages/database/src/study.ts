@@ -50,3 +50,16 @@ export async function submitMyQuestionnaire(
 export async function deferMyQuestionnaire(client: SupabaseClient, milestone: string) {
   return client.rpc('defer_my_questionnaire', { p_milestone: milestone });
 }
+
+/** État du retrait : choix fait ou non, et date de suppression automatique. */
+export async function getMyWithdrawalStatus(client: SupabaseClient) {
+  return client.rpc('get_my_withdrawal_status');
+}
+
+/** Choix après retrait : supprimer les réponses ou les garder pseudonymisées. */
+export async function chooseStudyWithdrawalData(
+  client: SupabaseClient,
+  choice: 'delete' | 'keep_pseudonymised',
+) {
+  return client.rpc('choose_study_withdrawal_data', { p_choice: choice });
+}

@@ -9,6 +9,8 @@ Depuis la branche `dev`, telecharger le ZIP et extraire les fichiers. Demarrer D
 1. `scripts\01-MYRTE-MISE-A-JOUR.bat` : initialise Git dans le ZIP, rattache `origin/dev` et applique les futures mises a jour sans reset destructif.
 2. `scripts\02-MYRTE-INSTALLER-ET-TESTER.bat` : installe/verifie Node 24.21.0, Corepack/pnpm, demande confirmation avant la remise a zero de Supabase **local**, lance les tests core, prepare automatiquement `.env` avec les comptes synthetiques et execute les tests E2E Web/Admin.
 
+Tableau complet des lanceurs et de leur rôle : `docs/development/WINDOWS-LAUNCHERS.md`.
+
 Le journal local se trouve dans `logs/myrte-tests.log`. Ne pas transmettre de secrets presents dans les logs Supabase. Git ignore les fichiers `*.log` et `.env`. L'automatisation complete n'est pas encore validee sur Windows ; Docker doit etre installe et demarre, winget disponible.
 
 ### Diagnostic minimal partageable (issue #16)

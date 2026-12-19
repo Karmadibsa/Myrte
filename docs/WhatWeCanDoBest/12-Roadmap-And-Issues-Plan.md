@@ -45,7 +45,7 @@ Pour chaque décision : le contexte, un exemple concret, et ce que chaque option
 
 - **Contexte** : le hero de la vitrine collecte des e-mails (PR #73). Dès qu'un e-mail est collecté, il faut une finalité, une base légale, une durée et une information claires, et cela doit figurer au registre.
 - **Exemple** : une personne laisse son e-mail le 3 janvier ; en mars on la prévient de l'ouverture ; on supprime l'e-mail 30 jours après.
-- **Option A (recommandée)** : écrire `TR-07` et la notice avant l'ouverture, ouvrir ensuite. Coût : 1 à 2 jours. Aucun risque de reprise de collecte.
+- **Option A (recommandée)** : écrire `TR-09` et la notice avant l'ouverture, ouvrir ensuite. Coût : 1 à 2 jours. Aucun risque de reprise de collecte.
 - **Option B** : ouvrir tout de suite avec une notice minimale, compléter l'AIPD avant J0. Plus rapide, mais la collecte précède le registre.
 
 ### D2. Mettre à jour l'AIPD pour poids et mensurations ?

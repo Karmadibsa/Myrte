@@ -39,3 +39,195 @@ export async function getAdminRecentTechnicalEvents(client: SupabaseClient, limi
 export async function resolveAdminTechnicalEvent(client: SupabaseClient, eventId: string) {
   return client.rpc('admin_resolve_technical_event', { p_event_id: eventId });
 }
+
+export type AdminFunnelStep = { key: string; label: string; count: number };
+export type AdminStudyFunnel = {
+  enrolled: number;
+  withdrawn: number;
+  steps: AdminFunnelStep[];
+  volet_e_responses: number;
+};
+
+export type AdminH1Category = 'favorable' | 'unfavorable' | 'mixed' | 'not_evaluable' | 'pending';
+
+export type AdminH1Classification = {
+  counts: Record<AdminH1Category, number>;
+  evaluable: number;
+  verdict: 'supported' | 'not_supported' | 'insufficient';
+  participants: Array<{
+    participant_code: string;
+    category: AdminH1Category;
+    unforeseen: boolean;
+    adjustment_traced: boolean;
+    c1: number | null;
+    c2a: number | null;
+    d1: number | null;
+    d2: string | null;
+    d3: boolean | null;
+  }>;
+};
+
+export async function getAdminStudyFunnel(client: SupabaseClient) {
+  return client.rpc('admin_study_funnel');
+}
+
+export async function getAdminH1Classification(client: SupabaseClient) {
+  return client.rpc('admin_h1_classification');
+}
+
+export type AdminH2Mechanism = {
+  key: 'circle' | 'support' | 'outings' | 'challenges' | 'community';
+  label: string;
+  trace_available: boolean;
+  exposed: number | null;
+  effective: number | null;
+  motivation: Record<string, number>;
+  maintenance: Record<string, number>;
+  pressure_reported: number;
+};
+
+export type AdminH2Mechanisms = {
+  cohort_size: number;
+  final_questionnaires: number;
+  mechanisms: AdminH2Mechanism[];
+  support_24h_link: {
+    requests: number;
+    no_session_in_window: number;
+    by_final_state: Record<string, number>;
+  };
+};
+
+export async function getAdminH2Mechanisms(client: SupabaseClient) {
+  return client.rpc('admin_h2_mechanisms');
+}
+
+export type AdminGroupSankey = {
+  sessions: number;
+  rest_available: boolean;
+  source_to_context: Array<{ source: string; context: string; count: number }>;
+  context_to_outcome: Array<{ context: string; outcome: string; count: number }>;
+};
+
+export async function getAdminGroupSankey(client: SupabaseClient) {
+  return client.rpc('admin_group_sankey');
+}
+
+export type AdminGoalTrajectories = {
+  goals: number;
+  series: Array<{
+    participant_code: string;
+    category: 'sport_cap' | 'wellbeing';
+    unit: string | null;
+    start_value: number | null;
+    points: Array<{ day: number; value: number }>;
+  }>;
+};
+
+export async function getAdminGoalTrajectories(client: SupabaseClient) {
+  return client.rpc('admin_goal_trajectories');
+}
+
+export type AdminPlatformActivity = {
+  enrollment_open: boolean;
+  max_participants: number;
+  participants: number;
+  friend_requests_pending: number;
+  friend_requests_24h: number;
+  invites_active: number;
+  encouragements_24h: number;
+  thresholds: { requests_24h: number; encouragements_24h: number; invites_24h: number };
+  to_review: Array<{
+    actor: string;
+    requests_24h: number;
+    encouragements_24h: number;
+    invites_24h: number;
+  }>;
+};
+
+export type AdminPendingSocial = {
+  friend_requests: Array<{ id: string; created_at: string; from: string; to: string }>;
+  invitations: Array<{
+    id: string;
+    created_at: string;
+    expires_at: string;
+    used_count: number;
+    max_uses: number;
+    creator: string;
+  }>;
+};
+
+export async function getAdminPlatformActivity(client: SupabaseClient) {
+  return client.rpc('admin_platform_activity');
+}
+
+export async function getAdminPendingSocial(client: SupabaseClient, limit = 50) {
+  return client.rpc('admin_list_pending_social', { p_limit: limit });
+}
+
+export async function cancelAdminFriendRequest(client: SupabaseClient, requestId: string) {
+  return client.rpc('admin_cancel_friend_request', { p_request_id: requestId });
+}
+
+export async function revokeAdminInvitation(client: SupabaseClient, invitationId: string) {
+  return client.rpc('admin_revoke_invitation', { p_invitation_id: invitationId });
+}
+
+export async function setAdminEnrollmentOpen(client: SupabaseClient, open: boolean) {
+  return client.rpc('admin_set_enrollment_open', { p_open: open });
+}
+
+export async function getAdminAccountSignupOpen(client: SupabaseClient) {
+  return client.rpc('admin_get_account_signup_open');
+}
+
+export async function setAdminAccountSignupOpen(client: SupabaseClient, open: boolean) {
+  return client.rpc('admin_set_account_signup_open', { p_open: open });
+}
+
+export type AdminWaitlistOverview = {
+  total: number;
+  study_interested: number;
+  not_notified: number;
+  by_source: Record<string, number>;
+  entries: Array<{
+    id: string;
+    email: string;
+    source: string;
+    created_at: string;
+    notified: boolean;
+  }>;
+};
+
+export async function getAdminWaitlistOverview(client: SupabaseClient, limit = 100) {
+  return client.rpc('admin_waitlist_overview', { p_limit: limit });
+}
+
+/**
+ * Inscription publique : `anon` n'a pas d'EXECUTE direct sur les RPC ; l'appel passe
+ * par la fonction serveur `waitlist` (supabase/functions/waitlist).
+ */
+export async function joinWaitlist(
+  client: SupabaseClient,
+  input: {
+    email: string;
+    consent: boolean;
+    source?: 'signup_closed' | 'landing';
+    noticeVersion?: string;
+    studyInterest?: boolean | null;
+  },
+) {
+  return client.functions.invoke('waitlist', {
+    body: {
+      action: 'join',
+      email: input.email,
+      consent: input.consent,
+      source: input.source ?? 'signup_closed',
+      noticeVersion: input.noticeVersion ?? 'notice-v2',
+      studyInterest: input.studyInterest ?? null,
+    },
+  });
+}
+
+export async function leaveWaitlist(client: SupabaseClient, token: string) {
+  return client.functions.invoke('waitlist', { body: { action: 'leave', token } });
+}
