@@ -206,6 +206,17 @@ test.describe('recovering a per-session result draft', () => {
 
     await page.goto('/seances/' + sessionId);
     await expect(page.getByLabel('Durée réelle (min)')).toBeVisible();
+    await page.waitForFunction(async () => {
+      const db = await new Promise<IDBDatabase | null>((resolve) => {
+        const request = indexedDB.open('myrte-local');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => resolve(null);
+      });
+      if (!db) return false;
+      const ready = db.objectStoreNames.contains('mutations');
+      db.close();
+      return ready;
+    });
     await page.evaluate(async (target) => {
       let userId: string | null = null;
       for (let i = 0; i < localStorage.length; i += 1) {
@@ -248,12 +259,16 @@ test.describe('recovering a per-session result draft', () => {
 
     try {
       await page.reload();
+      // Selon que la synchronisation automatique a déjà examiné la saisie ou non, le
+      // message est « déjà en attente » ou « existe déjà… demande votre attention » :
+      // dans les deux cas le formulaire est bloqué.
       await expect(
-        page.getByText('Un résultat de cette séance est déjà en attente de synchronisation', {
-          exact: false,
-        }),
+        page.getByText(
+          /Un résultat de cette séance est déjà en attente de synchronisation|Un résultat existe déjà sur cet appareil/,
+        ),
       ).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+      // Le formulaire bloqué n'offre plus de bouton d'envoi : aucun doublon possible.
+      await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toHaveCount(0);
       expect(writes).toBe(0);
     } finally {
       await page.evaluate(async () => {

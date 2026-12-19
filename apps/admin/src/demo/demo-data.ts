@@ -263,7 +263,7 @@ export function buildSankey(ps: DemoParticipant[], seed = DEMO_SEED): AdminGroup
   const rng = createRng(seed + 3);
   const sources = ['planned', 'spontaneous'] as const;
   const contexts = ['normal', 'weather', 'late_work', 'fatigue', 'other'] as const;
-  const outcomes = ['maintained', 'rescheduled', 'adapted', 'rest', 'cancelled'] as const;
+  const outcomes = ['maintained', 'saved', 'adapted', 'rest', 'cancelled'] as const;
   const planned = ps.reduce((n, p) => n + p.contract * Math.min(4, p.activeWeeks), 0);
   const flowsContext = new Map<string, number>();
   const flowsOutcome = new Map<string, number>();

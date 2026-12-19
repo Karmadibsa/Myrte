@@ -30,7 +30,8 @@ test.describe('notification settings load and recovery', () => {
           body: JSON.stringify([
             {
               category: 'session_reminder',
-              enabled: true,
+              // Le serveur simulé confirme la valeur demandée après l'écriture.
+              enabled: updates === 0,
               quiet_hours_start: '22:00:00',
               quiet_hours_end: '08:00:00',
             },
@@ -69,8 +70,10 @@ test.describe('notification settings load and recovery', () => {
       page.getByRole('checkbox', { name: 'Utiliser une plage de silence' }),
     ).toBeChecked();
 
-    await reminder.uncheck();
+    // La case change après la réponse du serveur (pas de mise à jour optimiste).
+    await reminder.click();
     await expect(page.getByText('Préférence enregistrée.')).toBeVisible();
+    await expect(reminder).not.toBeChecked();
     expect(updates).toBe(1);
     expect(reads).toBeGreaterThanOrEqual(3);
   });

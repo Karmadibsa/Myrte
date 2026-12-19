@@ -92,13 +92,9 @@ export function Shell(): JSX.Element {
           <BugIcon className="ic" size={20} />
           <span>Bug ou idée ?</span>
         </button>
-        <button
-          type="button"
-          className="me"
-          onClick={() => go('profile')}
-          aria-label={`Mon profil, ${me.firstName}`}
-        >
+        <button type="button" className="me" onClick={() => go('profile')}>
           {initials(`${me.firstName} ${me.lastName}`)}
+          <span className="sr-only"> : mon profil, {me.firstName}</span>
         </button>
       </header>
       <QuestionnaireBanner />

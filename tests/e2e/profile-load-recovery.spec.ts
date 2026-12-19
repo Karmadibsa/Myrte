@@ -25,6 +25,7 @@ test.describe('private profile loading recovery', () => {
           status: 200,
           contentType: 'application/vnd.pgrst.object+json',
           body: JSON.stringify({
+            user_id: '00000000-0000-4000-8000-000000000001',
             current_situation: 'restarting',
             why_text: 'PRIVATE-SYNTHETIC-MOTIVATION',
             goal_text: 'PRIVATE-SYNTHETIC-GOAL',
@@ -41,6 +42,7 @@ test.describe('private profile loading recovery', () => {
           status: 200,
           contentType: 'application/vnd.pgrst.object+json',
           body: JSON.stringify({
+            user_id: '00000000-0000-4000-8000-000000000001',
             display_name: 'Profil synthétique',
             social_handle: null,
             timezone: 'Europe/Paris',

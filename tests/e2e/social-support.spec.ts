@@ -50,7 +50,7 @@ test.describe('social support request lifecycle', () => {
     const createdRequest = sentSection
       .locator('li')
       .filter({
-        has: sentSection.getByRole('button', { name: 'Fermer la demande' }),
+        has: page.getByRole('button', { name: 'Fermer la demande' }),
       })
       .first();
     await expect(createdRequest).toContainText('0/1 réponse');

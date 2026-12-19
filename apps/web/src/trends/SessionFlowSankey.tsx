@@ -1,4 +1,4 @@
-import { LoadingState } from '@myrte/ui';
+import { LoadingState, SegmentedControl } from '@myrte/ui';
 import { useEffect, useState } from 'react';
 import { getMySessionFlowSummary, type SessionFlowSummary } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
@@ -54,19 +54,13 @@ export function SessionFlowSankey() {
             adaptées selon la journée.
           </p>
         </div>
-        <div className="sk-window-pills" role="group" aria-label="Fenêtre d’analyse">
-          {WINDOWS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={days === option ? 'pill active' : 'pill'}
-              aria-pressed={days === option}
-              onClick={() => setDays(option)}
-            >
-              {option} j
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Fenêtre d’analyse"
+          size="s"
+          options={WINDOWS.map((option) => ({ id: String(option), label: `${option} j` }))}
+          value={String(days)}
+          onChange={(id) => setDays(Number(id))}
+        />
       </div>
 
       {loading ? <LoadingState label="Chargement de votre flux d’adaptation…" /> : null}
@@ -143,6 +137,23 @@ export function SessionFlowSankey() {
               })}
             </svg>
           </div>
+
+          <ul className="sk-legend raw-list" aria-label="Étapes du diagramme">
+            {layout.nodes.map((node) => (
+              <li key={node.id}>
+                <button
+                  type="button"
+                  className={`sk-legend-item tone-${node.tone}`}
+                  aria-pressed={selectedId === node.id}
+                  onClick={() => setSelectedId((prev) => (prev === node.id ? null : node.id))}
+                >
+                  <i aria-hidden="true" />
+                  {node.label}
+                  <b>{node.count}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
 
           <p className="sk-caption" aria-live="polite">
             {selectedNode

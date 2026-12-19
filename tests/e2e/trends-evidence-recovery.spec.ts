@@ -32,6 +32,7 @@ test.describe('trend evidence recovery and non-misleading empty states', () => {
           body: JSON.stringify([
             {
               id: trendId,
+              user_id: '00000000-0000-4000-8000-000000000001',
               title: 'Constat synthétique',
               statement: 'La régularité évolue de façon variable.',
               numerator: 3,

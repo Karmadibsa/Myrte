@@ -25,7 +25,7 @@
   --admin-card: #211c30;
   --admin-line: #ffffff24;
   --admin-off: #2a2440;
-  --admin-now: #7d62ff;
+  --admin-now: #7357f5;
   --admin-now-line: #b3a3ff;
   --admin-now-wash: #2c2552;
   --admin-btn: #6042ec;
@@ -44,7 +44,7 @@
     --admin-card: #211c30;
     --admin-line: #ffffff24;
     --admin-off: #2a2440;
-    --admin-now: #7d62ff;
+    --admin-now: #7357f5;
     --admin-now-line: #b3a3ff;
     --admin-now-wash: #2c2552;
     --admin-btn: #6042ec;
@@ -780,4 +780,31 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
   background: var(--st-planb-wash, #fff3d6);
   color: var(--ink, #1b1530);
   border-bottom: 1px solid var(--line, #e5e0f2);
+}
+
+/* Parcours : Sankey et courbes en SVG accessibles */
+.flow-svg {
+  width: 100%;
+  height: auto;
+  max-height: 60vh;
+}
+
+.flow-label {
+  font-size: 12px;
+  fill: var(--ink, #1d1a26);
+}
+
+.flow-node {
+  cursor: pointer;
+}
+
+.flow-node:focus-visible {
+  outline: 3px solid var(--now, #4727a8);
+  outline-offset: 2px;
+}
+
+.flow-detail {
+  margin: 0;
+  color: var(--ink-2, var(--admin-muted));
+  font-size: 0.875rem;
 }

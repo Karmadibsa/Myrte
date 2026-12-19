@@ -16,7 +16,7 @@ const custom = {
   id: 'c4444444-4444-4444-8444-444444444444',
   label: 'Activité personnalisée synthétique',
   is_system: false,
-  owner_user_id: 'synthetic-owner',
+  owner_user_id: '00000000-0000-4000-8000-000000000001',
 };
 
 test.describe('private activity catalog recovery', () => {

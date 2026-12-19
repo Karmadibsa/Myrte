@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { LargeTitle, SegmentedControl } from '@myrte/ui';
 import { FeedTab } from './FeedTab';
 import { OutingsTab } from './OutingsTab';
@@ -12,11 +11,10 @@ type Tab = 'feed' | 'challenges' | 'outings';
 export function CircleFeedPage() {
   const [tab, setTab] = useState<Tab>('feed');
   return (
-    <main className="cf-page" id="main">
-      <LargeTitle eyebrow="Cercle">Fil, défis et sorties</LargeTitle>
-      <p>
-        <Link to="/cercle">Mes amis et demandes</Link>
-      </p>
+    <section className="cf-page" aria-labelledby="cf-title">
+      <LargeTitle id="cf-title" eyebrow="Cercle">
+        Fil, défis et sorties
+      </LargeTitle>
       <SegmentedControl<Tab>
         label="Rubrique du Cercle"
         value={tab}
@@ -30,6 +28,6 @@ export function CircleFeedPage() {
       {tab === 'feed' ? <FeedTab /> : null}
       {tab === 'challenges' ? <ChallengesTab /> : null}
       {tab === 'outings' ? <OutingsTab /> : null}
-    </main>
+    </section>
   );
 }
