@@ -1049,6 +1049,22 @@ body {
   }
 }
 
+/* Connexion : la page occupe toute la largeur sur mobile, le bloc garde donc sa propre marge. */
+@media (max-width: 599px) {
+  #main-content div.auth {
+    padding-inline: 16px;
+    box-sizing: border-box;
+  }
+}
+
+/* Pied de page aligné sur le contenu (la colonne de contenu a 20 px de marge intérieure). */
+@media (min-width: 1000px) {
+  .web-foot nav {
+    padding-inline: 20px;
+    box-sizing: border-box;
+  }
+}
+
 /* Questionnaires déjà envoyés : liste alignée sur le texte, sans retrait. */
 #main-content ul.study-done {
   margin: 0 0 16px;

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ActionButton, FormGroup, InlineNotice, MyrteFlower, TextFieldRow } from '@myrte/ui';
 import { Link, Navigate, useLocation } from 'react-router';
 import { signUpSchema } from '@myrte/domain';
 import { signUpWithPassword } from '@myrte/database';
@@ -13,6 +14,8 @@ export function SignUpPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   if (user) return <Navigate to="/onboarding" replace state={{ returnTo: destination }} />;
 
@@ -20,11 +23,7 @@ export function SignUpPage() {
     event.preventDefault();
     setError(null);
     setStatus(null);
-    const form = new FormData(event.currentTarget);
-    const parsed = signUpSchema.safeParse({
-      email: form.get('email'),
-      password: form.get('password'),
-    });
+    const parsed = signUpSchema.safeParse({ email, password });
     if (!parsed.success) {
       setError('Utilisez une adresse e-mail valide et un mot de passe d’au moins 10 caractères.');
       return;
@@ -50,52 +49,55 @@ export function SignUpPage() {
   }
 
   return (
-    <section className="auth" aria-labelledby="signup-title">
-      <h1 id="signup-title">Créer un compte</h1>
-      <p className="auth-lead">
-        Une adresse e-mail et un mot de passe, rien d’autre pour commencer.
-      </p>
-      <form onSubmit={onSubmit} noValidate>
-        <label htmlFor="signup-email">Adresse e-mail</label>
-        <input id="signup-email" name="email" type="email" autoComplete="email" required />
-        <label htmlFor="signup-password">Mot de passe (10 caractères minimum)</label>
-        <input
-          id="signup-password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={10}
-          required
-        />
-        {error ? <p role="alert">{error}</p> : null}
-        {status ? <p role="status">{status}</p> : null}
-        <button type="submit" disabled={pending}>
+    <div className="auth">
+      <header className="auth-head">
+        <MyrteFlower size={48} />
+        <h1 id="signup-title">Créer un compte</h1>
+        <p>Une adresse e-mail et un mot de passe, rien d’autre pour commencer.</p>
+      </header>
+      <form onSubmit={onSubmit} noValidate aria-labelledby="signup-title">
+        <FormGroup>
+          <TextFieldRow
+            id="signup-email"
+            label="Adresse e-mail"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            value={email}
+            onChange={setEmail}
+          />
+          <TextFieldRow
+            id="signup-password"
+            label="Mot de passe (10 caractères minimum)"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={setPassword}
+          />
+        </FormGroup>
+        {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
+        {status ? <InlineNotice tone="success">{status}</InlineNotice> : null}
+        <ActionButton type="submit" variant="primary" size="l" block busy={pending}>
           {pending ? 'Création…' : 'Créer mon compte'}
-        </button>
+        </ActionButton>
       </form>
       <p className="auth-fine">
         Votre adresse e-mail sert uniquement à créer et sécuriser votre compte (exécution du
         service). Aucune donnée n’est vendue ni géolocalisée. Consultez la{' '}
-        <Link to="/confidentialite" className="auth-quiet">
-          politique de confidentialité
-        </Link>{' '}
-        et les{' '}
-        <Link to="/cgu" className="auth-quiet">
-          CGU
-        </Link>
-        .
+        <Link to="/confidentialite">politique de confidentialité</Link> et les{' '}
+        <Link to="/cgu">CGU</Link>.
       </p>
       {destination.includes('#invite=') ? (
-        <p>
+        <p className="auth-fine">
           Après confirmation de votre adresse e-mail, ouvrez de nouveau le lien d’invitation reçu si
           votre navigateur ne l’a pas conservé.
         </p>
       ) : null}
-      <div className="auth-links">
-        <Link to="/connexion" state={{ from: destination }} className="auth-quiet">
+      <nav className="auth-links" aria-label="Autres options">
+        <Link to="/connexion" state={{ from: destination }}>
           Déjà inscrit ? Se connecter
         </Link>
-      </div>
-    </section>
+      </nav>
+    </div>
   );
 }
