@@ -31,6 +31,8 @@ type ActivitiesView = {
   loading: boolean;
   busy: boolean;
   error: string | null;
+  /** Échec d'une action : la liste relue reste affichée pour la vérifier. */
+  actionError: string | null;
   status: string | null;
 };
 
@@ -42,6 +44,7 @@ function initialView(userId: string | null): ActivitiesView {
     loading: true,
     busy: false,
     error: null,
+    actionError: null,
     status: null,
   };
 }
@@ -81,11 +84,8 @@ function ScopedActivitiesSettingsPage() {
       return false;
     }
   }
-  const { activities, preferences, loading, busy, error, status } = visibleAccountState(
-    stored,
-    userId,
-    initialView(userId),
-  );
+  const { activities, preferences, loading, busy, error, actionError, status } =
+    visibleAccountState(stored, userId, initialView(userId));
 
   function commit(
     owner: string,
@@ -157,7 +157,13 @@ function ScopedActivitiesSettingsPage() {
     const owner = userId;
     const lifecycle = lifecycleRef.current;
     actionLockRef.current = true;
-    commit(owner, lifecycle, (state) => ({ ...state, busy: true, error: null, status: null }));
+    commit(owner, lifecycle, (state) => ({
+      ...state,
+      busy: true,
+      error: null,
+      actionError: null,
+      status: null,
+    }));
     try {
       const token = authSession?.access_token;
       if (!token || !(await sameActivitiesSession(owner, token))) return false;
@@ -170,7 +176,7 @@ function ScopedActivitiesSettingsPage() {
         await refresh(owner, lifecycle);
         commit(owner, lifecycle, (state) => ({
           ...state,
-          error:
+          actionError:
             publicErrorMessage(result.error, 'activities') +
             ' Vérifiez la liste avant de réessayer : une partie de l’action peut déjà être enregistrée.',
         }));
@@ -184,7 +190,7 @@ function ScopedActivitiesSettingsPage() {
       await refresh(owner, lifecycle);
       commit(owner, lifecycle, (state) => ({
         ...state,
-        error:
+        actionError:
           publicErrorMessage(cause, 'activities') +
           ' Vérifiez la liste avant de réessayer : le serveur a pu recevoir la demande.',
       }));
@@ -278,6 +284,7 @@ function ScopedActivitiesSettingsPage() {
           </button>
         </div>
       ) : null}
+      {actionError ? <p role="alert">{actionError}</p> : null}
       {!loading && !error && activities?.length === 0 ? (
         <p>Aucune activité disponible pour le moment.</p>
       ) : null}

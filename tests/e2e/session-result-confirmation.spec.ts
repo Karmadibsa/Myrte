@@ -44,15 +44,26 @@ test.describe('confirmed result when follow-up refresh fails', () => {
       (route) => {
         writes += 1;
         serverSaved = true;
+        // Le serveur confirme la séance, son propriétaire, le statut et l'identifiant
+        // de requête d'origine : sans eux l'application refuse de tenir le résultat
+        // pour confirmé.
+        const sent = route.request().postDataJSON() as { p_client_request_id: string };
         return route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify([{ id: sessionId, result_status: 'completed_as_planned' }]),
+          body: JSON.stringify([
+            {
+              id: sessionId,
+              user_id: '00000000-0000-4000-8000-000000000001',
+              result_status: 'completed_as_planned',
+              result_client_request_id: sent.p_client_request_id,
+            },
+          ]),
         });
       },
     );
     await page.route(
-      (url) => url.pathname.endsWith('/rpc/get_session_detail'),
+      (url) => url.pathname.endsWith('/rpc/get_my_session_detail'),
       (route) => route.abort('failed'),
     );
 

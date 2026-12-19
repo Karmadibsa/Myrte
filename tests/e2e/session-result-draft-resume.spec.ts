@@ -253,7 +253,8 @@ test.describe('recovering a per-session result draft', () => {
           exact: false,
         }),
       ).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
+      // Le formulaire bloqué n'offre plus de bouton d'envoi : aucun doublon possible.
+      await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toHaveCount(0);
       expect(writes).toBe(0);
     } finally {
       await page.evaluate(async () => {
