@@ -631,7 +631,7 @@ function ScopedOnboardingPage() {
       {!visibleDraftReady ? (
         <p role="status">Recherche d’un brouillon local…</p>
       ) : (
-        <form onSubmit={(event) => void onSubmit(event)}>
+        <form onSubmit={(event) => void onSubmit(event)} noValidate>
           {localConflict ? (
             <div>
               <p role="alert">
@@ -748,7 +748,7 @@ function ScopedOnboardingPage() {
               </button>
             ) : null}
             {activities.map((activity) => (
-              <label key={activity.id} style={{ display: 'block' }}>
+              <label key={activity.id} className="check-row">
                 <input
                   type="checkbox"
                   checked={draft.activityTypeIds.includes(activity.id)}

@@ -12,7 +12,9 @@ export function StudyHomeCard() {
       <aside aria-labelledby="study-home-title">
         <h2 id="study-home-title">{label.title}</h2>
         <p>Étude Myrte · {label.duration}</p>
-        <Link to="/etude/questionnaire">Répondre au questionnaire</Link>
+        <Link className="btn now" to="/etude/questionnaire">
+          Répondre au questionnaire
+        </Link>
       </aside>
     );
   }

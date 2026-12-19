@@ -1,7 +1,7 @@
 import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { HomePlanBCard } from '../home/HomePlanBCard';
-import { formatPlanned, formatPlannedWeek } from '../lib/format-planned';
+import { formatDayLabel, formatPlanned, formatPlannedWeek, hourLabel } from '../lib/format-planned';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 /** Retour vers l'écran d'origine (Aujourd'hui, Ma semaine, Historique), sinon l'Historique. */
@@ -932,7 +932,7 @@ function AccountSessionPage() {
         {error ? <p role="alert">{error}</p> : null}
         {hasCompletedSessionDraft ? (
           <div>
-            <p>
+            <p className="prose">
               Une ancienne saisie locale existe encore sur cet appareil, alors que le résultat
               serveur est déjà renseigné.{' '}
               <Link to="/parametres/donnees">Exporter mes données locales</Link> avant de la retirer
@@ -944,7 +944,7 @@ function AccountSessionPage() {
           </div>
         ) : null}
         <p>
-          {new Date(`${detail.display_date}T12:00:00`).toLocaleDateString('fr-FR')} —{' '}
+          {formatDayLabel(detail.display_date)} —{' '}
           {detail.result_status ? resultLabels[detail.result_status] : 'Résultat non renseigné'}
         </p>
         {detail.was_moved ? (
@@ -977,7 +977,7 @@ function AccountSessionPage() {
                     : 'Non précisée'}
               </dd>
               <dt>Heure</dt>
-              <dd>{detail.planned_time?.slice(0, 5) ?? 'Non précisée'}</dd>
+              <dd>{detail.planned_time ? hourLabel(detail.planned_time) : 'Non précisée'}</dd>
               <dt>Durée</dt>
               <dd>
                 {detail.planned_duration_minutes !== null
@@ -1043,11 +1043,12 @@ function AccountSessionPage() {
     );
   }
 
+  const quickShown = session.origin === 'planned' && !session.result_status && !queued && !saved;
   return (
     <section aria-labelledby="session-result-title">
       <h1 id="session-result-title">Comment s’est passée votre séance ?</h1>
       <p>{formatPlanned(session.planned_date, session.planned_time)}</p>
-      {session.origin === 'planned' && !session.result_status && !queued && !saved ? (
+      {quickShown ? (
         <div className="session-quick">
           <button
             type="button"
@@ -1134,7 +1135,7 @@ function AccountSessionPage() {
             Cette séance a été modifiée sur le serveur depuis la création du brouillon. Les réponses
             locales sont conservées. Elles ne seront pas envoyées avec une version dépassée.
           </p>
-          <p>
+          <p className="prose">
             Vous pouvez télécharger une copie des saisies locales dans{' '}
             <Link to="/parametres/donnees">Mes données</Link> avant de reprendre le formulaire.
           </p>
@@ -1151,7 +1152,7 @@ function AccountSessionPage() {
               ? 'Un résultat existe déjà sur cet appareil, mais sa synchronisation demande votre attention. Aucun nouvel envoi ne sera créé depuis ce formulaire.'
               : 'Enregistré sur cet appareil — synchronisation en attente. Le formulaire reste bloqué pour éviter un doublon.'}
           </p>
-          <p>
+          <p className="prose">
             Consultez le suivi de synchronisation et{' '}
             <Link to="/parametres/donnees">exportez vos saisies locales</Link> si nécessaire.
           </p>
@@ -1213,7 +1214,7 @@ function AccountSessionPage() {
           <fieldset
             disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           >
-            <legend>Résultat</legend>
+            <legend>{quickShown ? 'Ou préciser le résultat' : 'Résultat'}</legend>
             {(
               [
                 ['completed_as_planned', 'Réalisée comme prévu'],

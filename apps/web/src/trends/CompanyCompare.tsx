@@ -8,7 +8,7 @@ export function CompanyCompare({ comparison }: { comparison: CompanyComparison }
     <section className="cc-card" aria-labelledby="cc-title">
       <h2 id="cc-title">Seul, à deux ou en groupe</h2>
       {comparison.labelled === 0 ? (
-        <p className="muted">
+        <p className="muted prose">
           Précisez avec qui vous avez fait vos séances, dans l’{' '}
           <Link to="/suivi/historique">historique</Link>, pour voir ici comment elles se
           répartissent.

@@ -73,26 +73,28 @@ export function HomePage() {
 
       {data ? (
         <>
-          <div className="home-kpi-strip" aria-label="Vue rapide">
-            <div className="home-kpi-card">
-              <span className="home-kpi-label">Prochainement</span>
-              <strong className="home-kpi-value">
-                <AnimatedNumber value={data.planned_next.length} />
-              </strong>
+          {data.planned_next.length + data.pending_results.length > 0 || data.latest_new_trend ? (
+            <div className="home-kpi-strip" aria-label="Vue rapide">
+              <div className="home-kpi-card">
+                <span className="home-kpi-label">Prochainement</span>
+                <strong className="home-kpi-value">
+                  <AnimatedNumber value={data.planned_next.length} />
+                </strong>
+              </div>
+              <div className="home-kpi-card">
+                <span className="home-kpi-label">À compléter</span>
+                <strong className="home-kpi-value">
+                  <AnimatedNumber value={data.pending_results.length} />
+                </strong>
+              </div>
+              <div className="home-kpi-card">
+                <span className="home-kpi-label">Constats</span>
+                <strong className="home-kpi-value">
+                  <AnimatedNumber value={data.latest_new_trend ? 1 : 0} />
+                </strong>
+              </div>
             </div>
-            <div className="home-kpi-card">
-              <span className="home-kpi-label">À compléter</span>
-              <strong className="home-kpi-value">
-                <AnimatedNumber value={data.pending_results.length} />
-              </strong>
-            </div>
-            <div className="home-kpi-card">
-              <span className="home-kpi-label">Constats</span>
-              <strong className="home-kpi-value">
-                <AnimatedNumber value={data.latest_new_trend ? 1 : 0} />
-              </strong>
-            </div>
-          </div>
+          ) : null}
 
           <h2>À faire</h2>
           {data.pending_results.length === 0 &&

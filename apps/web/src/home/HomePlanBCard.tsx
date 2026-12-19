@@ -29,6 +29,7 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
   const [dayConditions, setDayConditions] = useState<DayCondition[]>([]);
   const [counterfactual, setCounterfactual] = useState<CounterfactualAnswer | null>(null);
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,68 +77,81 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
         </p>
       </div>
 
-      <div className="planb-field">
-        <label htmlFor="home-planb-input">Alternative réaliste (facultatif)</label>
-        <div className="planb-input-row">
-          <input
-            id="home-planb-input"
-            type="text"
-            maxLength={200}
-            value={planBText}
-            onChange={(e) => setPlanBText(e.target.value)}
-            placeholder="Ex. : Marche tranquille 15 min ou étirements"
-            disabled={busy}
-          />
+      {expanded ? null : (
+        <div className="planb-actions">
+          <button type="button" onClick={() => setExpanded(true)} aria-expanded={false}>
+            Adapter avec mon Plan B
+          </button>
         </div>
-      </div>
+      )}
+      {expanded || status || error ? (
+        <div className="planb-body">
+          <div className="planb-field">
+            <label htmlFor="home-planb-input">Alternative réaliste (facultatif)</label>
+            <div className="planb-input-row">
+              <input
+                id="home-planb-input"
+                type="text"
+                maxLength={200}
+                value={planBText}
+                onChange={(e) => setPlanBText(e.target.value)}
+                placeholder="Ex. : Marche tranquille 15 min ou étirements"
+                disabled={busy}
+              />
+            </div>
+          </div>
 
-      <fieldset className="planb-fieldset">
-        <legend>Contexte du jour</legend>
-        <div className="planb-chips">
-          {DAY_CONDITIONS.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              disabled={busy}
-              className={dayConditions.includes(item.value) ? 'pill active' : 'pill'}
-              aria-pressed={dayConditions.includes(item.value)}
-              onClick={() => setDayConditions((current) => toggleDayCondition(current, item.value))}
-            >
-              {item.label}
+          <fieldset className="planb-fieldset">
+            <legend>Contexte du jour</legend>
+            <div className="planb-chips">
+              {DAY_CONDITIONS.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  disabled={busy}
+                  className={dayConditions.includes(item.value) ? 'pill active' : 'pill'}
+                  aria-pressed={dayConditions.includes(item.value)}
+                  onClick={() =>
+                    setDayConditions((current) => toggleDayCondition(current, item.value))
+                  }
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="planb-fieldset">
+            <legend>
+              Sans cette possibilité d’adaptation, qu’auriez-vous probablement fait ? (facultatif)
+            </legend>
+            {COUNTERFACTUAL_ANSWERS.map((item) => (
+              <label key={item.value} className="planb-check">
+                <input
+                  type="radio"
+                  name="counterfactual"
+                  checked={counterfactual === item.value}
+                  disabled={busy}
+                  onChange={() => setCounterfactual(item.value)}
+                />
+                <span>{item.label}</span>
+              </label>
+            ))}
+            <p className="muted">
+              C’est une déclaration de votre part, pas une preuve que la séance a été sauvée.
+            </p>
+          </fieldset>
+
+          {error ? <p role="alert">{error}</p> : null}
+          {status ? <p role="status">{status}</p> : null}
+
+          <div className="planb-actions">
+            <button type="button" disabled={busy} onClick={() => void onActivatePlanB()}>
+              {busy ? 'Adaptation…' : 'Activer le Plan B (séance adaptée)'}
             </button>
-          ))}
+          </div>
         </div>
-      </fieldset>
-
-      <fieldset className="planb-fieldset">
-        <legend>
-          Sans cette possibilité d’adaptation, qu’auriez-vous probablement fait ? (facultatif)
-        </legend>
-        {COUNTERFACTUAL_ANSWERS.map((item) => (
-          <label key={item.value} className="planb-check">
-            <input
-              type="radio"
-              name="counterfactual"
-              checked={counterfactual === item.value}
-              disabled={busy}
-              onChange={() => setCounterfactual(item.value)}
-            />
-            <span>{item.label}</span>
-          </label>
-        ))}
-        <p className="muted">
-          C’est une déclaration de votre part, pas une preuve que la séance a été sauvée.
-        </p>
-      </fieldset>
-
-      {error ? <p role="alert">{error}</p> : null}
-      {status ? <p role="status">{status}</p> : null}
-
-      <div className="planb-actions">
-        <button type="button" disabled={busy} onClick={() => void onActivatePlanB()}>
-          {busy ? 'Adaptation…' : 'Activer le Plan B (séance adaptée)'}
-        </button>
-      </div>
+      ) : null}
     </section>
   );
 }

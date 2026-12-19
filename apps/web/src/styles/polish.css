@@ -1074,38 +1074,6 @@ body {
   color: var(--web-muted, #52525b);
 }
 
-/* Changer de semaine : la plage de dates en tête, puis trois boutons alignés. */
-#main-content .week-nav {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-block: 8px 24px;
-}
-#main-content .week-nav strong {
-  grid-column: 1 / -1;
-  text-align: center;
-}
-#main-content .week-nav button {
-  min-height: 44px;
-}
-#main-content .week-nav button:last-of-type {
-  grid-column: 1 / -1;
-}
-@media (min-width: 700px) {
-  #main-content .week-nav {
-    grid-template-columns: auto 1fr auto auto;
-    align-items: center;
-  }
-  #main-content .week-nav strong {
-    grid-column: auto;
-    grid-row: 1;
-    grid-column: 2;
-  }
-  #main-content .week-nav button:last-of-type {
-    grid-column: auto;
-  }
-}
-
 /* Bilan : séances de l'étape choisie dans le diagramme, et état peu fourni. */
 #main-content ul.bilan-sessions {
   display: grid;
@@ -1197,4 +1165,56 @@ body {
   background: var(--now, var(--web-now));
   border-color: transparent;
   color: var(--on-now, #fff);
+}
+
+/* Mes activités : les mesures suivies restent sur la ligne, sans tiret orphelin. */
+#main-content .activity-measures {
+  margin-inline: 8px;
+  color: var(--web-muted, #52525b);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* Titres de cadre sur plusieurs lignes : le texte reste dans le cadre, sous la bordure. */
+fieldset > legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 8px;
+}
+fieldset > legend + * {
+  clear: both;
+}
+
+/* Liens d'écrans d'accès : cibles de 44 px. */
+#main-content section.auth a:not(.btn),
+#main-content section.auth .auth-fine a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Sous-navigation du Bilan : l'onglet actif n'est jamais coupé. */
+.web-subnav ul {
+  scroll-padding-inline: 16px;
+}
+
+/* Case à cocher et libellé alignés sur la même ligne, cible d'au moins 44 px. */
+#main-content label.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+#main-content label.check-row input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+/* Sombre et clair : cases et boutons radio aux couleurs de la marque, jamais grisés d'apparence. */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--now, #6f4ee8);
 }

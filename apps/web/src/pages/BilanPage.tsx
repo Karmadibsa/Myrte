@@ -73,14 +73,16 @@ export function BilanPage() {
           </button>
         </div>
       ) : null}
-      {data && data.length < 3 ? (
+      {data && data.length > 0 && data.length < 3 ? (
         <p className="bilan-sparse muted" role="note">
-          {data.length === 0 ? 'Aucune séance pour le moment.' : 'Encore peu de séances.'} Le bilan
-          se dessine au fil des semaines : notez ou prévoyez une séance pour le voir s’étoffer.
+          Encore peu de séances. Le bilan se dessine au fil des semaines : notez ou prévoyez une
+          séance pour le voir s’étoffer.
         </p>
       ) : null}
-      {data ? <WeeklyBars bars={buildWeeklyBars(data, today)} /> : null}
-      {data ? <CompanyCompare comparison={buildCompanyComparison(data, 28, today)} /> : null}
+      {data && data.length > 0 ? <WeeklyBars bars={buildWeeklyBars(data, today)} /> : null}
+      {data && data.length > 0 ? (
+        <CompanyCompare comparison={buildCompanyComparison(data, 28, today)} />
+      ) : null}
     </section>
   );
 }

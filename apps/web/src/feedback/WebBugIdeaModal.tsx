@@ -19,6 +19,15 @@ import {
 } from './web-feedback';
 
 const DRAFT_KEY = 'myrte.feedback-draft';
+const TITLE_KEY = 'myrte.feedback-title';
+
+function readStored(key: string): string {
+  try {
+    return sessionStorage.getItem(key) ?? '';
+  } catch {
+    return '';
+  }
+}
 
 interface WebBugIdeaModalProps {
   open: boolean;
@@ -45,6 +54,8 @@ export function WebBugIdeaModal({
       return '';
     }
   });
+  const [title, setTitle] = useState(() => readStored(TITLE_KEY));
+  const [step, setStep] = useState<'write' | 'preview'>('write');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
@@ -65,10 +76,20 @@ export function WebBugIdeaModal({
   }, [summary]);
 
   useEffect(() => {
+    try {
+      if (title) sessionStorage.setItem(TITLE_KEY, title);
+      else sessionStorage.removeItem(TITLE_KEY);
+    } catch {
+      // stockage indisponible
+    }
+  }, [title]);
+
+  useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setError(null);
     setSentMessage(null);
+    setStep('write');
 
     void (async () => {
       try {
@@ -95,8 +116,21 @@ export function WebBugIdeaModal({
 
   const piiWarnings = detectFeedbackPiiWarnings(summary);
 
-  async function onSubmit(event: FormEvent) {
+  function onPreview(event: FormEvent) {
     event.preventDefault();
+    const problem =
+      title.trim().length < 3
+        ? 'Donnez un titre court à votre retour (au moins 3 caractères).'
+        : validateFeedbackDraft({ kind, routePath, category, severity, summary });
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setError(null);
+    setStep('preview');
+  }
+
+  async function onSubmit() {
     const validation = validateFeedbackDraft({
       kind,
       routePath,
@@ -118,8 +152,10 @@ export function WebBugIdeaModal({
         routePath: sanitizeRoutePath(routePath),
         category,
         severity,
-        summary: summary.trim(),
+        // Le titre ouvre le résumé : l'admin le voit sans changer la liste de triage.
+        summary: `${title.trim()} — ${summary.trim()}`.slice(0, 1000),
         metadata: {
+          title: title.trim().slice(0, 80),
           viewport: `${window.innerWidth}x${window.innerHeight}`,
           ...(elementPath ? { element_path: elementPath.slice(0, 160) } : {}),
         },
@@ -130,8 +166,11 @@ export function WebBugIdeaModal({
         setRecent((prev) => [inserted, ...prev].slice(0, 5));
       }
       setSummary('');
+      setTitle('');
+      setStep('write');
       try {
         sessionStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem(TITLE_KEY);
       } catch {
         // sans importance
       }
@@ -151,7 +190,7 @@ export function WebBugIdeaModal({
         aria-label="Fermer la fenêtre de retour"
         onClick={() => {
           // Pas de fermeture accidentelle pendant la rédaction.
-          if (!summary.trim()) onClose();
+          if (!summary.trim() && !title.trim()) onClose();
         }}
       />
       <div
@@ -183,7 +222,42 @@ export function WebBugIdeaModal({
           )}
         </p>
 
-        <form onSubmit={(e) => void onSubmit(e)} className="fb-form">
+        {step === 'preview' ? (
+          <div className="fb-form">
+            <h3>Vérifiez avant d’envoyer</h3>
+            <dl className="fb-preview">
+              <dt>Nature</dt>
+              <dd>{kind === 'bug' ? 'Un bug' : 'Une idée'}</dd>
+              <dt>Titre</dt>
+              <dd>{title.trim()}</dd>
+              <dt>Message</dt>
+              <dd className="fb-preview-body">{summary.trim()}</dd>
+              <dt>Zone</dt>
+              <dd>{category}</dd>
+              <dt>Joint automatiquement</dt>
+              <dd>
+                {elementPath ?? 'Aucun élément précis'} · taille d’écran. Aucune donnée personnelle.
+              </dd>
+            </dl>
+            {error ? <p role="alert">{error}</p> : null}
+            {sentMessage ? <p role="status">{sentMessage}</p> : null}
+            <div className="fb-actions">
+              <button type="button" className="btn-ghost" onClick={() => setStep('write')}>
+                Modifier
+              </button>
+              <button
+                type="button"
+                className="btn now"
+                disabled={busy}
+                onClick={() => void onSubmit()}
+              >
+                {busy ? 'Envoi en cours…' : 'Envoyer le retour'}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <form noValidate onSubmit={onPreview} className="fb-form" hidden={step === 'preview'}>
           <fieldset className="fb-fieldset">
             <legend>Nature du retour</legend>
             <div className="fb-pills">
@@ -213,6 +287,18 @@ export function WebBugIdeaModal({
           </fieldset>
 
           <label className="fb-label">
+            <span>Titre court</span>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={80}
+              placeholder="Ex. : Bouton Plan B difficile à trouver"
+              aria-required="true"
+            />
+          </label>
+
+          <label className="fb-label">
             <span>Qu’avez-vous remarqué ou qu’est-ce qui aiderait ?</span>
             <textarea
               rows={4}
@@ -220,12 +306,14 @@ export function WebBugIdeaModal({
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Ex. : Sur mobile, j’aimerais pouvoir basculer vers mon Plan B en un geste."
               maxLength={1000}
-              required
+              aria-required="true"
             />
           </label>
 
           <details className="more-details">
-            <summary>Préciser (facultatif)</summary>
+            <summary>
+              Préciser (facultatif) <span aria-hidden="true">▾</span>
+            </summary>
             <fieldset className="fb-fieldset">
               <legend>Zone de l’application</legend>
               <div className="fb-pills">
@@ -276,8 +364,8 @@ export function WebBugIdeaModal({
           {sentMessage ? <p role="status">{sentMessage}</p> : null}
 
           <div className="fb-actions">
-            <button type="submit" className="btn now" disabled={busy}>
-              {busy ? 'Envoi en cours…' : 'Envoyer le retour'}
+            <button type="submit" className="btn now">
+              Voir l’aperçu
             </button>
           </div>
         </form>

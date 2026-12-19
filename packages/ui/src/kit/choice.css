@@ -134,7 +134,7 @@
   min-height: 44px;
 }
 .mv .k-seg--s {
-  min-height: 44px;
+  min-height: calc(44px + 2 * var(--k-pad));
 }
 .mv .k-seg-thumb {
   position: absolute;

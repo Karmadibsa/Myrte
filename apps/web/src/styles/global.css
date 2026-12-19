@@ -220,13 +220,13 @@ main#main-content:not(.web-main) {
 #main-content dl {
   display: grid;
   grid-template-columns: minmax(170px, 1fr) auto;
-  gap: 0 20px;
+  gap: 0;
   align-items: baseline;
   margin: 0;
 }
 
 #main-content dt {
-  padding: 10px 0;
+  padding: 10px 20px 10px 0;
   border-bottom: 1px solid var(--line, var(--web-line));
   font-size: 0.9375rem;
   font-weight: 700;
@@ -1402,4 +1402,14 @@ main#main-content:not(.web-main) {
 
 .mv .auth .k-section {
   margin: 0;
+}
+
+/* Introduction du questionnaire : le texte en haut, l'action en bas, sans grand vide au milieu. */
+#main-content .q-screen.q-intro {
+  grid-template-rows: auto auto;
+  align-content: space-between;
+}
+#main-content .q-screen.q-intro .q-body {
+  align-content: start;
+  padding-top: 24px;
 }

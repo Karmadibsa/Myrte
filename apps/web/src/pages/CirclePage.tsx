@@ -23,6 +23,7 @@ import {
   sendEncouragement,
   setCloseFriend,
 } from '@myrte/database';
+import { formatDayLabel, formatPlannedWeek, hourLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { socialErrorMessage } from '../lib/social-errors';
@@ -902,15 +903,11 @@ function AccountCircle({ userId }: { userId: string }) {
               {plannedSessions.map((session) => (
                 <li key={session.session_id}>
                   {session.owner_display_name} — {session.activity_label ?? 'activité prévue'}
-                  {session.planned_date
-                    ? ' — ' +
-                      new Date(session.planned_date + 'T12:00:00').toLocaleDateString('fr-FR')
-                    : ''}
+                  {session.planned_date ? ' — ' + formatDayLabel(session.planned_date) : ''}
                   {session.planned_week_start
-                    ? ' — semaine du ' +
-                      new Date(session.planned_week_start + 'T12:00:00').toLocaleDateString('fr-FR')
+                    ? ' — ' + formatPlannedWeek(session.planned_week_start)
                     : ''}
-                  {session.planned_time ? ' à ' + session.planned_time.slice(0, 5) : ''}
+                  {session.planned_time ? ' à ' + hourLabel(session.planned_time) : ''}
                 </li>
               ))}
             </ul>

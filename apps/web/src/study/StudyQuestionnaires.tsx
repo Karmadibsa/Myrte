@@ -49,7 +49,9 @@ export function StudyQuestionnaires() {
             {due.deferred ? ' · rappel prévu demain' : ''}
           </p>
           {actionError ? <p role="alert">{actionError}</p> : null}
-          <Link to="/etude/questionnaire">Répondre au questionnaire</Link>
+          <Link className="btn now" to="/etude/questionnaire">
+            Répondre au questionnaire
+          </Link>
           {due.can_defer ? (
             <button
               type="button"
