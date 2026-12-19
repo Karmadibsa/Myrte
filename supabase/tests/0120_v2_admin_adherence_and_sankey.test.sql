@@ -20,7 +20,7 @@ begin
   returning id into v_act;
   insert into private.study_participants(id, participant_code, user_id, study_version,
     app_version_at_entry, enrolled_at)
-  values ('aaaaaaaa-0000-4000-8000-000000000120', 'T120A', v_a, 't', 't', v_monday + interval '1 day');
+  values ('aaaaaaaa-0000-4000-8000-000000000120', 'T120A', v_a, 't', 't', v_monday);
 
   -- Semaine S1 : contrat initial 4, révisé 3 ; 2 faites, 1 « repos choisi ».
   insert into public.weekly_contracts(user_id, week_start, initial_count, revised_count)
