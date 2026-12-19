@@ -74,48 +74,48 @@ function Shell() {
           </span>
         </Link>
         <nav className="admin-nav" aria-label="Administration Myrte">
-          <Link to="/" className={navLinkClass('/')}>
+          <Link to="/" className={navLinkClass('/')} viewTransition>
             Accueil
           </Link>
           {researcher ? (
             <>
-              <Link to="/participants" className={navLinkClass('/participants')}>
+              <Link to="/participants" className={navLinkClass('/participants')} viewTransition>
                 Participants
               </Link>
-              <Link to="/entonnoir" className={navLinkClass('/entonnoir')}>
+              <Link to="/entonnoir" className={navLinkClass('/entonnoir')} viewTransition>
                 Entonnoir
               </Link>
-              <Link to="/moderation" className={navLinkClass('/moderation')}>
+              <Link to="/moderation" className={navLinkClass('/moderation')} viewTransition>
                 Modération
               </Link>
-              <Link to="/liste-attente" className={navLinkClass('/liste-attente')}>
+              <Link to="/liste-attente" className={navLinkClass('/liste-attente')} viewTransition>
                 Liste d’attente
               </Link>
-              <Link to="/h1" className={navLinkClass('/h1')}>
+              <Link to="/h1" className={navLinkClass('/h1')} viewTransition>
                 H1
               </Link>
-              <Link to="/h2" className={navLinkClass('/h2')}>
+              <Link to="/h2" className={navLinkClass('/h2')} viewTransition>
                 H2
               </Link>
-              <Link to="/etude" className={navLinkClass('/etude')}>
+              <Link to="/etude" className={navLinkClass('/etude')} viewTransition>
                 Étude
               </Link>
-              <Link to="/exports" className={navLinkClass('/exports')}>
+              <Link to="/exports" className={navLinkClass('/exports')} viewTransition>
                 Exports
               </Link>
             </>
           ) : null}
           {technical ? (
-            <Link to="/technique" className={navLinkClass('/technique')}>
+            <Link to="/technique" className={navLinkClass('/technique')} viewTransition>
               Technique
             </Link>
           ) : null}
           {researcher || technical ? (
-            <Link to="/retours" className={navLinkClass('/retours')}>
+            <Link to="/retours" className={navLinkClass('/retours')} viewTransition>
               Retours
             </Link>
           ) : null}
-          <Link to="/parametres" className={navLinkClass('/parametres')}>
+          <Link to="/parametres" className={navLinkClass('/parametres')} viewTransition>
             Paramètres
           </Link>
         </nav>
@@ -144,7 +144,9 @@ function Shell() {
       </header>
       <main id="main-content" className="admin-main">
         {signOutError ? <p role="alert">{signOutError}</p> : null}
-        <Outlet />
+        <div key={location.pathname} className="m-rise admin-page">
+          <Outlet />
+        </div>
       </main>
     </div>
   );
