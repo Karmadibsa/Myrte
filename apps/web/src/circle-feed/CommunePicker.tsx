@@ -18,6 +18,13 @@ export function CommunePicker({
   const [text, setText] = useState(value.name);
   const [hits, setHits] = useState<CommuneHit[]>([]);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+
+  function pick(h: CommuneHit) {
+    onChange({ id: h.id, name: h.name, department: h.department });
+    setText(h.name);
+    setOpen(false);
+  }
 
   useEffect(() => {
     if (!open || text.trim().length < 2) {
@@ -27,7 +34,10 @@ export function CommunePicker({
     let live = true;
     const timer = window.setTimeout(() => {
       void searchCommunes(supabase, text).then(({ data }) => {
-        if (live) setHits((data ?? []) as CommuneHit[]);
+        if (live) {
+          setHits((data ?? []) as CommuneHit[]);
+          setActive(0);
+        }
       });
     }, 150);
     return () => {
@@ -52,20 +62,42 @@ export function CommunePicker({
           setText(e.target.value);
           setOpen(true);
         }}
-        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+        aria-activedescendant={open && hits[active] ? `${listId}-${hits[active].id}` : undefined}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setOpen(false);
+            setText(value.name);
+          } else if (open && hits.length > 0) {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setActive((a) => (a + 1) % hits.length);
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setActive((a) => (a - 1 + hits.length) % hits.length);
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              const h = hits[active];
+              if (h) pick(h);
+            }
+          }
+        }}
+        onBlur={() => {
+          setOpen(false);
+          // Le texte affiché doit toujours correspondre à la commune réellement choisie.
+          setText(value.name);
+        }}
       />
       {open && hits.length > 0 ? (
         <ul id={listId} role="listbox" className="cf-commune-list">
-          {hits.map((h) => (
+          {hits.map((h, i) => (
             <li
               key={h.id}
+              id={`${listId}-${h.id}`}
               role="option"
-              aria-selected={h.id === value.id}
+              aria-selected={i === active}
               onMouseDown={(e) => {
                 e.preventDefault();
-                onChange({ id: h.id, name: h.name, department: h.department });
-                setText(h.name);
-                setOpen(false);
+                pick(h);
               }}
             >
               {h.name} <span className="cf-muted">({h.department})</span>
