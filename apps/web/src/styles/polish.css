@@ -1218,3 +1218,13 @@ input[type='checkbox'],
 input[type='radio'] {
   accent-color: var(--now, #6f4ee8);
 }
+
+/* Cercle : les cartes d'une même rangée ont la même hauteur. */
+.circle-grid {
+  align-items: stretch;
+}
+.circle-grid > .circle-card,
+.circle-grid > section {
+  height: 100%;
+  box-sizing: border-box;
+}

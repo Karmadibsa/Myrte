@@ -30,8 +30,9 @@ export function SignUpPage() {
     const parsed = signUpSchema.safeParse({ email, password });
     if (!parsed.success) {
       const badEmail = !signUpSchema.shape.email.safeParse(email).success;
+      const badPassword = !signUpSchema.shape.password.safeParse(password).success;
       if (badEmail) setEmailError('Saisissez une adresse e-mail valide.');
-      else setPasswordError('Choisissez un mot de passe d’au moins 10 caractères.');
+      if (badPassword) setPasswordError('Choisissez un mot de passe d’au moins 10 caractères.');
       document.getElementById(badEmail ? 'signup-email' : 'signup-password')?.focus();
       return;
     }
