@@ -115,7 +115,7 @@ test.describe('week summary recovery', () => {
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/semaine?mode=souple');
-    await expect(page.getByLabel('Activité', { exact: true })).toBeEnabled();
+    await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await page.getByLabel('Note d’intention').fill('E2E - requête incertaine');
     await page.getByRole('button', { name: 'Ajouter' }).click();
     await expect(
