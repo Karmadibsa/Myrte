@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { BODY_METRICS_ENABLED } from '../body-metrics/enabled';
 import {
   BellIcon,
   BookOpenIcon,
@@ -9,6 +10,7 @@ import {
   LockIcon,
   NavRow,
   ShieldCheckIcon,
+  ScaleIcon,
   SlidersIcon,
   SunIcon,
   UserIcon,
@@ -41,6 +43,9 @@ const groups: readonly Group[] = [
         to: '/parametres/activites',
         icon: <CalendarCheckIcon size={size} />,
       },
+      ...(BODY_METRICS_ENABLED
+        ? [{ label: 'Poids (privé)', to: '/profil/poids', icon: <ScaleIcon size={size} /> }]
+        : []),
     ],
   },
   {

@@ -955,3 +955,66 @@ body {
   text-align: right;
   font-weight: 700;
 }
+
+/* Sankey : lisible à 390 px sans défilement horizontal. Le diagramme est mis à l'échelle ;
+   les étiquettes passent dans la légende cliquable sous le schéma. */
+#main-content .sk-legend {
+  display: none;
+  list-style: none;
+  margin: 12px 0 8px;
+  padding: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sk-legend .sk-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.sk-legend .sk-legend-item[aria-pressed='true'] {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.sk-legend .sk-legend-item i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #8b8ba3;
+}
+.sk-legend .tone-plum i {
+  background: #6f4ee8;
+}
+.sk-legend .tone-mint i {
+  background: #0e9f6e;
+}
+.sk-legend .tone-sky i {
+  background: #3a86d6;
+}
+.sk-legend .tone-amber i {
+  background: #d98a0b;
+}
+.sk-legend b {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .sk-svg {
+    min-width: 0;
+  }
+  .sk-scroll {
+    overflow: visible;
+  }
+  .sk-label {
+    display: none;
+  }
+  #main-content .sk-legend {
+    display: flex;
+  }
+}

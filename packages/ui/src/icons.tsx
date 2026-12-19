@@ -764,3 +764,13 @@ export function CameraIcon(props: IconProps): JSX.Element {
     </SvgBase>
   );
 }
+
+export function ScaleIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M8 9a4 4 0 0 1 8 0" />
+      <path d="M12 9l2-2" />
+    </SvgBase>
+  );
+}
