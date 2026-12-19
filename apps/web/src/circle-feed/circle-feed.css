@@ -1,8 +1,8 @@
 /* Fil du Cercle : cartes calmes, un seul accent, cibles tactiles de 44 px minimum. */
 .cf-page {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 16px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   gap: 16px;
 }
@@ -182,4 +182,14 @@ input:focus-visible + .cf-file-btn,
   .cf-bar span {
     transition: none;
   }
+}
+
+/* Les règles globales des libellés et des formulaires l'emportent sinon : on les redresse ici. */
+#main-content .cf-page form {
+  max-width: none;
+}
+#main-content .cf-page label.cf-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
 }
