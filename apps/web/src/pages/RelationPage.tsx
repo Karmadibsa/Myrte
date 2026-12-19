@@ -344,7 +344,17 @@ export function RelationPage() {
         void navigate(back, { replace: true });
       },
       commit: async () => {
-        await action();
+        let failed: boolean;
+        try {
+          const result = (await action()) as { error?: unknown } | undefined;
+          failed = Boolean(result?.error);
+        } catch {
+          failed = true;
+        }
+        // Si on est toujours dans le Cercle, il se recharge et affiche le résultat réel.
+        if (window.location.pathname === '/cercle') {
+          void navigate('/cercle', { replace: true, state: { settled: Date.now(), failed } });
+        }
       },
     });
   }
