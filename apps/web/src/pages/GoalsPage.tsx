@@ -1,3 +1,4 @@
+import { GoalCurve } from '../goals/GoalCurve';
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { ScaleSlider } from '@myrte/ui';
 import {
@@ -98,6 +99,12 @@ function GoalCard({ goal, busy, run }: { goal: GoalRow; busy: boolean; run: Run 
       ) : (
         <p>Pas encore de point de départ noté.</p>
       )}
+      <GoalCurve
+        entries={goal.entries}
+        target={goal.target_value}
+        wellbeing={wellbeing}
+        label={goal.title}
+      />
       {progress !== null ? (
         <progress max={100} value={progress} aria-label={`Progression : ${goal.title}`}>
           {progress} %
