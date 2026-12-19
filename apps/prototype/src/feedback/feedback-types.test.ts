@@ -86,7 +86,7 @@ describe('feedback-types', () => {
         'data-myrte-label': 'Activer mon plan de secours',
       },
       screenEl,
-      { innerText: 'Prisca 84.5 kg secret', value: 'momper.axel.99@gmail.com' },
+      { innerText: 'Prisca 84.5 kg secret', value: 'mail@axel-momper.fr' },
     );
     const spanChild = makeNode({}, buttonEl, { innerText: 'texte sensible enfant' });
 

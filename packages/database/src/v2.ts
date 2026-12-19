@@ -1,12 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type DayCondition = 'tired' | 'rain' | 'busy' | 'low_mood' | 'pain' | 'other';
+import type { DayCondition } from '@myrte/domain';
+
+export type { DayCondition };
 
 export interface SessionPlanBUpdate {
   id: string;
   plan_b_description: string | null;
   used_plan_b: boolean;
-  day_condition: DayCondition | null;
+  day_conditions: DayCondition[];
   counterfactual_saved: boolean;
   result_status: string | null;
 }
@@ -65,14 +67,14 @@ export async function activateSessionPlanB(
   client: SupabaseClient,
   input: {
     sessionId: string;
-    dayCondition?: DayCondition | null;
+    dayConditions?: DayCondition[] | null;
     markCompleted?: boolean;
     counterfactualSaved?: boolean;
   },
 ) {
   return client.rpc('activate_session_plan_b', {
     p_session_id: input.sessionId,
-    p_day_condition: input.dayCondition ?? null,
+    p_day_conditions: input.dayConditions ?? null,
     p_mark_completed: input.markCompleted ?? false,
     p_counterfactual_saved: input.counterfactualSaved ?? false,
   });

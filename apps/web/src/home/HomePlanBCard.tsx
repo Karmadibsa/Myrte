@@ -1,16 +1,8 @@
 import { useState } from 'react';
-import { activateSessionPlanB, setSessionPlanB, type DayCondition } from '@myrte/database';
+import { activateSessionPlanB, setSessionPlanB } from '@myrte/database';
+import { DAY_CONDITIONS, toggleDayCondition, type DayCondition } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
-
-const DAY_CONDITIONS: ReadonlyArray<{ value: DayCondition; label: string }> = [
-  { value: 'tired', label: 'Fatigue' },
-  { value: 'rain', label: 'Météo' },
-  { value: 'busy', label: 'Journée chargée' },
-  { value: 'low_mood', label: 'Élan bas' },
-  { value: 'pain', label: 'Gêne / douleur' },
-  { value: 'other', label: 'Autre' },
-];
 
 export interface HomePlanBSession {
   id: string;
@@ -26,7 +18,7 @@ interface HomePlanBCardProps {
 
 export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
   const [planBText, setPlanBText] = useState('');
-  const [dayCondition, setDayCondition] = useState<DayCondition>('tired');
+  const [dayConditions, setDayConditions] = useState<DayCondition[]>([]);
   const [counterfactualSaved, setCounterfactualSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -71,7 +63,7 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
       }
       const result = await activateSessionPlanB(supabase, {
         sessionId: session.id,
-        dayCondition,
+        dayConditions,
         markCompleted: true,
         counterfactualSaved,
       });
@@ -127,9 +119,9 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
               key={item.value}
               type="button"
               disabled={busy}
-              className={dayCondition === item.value ? 'pill active' : 'pill'}
-              aria-pressed={dayCondition === item.value}
-              onClick={() => setDayCondition(item.value)}
+              className={dayConditions.includes(item.value) ? 'pill active' : 'pill'}
+              aria-pressed={dayConditions.includes(item.value)}
+              onClick={() => setDayConditions((current) => toggleDayCondition(current, item.value))}
             >
               {item.label}
             </button>

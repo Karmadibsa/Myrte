@@ -2,6 +2,8 @@
  * Reference wording: CDC V2 section 6.1 (Annexes C and D of Livrable 2).
  * The server checks every answer again (migration 0104). */
 
+import { DAY_CONDITIONS } from '@myrte/domain';
+
 export type QuestionnaireKind = 'initial' | 'mid' | 'final' | 'followup' | 'pause';
 
 export interface StudyTargetGoal {
@@ -442,13 +444,8 @@ function finalQuestions(answers: Answers): Question[] {
       section: REVIEW,
       key: 'd2_causes',
       text: 'Quel imprévu ?',
-      options: [
-        { id: 'weather', label: 'Météo' },
-        { id: 'late_work', label: 'Retard au travail' },
-        { id: 'fatigue', label: 'Fatigue' },
-        { id: 'mild_discomfort', label: 'Légère gêne' },
-        { id: 'other', label: 'Autre' },
-      ],
+      // Même liste fermée que les conditions du jour de la séance (migration 0121).
+      options: DAY_CONDITIONS.map((condition) => ({ id: condition.value, label: condition.label })),
       note: { key: 'd2_story', label: 'Raconter en une phrase' },
     });
   list.push({
@@ -524,6 +521,7 @@ const pause: Question[] = [
       { id: 'holidays', label: 'Vacances ou déplacement' },
       { id: 'body_rest', label: 'Gêne passagère ou besoin de repos' },
       { id: 'unlogged', label: 'Je bouge sans le noter ici' },
+      { id: 'too_long', label: 'La saisie était trop longue ou contraignante' },
       { id: 'not_suitable', label: 'L’appli ne me convenait pas' },
     ],
     note: { key: 'e1_text', label: 'Ajouter un mot' },

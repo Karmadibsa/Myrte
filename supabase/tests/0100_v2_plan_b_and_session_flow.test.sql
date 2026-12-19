@@ -3,7 +3,7 @@ select plan(14);
 
 select has_column('public', 'sessions', 'plan_b_description', 'sessions has plan_b_description column');
 select has_column('public', 'sessions', 'used_plan_b', 'sessions has used_plan_b column');
-select has_column('public', 'sessions', 'day_condition', 'sessions has day_condition column');
+select has_column('public', 'sessions', 'day_conditions', 'sessions has day_conditions column');
 select has_column('public', 'sessions', 'counterfactual_saved', 'sessions has counterfactual_saved column');
 
 do $$
@@ -56,7 +56,7 @@ select throws_ok(
 );
 
 select is(
-  (public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, 'tired', true, true))->>'result_status',
+  (public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, array['fatigue'], true, true))->>'result_status',
   'completed_adapted',
   'activating plan B with mark_completed records completed_adapted'
 );
@@ -68,14 +68,14 @@ select is(
 );
 
 select throws_ok(
-  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, 'invalid_cond', false, false)$$,
+  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, array['invalid_cond'], false, false)$$,
   '22023',
   'invalid_day_condition',
-  'invalid day_condition is rejected'
+  'an unknown day condition is rejected'
 );
 
 select throws_ok(
-  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330103'::uuid, 'rain', true, false)$$,
+  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330103'::uuid, array['weather'], true, false)$$,
   '22023',
   'session_already_cancelled',
   'cancelled session cannot activate plan B'
@@ -96,7 +96,7 @@ select is(
 set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222220100';
 
 select throws_ok(
-  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, 'busy', true, false)$$,
+  $$select public.activate_session_plan_b('33333333-3333-4333-8333-333333330101'::uuid, array['late_work'], true, false)$$,
   'P0002',
   'session_not_found',
   'other user cannot activate another user session plan B'

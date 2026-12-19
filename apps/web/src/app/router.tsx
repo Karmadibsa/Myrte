@@ -32,12 +32,15 @@ import { ProfilePage } from '../pages/ProfilePage';
 import { SettingsHubPage } from '../pages/SettingsHubPage';
 import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
 import { HelpPage } from '../pages/HelpPage';
+import { LeaveWaitlistPage } from '../pages/LeaveWaitlistPage';
 import { LegalNoticePage } from '../pages/LegalNoticePage';
 import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
 import { TermsPage } from '../pages/TermsPage';
 import { WebBugIdeaModal } from '../feedback/WebBugIdeaModal';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
+import { StudyWelcomePage } from '../pages/StudyWelcomePage';
+import { StudyGate } from '../study/StudyGate';
 import { AppNavigation } from './AppNavigation';
 import { useWebTheme } from './useWebTheme';
 
@@ -131,31 +134,41 @@ export const router = createBrowserRouter([
           {
             element: <RequireOnboardingComplete />,
             children: [
-              { path: '/accueil', element: <HomePage /> },
-              { path: '/semaine', element: <WeekPage /> },
-              { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
-              { path: '/seances/:sessionId', element: <SessionPage /> },
-              { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
-              { path: '/suivi/historique', element: <HistoryPage /> },
-              { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
-              { path: '/suivi/tendances', element: <TrendsPage /> },
-              { path: '/cercle', element: <CirclePage /> },
-              { path: '/cercle/:relationId', element: <RelationPage /> },
-              { path: '/reglages', element: <SettingsHubPage /> },
-              { path: '/profil', element: <ProfilePage /> },
-              { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
-              { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
-              { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
-              { path: '/parametres/donnees', element: <DataSettingsPage /> },
-              { path: '/parametres/affichage', element: <DisplaySettingsPage /> },
-              { path: '/etude', element: <StudyPage /> },
-              { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
-              { path: '/objectifs', element: <GoalsPage /> },
-              { path: '/planche', element: <DesignBoardPage /> },
+              {
+                element: <StudyGate />,
+                children: [
+                  { path: '/accueil', element: <HomePage /> },
+                  { path: '/semaine', element: <WeekPage /> },
+                  { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
+                  { path: '/seances/:sessionId', element: <SessionPage /> },
+                  { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
+                  { path: '/suivi/historique', element: <HistoryPage /> },
+                  { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
+                  { path: '/suivi/tendances', element: <TrendsPage /> },
+                  { path: '/cercle', element: <CirclePage /> },
+                  { path: '/cercle/:relationId', element: <RelationPage /> },
+                  { path: '/reglages', element: <SettingsHubPage /> },
+                  { path: '/profil', element: <ProfilePage /> },
+                  { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
+                  { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
+                  { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
+                  { path: '/parametres/donnees', element: <DataSettingsPage /> },
+                  { path: '/parametres/affichage', element: <DisplaySettingsPage /> },
+                  { path: '/etude', element: <StudyPage /> },
+                  { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
+                  { path: '/bienvenue/etude', element: <StudyWelcomePage /> },
+                  { path: '/objectifs', element: <GoalsPage /> },
+                  // Design board: for critique in dev and preview builds only, never in production.
+                  ...(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DESIGN_BOARD === 'true'
+                    ? [{ path: '/planche', element: <DesignBoardPage /> }]
+                    : []),
+                ],
+              },
             ],
           },
         ],
       },
+      { path: '/liste-attente/quitter', element: <LeaveWaitlistPage /> },
       { path: '/aide', element: <HelpPage /> },
       { path: '/mentions-legales', element: <LegalNoticePage /> },
       { path: '/confidentialite', element: <PrivacyPolicyPage /> },

@@ -14,6 +14,7 @@ import { createInitialSessions } from '../../data/cercle-axel-seed';
 import { useMyrte, withViewTransition } from '../model';
 import { fictionalize } from '../fiction';
 import { saveWaitlistEntry } from '../research-inbox';
+import { joinWaitlistRemote } from '../waitlist-remote';
 import { SankeySvg } from '../screens/Bilan';
 import { sankeyStory, type SkNodeId } from '../sankey-model';
 
@@ -91,6 +92,10 @@ export function Vitrine(): JSX.Element {
                 </button>
               )}
             </div>
+            <Waitlist variant="hero" />
+            <p className="hero-proof rv" style={{ ['--i' as string]: 4 }}>
+              Données fictives · 10 minutes · sans compte · sans traceur
+            </p>
           </div>
           <HeroCard />
         </section>
@@ -252,14 +257,15 @@ function HeroCard(): JSX.Element {
   );
 }
 
-function Waitlist(): JSX.Element {
+function Waitlist({ variant = 'section' }: { variant?: 'hero' | 'section' }): JSX.Element {
   const [email, setEmail] = useState('');
   const [ok, setOk] = useState(false);
-  const [state, setState] = useState<'idle' | 'sent' | 'error'>('idle');
+  const [study, setStudy] = useState(false);
+  const [state, setState] = useState<'idle' | 'sent' | 'error' | 'full' | 'invalid'>('idle');
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   return (
     <form
-      className="waitlist glass"
+      className={`waitlist glass${variant === 'hero' ? ' is-hero' : ''}`}
       name="myrte-waitlist"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -267,12 +273,26 @@ function Waitlist(): JSX.Element {
         const cleanEmail = email.trim().toLowerCase();
         const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
         saveWaitlistEntry(cleanEmail, isLocalHost ? 'local' : 'vitrine');
+        /* Liste d'attente réelle d'abord ; le formulaire Netlify sert de secours. */
+        const remote = await joinWaitlistRemote({ email: cleanEmail, studyInterest: study });
+        if (remote === 'ok') {
+          setState('sent');
+          return;
+        }
+        if (remote === 'full' || remote === 'invalid') {
+          setState(remote);
+          return;
+        }
         try {
           if (isLocalHost) {
             await fetch('/__local-waitlist', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: cleanEmail, consent: 'oui' }),
+              body: JSON.stringify({
+                email: cleanEmail,
+                consent: 'oui',
+                study_interest: study ? 'oui' : 'non',
+              }),
             });
           } else {
             const r = await fetch('/__forms.html', {
@@ -283,6 +303,7 @@ function Waitlist(): JSX.Element {
                 'bot-field': '',
                 email: cleanEmail,
                 consent: 'oui',
+                study_interest: study ? 'oui' : 'non',
               }).toString(),
             });
             if (!r.ok) throw new Error('envoi');
@@ -300,7 +321,11 @@ function Waitlist(): JSX.Element {
       ) : (
         <>
           <label className="field">
-            <span>Être prévenu de la bêta</span>
+            <span>
+              {variant === 'hero'
+                ? 'Rejoins la bêta, et peut-être l’étude'
+                : 'Être prévenu de la bêta'}
+            </span>
             <input
               className="input"
               type="email"
@@ -315,6 +340,22 @@ function Waitlist(): JSX.Element {
             <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
             <span>Mon e-mail sert uniquement à me prévenir de la bêta.</span>
           </label>
+          <label className="check small">
+            <input type="checkbox" checked={study} onChange={(e) => setStudy(e.target.checked)} />
+            <span>
+              Je veux bien qu’on me propose de participer à l’étude (quatre semaines, facultative).
+            </span>
+          </label>
+          {state === 'full' ? (
+            <p className="err" role="alert">
+              La liste est complète pour l’instant. Reviens un peu plus tard : on rouvre des places.
+            </p>
+          ) : null}
+          {state === 'invalid' ? (
+            <p className="err" role="alert">
+              Cette adresse n’a pas été acceptée. Vérifie-la, puis réessaie.
+            </p>
+          ) : null}
           {state === 'error' ? (
             <p className="err">L’envoi n’a pas marché. Réessaie dans un instant.</p>
           ) : null}

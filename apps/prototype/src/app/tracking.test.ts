@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   addEntry,
+  clarityRate,
   closeMission,
+  findabilityRate,
   createSession,
   LOG_CAP,
   mergeSessions,
@@ -108,5 +110,28 @@ describe('import des soumissions Netlify', () => {
     expect(parseCsv(csv)[1]?.[0]).toBe('Camille, test');
     expect(sessionsFromNetlifyCsv(csv)[0]?.id).toBe('T-TEST');
     expect(sessionsFromNetlifyCsv('a;b\n1;2')).toHaveLength(0);
+  });
+});
+
+describe('retour sur l’interface', () => {
+  it('calcule la part de champs clairs parmi les champs essayés', () => {
+    expect(clarityRate(undefined)).toBeNull();
+    expect(
+      clarityRate([
+        { field: 'slider', clarity: 'clear', touched: true },
+        { field: 'toggle', clarity: 'confusing', touched: true },
+        { field: 'text', clarity: 'skipped', touched: false },
+      ]),
+    ).toBe(50);
+  });
+  it('calcule la part de repères trouvés au bon endroit', () => {
+    expect(findabilityRate([])).toBeNull();
+    expect(
+      findabilityRate([
+        { task: 'a', answer: 'today', expected: 'today', correct: true },
+        { task: 'b', answer: 'unknown', expected: 'goals', correct: false },
+        { task: 'c', answer: 'bilan', expected: 'bilan', correct: true },
+      ]),
+    ).toBe(67);
   });
 });

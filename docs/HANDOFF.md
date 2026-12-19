@@ -53,7 +53,7 @@ Le prototype est une appli React 19 et Vite sans serveur. Ses données sont fict
 
 - **Deux éditions, chacune avec son propre stockage :**
   - **complète** (`/`) : sélecteur de profils, vue chercheur (`?admin`), tout est visible ;
-  - **test** (`?v=public`) : pour les testeurs extérieurs. Les vrais prénoms sont remplacés par des prénoms fictifs (`src/app/fiction.ts`) et le panneau de test est ouvert.
+  - **test** (`?v=public`) : pour les testeurs extérieurs. Les vrais prénoms du Cercle d’Axel restent affichés (décision d’Axel du 18 décembre ; le remplacement par des prénoms fictifs se réactive avec `FICTION_ENABLED` dans `src/app/fiction.ts`) et le panneau de test est ouvert.
 - **Paramètres d’adresse :**
   - `?fresh=1` remet l’édition à zéro et garde l’archive des résultats ;
   - `?tests` ouvre directement l’onglet Tests de la vue chercheur.
@@ -83,7 +83,7 @@ Le prototype est une appli React 19 et Vite sans serveur. Ses données sont fict
 - **Version test après installation :** l’appli installée sur le téléphone (qui s’ouvre sur `/`) reprend l’édition test si elle a été installée depuis `?v=public` (`src/app/model.tsx`, clé `myrte.maquette.edition`).
 - **Envoi raté :** si l’envoi final échoue, on n’affiche plus « c’est envoyé ». Un message apparaît avec un bouton « Réessayer l’envoi », et les réponses restent sur l’appareil.
 - **Double note :** toucher deux fois la note de facilité ne fait plus sauter une mission.
-- **Cercle → Amis :** la liste et ses messages affichent les prénoms fictifs dans l’édition test.
+- **Cercle → Amis :** la liste et ses messages suivent le réglage `FICTION_ENABLED`.
 
 Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en plus des tests.
 
@@ -105,6 +105,14 @@ Les 4 corrections ont été vérifiées dans un vrai navigateur (Playwright), en
 - **En-tête :** menu replié derrière un bouton « Menu » sur téléphone, masqué pendant un questionnaire ; « Bug ou idée ? » devenu un bouton discret avec icône ; le thème clair ou sombre se choisit dans `/parametres/affichage` (par défaut : comme l’appareil).
 - **Vérifié :** 911 tests pgTAP, tests unitaires, et un vrai parcours dans le navigateur (consentement, `J0`, `J14`, `J28`, pause, retrait) en 390 px et 1440 px, en thème clair et sombre.
 - **Tests de navigateur locaux :** une partie des anciens tests échoue aussi sur `dev`. Ils ne tournent pas dans la CI. Voir la PR pour la comparaison.
+
+## 4 ter. Sécurité, suppression de compte et e-mails (18 décembre 2026)
+
+- **Audit :** `docs/operations/AUTH-EMAIL-SECURITY.md` (checklist de production : SMTP Resend, SPF/DKIM/DMARC, CAPTCHA, redirections) et `docs/operations/WEB-PUSH-VALIDATION-5.md` (preuves restantes pour #5).
+- **Retrait de l'étude (arbitrage #8, point A) :** le retrait n'efface plus d'office ; choix de la personne, suppression automatique à 30 jours. Les réponses « gardées sous un code » restent hors des exports chercheur tant que la règle de ré-identification n'est pas arrêtée.
+- **Suppression de compte :** effacement immédiat, comptes administrateurs exclus. Points B à F de l'arbitrage encore à valider par le référent ou DPO.
+- **E-mails :** secrets de fonction `RESEND_API_KEY`, `EMAIL_FROM`, `APP_BASE_URL`, `ADMIN_FEEDBACK_EMAIL`. Résendeur à citer dans la notice de confidentialité avant l'ouverture (`[À COMPLÉTER]` : pays et garanties de transfert).
+- **Preuves :** migrations appliquées sur PostgreSQL 16 local avec auth simulée ; tests pgTAP écrits mais à lancer avec `pnpm test:db` ; appel réel à Resend non testé.
 
 ## 5. Logo validé et intégré (5C — Le Duo de Baies)
 

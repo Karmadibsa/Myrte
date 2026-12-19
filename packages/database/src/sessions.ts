@@ -103,6 +103,7 @@ export async function recordSessionResult(client: SupabaseClient, input: RecordS
     p_changed_other: adaptation?.changedOther ?? false,
     p_adaptation_other_text: adaptation?.otherText ?? null,
     p_client_request_id: input.clientRequestId,
+    p_day_conditions: input.dayConditions ?? [],
   });
 }
 

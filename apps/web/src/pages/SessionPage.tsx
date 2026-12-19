@@ -8,7 +8,12 @@ import {
   getSystemAndOwnActivityTypes,
   recordSessionResult,
 } from '@myrte/database';
-import { recordSessionResultSchema, type RecordSessionResultInput } from '@myrte/domain';
+import {
+  DAY_CONDITIONS,
+  recordSessionResultSchema,
+  toggleDayCondition,
+  type RecordSessionResultInput,
+} from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionResultReceipt } from '../lib/session-result-receipt';
@@ -1239,6 +1244,27 @@ function AccountSessionPage() {
                   />
                 </label>
               </p>
+            </fieldset>
+          ) : null}
+          {draft.status !== 'moved' ? (
+            <fieldset
+              disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+            >
+              <legend>Conditions du jour — facultatif</legend>
+              {DAY_CONDITIONS.map((condition) => (
+                <label key={condition.value} style={{ display: 'block' }}>
+                  <input
+                    type="checkbox"
+                    checked={draft.dayConditions.includes(condition.value)}
+                    onChange={() =>
+                      editDraft({
+                        dayConditions: toggleDayCondition(draft.dayConditions, condition.value),
+                      })
+                    }
+                  />{' '}
+                  {condition.label}
+                </label>
+              ))}
             </fieldset>
           ) : null}
           {draft.status !== 'completed_as_planned' && draft.status !== 'moved' ? (

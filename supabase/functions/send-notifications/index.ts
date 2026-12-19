@@ -114,6 +114,12 @@ Deno.serve(async (request) => {
     );
   }
 
+  // Retraits d'étude sans choix depuis 30 jours : suppression des réponses (arbitrage #8).
+  const { error: purgeError } = await supabase.rpc('purge_unanswered_study_withdrawals');
+  if (purgeError) {
+    await recordWorkerEvent('warning', 'withdrawal_purge_failed', 'withdrawal_purge');
+  }
+
   const { data: scheduled, error: scheduleError } = await supabase.rpc(
     'schedule_weekly_review_reminders',
     {

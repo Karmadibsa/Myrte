@@ -602,7 +602,7 @@ Afin de permettre aux pré-testeurs (dès le Prototype HTML déployé sur Netlif
    - Avant l'envoi, un écran d'aperçu montre exactement ce qui sera transmis (texte + chemin de l'élément + métadonnées techniques visibles par l'utilisateur).
    - **Fonctionnement réel dès la Maquette HTML sur Netlify (`0 €`) :**
      - Le prototype inclut un formulaire HTML caché configuré avec **`data-netlify="true" name="myrte-feedback"`**.
-     - Lorsqu'un testeur (Prisca, William, Stéphane...) confirme son signalement sur l'URL Netlify de la maquette, une requête `POST` envoie le rapport directement dans l'onglet **Forms** de ton compte Netlify (qui peut t'envoyer un e-mail instantané sur `momper.axel.99@gmail.com`), tout en le sauvegardant aussi dans le `localStorage` du navigateur (consultable et exportable en JSON dans un petit tiroir _« Mes retours envoyés »_).
+     - Lorsqu'un testeur (Prisca, William, Stéphane...) confirme son signalement sur l'URL Netlify de la maquette, une requête `POST` envoie le rapport directement dans l'onglet **Forms** de ton compte Netlify (qui peut t'envoyer un e-mail instantané sur `mail@axel-momper.fr`), tout en le sauvegardant aussi dans le `localStorage` du navigateur (consultable et exportable en JSON dans un petit tiroir _« Mes retours envoyés »_).
    - **Fonctionnement en V2 Production :** enregistré en plus dans la table Supabase `feedback_reports` et consultable dans `apps/admin`.
 
 ---
@@ -649,7 +649,7 @@ Conformément à la politique de sobriété (§8.5 — zéro spam quotidien culp
 1. **E-mail d'authentification & sécurité :** confirmation d'adresse e-mail à l'inscription et lien sécurisé _« Mot de passe oublié »_.
 2. **E-mail d'invitation au Cercle (à la demande explicite d'un utilisateur) :** lorsqu'Axel invite un proche par e-mail avec son lien pré-rempli (`myrte.app/invite/...`).
 3. **E-mail doux d'ouverture des jalons d'étude (`J14–J18` et `J28–J32`, ou `Volet E` après 14 jours d'inactivité) :** envoyé **uniquement aux participants `study_opt_in = true`** qui n'ont pas encore ouvert l'application sur la fenêtre du jalon (_« Ton point d'étape de 4 minutes est disponible dans Myrte »_).
-4. **E-mail de notification « Bug ou idée ? » pour l'administrateur (`momper.axel.99@gmail.com`) :** envoyé automatiquement lorsqu'un testeur soumet un signalement visuel sur la maquette Netlify ou sur l'application V2.
+4. **E-mail de notification « Bug ou idée ? » pour l'administrateur (`mail@axel-momper.fr`) :** envoyé automatiquement lorsqu'un testeur soumet un signalement visuel sur la maquette Netlify ou sur l'application V2.
 
 ### 16.2. Gouvernance GitHub : Branches, Nomenclature des Issues et Pull Requests
 

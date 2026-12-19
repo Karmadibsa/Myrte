@@ -1,0 +1,44 @@
+// Smoke check après déploiement : codes HTTP et en-têtes de sécurité attendus (voir netlify*.toml).
+// Usage : node scripts/smoke-check.mjs https://<site> [--sw]   (--sw : le site publie /sw.js)
+// Lecture seule : trois requêtes GET/HEAD sur le site indiqué. Ne contacte rien d'autre.
+const [, , base, ...flags] = process.argv;
+if (!base || !/^https?:\/\//.test(base)) {
+  console.error('Usage : node scripts/smoke-check.mjs https://<site> [--sw]');
+  process.exit(2);
+}
+const origin = base.replace(/\/+$/, '');
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'OK  ' : 'FAIL'} ${name}${detail ? ' : ' + detail : ''}`);
+};
+
+const home = await fetch(origin + '/', { redirect: 'manual' });
+const h = (name) => home.headers.get(name) ?? '';
+check('GET / répond 200', home.status === 200, String(home.status));
+check('CSP définie', /default-src 'self'/.test(h('content-security-policy')));
+check('CSP sans script inline', !/script-src[^;]*unsafe-inline/.test(h('content-security-policy')));
+check('frame-ancestors none', /frame-ancestors 'none'/.test(h('content-security-policy')));
+check('HSTS', /max-age=\d{7,}/.test(h('strict-transport-security')));
+check('nosniff', h('x-content-type-options') === 'nosniff');
+check('X-Frame-Options DENY', h('x-frame-options') === 'DENY');
+check('Referrer-Policy no-referrer', h('referrer-policy') === 'no-referrer');
+check('noindex', /noindex/.test(h('x-robots-tag')));
+check('index.html non mis en cache', /no-cache|no-store/.test(h('cache-control')));
+
+const robots = await fetch(origin + '/robots.txt');
+const robotsText = await robots.text();
+check(
+  'robots.txt interdit l’exploration',
+  robots.status === 200 && /Disallow:\s*\/\s*$/m.test(robotsText),
+);
+
+if (flags.includes('--sw')) {
+  const sw = await fetch(origin + '/sw.js');
+  check(
+    'sw.js en no-cache',
+    sw.status === 200 && /no-cache|no-store/.test(sw.headers.get('cache-control') ?? ''),
+  );
+}
+console.log(failed === 0 ? '\nSMOKE_CHECK_PASS' : `\nSMOKE_CHECK_FAIL (${failed})`);
+process.exit(failed === 0 ? 0 : 1);

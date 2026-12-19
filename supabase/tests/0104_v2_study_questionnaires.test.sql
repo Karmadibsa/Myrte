@@ -1,5 +1,5 @@
 begin;
-select plan(38);
+select plan(42);
 
 insert into auth.users(id,email) values
   ('11111111-1111-4111-8111-111111110104','v2_study_a@example.com'),
@@ -26,14 +26,23 @@ create function pg_temp.final_answers() returns jsonb language sql as $$
     "d4b":{"circle":"favorable","support":"unused","outings":"unused","challenges":"neutral","community":"unused"},
     "d4_pressure":["challenges"]}'::jsonb
 $$;
--- Moves the participant back in time: day N of the study, seen yesterday.
+-- Moves the study clock to day N counted from J1 (first Monday of the follow-up,
+-- Livrable 2 §4.3): the participant enrols on Monday 2027-01-11 (J1) and the
+-- study date is overridden for the rest of the transaction, so that the day
+-- numbers never depend on the weekday the suite happens to run on.
 create function pg_temp.move_to_day(p_day integer) returns void
-language sql security definer as $$
+language plpgsql security definer as $$
+begin
+  execute format(
+    'create or replace function private.study_today() returns date language sql stable as $f$ select %L::date $f$',
+    date '2027-01-11'+(p_day-1)
+  );
   update private.study_participants
-  set enrolled_at=now()-make_interval(days=>p_day),
-      consent_verified_at=now()-make_interval(days=>p_day),
-      last_seen_on=private.study_today()-1
-  where user_id='11111111-1111-4111-8111-111111110104'
+  set enrolled_at=timestamp '2027-01-11 12:00' at time zone 'Europe/Paris',
+      consent_verified_at=timestamp '2027-01-11 12:00' at time zone 'Europe/Paris',
+      last_seen_on=date '2027-01-11'+(p_day-2)
+  where user_id='11111111-1111-4111-8111-111111110104';
+end;
 $$;
 
 select is(
@@ -77,6 +86,14 @@ select is(
 select is(
   public.get_my_study_overview()->'due'->>'milestone','J0',
   'the initial questionnaire is due right after joining'
+);
+select is(
+  public.get_my_study_overview()->'due'->>'can_defer','false',
+  'the initial questionnaire cannot be postponed: it opens the app'
+);
+select throws_ok(
+  $$select public.defer_my_questionnaire('J0')$$,
+  '22023','questionnaire_not_deferrable','J0 refuses a postponement'
 );
 select is(
   public.get_my_study_overview()->'targets'->>'weekly_sessions','3',
@@ -204,14 +221,31 @@ select is(
    where g->>'category'='wellbeing'),'8.00','B3 feeds the wellbeing curve'
 );
 
--- Withdrawal erases the answers and is final.
+-- Withdrawal keeps the answers until the person chooses (migration 0111), then erasing is final.
+-- Back on the real clock: the withdrawal date cannot precede the (simulated) enrolment.
+reset role;
+create or replace function private.study_today() returns date language sql stable
+  as $$ select (now() at time zone 'Europe/Paris')::date $$;
+update private.study_participants
+set enrolled_at=now()-interval '2 days',consent_verified_at=now()-interval '2 days'
+where user_id='11111111-1111-4111-8111-111111110104';
+set local role authenticated;
 select lives_ok($$select * from public.withdraw_from_study()$$,'the person can withdraw');
 reset role;
 select is(
   (select count(*)::int from private.study_questionnaire_responses r
    join private.study_participants sp on sp.id=r.study_participant_id
    where sp.user_id='11111111-1111-4111-8111-111111110104'),
-  0,'withdrawing erases every questionnaire answer'
+  5,'withdrawing alone keeps the answers until the person chooses'
+);
+set local role authenticated;
+select lives_ok($$select public.choose_study_withdrawal_data('delete')$$,'the person chooses to delete');
+reset role;
+select is(
+  (select count(*)::int from private.study_questionnaire_responses r
+   join private.study_participants sp on sp.id=r.study_participant_id
+   where sp.user_id='11111111-1111-4111-8111-111111110104'),
+  0,'choosing deletion erases every questionnaire answer'
 );
 
 select * from finish();

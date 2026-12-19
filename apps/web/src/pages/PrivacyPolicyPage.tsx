@@ -10,7 +10,7 @@ export function PrivacyPolicyPage() {
       <p>
         Le responsable du traitement est <strong>Axel Momper</strong>, particulier à titre non
         professionnel (projet de mémoire MBA2 EPITECH Nancy — Myrte). Contact pour toute demande
-        relative à vos données : momper.axel.99@gmail.com.
+        relative à vos données : mail@axel-momper.fr.
       </p>
 
       <h2>2. Données collectées, finalités, bases légales et durées</h2>
@@ -57,7 +57,10 @@ export function PrivacyPolicyPage() {
         Contractuelles Types de la Commission européenne et le Data Privacy Framework) et{' '}
         <strong>Supabase Pte. Ltd.</strong> (base de données PostgreSQL isolée par Row Level
         Security et authentification ; instance de production prévue en région Union européenne,
-        région exacte confirmée avant l’ouverture J0, encadrée par le DPA art. 28).
+        région exacte confirmée avant l’ouverture J0, encadrée par le DPA art. 28). L’envoi des
+        e-mails de service (invitation, point d’étape de l’étude, retours) passe par un prestataire
+        d’envoi dont l’identité et les garanties de transfert seront précisées ici avant l’ouverture
+        : [À COMPLÉTER].
       </p>
 
       <h2>4. Stockage local et traceurs</h2>
@@ -73,9 +76,9 @@ export function PrivacyPolicyPage() {
         Conformément au RGPD (articles 15 à 22) et à la loi Informatique et Libertés, vous disposez
         des droits d’accès, de rectification, d’effacement, de limitation, d’opposition, de
         portabilité (export JSON intégré dans « Mes données »), de retrait du consentement et de
-        directives post mortem. Vous pouvez exercer ces droits en écrivant à
-        momper.axel.99@gmail.com (réponse sous un mois). Vous disposez également du droit
-        d’introduire une réclamation auprès de la <strong>CNIL</strong> (www.cnil.fr).
+        directives post mortem. Vous pouvez exercer ces droits en écrivant à mail@axel-momper.fr
+        (réponse sous un mois). Vous disposez également du droit d’introduire une réclamation auprès
+        de la <strong>CNIL</strong> (www.cnil.fr).
       </p>
 
       <p>

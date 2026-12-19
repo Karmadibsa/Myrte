@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ActionButton, FormGroup, InlineNotice, MyrteFlower, TextFieldRow } from '@myrte/ui';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { signInSchema } from '@myrte/domain';
 import { signInWithPassword } from '@myrte/database';
@@ -15,6 +16,8 @@ export function SignInPage() {
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   const locationState = location.state as LocationState | null;
   const destination = safePostAuthDestination(locationState?.from);
@@ -23,13 +26,9 @@ export function SignInPage() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    const form = new FormData(event.currentTarget);
-    const parsed = signInSchema.safeParse({
-      email: form.get('email'),
-      password: form.get('password'),
-    });
+    const parsed = signInSchema.safeParse({ email: email.trim(), password });
     if (!parsed.success) {
-      setError('Vérifiez votre adresse e-mail et votre mot de passe.');
+      setError('Vérifie ton adresse e-mail et ton mot de passe.');
       return;
     }
     if (pending) return;
@@ -37,48 +36,58 @@ export function SignInPage() {
     try {
       const result = await signInWithPassword(supabase, parsed.data);
       if (result.error) {
-        setError('Connexion impossible. Vérifiez vos informations.');
+        setError('Connexion impossible. Vérifie ton adresse et ton mot de passe.');
         return;
       }
       navigate(destination, { replace: true });
     } catch {
-      setError('Connexion impossible pour le moment.');
+      setError('Connexion impossible pour le moment. Réessaie dans un instant.');
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <section className="auth" aria-labelledby="signin-title">
-      <h1 id="signin-title">Connexion</h1>
-      <p className="auth-lead">Retrouvez votre rythme, là où vous l’avez laissé.</p>
-      <form onSubmit={onSubmit} noValidate>
-        <label htmlFor="email">Adresse e-mail</label>
-        <input id="email" name="email" type="email" autoComplete="email" required />
-        <label htmlFor="password">Mot de passe</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-        {error ? <p role="alert">{error}</p> : null}
-        <button type="submit" disabled={pending}>
+    <div className="auth">
+      <header className="auth-head">
+        <MyrteFlower size={48} />
+        <h1 id="signin-title">Connexion</h1>
+        <p>Content de te revoir. Ta semaine t’attend.</p>
+      </header>
+      <form onSubmit={onSubmit} noValidate aria-labelledby="signin-title">
+        <FormGroup>
+          <TextFieldRow
+            id="email"
+            label="Adresse e-mail"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            value={email}
+            onChange={setEmail}
+          />
+          <TextFieldRow
+            id="password"
+            label="Mot de passe"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={setPassword}
+          />
+        </FormGroup>
+        {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
+        <ActionButton type="submit" variant="primary" size="l" block busy={pending}>
           {pending ? 'Connexion…' : 'Se connecter'}
-        </button>
+        </ActionButton>
       </form>
-      <div className="auth-links">
-        <Link to="/mot-de-passe-oublie" className="auth-quiet">
-          Mot de passe oublié ?
-        </Link>
-        <p className="auth-switch">
+      <nav className="auth-links" aria-label="Autres options">
+        <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+        <p>
           Pas encore de compte ?{' '}
-          <Link to="/inscription" state={{ from: destination }} className="auth-quiet">
+          <Link to="/inscription" state={{ from: destination }}>
             Créer un compte
           </Link>
         </p>
-      </div>
-    </section>
+      </nav>
+    </div>
   );
 }

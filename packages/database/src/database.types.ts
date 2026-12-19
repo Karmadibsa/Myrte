@@ -696,7 +696,7 @@ export type Database = {
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition: string | null;
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -725,7 +725,7 @@ export type Database = {
           counterfactual_saved?: boolean;
           created_at?: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition?: string | null;
+          day_conditions?: string[];
           id?: string;
           intention_note?: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -754,7 +754,7 @@ export type Database = {
           counterfactual_saved?: boolean;
           created_at?: string;
           current_planning_state?: Database['public']['Enums']['planning_state'];
-          day_condition?: string | null;
+          day_conditions?: string[];
           id?: string;
           intention_note?: string | null;
           origin?: Database['public']['Enums']['session_origin'];
@@ -1316,7 +1316,7 @@ export type Database = {
       activate_session_plan_b: {
         Args: {
           p_counterfactual_saved?: boolean;
-          p_day_condition?: string;
+          p_day_conditions?: string[];
           p_mark_completed?: boolean;
           p_session_id: string;
         };
@@ -1583,7 +1583,7 @@ export type Database = {
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition: string | null;
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -1626,7 +1626,7 @@ export type Database = {
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition: string | null;
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -1671,7 +1671,7 @@ export type Database = {
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition: string | null;
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -2058,7 +2058,7 @@ export type Database = {
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition: string | null;
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -2130,7 +2130,7 @@ export type Database = {
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition: string | null;
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -2170,6 +2170,7 @@ export type Database = {
           p_changed_perceived_intensity?: boolean;
           p_changed_timing?: boolean;
           p_client_request_id?: string;
+          p_day_conditions?: string[];
           p_expected_updated_at: string;
           p_feeling_score?: number;
           p_primary_reason_id?: number;
@@ -2188,7 +2189,7 @@ export type Database = {
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition: string | null;
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -2307,7 +2308,7 @@ export type Database = {
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition: string | null;
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -2637,7 +2638,7 @@ export type Database = {
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
-          day_condition: string | null;
+          day_conditions: string[];
           id: string;
           intention_note: string | null;
           origin: Database['public']['Enums']['session_origin'];
@@ -2720,7 +2721,12 @@ export type Database = {
       reason_priority: 'primary' | 'secondary';
       session_origin: 'planned' | 'spontaneous';
       session_result_status:
-        'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled';
+        | 'completed_as_planned'
+        | 'completed_plus'
+        | 'completed_adapted'
+        | 'rest_decision'
+        | 'completed_spontaneous'
+        | 'cancelled';
       sharing_audience: 'friend' | 'close_friend';
       sharing_permission_key:
         | 'completed_activity'
@@ -2883,7 +2889,9 @@ export const Constants = {
       session_origin: ['planned', 'spontaneous'],
       session_result_status: [
         'completed_as_planned',
+        'completed_plus',
         'completed_adapted',
+        'rest_decision',
         'completed_spontaneous',
         'cancelled',
       ],

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { completeOnboarding, getSystemAndOwnActivityTypes } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
-import { safePostAuthDestination } from '../auth/redirect';
 import {
   clearExpiredLocalData,
   getDraft,
@@ -542,7 +541,8 @@ function ScopedOnboardingPage() {
         // The next sign-out and local retention cleanup remain safeguards.
       }
       const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
-      navigate(safePostAuthDestination(returnTo), { replace: true });
+      // The study is offered right after the profile (CDC V2 section 9.2).
+      navigate('/bienvenue/etude', { replace: true, state: { returnTo } });
     } catch (cause) {
       setError(toPublicActionError(cause, 'onboarding'));
     } finally {
