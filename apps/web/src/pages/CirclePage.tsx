@@ -523,7 +523,7 @@ function AccountCircle({ userId }: { userId: string }) {
                             setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id)),
                           commit: async () => {
                             // Indépendant de la page : la révocation part même si on a quitté le Cercle.
-                            let failed = false;
+                            let failed: boolean;
                             try {
                               const result = await revokeFriendInvite(supabase, invite.id);
                               failed = Boolean(result.error);
