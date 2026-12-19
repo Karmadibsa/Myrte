@@ -32,14 +32,10 @@ export function SignInPage() {
     setPasswordError(undefined);
     const parsed = signInSchema.safeParse({ email: email.trim(), password });
     if (!parsed.success) {
-<<<<<<< HEAD
       const badEmail = !signInSchema.shape.email.safeParse(email.trim()).success;
       if (badEmail) setEmailError('Saisissez une adresse e-mail valide.');
       else setPasswordError('Saisissez votre mot de passe.');
       document.getElementById(badEmail ? 'email' : 'password')?.focus();
-=======
-      setError('Vérifiez votre adresse e-mail et votre mot de passe.');
->>>>>>> origin/dev
       return;
     }
     if (pending) return;
