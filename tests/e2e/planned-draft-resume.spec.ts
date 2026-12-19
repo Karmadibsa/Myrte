@@ -94,7 +94,7 @@ test.describe('recovery of an unfinished weekly intention', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
 
     await page.goto('/semaine?mode=souple');
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByLabel('Activité', { exact: true })).toBeEnabled();
     await cleanup(page);
 
     await page.getByLabel('Note d’intention').fill(marker);
@@ -128,7 +128,7 @@ test.describe('recovery of an unfinished weekly intention', () => {
 
     await page.goto('/semaine?mode=souple');
     await expect(page.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByLabel('Activité', { exact: true })).toBeEnabled();
 
     await cleanup(page);
     await page.getByLabel('Précision').selectOption('week');
