@@ -50,7 +50,9 @@ Détail complet : [09-Risk-Register.md](09-Risk-Register.md).
 | 9   | WWCDB-013 Marquer visiblement « maquette » vs « app réelle »                                  | Honnêteté envers les testeurs, principe S31         |
 | 10  | WWCDB-015 Index des docs et archivage des 73 passations                                       | Reprise possible sans IA                            |
 
-## Décisions qui attendent Axel
+## Décisions d'Axel (18/12/2026)
+
+Tranchées : liste d'attente déclarée avant ouverture, AIPD corrigée pour le poids (mensurations en arbitrage), pas d'échelle de repli, dépôt public inchangé, contact `mail@axel-momper.fr` en place. Le détail ci-dessous garde les questions d'origine.
 
 Cinq décisions, expliquées une à une avec leurs conséquences dans [12-Roadmap-And-Issues-Plan.md](12-Roadmap-And-Issues-Plan.md) (section « Décisions humaines ») : cadrage de la liste d'attente, mise à jour de l'AIPD pour poids et mensurations, échelle de repli du périmètre, licence du dépôt public, adresse de contact dédiée.
 

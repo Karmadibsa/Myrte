@@ -6,7 +6,7 @@ Ce document complète `docs/operations/BACKUP-RESTORE.md` et définit la conduit
 
 ## 1. Contacts & responsabilités
 
-- **Responsable du traitement / Maintenance :** Axel Momper (`momper.axel.99@gmail.com` — téléphone d’astreinte conservé hors dépôt Git, communiqué à la CNIL en cas de notification)
+- **Responsable du traitement / Maintenance :** Axel Momper (`mail@axel-momper.fr` — téléphone d’astreinte conservé hors dépôt Git, communiqué à la CNIL en cas de notification)
 - **Hébergeurs / Sous-traitants concernés :** Supabase (BDD/Auth) · Netlify (Frontends)
 
 ## 2. Triage SRE immédiat (0–2 heures)
@@ -20,7 +20,7 @@ Ce document complète `docs/operations/BACKUP-RESTORE.md` et définit la conduit
 - **Délai légal impératif :** si la violation est susceptible d’engendrer un risque pour les droits et libertés des personnes, notifier la **CNIL** (`notifications.cnil.fr`) dans les **72 heures** suivant la prise de connaissance.
 - **Éléments à consigner dans le registre interne des violations :**
   - nature de la violation et catégories/nombre approximatif de personnes et d’enregistrements concernés ;
-  - nom et coordonnées du point de contact (Axel Momper — `momper.axel.99@gmail.com`, téléphone d’astreinte conservé hors dépôt Git et communiqué à la CNIL en cas de notification) ;
+  - nom et coordonnées du point de contact (Axel Momper — `mail@axel-momper.fr`, téléphone d’astreinte conservé hors dépôt Git et communiqué à la CNIL en cas de notification) ;
   - conséquences probables de la violation ;
   - mesures prises ou envisagées pour remédier à la violation et en atténuer les effets.
 

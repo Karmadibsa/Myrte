@@ -15,10 +15,10 @@ export function LegalNoticePage() {
         la confiance dans l’économie numérique (LCEN), les coordonnées postales et téléphoniques
         personnelles de l’éditeur ne sont pas publiées ; elles sont communiquées à l’hébergeur.
       </p>
-      <p>Courriel de contact : momper.axel.99@gmail.com.</p>
+      <p>Courriel de contact : mail@axel-momper.fr.</p>
 
       <h2>Directeur de la publication</h2>
-      <p>Axel Momper — contact : momper.axel.99@gmail.com.</p>
+      <p>Axel Momper — contact : mail@axel-momper.fr.</p>
 
       <h2>Hébergement</h2>
       <ul>
