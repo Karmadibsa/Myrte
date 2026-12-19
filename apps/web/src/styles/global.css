@@ -221,8 +221,18 @@ main#main-content:not(.web-main) {
   display: grid;
   grid-template-columns: minmax(170px, 1fr) auto;
   gap: 0;
-  align-items: baseline;
+  align-items: stretch;
   margin: 0;
+}
+
+#main-content dt,
+#main-content dd {
+  display: flex;
+  align-items: center;
+}
+
+#main-content dd {
+  justify-content: flex-end;
 }
 
 #main-content dt {
@@ -1406,8 +1416,9 @@ main#main-content:not(.web-main) {
 
 /* Introduction du questionnaire : le texte en haut, l'action en bas, sans grand vide au milieu. */
 #main-content .q-screen.q-intro {
+  flex: none;
   grid-template-rows: auto auto;
-  align-content: space-between;
+  align-content: start;
 }
 #main-content .q-screen.q-intro .q-body {
   align-content: start;

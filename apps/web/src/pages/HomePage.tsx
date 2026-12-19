@@ -41,6 +41,10 @@ function FlexibleStartLinks() {
 
 export function HomePage() {
   const { data, error, phase, retry } = usePrivateRead(loadHome, homeError);
+  // Compte neuf : ni séance prévue, ni résultat à saisir, ni constat — pas de compteurs ni de bilan à proposer.
+  const hasActivity = Boolean(
+    data && (data.planned_next.length + data.pending_results.length > 0 || data.latest_new_trend),
+  );
   const loading = phase === 'loading';
 
   return (
@@ -73,7 +77,7 @@ export function HomePage() {
 
       {data ? (
         <>
-          {data.planned_next.length + data.pending_results.length > 0 || data.latest_new_trend ? (
+          {hasActivity ? (
             <div className="home-kpi-strip" aria-label="Vue rapide">
               <div className="home-kpi-card">
                 <span className="home-kpi-label">Prochainement</span>
@@ -116,7 +120,7 @@ export function HomePage() {
                   </Link>
                 </li>
               ))}
-              {!data.weekly_review_completed ? (
+              {!data.weekly_review_completed && hasActivity ? (
                 <li>
                   <Link to="/suivi/bilans">Faire le bilan de la semaine</Link>
                 </li>

@@ -131,7 +131,7 @@
   isolation: isolate;
 }
 .mv .k-seg--m {
-  min-height: 44px;
+  min-height: calc(44px + 2 * var(--k-pad));
 }
 .mv .k-seg--s {
   min-height: calc(44px + 2 * var(--k-pad));
@@ -161,6 +161,7 @@
   font-size: 15px;
   color: var(--soft);
   border-radius: 8px;
+  min-height: 44px;
   transition: opacity 160ms var(--ease);
 }
 .mv .k-seg--s .k-seg-opt {

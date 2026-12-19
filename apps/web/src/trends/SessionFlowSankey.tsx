@@ -169,20 +169,23 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
           </div>
 
           <ul className="sk-legend raw-list" aria-label="Étapes du diagramme">
-            {layout.nodes.map((node) => (
-              <li key={node.id}>
-                <button
-                  type="button"
-                  className={`sk-legend-item tone-${node.tone}`}
-                  aria-pressed={selectedId === node.id}
-                  onClick={() => setSelectedId((prev) => (prev === node.id ? null : node.id))}
-                >
-                  <i aria-hidden="true" />
-                  {node.label}
-                  <b>{node.count}</b>
-                </button>
-              </li>
-            ))}
+            {layout.nodes
+              // « Pas encore faites » répète « À venir » tant qu'aucune séance n'est déplacée.
+              .filter((node) => node.id !== 'out_in_progress' || (summary?.rescheduled ?? 0) > 0)
+              .map((node) => (
+                <li key={node.id}>
+                  <button
+                    type="button"
+                    className={`sk-legend-item tone-${node.tone}`}
+                    aria-pressed={selectedId === node.id}
+                    onClick={() => setSelectedId((prev) => (prev === node.id ? null : node.id))}
+                  >
+                    <i aria-hidden="true" />
+                    {node.label}
+                    <b>{node.count}</b>
+                  </button>
+                </li>
+              ))}
           </ul>
 
           <p className="sk-caption" hidden={sparse} aria-live="polite">

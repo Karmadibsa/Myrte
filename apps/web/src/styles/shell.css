@@ -461,7 +461,7 @@
 }
 
 /* Ma semaine : [←] plage de dates [→] sur une rangée, « Cette semaine » dessous. */
-.week-nav {
+#main-content .week-nav {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
   align-items: center;
@@ -474,7 +474,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.week-nav > .quiet {
+#main-content .week-nav > .quiet {
   grid-column: 1 / -1;
   justify-self: center;
   min-height: 44px;
@@ -524,7 +524,7 @@
 
 /* Thème sombre : flux du diagramme plus lisibles. */
 [data-theme='dark'] .sk-link {
-  opacity: 0.6;
+  opacity: 0.78;
 }
 
 [data-theme='dark'] .sk-link.is-dim {
@@ -575,4 +575,56 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
+}
+
+/* Volets repliables : un chevron montre qu'on peut déplier. */
+.more-details > summary {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--off, var(--web-off));
+  list-style: none;
+}
+.more-details > summary::-webkit-details-marker {
+  display: none;
+}
+.more-details > summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 160ms ease;
+}
+.more-details[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .more-details > summary::after {
+    transition: none;
+  }
+}
+.more-details[open] > summary {
+  margin-bottom: 8px;
+}
+
+/* Plan B déplié : les blocs gardent leur espace. */
+.planb-body {
+  display: grid;
+  gap: 1rem;
+}
+
+/* Aperçu de « Bug ou idée ? » : les deux boutons ne se touchent pas. */
+.fb-actions {
+  display: grid;
+  gap: 12px;
+}
+
+#main-content .danger-title {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line, var(--web-line));
 }
