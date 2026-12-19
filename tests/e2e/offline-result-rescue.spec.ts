@@ -26,6 +26,7 @@ test.describe('manual rescue of an unconfirmed result', () => {
           contentType: 'application/vnd.pgrst.object+json',
           body: JSON.stringify({
             id: sessionId,
+            user_id: '00000000-0000-4000-8000-000000000001',
             updated_at: '2026-10-15T12:00:00.000+00:00',
             origin: 'planned',
             result_status: null,
@@ -53,11 +54,11 @@ test.describe('manual rescue of an unconfirmed result', () => {
       page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' }),
     ).toBeVisible();
     await page.getByLabel('Durée réelle (min)').fill('29');
-    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(
       page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
     expect(sentCount).toBe(1);
 
     await page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }).click();

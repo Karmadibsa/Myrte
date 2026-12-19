@@ -29,6 +29,7 @@ test.describe('confirmed result when follow-up refresh fails', () => {
           contentType: 'application/vnd.pgrst.object+json',
           body: JSON.stringify({
             id: sessionId,
+            user_id: '00000000-0000-4000-8000-000000000001',
             updated_at: '2026-10-15T10:00:00.000+00:00',
             origin: 'planned',
             result_status: serverSaved ? 'completed_as_planned' : null,

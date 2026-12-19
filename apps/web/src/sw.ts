@@ -47,8 +47,9 @@ self.addEventListener('fetch', (event) => {
       fetch(request).catch(async () => {
         const cache = await caches.open(SHELL_CACHE);
         return (
-          (await cache.match(new URL('/index.html', self.location.origin).toString())) ??
-          Response.error()
+          (await cache.match(new URL('/index.html', self.location.origin).toString(), {
+            ignoreVary: true,
+          })) ?? Response.error()
         );
       }),
     );
@@ -59,7 +60,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches
         .open(SHELL_CACHE)
-        .then((cache) => cache.match(request))
+        .then((cache) => cache.match(request, { ignoreVary: true }))
         .then((cached) => cached ?? fetch(request)),
     );
   }

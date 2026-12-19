@@ -32,7 +32,6 @@ import { ProfilePage } from '../pages/ProfilePage';
 import { SettingsHubPage } from '../pages/SettingsHubPage';
 import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
 import { HelpPage } from '../pages/HelpPage';
-import { LeaveWaitlistPage } from '../pages/LeaveWaitlistPage';
 import { LegalNoticePage } from '../pages/LegalNoticePage';
 import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
 import { TermsPage } from '../pages/TermsPage';
@@ -168,7 +167,6 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '/liste-attente/quitter', element: <LeaveWaitlistPage /> },
       { path: '/aide', element: <HelpPage /> },
       { path: '/mentions-legales', element: <LegalNoticePage /> },
       { path: '/confidentialite', element: <PrivacyPolicyPage /> },

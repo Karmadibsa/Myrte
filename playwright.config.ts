@@ -13,8 +13,12 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:5173', trace: 'on-first-retry' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'pnpm --filter @myrte/web dev --host 127.0.0.1',
+    // Build de production : pas de double exécution des effets de React.StrictMode
+    // (qui consomme les échecs injectés une seule fois) et service worker réel.
+    command:
+      'pnpm --filter @myrte/web build && pnpm --filter @myrte/web exec vite preview --host 127.0.0.1 --port 5173 --strictPort',
     url: 'http://127.0.0.1:5173',
     reuseExistingServer: false,
+    timeout: 180_000,
   },
 });

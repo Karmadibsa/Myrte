@@ -31,6 +31,7 @@ test.describe('onboarding after immediate submit and a lost server response', ()
     await page.getByLabel('Adresse e-mail').fill(email!);
     await page.getByLabel('Mot de passe').fill(password!);
     await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/onboarding');
     await expect(page.getByLabel('Nom ou pseudo')).toBeVisible();
 
