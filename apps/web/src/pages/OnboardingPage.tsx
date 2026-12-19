@@ -611,13 +611,18 @@ function ScopedOnboardingPage() {
   }
 
   return (
-    <section aria-labelledby="onboarding-title">
+    <section className="auth" aria-labelledby="onboarding-title">
+      <p className="auth-fine" aria-label="Progression">
+        Étape 1 sur 2 · Votre profil, puis l’étude (facultative)
+      </p>
       <h1 id="onboarding-title">Configurer Myrte</h1>
-      <p>Écran fonctionnel provisoire. La présentation finale sera définie après l’audit Figma.</p>
-      <p>
-        Vos réponses sont conservées uniquement sur cet appareil pour reprendre plus tard. Elles
-        sont effacées après validation ou à la déconnexion et les anciens brouillons sont nettoyés
-        après 7 jours.
+      <p className="auth-lead">
+        Quelques réponses pour adapter Myrte à votre rythme. Deux minutes suffisent, vous pourrez
+        tout modifier ensuite.
+      </p>
+      <p className="auth-fine">
+        Vos réponses restent sur cet appareil le temps de la saisie pour reprendre plus tard. Elles
+        sont effacées après validation ou à la déconnexion, et les anciens brouillons après 7 jours.
       </p>
       {!visibleDraftReady ? (
         <p role="status">Recherche d’un brouillon local…</p>
