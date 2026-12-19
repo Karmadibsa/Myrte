@@ -110,7 +110,7 @@ export function HomePage() {
 
           <h2>À faire</h2>
           {data.pending_results.length === 0 &&
-          data.weekly_review_completed &&
+          (data.weekly_review_completed || (isNewAccount && !hasActivity)) &&
           data.study_actions.length === 0 ? (
             <p>Rien de particulier à renseigner pour le moment.</p>
           ) : (

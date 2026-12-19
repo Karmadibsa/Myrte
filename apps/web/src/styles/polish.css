@@ -1152,8 +1152,7 @@ fieldset > legend + * {
 }
 
 /* Liens d'écrans d'accès : cibles de 44 px. */
-#main-content :is(section, div).auth a:not(.btn),
-.auth .auth-links a {
+.auth a:not(.btn, .prose a, .auth-fine a) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -1202,5 +1201,80 @@ input[type='radio'] {
   #main-content section.auth form,
   #main-content .q-screen form {
     max-width: 520px;
+  }
+}
+
+/* Erreur de champ : sous le champ, en rouge, jamais loin de lui. */
+#main-content .field-error {
+  display: block;
+  margin-top: 4px;
+  color: var(--st-cancelled, #b4261b);
+  font-size: 14px;
+  font-weight: 600;
+}
+#main-content [aria-invalid='true'] {
+  outline: 2px solid var(--st-cancelled, #b4261b);
+  outline-offset: 1px;
+}
+
+/* Un paragraphe qui porte un champ n'est pas du texte courant : il prend toute la largeur du formulaire. */
+#main-content p:has(> label),
+#main-content form p {
+  max-width: none;
+}
+
+/* Cases et boutons radio : un contour net, lisible en sombre comme en clair, jamais l'aspect d'un champ désactivé. */
+.mv input:is([type='checkbox'], [type='radio']):not([class*='k-']) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--soft, #5b5670);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.mv input[type='checkbox']:not([class*='k-']) {
+  border-radius: 6px;
+}
+.mv input[type='radio']:not([class*='k-']) {
+  border-radius: 50%;
+}
+.mv input:is([type='checkbox'], [type='radio']):not([class*='k-']):checked {
+  background: var(--now, #5b3bdf);
+  border-color: var(--now, #5b3bdf);
+}
+.mv input[type='checkbox']:not([class*='k-']):checked::after {
+  content: '';
+  width: 10px;
+  height: 5px;
+  border-left: 2.5px solid #fff;
+  border-bottom: 2.5px solid #fff;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.mv input[type='radio']:not([class*='k-']):checked::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+.mv input:is([type='checkbox'], [type='radio']):not([class*='k-']):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.mv input:is([type='checkbox'], [type='radio']):not([class*='k-']):focus-visible {
+  outline: 3px solid var(--now-line, #5b3bdf);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv input:is([type='checkbox'], [type='radio']):not([class*='k-']) {
+    transition: none;
   }
 }

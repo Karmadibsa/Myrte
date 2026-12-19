@@ -65,6 +65,10 @@ function ScopedOnboardingPage() {
   } = currentOnboardingActivityCatalog(catalogState, userId);
   const [error, setError] = useState<PublicActionError | null>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string | undefined;
+    situation?: string | undefined;
+  }>({});
   useEffect(() => {
     // Le message reste visible au moment de l'erreur, même si le bouton est loin des champs.
     if (error) errorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -397,6 +401,20 @@ function ScopedOnboardingPage() {
     if (!token) return;
     setError(null);
 
+    const missing = {
+      ...(draft.displayName.trim() ? {} : { name: 'Indiquez un nom ou un pseudo.' }),
+      ...(draft.currentSituation ? {} : { situation: 'Choisissez votre situation actuelle.' }),
+    };
+    setFieldErrors(missing);
+    if (missing.name || missing.situation) {
+      document
+        .querySelector<HTMLElement>(
+          missing.name ? '[name="displayName"]' : '[name="currentSituation"]',
+        )
+        ?.focus();
+      return;
+    }
+
     if (Number(draft.realisticMin) > Number(draft.normalRhythm)) {
       setError({
         code: 'validation',
@@ -660,9 +678,18 @@ function ScopedOnboardingPage() {
                 required
                 maxLength={80}
                 value={draft.displayName}
-                onChange={(event) => updateDraft({ displayName: event.target.value })}
+                aria-invalid={fieldErrors.name ? true : undefined}
+                onChange={(event) => {
+                  setFieldErrors((current) => ({ ...current, name: undefined }));
+                  updateDraft({ displayName: event.target.value });
+                }}
               />
             </label>
+            {fieldErrors.name ? (
+              <span role="alert" className="field-error">
+                {fieldErrors.name}
+              </span>
+            ) : null}
           </p>
           <p>
             <label>
@@ -671,11 +698,13 @@ function ScopedOnboardingPage() {
                 name="currentSituation"
                 required
                 value={draft.currentSituation}
-                onChange={(event) =>
+                aria-invalid={fieldErrors.situation ? true : undefined}
+                onChange={(event) => {
+                  setFieldErrors((current) => ({ ...current, situation: undefined }));
                   updateDraft({
                     currentSituation: event.target.value as OnboardingDraft['currentSituation'],
-                  })
-                }
+                  });
+                }}
               >
                 <option value="" disabled>
                   Choisissez…
@@ -687,6 +716,11 @@ function ScopedOnboardingPage() {
                 <option value="other">Autre</option>
               </select>
             </label>
+            {fieldErrors.situation ? (
+              <span role="alert" className="field-error">
+                {fieldErrors.situation}
+              </span>
+            ) : null}
           </p>
           <p>
             <label>
