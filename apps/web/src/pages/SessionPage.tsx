@@ -150,6 +150,10 @@ function AccountSessionPage() {
   }
   const statusChosenRef = useRef(false);
   const [statusError, setStatusError] = useState(false);
+  useEffect(() => {
+    // Le message est rendu : le focus l'y amène, au-dessus des choix à faire.
+    if (statusError) document.getElementById('result-status-error')?.focus();
+  }, [statusError]);
   const [fallbackInput, setFallbackInput] = useState<RecordSessionResultInput | null>(null);
 
   const editedRef = useRef(false);
@@ -594,7 +598,6 @@ function AccountSessionPage() {
       !statusChosenRef.current
     ) {
       setStatusError(true);
-      document.getElementById('result-status-error')?.focus();
       return;
     }
     if (
