@@ -522,12 +522,24 @@ function AccountCircle({ userId }: { userId: string }) {
                           onUndo: () =>
                             setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id)),
                           commit: async () => {
-                            const done = await runAction(
-                              () => revokeFriendInvite(supabase, invite.id),
-                              'Invitation révoquée.',
-                            );
-                            if (!done)
+                            // Indépendant de la page : la révocation part même si on a quitté le Cercle.
+                            let failed = false;
+                            try {
+                              const result = await revokeFriendInvite(supabase, invite.id);
+                              failed = Boolean(result.error);
+                            } catch {
+                              failed = true;
+                            }
+                            if (!activeRef.current) return;
+                            if (failed) {
                               setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id));
+                              setError(
+                                'La révocation a échoué. Vérifiez la liste des invitations.',
+                              );
+                            } else {
+                              setStatusMessage('Invitation révoquée.');
+                            }
+                            await refresh();
                           },
                         });
                       }}
