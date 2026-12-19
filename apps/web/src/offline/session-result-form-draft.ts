@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { RecordSessionResultInput } from '@myrte/domain';
+import { dayConditionsSchema, type RecordSessionResultInput } from '@myrte/domain';
 
 const uuid = z.string().uuid();
 const digits = z.string().regex(/^\d{0,8}$/);
@@ -25,6 +25,8 @@ export const sessionResultFormDraftSchema = z.object({
   primaryReason: optionalPositiveId,
   secondaryReasons: z.array(z.number().int().positive()).max(2),
   reasonFreeText: z.string().max(280),
+  // Conditions du jour (liste fermée, migration 0121). Défaut pour les brouillons déjà stockés.
+  dayConditions: dayConditionsSchema.default([]),
   // Durable write-ahead guard: preserve the original idempotency key on
   // reload if an RPC may already have been dispatched.
   potentiallySent: z.boolean().optional(),
@@ -60,6 +62,7 @@ export function initialSessionResultFormDraft(
     primaryReason: '',
     secondaryReasons: [],
     reasonFreeText: '',
+    dayConditions: [],
     potentiallySent: false,
   };
 }
@@ -99,6 +102,7 @@ export function toSessionResultInput(draft: SessionResultFormDraft): RecordSessi
     secondaryReasonIds: draft.status === 'completed_as_planned' ? [] : draft.secondaryReasons,
     reasonFreeText:
       draft.status === 'completed_as_planned' ? undefined : draft.reasonFreeText || undefined,
+    dayConditions: draft.dayConditions,
     adaptation:
       draft.status === 'completed_adapted'
         ? {

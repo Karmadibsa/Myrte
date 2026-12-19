@@ -36,13 +36,13 @@ describe('V2 database RPC wrappers', () => {
 
     await activateSessionPlanB(client, {
       sessionId: 'sess-1',
-      dayCondition: 'tired',
+      dayConditions: ['fatigue', 'weather'],
       markCompleted: true,
       counterfactualSaved: true,
     });
     expect(rpc).toHaveBeenCalledWith('activate_session_plan_b', {
       p_session_id: 'sess-1',
-      p_day_condition: 'tired',
+      p_day_conditions: ['fatigue', 'weather'],
       p_mark_completed: true,
       p_counterfactual_saved: true,
     });
@@ -54,7 +54,7 @@ describe('V2 database RPC wrappers', () => {
 
     expect(rpc).toHaveBeenCalledWith('activate_session_plan_b', {
       p_session_id: 'sess-2',
-      p_day_condition: null,
+      p_day_conditions: null,
       p_mark_completed: false,
       p_counterfactual_saved: false,
     });
