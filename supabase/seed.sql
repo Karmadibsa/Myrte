@@ -134,6 +134,15 @@ select 'PTEST0'||n,
 from generate_series(1,8) n
 on conflict (participant_code) do nothing;
 
+-- Les comptes de test E2E ont déjà répondu au questionnaire J0 : sinon la porte de
+-- l'étude les enverrait sur le questionnaire au lieu de l'écran testé. PTEST03 (suivi
+-- d'étude) et PTEST08 (onboarding en attente) gardent leur parcours d'arrivée.
+insert into private.study_questionnaire_responses(study_participant_id,milestone,kind,study_day,answers,targets,app_version)
+select sp.id,'J0','initial',0,'{}'::jsonb,'{}'::jsonb,'0.1.0'
+from private.study_participants sp
+where sp.participant_code in ('PTEST01','PTEST02','PTEST04','PTEST05','PTEST06','PTEST07')
+on conflict (study_participant_id,milestone) do nothing;
+
 -- PTEST05 opted into support requests; PTEST04 may therefore ask PTEST05 for encouragement.
 insert into public.notification_preferences(user_id,category,enabled)
 values('00000000-0000-4000-8000-000000000005','support_request_received',true)
