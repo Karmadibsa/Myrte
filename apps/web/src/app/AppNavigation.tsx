@@ -114,6 +114,25 @@ export function AppNavigation() {
     });
   }, [pathname, user]);
 
+  // Indice de défilement : un fondu sur le bord tant qu'il reste des pages hors écran.
+  useEffect(() => {
+    const list = subRef.current;
+    if (!list) return;
+    const update = () => {
+      const more = list.scrollLeft + list.clientWidth < list.scrollWidth - 4;
+      const before = list.scrollLeft > 4;
+      list.dataset.fadeEnd = more ? 'true' : 'false';
+      list.dataset.fadeStart = before ? 'true' : 'false';
+    };
+    update();
+    list.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      list.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [pathname, user]);
+
   if (!user || publicRoutes.has(pathname)) return null;
 
   return (

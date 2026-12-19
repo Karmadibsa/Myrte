@@ -68,35 +68,36 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
   }
 
   if (loadError)
-    return <p role="alert">Ton suivi du poids n’a pas pu être chargé. Recharge la page.</p>;
+    return <p role="alert">Votre suivi du poids n’a pas pu être chargé. Rechargez la page.</p>;
   if (!state) return <p role="status">Chargement…</p>;
 
   if (!state.consent) {
     return (
       <section aria-labelledby="bm-consent-title" className="myrte-card myrte-card--pad-md">
         <h2 id="bm-consent-title">Suivre mon poids, en privé</h2>
-        <p>C’est facultatif. Tu peux utiliser Myrte et participer à l’étude sans cela.</p>
+        <p>C’est facultatif. Vous pouvez utiliser Myrte et participer à l’étude sans cela.</p>
         <ul>
           <li>
-            <b>Ce que nous gardons :</b> le poids que tu saisis (en kg) et la date. Rien d’autre :
-            pas de tour de taille, pas de mensurations.
+            <b>Ce que nous gardons :</b> le poids que vous saisissez (en kg) et la date. Rien
+            d’autre : pas de tour de taille, pas de mensurations.
           </li>
           <li>
-            <b>Qui le voit :</b> toi seul·e. Il n’est jamais partagé avec le Cercle, n’apparaît ni
+            <b>Qui le voit :</b> vous seul·e. Il n’est jamais partagé avec le Cercle, n’apparaît ni
             dans l’espace chercheur ni dans l’export de recherche.
           </li>
           <li>
-            <b>Pourquoi :</b> afficher ta courbe dans le Bilan, si tu as un objectif lié au poids.
+            <b>Pourquoi :</b> afficher votre courbe dans le Bilan, si vous avez un objectif lié au
+            poids.
           </li>
           <li>
-            <b>Ton contrôle :</b> tu supprimes une mesure en un clic. Si tu retires ton
-            consentement, toutes tes mesures sont supprimées tout de suite. Refuser ne change rien
+            <b>Votre contrôle :</b> vous supprimez une mesure en un clic. Si vous retirez votre
+            consentement, toutes vos mesures sont supprimées tout de suite. Refuser ne change rien
             au reste de l’appli.
           </li>
         </ul>
         <p>
-          Le poids est une donnée de santé : nous ne la traitons qu’avec ton accord explicite (RGPD,
-          art. 9.2.a). Questions : mail@axel-momper.fr.
+          Le poids est une donnée de santé : nous ne la traitons qu’avec votre accord explicite
+          (RGPD, art. 9.2.a). Questions : mail@axel-momper.fr.
         </p>
         {error ? <p role="alert">{error}</p> : null}
         <button
@@ -117,7 +118,7 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
     e.preventDefault();
     const value = parseWeightInput(kg);
     if (value === null) {
-      setError('Indique un poids entre 20 et 500 kg.');
+      setError('Indiquez un poids entre 20 et 500 kg.');
       return;
     }
     if (await run(() => recordMyWeight(supabase, value))) setKg('');
@@ -126,7 +127,7 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
   return (
     <section aria-labelledby="bm-title" className="myrte-card myrte-card--pad-md">
       <h2 id="bm-title">Mon poids (privé)</h2>
-      <p>Visible de toi seul·e. Jamais partagé, jamais dans l’export de recherche.</p>
+      <p>Visible par vous seul·e. Jamais partagé, jamais dans l’export de recherche.</p>
       <form onSubmit={(e) => void onSubmit(e)}>
         <label>
           Poids du jour (kg){' '}

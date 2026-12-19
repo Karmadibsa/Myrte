@@ -24,30 +24,6 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function onSavePlanB() {
-    const trimmed = planBText.trim();
-    if (!trimmed) {
-      setError('Indiquez une alternative courte pour votre Plan B (ex. : marche 15 min).');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    setStatus(null);
-    try {
-      const result = await setSessionPlanB(supabase, {
-        sessionId: session.id,
-        planBDescription: trimmed,
-      });
-      if (result.error) throw result.error;
-      setStatus('Plan B enregistré pour cette séance.');
-      onUpdated?.();
-    } catch (cause) {
-      setError(publicErrorMessage(cause, 'home'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function onActivatePlanB() {
     setBusy(true);
     setError(null);
@@ -89,7 +65,7 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
       </div>
 
       <div className="planb-field">
-        <label htmlFor="home-planb-input">Alternative réaliste (optionnel)</label>
+        <label htmlFor="home-planb-input">Alternative réaliste (facultatif)</label>
         <div className="planb-input-row">
           <input
             id="home-planb-input"
@@ -100,14 +76,6 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
             placeholder="Ex. : Marche tranquille 15 min ou étirements"
             disabled={busy}
           />
-          <button
-            type="button"
-            className="btn-ghost"
-            disabled={busy}
-            onClick={() => void onSavePlanB()}
-          >
-            Enregistrer
-          </button>
         </div>
       </div>
 

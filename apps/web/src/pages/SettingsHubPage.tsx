@@ -49,22 +49,27 @@ const groups: readonly Group[] = [
     ],
   },
   {
-    title: 'Partage et alertes',
+    title: 'Confidentialité et partage',
     rows: [
       {
         label: 'Confidentialité',
         to: '/parametres/confidentialite',
         icon: <ShieldCheckIcon size={size} />,
       },
+    ],
+  },
+  {
+    title: 'Préférences',
+    rows: [
       { label: 'Notifications', to: '/parametres/notifications', icon: <BellIcon size={size} /> },
+      { label: 'Affichage', to: '/parametres/affichage', icon: <SunIcon size={size} /> },
     ],
   },
   {
     title: 'Mes données et l’étude',
     rows: [
       { label: 'Mes données', to: '/parametres/donnees', icon: <LockIcon size={size} /> },
-      { label: 'Étude', to: '/etude', icon: <BookOpenIcon size={size} /> },
-      { label: 'Affichage', to: '/parametres/affichage', icon: <SunIcon size={size} /> },
+      { label: 'Participation à l’étude', to: '/etude', icon: <BookOpenIcon size={size} /> },
     ],
   },
   {

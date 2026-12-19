@@ -270,6 +270,33 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.web-subnav ul[data-fade-end='true'] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+
+.web-subnav ul[data-fade-start='true'][data-fade-end='false'] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+
+.web-subnav ul[data-fade-start='true'][data-fade-end='true'] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
+}
+
 .web-subnav ul::-webkit-scrollbar {
   display: none;
 }
@@ -352,4 +379,28 @@
   .web-shell:has(.web-nav) {
     --m-undo-offset: 64px;
   }
+}
+
+.sk-summary {
+  margin: 8px 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.more-details {
+  margin: 12px 0;
+}
+
+.more-details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--soft, var(--web-soft));
+}
+
+/* Refuser l'étude pèse autant visuellement que l'accepter : même largeur, même hauteur. */
+.study-decline button {
+  width: 100%;
 }

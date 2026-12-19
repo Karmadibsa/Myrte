@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { LoadingState } from '@myrte/ui';
 import { getSessionHistory } from '@myrte/database';
 import { supabase } from '../lib/supabase';
@@ -82,11 +81,6 @@ export function BilanPage() {
       ) : null}
       {data ? <WeeklyBars bars={buildWeeklyBars(data, today)} /> : null}
       {data ? <CompanyCompare comparison={buildCompanyComparison(data, 28, today)} /> : null}
-      <p>
-        <Link to="/suivi/bilans">Bilans de la semaine</Link> ·{' '}
-        <Link to="/suivi/tendances">Tendances</Link> ·{' '}
-        <Link to="/suivi/historique">Historique</Link>
-      </p>
     </section>
   );
 }

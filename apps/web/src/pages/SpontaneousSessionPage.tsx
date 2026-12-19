@@ -984,6 +984,9 @@ function AccountSpontaneousSessionPage() {
                 }
               />
             </label>
+            {Number(formDraft.distance) >= 1000 ? (
+              <small> soit {(Number(formDraft.distance) / 1000).toLocaleString('fr-FR')} km</small>
+            ) : null}
           </p>
           <p>
             <label>
@@ -1000,6 +1003,9 @@ function AccountSpontaneousSessionPage() {
                 }
               />
             </label>
+          </p>
+          <p>
+            <small>−5 : très pénible · 0 : neutre · +5 : très agréable.</small>
           </p>
           <button
             type="submit"

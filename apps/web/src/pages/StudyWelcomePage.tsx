@@ -43,7 +43,7 @@ export function StudyWelcomePage() {
           })
         }
       />
-      <p>
+      <p className="study-decline">
         <button
           type="button"
           className="quiet"

@@ -1,13 +1,41 @@
 import type { FeedbackKind, FeedbackSeverity } from '@myrte/database';
 
 export const WEB_FEEDBACK_CATEGORIES = [
-  'Plan B & Carte du jour',
-  'Suivi & Sankey',
-  'Cercle & partages',
-  'Compte & confidentialité',
-  'Mobile / lisibilité',
+  'Aujourd’hui et Plan B',
+  'Bilan et suivi des activités',
+  'Cercle et partages',
+  'Compte et confidentialité',
+  'Mobile et lisibilité',
   'Autre',
 ] as const;
+
+/** Zone la plus probable d'après l'écran où se trouve la personne. */
+export function guessFeedbackCategory(routePath: string): (typeof WEB_FEEDBACK_CATEGORIES)[number] {
+  const [today, tracking, circle, account, , other] = WEB_FEEDBACK_CATEGORIES;
+  const starts = (...prefixes: string[]) => prefixes.some((p) => routePath.startsWith(p));
+  if (starts('/accueil', '/semaine', '/seances')) return today;
+  if (starts('/suivi')) return tracking;
+  if (starts('/cercle', '/objectifs')) return circle;
+  if (starts('/reglages', '/profil', '/parametres', '/etude', '/onboarding', '/bienvenue'))
+    return account;
+  return other;
+}
+
+/** Retire requête, ancre et identifiants : seul l'écran (ex. /seances/:id) est transmis. */
+export function sanitizeRoutePath(routePath: string): string {
+  const path = routePath.split(/[?#]/)[0] ?? '';
+  return (
+    path
+      .split('/')
+      .map((segment) =>
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment) ||
+        /^[0-9a-f]{24,}$/i.test(segment)
+          ? ':id'
+          : segment,
+      )
+      .join('/') || '/'
+  );
+}
 
 export const WEB_FEEDBACK_SEVERITIES: ReadonlyArray<{
   value: FeedbackSeverity;

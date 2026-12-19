@@ -7,6 +7,10 @@ import { publicErrorMessage } from '../lib/user-errors';
 import { buildSessionFlowSankey } from './flow-sankey';
 
 const WINDOWS = [14, 28, 90] as const;
+/** En dessous, le diagramme complet n'apporte rien : on montre des chiffres simples. */
+const SPARSE_THRESHOLD = 3;
+
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
 export type SankeyFilter = { selectedId: string | null; days: number };
 
@@ -49,6 +53,13 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
 
   const layout = summary ? buildSessionFlowSankey(summary) : null;
   const selectedNode = layout?.nodes.find((node) => node.id === selectedId) ?? null;
+  const sparse = !!layout && layout.hasData && layout.totalSessions < SPARSE_THRESHOLD;
+  const outcomes = layout ? layout.nodes.filter((node) => node.column === 2) : [];
+  const summaryText = layout
+    ? `${plural(layout.totalSessions, 'séance', 'séances')} sur ${days} jours : ${outcomes
+        .map((node) => `${node.count} ${node.label.toLowerCase()}`)
+        .join(', ')}.`
+    : '';
 
   return (
     <section className="sk-card" aria-labelledby="sankey-flow-title">
@@ -87,8 +98,21 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
       ) : null}
 
       {!loading && !error && layout && layout.hasData ? (
+        <p className="sk-summary" data-testid="sankey-summary">
+          {summaryText}
+        </p>
+      ) : null}
+
+      {sparse ? (
+        <p className="muted">
+          Votre bilan s’enrichira au fil de vos séances. Le diagramme complet apparaît à partir de{' '}
+          {SPARSE_THRESHOLD} séances.
+        </p>
+      ) : null}
+
+      {!loading && !error && layout && layout.hasData ? (
         <>
-          <div className="sk-scroll">
+          <div className="sk-scroll" hidden={sparse}>
             <svg
               className="sk-svg"
               viewBox={`0 0 ${layout.width} ${layout.height}`}
@@ -161,9 +185,9 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
             ))}
           </ul>
 
-          <p className="sk-caption" aria-live="polite">
+          <p className="sk-caption" hidden={sparse} aria-live="polite">
             {selectedNode
-              ? `${selectedNode.label} : ${selectedNode.count} séance${selectedNode.count > 1 ? 's' : ''} (${Math.round((selectedNode.count / layout.totalSessions) * 100)} % du total). Cliquez à nouveau pour tout afficher.`
+              ? `${selectedNode.label} : ${plural(selectedNode.count, 'séance', 'séances')}${layout.totalSessions >= 10 ? ` (${Math.round((selectedNode.count / layout.totalSessions) * 100)} % du total)` : ''}. Cliquez à nouveau pour tout afficher.`
               : 'Touchez ou cliquez sur une étape du diagramme pour mettre son trajet en évidence.'}
           </p>
         </>
