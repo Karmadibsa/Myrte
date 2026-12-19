@@ -481,7 +481,8 @@ function FollowUp({ s }: { s: SessionRecord }): JSX.Element {
   const [why, setWhy] = useState<Obstacle | null>(null);
   const [how, setHow] = useState<AdaptationType | null>('reduced_duration');
   const [aMins, setAMins] = useState(Math.max(10, Math.round(s.plannedMinutes * 0.6)));
-  const [cf, setCf] = useState(false);
+  const [cfAnswer, setCfAnswer] = useState<string | null>(null);
+  const cf = cfAnswer === 'cancelled';
   const undo = (): void =>
     apply((st) => revertSessionToPlanned(st, s.id), {
       toast: 'Séance remise à faire',
@@ -578,10 +579,29 @@ function FollowUp({ s }: { s: SessionRecord }): JSX.Element {
             label="Durée réelle"
           />
         </div>
-        <label className="check">
-          <input type="checkbox" checked={cf} onChange={(e) => setCf(e.target.checked)} />
-          <span>Sans cette adaptation, j’aurais probablement annulé ma séance</span>
-        </label>
+        <fieldset className="field">
+          <legend>
+            Sans cette possibilité d’adaptation, qu’auriez-vous probablement fait ? (facultatif)
+          </legend>
+          {[
+            ['as_planned', 'Réalisé la séance comme prévu'],
+            ['adapted_other', 'Adapté la séance autrement'],
+            ['postponed', 'Reporté la séance'],
+            ['cancelled', 'Annulé la séance'],
+            ['unknown', 'Je ne sais pas'],
+            ['no_answer', 'Je préfère ne pas répondre'],
+          ].map(([value, label]) => (
+            <label key={value} className="check">
+              <input
+                type="radio"
+                name="counterfactual"
+                checked={cfAnswer === value}
+                onChange={() => setCfAnswer(value ?? null)}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </fieldset>
         <div className="row-btns">
           <button type="button" className="btn soft" onClick={() => setMode('ask')}>
             Retour

@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { activateSessionPlanB, setSessionPlanB } from '@myrte/database';
+import {
+  activateSessionPlanB,
+  COUNTERFACTUAL_ANSWERS,
+  setSessionPlanB,
+  type CounterfactualAnswer,
+} from '@myrte/database';
+import { formatPlanned, formatPlannedWeek } from '../lib/format-planned';
 import { DAY_CONDITIONS, toggleDayCondition, type DayCondition } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -9,6 +15,8 @@ export interface HomePlanBSession {
   planned_date: string | null;
   planned_time: string | null;
   planned_week_start: string | null;
+  activity_label?: string | undefined;
+  plan_b_description?: string | null | undefined;
 }
 
 interface HomePlanBCardProps {
@@ -17,9 +25,9 @@ interface HomePlanBCardProps {
 }
 
 export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
-  const [planBText, setPlanBText] = useState('');
+  const [planBText, setPlanBText] = useState(session.plan_b_description ?? '');
   const [dayConditions, setDayConditions] = useState<DayCondition[]>([]);
-  const [counterfactualSaved, setCounterfactualSaved] = useState(false);
+  const [counterfactual, setCounterfactual] = useState<CounterfactualAnswer | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +49,7 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
         sessionId: session.id,
         dayConditions,
         markCompleted: true,
-        counterfactualSaved,
+        counterfactualAnswer: counterfactual,
       });
       if (result.error) throw result.error;
       setStatus('Plan B activé et séance comptée comme adaptée.');
@@ -59,8 +67,12 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
         <span className="planb-badge">Plan B à portée de main</span>
         <h2 id="home-planb-title">Adapter la prochaine séance sans culpabiliser</h2>
         <p className="muted">
-          Séance cible : {session.planned_date ?? session.planned_week_start}{' '}
-          {session.planned_time ? `à ${session.planned_time.slice(0, 5)}` : ''}
+          {session.activity_label ? `${session.activity_label} · ` : ''}
+          {session.planned_date
+            ? formatPlanned(session.planned_date, session.planned_time)
+            : session.planned_week_start
+              ? formatPlannedWeek(session.planned_week_start)
+              : 'Jour libre'}
         </p>
       </div>
 
@@ -97,15 +109,26 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
         </div>
       </fieldset>
 
-      <label className="planb-check">
-        <input
-          type="checkbox"
-          checked={counterfactualSaved}
-          disabled={busy}
-          onChange={(e) => setCounterfactualSaved(e.target.checked)}
-        />
-        <span>Sans ce Plan B, j’aurais probablement abandonné cette séance</span>
-      </label>
+      <fieldset className="planb-fieldset">
+        <legend>
+          Sans cette possibilité d’adaptation, qu’auriez-vous probablement fait ? (facultatif)
+        </legend>
+        {COUNTERFACTUAL_ANSWERS.map((item) => (
+          <label key={item.value} className="planb-check">
+            <input
+              type="radio"
+              name="counterfactual"
+              checked={counterfactual === item.value}
+              disabled={busy}
+              onChange={() => setCounterfactual(item.value)}
+            />
+            <span>{item.label}</span>
+          </label>
+        ))}
+        <p className="muted">
+          C’est une déclaration de votre part, pas une preuve que la séance a été sauvée.
+        </p>
+      </fieldset>
 
       {error ? <p role="alert">{error}</p> : null}
       {status ? <p role="status">{status}</p> : null}

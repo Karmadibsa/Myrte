@@ -4,12 +4,15 @@ export type HomeSummary = {
   today: string;
   planned_next: Array<{
     id: string;
+    activity_label?: string;
+    plan_b_description?: string | null;
     planned_date: string | null;
     planned_time: string | null;
     planned_week_start: string | null;
   }>;
   pending_results: Array<{
     id: string;
+    activity_label?: string;
     planned_date: string;
     planned_time: string | null;
   }>;

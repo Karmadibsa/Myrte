@@ -693,6 +693,7 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -722,6 +723,7 @@ export type Database = {
           actual_duration_minutes?: number | null;
           actual_started_at?: string | null;
           client_request_id?: string | null;
+          counterfactual_answer?: string | null;
           counterfactual_saved?: boolean;
           created_at?: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -751,6 +753,7 @@ export type Database = {
           actual_duration_minutes?: number | null;
           actual_started_at?: string | null;
           client_request_id?: string | null;
+          counterfactual_answer?: string | null;
           counterfactual_saved?: boolean;
           created_at?: string;
           current_planning_state?: Database['public']['Enums']['planning_state'];
@@ -1315,7 +1318,7 @@ export type Database = {
       };
       activate_session_plan_b: {
         Args: {
-          p_counterfactual_saved?: boolean;
+          p_counterfactual_answer?: string;
           p_day_conditions?: string[];
           p_mark_completed?: boolean;
           p_session_id: string;

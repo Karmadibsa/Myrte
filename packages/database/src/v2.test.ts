@@ -38,13 +38,13 @@ describe('V2 database RPC wrappers', () => {
       sessionId: 'sess-1',
       dayConditions: ['fatigue', 'weather'],
       markCompleted: true,
-      counterfactualSaved: true,
+      counterfactualAnswer: 'cancelled',
     });
     expect(rpc).toHaveBeenCalledWith('activate_session_plan_b', {
       p_session_id: 'sess-1',
       p_day_conditions: ['fatigue', 'weather'],
       p_mark_completed: true,
-      p_counterfactual_saved: true,
+      p_counterfactual_answer: 'cancelled',
     });
   });
 
@@ -56,7 +56,7 @@ describe('V2 database RPC wrappers', () => {
       p_session_id: 'sess-2',
       p_day_conditions: null,
       p_mark_completed: false,
-      p_counterfactual_saved: false,
+      p_counterfactual_answer: null,
     });
   });
 
