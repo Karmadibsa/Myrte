@@ -8,6 +8,8 @@ import { usePrivateRead } from '../lib/usePrivateRead';
 import { requireHistoryRows, type HistoryRow } from '../history/read-contract';
 import { SessionFlowSankey, type SankeyFilter } from '../trends/SessionFlowSankey';
 import { sessionsForFlowNode } from '../trends/flow-filter';
+import { CompanyCompare } from '../trends/CompanyCompare';
+import { buildCompanyComparison } from '../trends/company-compare';
 import { WeeklyBars } from '../trends/WeeklyBars';
 import { buildWeeklyBars, todayInZone } from '../trends/weekly-bars';
 
@@ -79,6 +81,7 @@ export function BilanPage() {
         </p>
       ) : null}
       {data ? <WeeklyBars bars={buildWeeklyBars(data, today)} /> : null}
+      {data ? <CompanyCompare comparison={buildCompanyComparison(data, 28, today)} /> : null}
       <p>
         <Link to="/suivi/bilans">Bilans de la semaine</Link> ·{' '}
         <Link to="/suivi/tendances">Tendances</Link> ·{' '}

@@ -1927,6 +1927,13 @@ export type Database = {
           was_moved: boolean;
         }[];
       };
+      set_my_session_company: {
+        Args: {
+          p_session_id: string;
+          p_company: Database['public']['Enums']['session_company'];
+        };
+        Returns: undefined;
+      };
       get_my_session_flow_summary: { Args: { p_days?: number }; Returns: Json };
       get_my_session_history: {
         Args: { p_limit?: number };
@@ -1942,6 +1949,7 @@ export type Database = {
           result_status: Database['public']['Enums']['session_result_status'];
           session_id: string;
           was_moved: boolean;
+          company: Database['public']['Enums']['session_company'] | null;
         }[];
       };
       get_my_session_sharing_overrides: {
@@ -2727,6 +2735,7 @@ export type Database = {
       planning_state: 'scheduled' | 'to_place' | 'none';
       practice_change_source: 'onboarding' | 'settings' | 'weekly_review' | 'trend_adjustment';
       reason_priority: 'primary' | 'secondary';
+      session_company: 'solo' | 'duo' | 'group';
       session_origin: 'planned' | 'spontaneous';
       session_result_status:
         | 'completed_as_planned'
@@ -2894,6 +2903,7 @@ export const Constants = {
       planning_state: ['scheduled', 'to_place', 'none'],
       practice_change_source: ['onboarding', 'settings', 'weekly_review', 'trend_adjustment'],
       reason_priority: ['primary', 'secondary'],
+      session_company: ['solo', 'duo', 'group'],
       session_origin: ['planned', 'spontaneous'],
       session_result_status: [
         'completed_as_planned',

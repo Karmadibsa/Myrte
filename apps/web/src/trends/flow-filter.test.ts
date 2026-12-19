@@ -13,6 +13,7 @@ const row = (over: Partial<HistoryRow>): HistoryRow => ({
   feeling_score: null,
   was_moved: false,
   reason_labels: [],
+  company: null,
   ...over,
 });
 

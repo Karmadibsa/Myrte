@@ -12,6 +12,7 @@ export type HistoryRow = {
   feeling_score: number | null;
   was_moved: boolean;
   reason_labels: string[];
+  company: 'solo' | 'duo' | 'group' | null;
 };
 
 function actualIsoDay(value: unknown): boolean {
@@ -57,6 +58,7 @@ export function requireHistoryRows(value: unknown): HistoryRow[] {
       !nullablePositiveInteger(item.distance_meters) ||
       !nullableFeeling(item.feeling_score) ||
       typeof item.was_moved !== 'boolean' ||
+      (item.company !== null && !['solo', 'duo', 'group'].includes(String(item.company))) ||
       !Array.isArray(item.reason_labels) ||
       !item.reason_labels.every(
         (label: unknown) => typeof label === 'string' && Boolean(label.trim()),
