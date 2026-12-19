@@ -44,7 +44,7 @@ export function parseOnboardingSubmission(draft: OnboardingDraft, timezone: stri
   }
   return onboardingSchema.safeParse({
     displayName: draft.displayName,
-    socialHandle: draft.socialHandle.trim() || undefined,
+    // L'identifiant social n'est plus demandé ici (Cercle) : on ignore un ancien brouillon.
     currentSituation: draft.currentSituation,
     whyText: draft.whyText || undefined,
     goalText: draft.goalText || undefined,

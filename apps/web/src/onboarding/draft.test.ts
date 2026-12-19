@@ -67,12 +67,13 @@ describe('resumable onboarding draft', () => {
         'Europe/Paris',
       ).success,
     ).toBe(false);
+    // Un ancien brouillon avec un identifiant invalide ne bloque plus l'inscription.
     expect(
       parseOnboardingSubmission({ ...draft, socialHandle: 'a&b' }, 'Europe/Paris').success,
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("normalizes handle and preserves the user's texts when valid", () => {
+  it("ignores a legacy handle and preserves the user's texts when valid", () => {
     const draft = {
       ...chosen,
       displayName: ' Sam ',
@@ -83,7 +84,7 @@ describe('resumable onboarding draft', () => {
     const result = parseOnboardingSubmission(draft, 'Europe/Paris');
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.socialHandle).toBe('sam_test');
+      expect(result.data.socialHandle).toBeUndefined();
       expect(result.data.whyText).toBe(draft.whyText);
     }
   });

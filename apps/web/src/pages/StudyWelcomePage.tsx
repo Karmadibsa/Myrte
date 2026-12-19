@@ -39,7 +39,8 @@ export function StudyWelcomePage() {
         Si vous participez, un premier questionnaire (J0) vous est proposé juste après votre profil.
         Il garde le reste de l’application fermé tant qu’il n’est pas envoyé. Vous pouvez y renoncer
         à tout moment : l’étude s’arrête, vous gardez Myrte, et vous choisissez de supprimer vos
-        données ou de les garder anonymisées.
+        données ou de les garder sous un code, sans votre nom (elles ne sont alors pas totalement
+        anonymes).
       </p>
       <StudyEnrollment
         onJoined={() =>
