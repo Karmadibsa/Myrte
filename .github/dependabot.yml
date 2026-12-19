@@ -1,0 +1,20 @@
+# Mises à jour de dépendances (WWCDB-004). Hebdomadaires et groupées pour limiter le bruit.
+# Les alertes de sécurité Dependabot doivent aussi être activées dans les réglages du dépôt.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    target-branch: dev
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: dev

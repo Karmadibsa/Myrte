@@ -231,3 +231,35 @@ export async function joinWaitlist(
 export async function leaveWaitlist(client: SupabaseClient, token: string) {
   return client.functions.invoke('waitlist', { body: { action: 'leave', token } });
 }
+
+export async function notifyAdminWaitlistOpen(client: SupabaseClient) {
+  return client.rpc('admin_notify_waitlist_open');
+}
+
+export async function setAdminWaitlistRetention(client: SupabaseClient, days: number) {
+  return client.rpc('admin_set_waitlist_retention', { p_days: days });
+}
+
+export type AdminContractAdherence = {
+  context_breakdown_available: boolean;
+  weeks: Array<{
+    week_index: number;
+    participants: number;
+    done: number;
+    initial_contract: number;
+    active_contract: number;
+    a_initial: number | null;
+    a_actif: number | null;
+  }>;
+  participants: Array<{
+    participant_code: string;
+    week_index: number;
+    paused: boolean;
+    a_initial: number | null;
+    a_actif: number | null;
+  }>;
+};
+
+export async function getAdminContractAdherence(client: SupabaseClient) {
+  return client.rpc('admin_contract_adherence');
+}
