@@ -76,6 +76,7 @@ test.describe('Circle invite deep links and first login', () => {
 
     await expect(page).toHaveURL(/\/onboarding$/);
     await page.getByLabel('Nom ou pseudo').fill('Test invitation');
+    await page.getByLabel('Situation actuelle').selectOption('irregular');
     await page.getByRole('button', { name: 'Continuer' }).click();
 
     await expect(page).toHaveURL(/\/cercle$/);
