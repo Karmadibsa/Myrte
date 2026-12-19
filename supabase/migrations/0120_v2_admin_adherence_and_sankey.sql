@@ -149,4 +149,7 @@ begin
 end;
 $$;
 
+revoke all on function public.admin_group_sankey() from public, anon;
+grant execute on function public.admin_group_sankey() to authenticated;
+
 commit;
