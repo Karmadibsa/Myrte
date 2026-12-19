@@ -132,6 +132,11 @@ function AccountCircle({ userId }: { userId: string }) {
   >([]);
   const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState(inviteTokenFromHash);
+  // Une invitation reçue ouvre tout de suite le volet « Ajouter un ami ».
+  const [addOpen, setAddOpen] = useState(() => inviteTokenFromHash() !== '');
+  useEffect(() => {
+    if (inviteToken) setAddOpen(true);
+  }, [inviteToken]);
   const [busy, setBusy] = useState(false);
   const undo = useUndo();
   const [hiddenInviteIds, setHiddenInviteIds] = useState<string[]>([]);
@@ -558,7 +563,11 @@ function AccountCircle({ userId }: { userId: string }) {
           )}
         </section>
 
-        <details className="circle-card circle-add">
+        <details
+          className="circle-card circle-add"
+          open={addOpen}
+          onToggle={(event) => setAddOpen(event.currentTarget.open)}
+        >
           <summary>Ajouter un ami</summary>
           <section className="circle-card" aria-labelledby="private-invite-title">
             <h2 id="private-invite-title">Invitation privée</h2>
