@@ -1950,6 +1950,7 @@ export type Database = {
           session_id: string;
           was_moved: boolean;
           company: Database['public']['Enums']['session_company'] | null;
+          used_plan_b: boolean;
         }[];
       };
       get_my_session_sharing_overrides: {

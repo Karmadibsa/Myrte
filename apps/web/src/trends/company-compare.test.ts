@@ -14,6 +14,7 @@ const row = (over: Partial<HistoryRow>): HistoryRow => ({
   was_moved: false,
   reason_labels: [],
   company: null,
+  used_plan_b: false,
   ...over,
 });
 

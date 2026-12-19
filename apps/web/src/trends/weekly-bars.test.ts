@@ -13,6 +13,7 @@ const row = (day: string, status: HistoryRow['result_status']): HistoryRow => ({
   feeling_score: null,
   was_moved: false,
   company: null,
+  used_plan_b: false,
   reason_labels: [],
 });
 

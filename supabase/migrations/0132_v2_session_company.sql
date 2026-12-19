@@ -44,7 +44,8 @@ revoke all on function public.set_my_session_company(uuid,public.session_company
 grant execute on function public.set_my_session_company(uuid,public.session_company)
   to authenticated;
 
--- La projection d'historique gagne une colonne : on la recrée (le type de retour change).
+-- La projection d'historique gagne deux colonnes (company, et used_plan_b pour que le filtre
+-- du Sankey distingue Plan B et adaptées) : on la recrée (le type de retour change).
 drop function public.get_my_session_history(integer);
 
 
@@ -63,7 +64,8 @@ returns table(
   was_moved boolean,
   reason_labels text[],
   result_recorded_at timestamptz,
-  company public.session_company
+  company public.session_company,
+  used_plan_b boolean
 )
 language plpgsql
 stable
@@ -125,7 +127,8 @@ begin
       '{}'::text[]
     ),
     s.result_recorded_at,
-    s.company
+    s.company,
+    s.used_plan_b
   from public.sessions s
   join public.activity_types a
     on a.id=coalesce(s.actual_activity_type_id,s.activity_type_id)
