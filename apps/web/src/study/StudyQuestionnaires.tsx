@@ -64,7 +64,7 @@ export function StudyQuestionnaires() {
       ) : null}
       {data && !due ? <p>Aucun questionnaire à remplir pour le moment.</p> : null}
       {data && data.completed.length > 0 ? (
-        <ul>
+        <ul className="raw-list study-done">
           {data.completed.map((row) => (
             <li key={row.milestone}>
               {QUESTIONNAIRE_LABEL[row.kind].title}, envoyé le{' '}
