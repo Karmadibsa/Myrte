@@ -1,5 +1,9 @@
-import { useCallback } from 'react';
-import { getAdminWaitlistOverview, type AdminWaitlistOverview } from '@myrte/database';
+import { useCallback, useState } from 'react';
+import {
+  getAdminWaitlistOverview,
+  notifyAdminWaitlistOpen,
+  type AdminWaitlistOverview,
+} from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 
@@ -19,6 +23,27 @@ export function WaitlistPage() {
     return value;
   }, []);
   const { phase, data, error, retry } = useAdminRead(load, 'waitlist');
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function notify() {
+    setBusy(true);
+    setNotice(null);
+    const result = await notifyAdminWaitlistOpen(supabase);
+    setBusy(false);
+    setConfirming(false);
+    if (result.error) {
+      setNotice(
+        result.error.message === 'signup_closed'
+          ? 'La création de compte est fermée : rouvre-la dans Modération avant de prévenir.'
+          : 'Impossible de mettre les messages en file. Réessaie.',
+      );
+      return;
+    }
+    setNotice(`${String(result.data)} message(s) mis en file d’envoi.`);
+    retry();
+  }
 
   return (
     <section aria-labelledby="waitlist-title">
@@ -52,10 +77,27 @@ export function WaitlistPage() {
                 </li>
               ))}
             </ul>
-            <p>
-              L’envoi du message d’ouverture arrive avec la file d’e-mails (Resend) : il n’y a pas
-              encore de bouton « Prévenir l’ouverture » ici.
-            </p>
+            {data.not_notified > 0 ? (
+              confirming ? (
+                <p>
+                  Envoyer le message d’ouverture à {data.not_notified} personne(s) ?{' '}
+                  <button type="button" disabled={busy} onClick={() => void notify()}>
+                    Confirmer l’envoi
+                  </button>{' '}
+                  <button type="button" onClick={() => setConfirming(false)}>
+                    Annuler
+                  </button>
+                </p>
+              ) : (
+                <p>
+                  <button type="button" onClick={() => setConfirming(true)}>
+                    Prévenir l’ouverture
+                  </button>{' '}
+                  Possible seulement quand la création de compte est ouverte.
+                </p>
+              )
+            ) : null}
+            {notice ? <p role="status">{notice}</p> : null}
             <table>
               <thead>
                 <tr>
