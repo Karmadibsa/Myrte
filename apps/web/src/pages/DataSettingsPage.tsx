@@ -7,12 +7,13 @@ import { isValidPersonalExport } from '../data-export/validate';
 import { visibleAccountState } from '../lib/account-state';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { supabase } from '../lib/supabase';
+import { buildReadableExport } from '../data-export/readable';
 import { toPublicActionError, type PublicActionError } from '../lib/user-errors';
 import { getLocalDataRisk, type LocalDataRisk } from '../offline/local-data-risk';
 import { LOCAL_QUEUE_CHANGED_EVENT } from '../offline/queue-events';
 
-function downloadJson(filename: string, payload: unknown) {
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+function downloadFile(filename: string, content: string, type: string) {
+  const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -28,9 +29,13 @@ function downloadJson(filename: string, payload: unknown) {
   }
 }
 
+function downloadJson(filename: string, payload: unknown) {
+  downloadFile(filename, JSON.stringify(payload, null, 2), 'application/json');
+}
+
 type DataView = {
   userId: string | null;
-  busy: 'server' | 'local' | null;
+  busy: 'server' | 'readable' | 'local' | null;
   error: PublicActionError | null;
   status: string | null;
   localRisk: LocalDataRisk | null;
@@ -156,7 +161,7 @@ function ScopedDataSettingsPage() {
     }
   }
 
-  async function performExport(kind: 'server' | 'local') {
+  async function performExport(kind: 'server' | 'readable' | 'local') {
     if (!userId || busy || actionLockRef.current) return;
     const owner = userId;
     const generation = generationRef.current;
@@ -172,7 +177,7 @@ function ScopedDataSettingsPage() {
     try {
       if (!(await isStillSameAccount(owner, generation, token)))
         throw new Error('data_export_account_changed');
-      if (kind === 'server') {
+      if (kind === 'server' || kind === 'readable') {
         const result = await exportMyData(supabase);
         if (generationRef.current !== generation || activeUserRef.current !== owner) return;
         if (result.error) throw result.error;
@@ -190,10 +195,14 @@ function ScopedDataSettingsPage() {
           authSessionRef.current?.access_token !== token
         )
           return;
-        downloadJson(
-          `myrte-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`,
-          result.data,
-        );
+        const day = new Date().toISOString().slice(0, 10);
+        if (kind === 'readable')
+          downloadFile(
+            `myrte-mes-donnees-${day}.html`,
+            buildReadableExport(result.data),
+            'text/html',
+          );
+        else downloadJson(`myrte-mes-donnees-${day}.json`, result.data);
         commit(owner, generation, (previous) => ({
           ...previous,
           status: 'Export du compte généré dans votre navigateur.',
@@ -245,6 +254,15 @@ function ScopedDataSettingsPage() {
         disabled={busy !== null || !userId}
       >
         {busy === 'server' ? 'Préparation…' : 'Télécharger mon export JSON'}
+      </button>
+
+      <button
+        type="button"
+        className="btn-ghost"
+        onClick={() => void performExport('readable')}
+        disabled={busy !== null || !userId}
+      >
+        {busy === 'readable' ? 'Préparation…' : 'Télécharger une version lisible (page web)'}
       </button>
 
       <h2>Exporter mes saisies locales</h2>

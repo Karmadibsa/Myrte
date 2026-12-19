@@ -11,6 +11,7 @@ import { visibleAccountState } from '../lib/account-state';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { BlockedPeople } from '../social/BlockedPeople';
 import {
   requireSharingPresets,
   resolvedSharingPermission,
@@ -340,6 +341,7 @@ function ScopedPrivacySettingsPage() {
           individuelles. Aucun changement n’est appliqué avant la confirmation du serveur.
         </small>
       </p>
+      <BlockedPeople />
     </section>
   );
 }

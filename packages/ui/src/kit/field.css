@@ -130,6 +130,27 @@
   color: var(--soft);
 }
 
+.mv .k-reveal {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--now-line);
+  font: 650 15px/1.3 var(--f-body);
+  cursor: pointer;
+}
+
+.mv .k-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .mv .k-hint {
   margin: 4px 0 0;
   font: 400 13px/1.4 var(--f-body);

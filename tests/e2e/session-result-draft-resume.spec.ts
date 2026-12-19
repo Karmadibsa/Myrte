@@ -264,7 +264,7 @@ test.describe('recovering a per-session result draft', () => {
       // dans les deux cas le formulaire est bloqué.
       await expect(
         page.getByText(
-          /Un résultat de cette séance est déjà en attente de synchronisation|Un résultat existe déjà sur cet appareil/,
+          /Enregistré sur cet appareil — synchronisation en attente|Un résultat de cette séance est déjà en attente de synchronisation|Un résultat existe déjà sur cet appareil/,
         ),
       ).toBeVisible();
       // Le formulaire bloqué n'offre plus de bouton d'envoi : aucun doublon possible.

@@ -11,11 +11,18 @@ import { requireHistoryRows, type HistoryRow } from '../history/read-contract';
 
 type Row = HistoryRow;
 
-type ResultFilter = 'all' | 'done' | 'cancelled';
+type ResultFilter = 'all' | 'done' | 'adapted' | 'cancelled';
+
+const resultFilterLabel: Record<Exclude<ResultFilter, 'all'>, string> = {
+  done: 'Réalisées',
+  adapted: 'Adaptées',
+  cancelled: 'Annulées',
+};
 
 const resultFilterOptions = [
   { id: 'all', label: 'Toutes' },
   { id: 'done', label: 'Réalisées' },
+  { id: 'adapted', label: 'Adaptées' },
   { id: 'cancelled', label: 'Annulées' },
 ] as const;
 
@@ -84,7 +91,10 @@ export function HistoryPage() {
     () =>
       (rows ?? []).filter(
         (row) =>
-          (result === 'all' || (result === 'cancelled') === (row.result_status === 'cancelled')) &&
+          (result === 'all' ||
+            (result === 'adapted'
+              ? row.result_status === 'completed_adapted'
+              : (result === 'cancelled') === (row.result_status === 'cancelled'))) &&
           (activity === '' || row.activity_label === activity),
       ),
     [rows, result, activity],
@@ -144,10 +154,10 @@ export function HistoryPage() {
                     <button
                       type="button"
                       className="filter-chip"
-                      aria-label={`Retirer le filtre ${result === 'done' ? 'Réalisées' : 'Annulées'}`}
+                      aria-label={`Retirer le filtre ${resultFilterLabel[result]}`}
                       onClick={() => changeResult('all')}
                     >
-                      {result === 'done' ? 'Réalisées' : 'Annulées'}
+                      {resultFilterLabel[result]}
                       <XIcon size={14} />
                     </button>
                   </li>

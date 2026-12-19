@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openAddFriend, openBlocked } from './circle-helpers';
+import { openAddFriend } from './circle-helpers';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 
@@ -24,14 +24,14 @@ test.describe('Circle block privacy', () => {
     page,
   }) => {
     await login(page, 'ptest07@myrte.local');
-    await page.goto('/cercle');
+    await page.goto('/parametres/confidentialite');
 
-    await openBlocked(page);
     const blockedForPeer = page.locator('section[aria-labelledby="blocked-title"]');
     await expect(blockedForPeer).toBeVisible();
     await expect(blockedForPeer).toContainText('Vous n’avez bloqué personne.');
     await expect(blockedForPeer).not.toContainText('Malo Test');
 
+    await page.goto('/cercle');
     await openAddFriend(page);
     await page.getByLabel('Identifiant exact').fill('ptest06');
     await page.getByRole('button', { name: 'Envoyer une demande' }).click();
@@ -43,9 +43,8 @@ test.describe('Circle block privacy', () => {
     await logout(page);
 
     await login(page, 'ptest06@myrte.local');
-    await page.goto('/cercle');
+    await page.goto('/parametres/confidentialite');
 
-    await openBlocked(page);
     const blockedForOwner = page.locator('section[aria-labelledby="blocked-title"]');
     await expect(blockedForOwner).toContainText('Zoé Test');
     await blockedForOwner.getByRole('button', { name: 'Débloquer' }).click();

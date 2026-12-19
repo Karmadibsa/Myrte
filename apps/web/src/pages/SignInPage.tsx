@@ -18,6 +18,8 @@ export function SignInPage() {
   const [pending, setPending] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [emailError, setEmailError] = useState<string | undefined>();
+  const [passwordError, setPasswordError] = useState<string | undefined>();
 
   const locationState = location.state as LocationState | null;
   const destination = safePostAuthDestination(locationState?.from);
@@ -26,9 +28,14 @@ export function SignInPage() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setEmailError(undefined);
+    setPasswordError(undefined);
     const parsed = signInSchema.safeParse({ email: email.trim(), password });
     if (!parsed.success) {
-      setError('Vérifiez votre adresse e-mail et votre mot de passe.');
+      const badEmail = !signInSchema.shape.email.safeParse(email.trim()).success;
+      if (badEmail) setEmailError('Saisissez une adresse e-mail valide.');
+      else setPasswordError('Saisissez votre mot de passe.');
+      document.getElementById(badEmail ? 'email' : 'password')?.focus();
       return;
     }
     if (pending) return;
@@ -64,6 +71,7 @@ export function SignInPage() {
             autoComplete="email"
             value={email}
             onChange={setEmail}
+            {...(emailError ? { error: emailError } : {})}
           />
           <TextFieldRow
             id="password"
@@ -72,6 +80,7 @@ export function SignInPage() {
             autoComplete="current-password"
             value={password}
             onChange={setPassword}
+            {...(passwordError ? { error: passwordError } : {})}
           />
         </FormGroup>
         {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}

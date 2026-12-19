@@ -14,6 +14,8 @@ export function SignUpPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [emailError, setEmailError] = useState<string | undefined>();
+  const [passwordError, setPasswordError] = useState<string | undefined>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -23,9 +25,14 @@ export function SignUpPage() {
     event.preventDefault();
     setError(null);
     setStatus(null);
+    setEmailError(undefined);
+    setPasswordError(undefined);
     const parsed = signUpSchema.safeParse({ email, password });
     if (!parsed.success) {
-      setError('Utilisez une adresse e-mail valide et un mot de passe d’au moins 10 caractères.');
+      const badEmail = !signUpSchema.shape.email.safeParse(email).success;
+      if (badEmail) setEmailError('Saisissez une adresse e-mail valide.');
+      else setPasswordError('Choisissez un mot de passe d’au moins 10 caractères.');
+      document.getElementById(badEmail ? 'signup-email' : 'signup-password')?.focus();
       return;
     }
     if (pending) return;
@@ -65,6 +72,7 @@ export function SignUpPage() {
             autoComplete="email"
             value={email}
             onChange={setEmail}
+            {...(emailError ? { error: emailError } : {})}
           />
           <TextFieldRow
             id="signup-password"
@@ -73,6 +81,7 @@ export function SignUpPage() {
             autoComplete="new-password"
             value={password}
             onChange={setPassword}
+            {...(passwordError ? { error: passwordError } : {})}
           />
         </FormGroup>
         {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
