@@ -101,7 +101,7 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
         {error ? <p role="alert">{error}</p> : null}
         <button
           type="button"
-          className="btn-primary"
+          className="btn now"
           disabled={busy}
           onClick={() => void run(() => grantMyBodyMetricsConsent(supabase))}
         >

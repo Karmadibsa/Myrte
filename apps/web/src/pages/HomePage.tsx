@@ -68,6 +68,27 @@ export function HomePage() {
 
       {data ? (
         <>
+          <div className="home-kpi-strip" aria-label="Vue rapide">
+            <div className="home-kpi-card">
+              <span className="home-kpi-label">Prochainement</span>
+              <strong className="home-kpi-value">
+                <AnimatedNumber value={data.planned_next.length} />
+              </strong>
+            </div>
+            <div className="home-kpi-card">
+              <span className="home-kpi-label">À compléter</span>
+              <strong className="home-kpi-value">
+                <AnimatedNumber value={data.pending_results.length} />
+              </strong>
+            </div>
+            <div className="home-kpi-card">
+              <span className="home-kpi-label">Constats</span>
+              <strong className="home-kpi-value">
+                <AnimatedNumber value={data.latest_new_trend ? 1 : 0} />
+              </strong>
+            </div>
+          </div>
+
           <h2>À faire</h2>
           {data.pending_results.length === 0 &&
           data.weekly_review_completed &&
@@ -100,27 +121,6 @@ export function HomePage() {
             </ul>
           )}
 
-          <div className="home-kpi-strip" aria-label="Vue rapide">
-            <div className="home-kpi-card">
-              <span className="home-kpi-label">Prochainement</span>
-              <strong className="home-kpi-value">
-                <AnimatedNumber value={data.planned_next.length} />
-              </strong>
-            </div>
-            <div className="home-kpi-card">
-              <span className="home-kpi-label">À compléter</span>
-              <strong className="home-kpi-value">
-                <AnimatedNumber value={data.pending_results.length} />
-              </strong>
-            </div>
-            <div className="home-kpi-card">
-              <span className="home-kpi-label">Constats</span>
-              <strong className="home-kpi-value">
-                <AnimatedNumber value={data.latest_new_trend ? 1 : 0} />
-              </strong>
-            </div>
-          </div>
-
           <h2>Prévu prochainement</h2>
           {data.planned_next.length === 0 ? (
             <p>Aucune séance prévue dans les prochains jours.</p>
@@ -136,6 +136,13 @@ export function HomePage() {
                   </li>
                 ))}
               </ul>
+              {data.planned_next[0] ? (
+                <p>
+                  <Link className="btn now" to={`/seances/${data.planned_next[0].id}`}>
+                    Renseigner ma prochaine séance
+                  </Link>
+                </p>
+              ) : null}
               {data.planned_next[0] ? (
                 <HomePlanBCard session={data.planned_next[0]} onUpdated={retry} />
               ) : null}
