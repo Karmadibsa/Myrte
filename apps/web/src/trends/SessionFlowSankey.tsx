@@ -138,7 +138,7 @@ export function SessionFlowSankey() {
             </svg>
           </div>
 
-          <ul className="sk-legend" aria-label="Étapes du diagramme">
+          <ul className="sk-legend raw-list" aria-label="Étapes du diagramme">
             {layout.nodes.map((node) => (
               <li key={node.id}>
                 <button
