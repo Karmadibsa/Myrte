@@ -113,7 +113,13 @@ begin
 end;
 $$;
 
-create or replace function public.admin_list_social_content(p_limit integer default 50)
+-- Pagination par curseur (date de création) : chaque liste a le sien, pour atteindre les
+-- contenus plus anciens, masqués ou non.
+create or replace function public.admin_list_social_content(
+  p_limit integer default 50,
+  p_posts_before timestamptz default null,
+  p_comments_before timestamptz default null
+)
 returns jsonb
 language plpgsql
 security definer
@@ -122,39 +128,49 @@ as $$
 declare
   v_limit integer := least(greatest(coalesce(p_limit, 50), 1), 100);
   v_posts jsonb;
+  v_posts_more boolean;
   v_comments jsonb;
+  v_comments_more boolean;
 begin
   if not private.has_active_admin_role('researcher_admin') then
     raise exception 'admin_forbidden' using errcode = '42501';
   end if;
 
+  with page as (
+    select * from public.posts
+    where visibility <> 'private'
+      and (p_posts_before is null or created_at < p_posts_before)
+    order by created_at desc limit v_limit + 1
+  )
   select coalesce(jsonb_agg(jsonb_build_object(
       'id', p.id, 'author', private.admin_actor_label(p.author_user_id), 'body', p.body,
       'has_photo', p.photo_path is not null, 'visibility', p.visibility,
       'created_at', p.created_at, 'hidden', p.hidden_at is not null
-    ) order by p.created_at desc), '[]'::jsonb)
-    into v_posts
-  from (
-    select * from public.posts where visibility <> 'private'
-    order by created_at desc limit v_limit
-  ) p;
+    ) order by p.created_at desc) filter (where p.rn <= v_limit), '[]'::jsonb),
+    coalesce(bool_or(p.rn > v_limit), false)
+    into v_posts, v_posts_more
+  from (select page.*, row_number() over (order by page.created_at desc) as rn from page) p;
 
-  select coalesce(jsonb_agg(jsonb_build_object(
-      'id', c.id, 'post_id', c.post_id, 'author', private.admin_actor_label(c.author_user_id),
-      'body', c.body, 'created_at', c.created_at, 'hidden', c.hidden_at is not null
-    ) order by c.created_at desc), '[]'::jsonb)
-    into v_comments
-  from (
+  with page as (
     select c.* from public.comments c
     join public.posts p on p.id = c.post_id
     where not c.private_to_post_author and p.visibility <> 'private'
-    order by c.created_at desc limit v_limit
-  ) c;
+      and (p_comments_before is null or c.created_at < p_comments_before)
+    order by c.created_at desc limit v_limit + 1
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'id', c.id, 'post_id', c.post_id, 'author', private.admin_actor_label(c.author_user_id),
+      'body', c.body, 'created_at', c.created_at, 'hidden', c.hidden_at is not null
+    ) order by c.created_at desc) filter (where c.rn <= v_limit), '[]'::jsonb),
+    coalesce(bool_or(c.rn > v_limit), false)
+    into v_comments, v_comments_more
+  from (select page.*, row_number() over (order by page.created_at desc) as rn from page) c;
 
   insert into private.admin_audit_log(admin_user_id, action_type, target_type)
   values (auth.uid(), 'social_content_viewed', 'platform');
 
-  return jsonb_build_object('posts', v_posts, 'comments', v_comments);
+  return jsonb_build_object('posts', v_posts, 'posts_more', v_posts_more,
+                            'comments', v_comments, 'comments_more', v_comments_more);
 end;
 $$;
 
@@ -200,8 +216,8 @@ revoke all on function public.admin_list_community_challenges() from public, ano
 grant execute on function public.admin_list_community_challenges() to authenticated;
 revoke all on function public.admin_cancel_community_challenge(uuid) from public, anon;
 grant execute on function public.admin_cancel_community_challenge(uuid) to authenticated;
-revoke all on function public.admin_list_social_content(integer) from public, anon;
-grant execute on function public.admin_list_social_content(integer) to authenticated;
+revoke all on function public.admin_list_social_content(integer, timestamptz, timestamptz) from public, anon;
+grant execute on function public.admin_list_social_content(integer, timestamptz, timestamptz) to authenticated;
 revoke all on function public.admin_set_content_hidden(text, uuid, boolean) from public, anon;
 grant execute on function public.admin_set_content_hidden(text, uuid, boolean) to authenticated;
 

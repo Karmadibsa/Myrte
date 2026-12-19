@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(16);
 
 select has_function('public', 'admin_create_community_challenge', array['text', 'date', 'date', 'integer'], 'admin_create_community_challenge exists');
 select has_function('public', 'admin_set_content_hidden', array['text', 'uuid', 'boolean'], 'admin_set_content_hidden exists');
@@ -50,6 +50,10 @@ select ok(exists(select 1 from jsonb_array_elements(public.admin_list_social_con
 select is(public.admin_set_content_hidden('post', 'aaaaaaaa-0000-4000-8000-000000000129', true), true, 'admin hides a post');
 select throws_ok($$select public.admin_set_content_hidden('post', 'aaaaaaaa-0000-4000-8000-000000000229', true)$$, 'P0002', 'content_not_found', 'a private post cannot be moderated');
 select is(public.admin_set_content_hidden('post', 'aaaaaaaa-0000-4000-8000-000000000129', false), false, 'hiding is reversible');
+
+select is(jsonb_array_length(public.admin_list_social_content(1)->'posts'), 1, 'the page is limited to the requested size');
+select is((public.admin_list_social_content(1, '2000-01-01'::timestamptz, '2000-01-01'::timestamptz)->>'posts_more')::boolean, false,
+  'an older cursor with nothing behind it reports no further page');
 
 reset role;
 select ok((select count(*) from private.admin_audit_log

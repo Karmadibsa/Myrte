@@ -316,10 +316,20 @@ export type AdminSocialContent = {
     created_at: string;
     hidden: boolean;
   }>;
+  posts_more: boolean;
+  comments_more: boolean;
 };
 
-export async function getAdminSocialContent(client: SupabaseClient, limit = 50) {
-  return client.rpc('admin_list_social_content', { p_limit: limit });
+export async function getAdminSocialContent(
+  client: SupabaseClient,
+  limit = 50,
+  before: { posts?: string | null | undefined; comments?: string | null | undefined } = {},
+) {
+  return client.rpc('admin_list_social_content', {
+    p_limit: limit,
+    p_posts_before: before.posts ?? null,
+    p_comments_before: before.comments ?? null,
+  });
 }
 
 export async function setAdminContentHidden(
