@@ -55,7 +55,7 @@ describe('admin home view', () => {
         mechanisms: [
           { ...base, key: 'circle', trace_available: true, exposed: 3, effective: 1 },
           { ...base, key: 'outings', trace_available: false, exposed: null, effective: null },
-          { ...base, key: 'support', trace_available: true, exposed: 0, effective: 0 },
+          { ...base, key: 'support', trace_available: true, exposed: 5, effective: 0 },
         ],
       }),
     ).toEqual({ traced: 1, total: 3 });
@@ -67,16 +67,20 @@ describe('admin home view', () => {
   });
 
   it('lists only what needs a decision', () => {
-    expect(buildTodo({ to_review: [], enrollment_open: true }, { not_notified: 0 })).toEqual([]);
+    expect(buildTodo({ to_review: [] }, { not_notified: 0 }, true)).toEqual([]);
     const items = buildTodo(
       {
         to_review: [{ actor: 'P01', requests_24h: 30, encouragements_24h: 0, invites_24h: 0 }],
-        enrollment_open: true,
       },
       { not_notified: 4 },
+      true,
     );
     expect(items.map((i) => i.key)).toEqual(['review', 'waitlist']);
-    expect(buildTodo({ to_review: [], enrollment_open: false }, { not_notified: 4 })).toEqual([]);
+    expect(buildTodo({ to_review: [] }, { not_notified: 4 }, false)).toEqual([]);
+    // Inscriptions à l'étude fermées mais création de compte ouverte : on propose de prévenir.
+    expect(buildTodo({ to_review: [] }, { not_notified: 2 }, true).map((i) => i.key)).toEqual([
+      'waitlist',
+    ]);
   });
 
   it('dates the data by age', () => {

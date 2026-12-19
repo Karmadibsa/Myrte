@@ -61,7 +61,7 @@ export function biggestFunnelLoss(funnel: Pick<AdminStudyFunnel, 'steps'>): Funn
 
 export function h2MechanismsWithTrace(h2: Pick<AdminH2Mechanisms, 'mechanisms'>) {
   const total = h2.mechanisms.length;
-  const traced = h2.mechanisms.filter((m) => m.trace_available && (m.exposed ?? 0) > 0).length;
+  const traced = h2.mechanisms.filter((m) => m.trace_available && (m.effective ?? 0) > 0).length;
   return { traced, total };
 }
 
@@ -69,8 +69,9 @@ export type TodoItem = { key: string; label: string; to: string };
 
 /** Ce qui demande une décision maintenant, sans compteur « vanité ». */
 export function buildTodo(
-  activity: Pick<AdminPlatformActivity, 'to_review' | 'enrollment_open'>,
+  activity: Pick<AdminPlatformActivity, 'to_review'>,
   waitlist: Pick<AdminWaitlistOverview, 'not_notified'>,
+  accountSignupOpen: boolean,
 ): TodoItem[] {
   const items: TodoItem[] = [];
   const review = activity.to_review.length;
@@ -81,7 +82,7 @@ export function buildTodo(
       to: '/moderation',
     });
   }
-  if (waitlist.not_notified > 0 && activity.enrollment_open) {
+  if (waitlist.not_notified > 0 && accountSignupOpen) {
     items.push({
       key: 'waitlist',
       label: `${waitlist.not_notified} ${waitlist.not_notified > 1 ? 'personnes' : 'personne'} en liste d’attente à prévenir de l’ouverture`,

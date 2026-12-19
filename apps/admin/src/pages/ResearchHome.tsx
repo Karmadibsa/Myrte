@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router';
 import {
+  getAdminAccountSignupOpen,
   getAdminH1Classification,
   getAdminH2Mechanisms,
   getAdminPlatformActivity,
@@ -37,6 +38,7 @@ type HomeData = {
   h1: Settled<AdminH1Classification>;
   h2: Settled<AdminH2Mechanisms>;
   waitlist: Settled<AdminWaitlistOverview>;
+  signup: Settled<boolean>;
 };
 
 async function settle<T>(
@@ -158,8 +160,8 @@ function renderTile(id: HomeTileId, d: HomeData) {
       );
     }
     case 'todo': {
-      if (!d.activity.ok || !d.waitlist.ok) return <Unavailable />;
-      const items = buildTodo(d.activity.value, d.waitlist.value);
+      if (!d.activity.ok || !d.waitlist.ok || !d.signup.ok) return <Unavailable />;
+      const items = buildTodo(d.activity.value, d.waitlist.value, d.signup.value);
       return items.length === 0 ? (
         <p className="home-tile-note">Rien à traiter pour l’instant.</p>
       ) : (
@@ -220,14 +222,18 @@ export function ResearchHome() {
   }, []);
 
   const load = useCallback(async (): Promise<HomeData> => {
-    const [activity, funnel, h1, h2, waitlist] = await Promise.all([
+    const [activity, funnel, h1, h2, waitlist, signup] = await Promise.all([
       settle(getAdminPlatformActivity(supabase), parseObject<AdminPlatformActivity>),
       settle(getAdminStudyFunnel(supabase), parseFunnel),
       settle(getAdminH1Classification(supabase), parseH1),
       settle(getAdminH2Mechanisms(supabase), parseH2),
       settle(getAdminWaitlistOverview(supabase, 1), parseObject<AdminWaitlistOverview>),
+      settle(getAdminAccountSignupOpen(supabase), (v) => {
+        if (typeof v !== 'boolean') throw new Error('admin_payload_invalid');
+        return v;
+      }),
     ]);
-    return { loadedAt: new Date(), activity, funnel, h1, h2, waitlist };
+    return { loadedAt: new Date(), activity, funnel, h1, h2, waitlist, signup };
   }, []);
   const { phase, data, error, retry } = useAdminRead(load, 'research-home');
 
