@@ -102,7 +102,10 @@ export function HomePage() {
             <ul>
               {data.pending_results.map((session) => (
                 <li key={session.id}>
-                  <Link to={`/seances/${session.id}`}>
+                  <Link
+                    to={`/seances/${session.id}`}
+                    state={{ from: { to: '/accueil', label: 'Aujourd’hui' } }}
+                  >
                     Renseigner la séance du {session.planned_date}
                   </Link>
                 </li>
@@ -133,7 +136,10 @@ export function HomePage() {
               <ul>
                 {data.planned_next.map((session) => (
                   <li key={session.id}>
-                    <Link to={`/seances/${session.id}`}>
+                    <Link
+                      to={`/seances/${session.id}`}
+                      state={{ from: { to: '/accueil', label: 'Aujourd’hui' } }}
+                    >
                       {session.planned_date ?? session.planned_week_start}{' '}
                       {session.planned_time ?? ''}
                     </Link>

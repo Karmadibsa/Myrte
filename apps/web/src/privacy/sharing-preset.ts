@@ -67,3 +67,17 @@ export function requireSharingPresets(data: unknown): SharingPreset[] {
     };
   });
 }
+
+/** Phrase de synthèse : ce que voit effectivement chaque public, en langage courant. */
+export function summarizeSharing(
+  rows: SharingPreset[],
+  labels: ReadonlyArray<{ key: SharingPermissionKey; label: string }>,
+): { friend: string; closeFriend: string } {
+  const list = (audience: SharingAudience) => {
+    const allowed = labels
+      .filter((item) => resolvedSharingPermission(rows, audience, item.key))
+      .map((item) => item.label.toLowerCase());
+    return allowed.length === 0 ? 'rien pour le moment' : allowed.join(', ');
+  };
+  return { friend: list('friend'), closeFriend: list('close_friend') };
+}

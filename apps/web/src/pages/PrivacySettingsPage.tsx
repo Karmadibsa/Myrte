@@ -15,6 +15,7 @@ import { BlockedPeople } from '../social/BlockedPeople';
 import {
   requireSharingPresets,
   resolvedSharingPermission,
+  summarizeSharing,
   type SharingPreset,
 } from '../privacy/sharing-preset';
 
@@ -279,6 +280,31 @@ function ScopedPrivacySettingsPage() {
           >
             Réessayer le chargement
           </button>
+        </div>
+      ) : null}
+      {presets && !error ? (
+        <div className="sharing-summary" role="note" aria-label="Résumé de ce qui est visible">
+          <p>
+            <b>Vos amis voient :</b>{' '}
+            {
+              summarizeSharing(
+                presets,
+                permissions.map((p) => ({ key: p.key, label: p.label })),
+              ).friend
+            }
+            .
+          </p>
+          <p>
+            <b>Vos amis proches voient :</b>{' '}
+            {
+              summarizeSharing(
+                presets,
+                permissions.map((p) => ({ key: p.key, label: p.label })),
+              ).closeFriend
+            }
+            .
+          </p>
+          <p className="muted">Hors exceptions que vous définissez séance par séance.</p>
         </div>
       ) : null}
       <table>
