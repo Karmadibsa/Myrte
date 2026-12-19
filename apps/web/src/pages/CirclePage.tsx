@@ -257,8 +257,11 @@ function AccountCircle({ userId }: { userId: string }) {
     if (!settledAt) return;
     void (async () => {
       await refresh();
+      // Réponse non confirmée : on ne prétend pas que rien n'a changé, la liste rechargée fait foi.
       if (settledFailed && activeRef.current)
-        setError('L’action sur la relation a échoué : rien n’a changé. Réessayez.');
+        setStatusMessage(
+          'Le retrait ou le blocage n’a pas pu être confirmé. Vérifiez la liste ci-dessous.',
+        );
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settledAt]);
