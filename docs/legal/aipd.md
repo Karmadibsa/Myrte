@@ -16,6 +16,7 @@
 ## 2. Nécessité et proportionnalité
 
 - **Minimisation (art. 5.1.c) :** les données collectées se limitent strictement à l'organisation de la pratique et, sur consentement séparé, aux indicateurs `H1`/`H2` pseudonymisés.
+- **Mode social des séances (migration 0132) :** « seul / à deux / en groupe » est un choix facultatif de la personne, jamais déduit (ni GPS, ni lien automatique avec un contact). Il n'identifie aucun tiers, n'est visible que de son auteur, figure dans son export « Mes données » (ligne de séance) et n'est pas dans l'export chercheur (colonnes explicitement listées). Pas de donnée de santé supplémentaire.
 - **Dissociation compte / étude :** refuser ou quitter l'étude n'altère pas l'accès au compte applicatif.
 - **Ajustements de minimisation depuis le Livrable 2 :** mensurations non conservées, liste d'attente à durée courte : voir [`ajustements-minimisation-rgpd.md`](ajustements-minimisation-rgpd.md).
 - **Droits des personnes (art. 12–22) :** pages publiques `/mentions-legales`, `/confidentialite`, `/cgu`, export JSON intégré (« Mes données », art. 20), retrait d'étude indépendant de la suppression du compte.

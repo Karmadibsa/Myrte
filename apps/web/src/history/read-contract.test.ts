@@ -11,6 +11,8 @@ const row = {
   distance_meters: null,
   feeling_score: 4,
   was_moved: false,
+  company: null,
+  used_plan_b: false,
   reason_labels: ['Adaptation du jour'],
 };
 

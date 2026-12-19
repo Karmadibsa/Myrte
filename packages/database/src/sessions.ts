@@ -119,6 +119,16 @@ export async function getSessionHistory(client: SupabaseClient, limit = 50) {
   return client.rpc('get_my_session_history', { p_limit: limit });
 }
 
+export type SessionCompany = 'solo' | 'duo' | 'group';
+
+export async function setMySessionCompany(
+  client: SupabaseClient,
+  sessionId: string,
+  company: SessionCompany,
+) {
+  return client.rpc('set_my_session_company', { p_session_id: sessionId, p_company: company });
+}
+
 export async function getSessionDetail(client: SupabaseClient, sessionId: string) {
   return client.rpc('get_my_session_detail', { p_session_id: sessionId });
 }

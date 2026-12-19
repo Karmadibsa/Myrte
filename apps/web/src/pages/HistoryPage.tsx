@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { flip, LoadingState, SegmentedControl, XIcon } from '@myrte/ui';
 import { Link } from 'react-router';
-import { getSessionHistory } from '@myrte/database';
+import { getSessionHistory, setMySessionCompany, type SessionCompany } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { usePrivateRead } from '../lib/usePrivateRead';
@@ -17,6 +17,12 @@ const resultFilterOptions = [
   { id: 'done', label: 'Réalisées' },
   { id: 'cancelled', label: 'Annulées' },
 ] as const;
+
+const companyOptions: readonly { id: SessionCompany; label: string }[] = [
+  { id: 'solo', label: 'Seul' },
+  { id: 'duo', label: 'À deux' },
+  { id: 'group', label: 'En groupe' },
+];
 
 const resultLabels: Record<Row['result_status'], string> = {
   completed_as_planned: 'Réalisée comme prévu',
@@ -38,6 +44,23 @@ export function HistoryPage() {
   const loading = phase === 'loading';
   const [result, setResult] = useState<ResultFilter>('all');
   const [activity, setActivity] = useState<string>('');
+  // « Avec qui ? » : la valeur choisie s'affiche tout de suite, le serveur confirme ensuite.
+  const [companyOverrides, setCompanyOverrides] = useState<Record<string, SessionCompany>>({});
+  const [companyError, setCompanyError] = useState<string | null>(null);
+  async function chooseCompany(sessionId: string, company: SessionCompany) {
+    setCompanyError(null);
+    setCompanyOverrides((prev) => ({ ...prev, [sessionId]: company }));
+    try {
+      const result = await setMySessionCompany(supabase, sessionId, company);
+      if (result.error) throw result.error;
+    } catch (cause) {
+      setCompanyOverrides((prev) => {
+        const { [sessionId]: _dropped, ...rest } = prev;
+        return rest;
+      });
+      setCompanyError(publicErrorMessage(cause, 'history'));
+    }
+  }
   const listRef = useRef<HTMLUListElement>(null);
   // Les séances restantes glissent vers leur nouvelle place au lieu de sauter (FLIP).
   const animate = (change: () => void) => {
@@ -155,6 +178,7 @@ export function HistoryPage() {
           ) : null}
         </div>
       ) : null}
+      {companyError ? <p role="alert">{companyError}</p> : null}
       {!loading && !error && rows && shown.length > 0 ? (
         <ul ref={listRef}>
           {shown.map((row) => (
@@ -179,6 +203,26 @@ export function HistoryPage() {
               ) : null}
               {row.reason_labels.length > 0 ? (
                 <p>Raisons renseignées : {row.reason_labels.join(', ')}</p>
+              ) : null}
+              {row.result_status !== 'cancelled' ? (
+                <div
+                  className="company-pills"
+                  role="group"
+                  aria-label={`Avec qui ? ${row.activity_label}`}
+                >
+                  <span aria-hidden="true">Avec qui ?</span>
+                  {companyOptions.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className="company-pill"
+                      aria-pressed={(companyOverrides[row.session_id] ?? row.company) === option.id}
+                      onClick={() => void chooseCompany(row.session_id, option.id)}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
               ) : null}
               <Link to={`/seances/${row.session_id}`}>Voir la séance</Link>
             </li>
