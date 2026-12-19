@@ -1,20 +1,23 @@
 import { Navigate, useLocation, useNavigate } from 'react-router';
+import { useAuth } from '../auth/AuthProvider';
 import { safePostAuthDestination } from '../auth/redirect';
 import { usePrivateRead } from '../lib/usePrivateRead';
 import { StudyEnrollment } from '../study/StudyEnrollment';
+import { markStudyOfferDeclined } from '../study/StudyOfferFirst';
 import { loadStudyOverview, studyError } from '../study/overview';
 
 /**
- * Last step of the arrival path (CDC V2 section 9.2): the study is offered once the
- * account and the profile exist. Joining leads straight to the initial questionnaire
- * J0; declining, or a closed study, leads to the app with nothing collected.
+ * First step of the arrival path (CDC V2 section 9.2, same order as the mockup): the study is
+ * offered once the account exists, before the profile. Joining leads to the profile, then to the
+ * initial questionnaire J0 (the study gate keeps the rest of the app closed until it is sent);
+ * declining, or a closed study, leads to the profile with nothing collected.
  */
 export function StudyWelcomePage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const destination = safePostAuthDestination(
-    (location.state as { returnTo?: unknown } | null)?.returnTo,
-  );
+  const { user } = useAuth();
+  const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
+  const destination = safePostAuthDestination(returnTo);
   const { data, error, phase } = usePrivateRead(loadStudyOverview, studyError);
 
   if (phase === 'loading') return <p role="status">Chargement…</p>;
@@ -23,18 +26,31 @@ export function StudyWelcomePage() {
     return <Navigate to={destination} replace />;
 
   return (
-    <section aria-labelledby="study-welcome-title">
-      <h1 id="study-welcome-title">Une dernière chose avant de commencer</h1>
+    <section className="auth" aria-labelledby="study-welcome-title">
+      <p className="auth-fine" aria-label="Progression">
+        Étape 1 sur 2 · L’étude (facultative), puis votre profil
+      </p>
+      <h1 id="study-welcome-title">Avant de commencer</h1>
       <p>
         Myrte accompagne une étude de recherche. Elle est facultative : sans elle, vous gardez
         exactement le même accès à l’application.
       </p>
-      <StudyEnrollment onJoined={() => navigate('/etude/questionnaire', { replace: true })} />
+      <StudyEnrollment
+        onJoined={() =>
+          navigate('/onboarding', {
+            replace: true,
+            state: { returnTo: '/etude/questionnaire', studyOffered: true },
+          })
+        }
+      />
       <p>
         <button
           type="button"
           className="quiet"
-          onClick={() => navigate(destination, { replace: true })}
+          onClick={() => {
+            if (user?.id) markStudyOfferDeclined(user.id);
+            navigate('/onboarding', { replace: true, state: { returnTo, studyOffered: true } });
+          }}
         >
           Continuer sans participer à l’étude
         </button>

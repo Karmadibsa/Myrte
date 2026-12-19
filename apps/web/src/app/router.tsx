@@ -42,6 +42,7 @@ import { TermsPage } from '../pages/TermsPage';
 import { WebBugIdeaModal } from '../feedback/WebBugIdeaModal';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
+import { StudyOfferFirst } from '../study/StudyOfferFirst';
 import { StudyWelcomePage } from '../pages/StudyWelcomePage';
 import { StudyGate } from '../study/StudyGate';
 import { AppNavigation } from './AppNavigation';
@@ -132,8 +133,15 @@ export const router = createBrowserRouter([
         children: [
           {
             element: <RequireOnboardingPending />,
-            children: [{ path: '/onboarding', element: <OnboardingPage /> }],
+            children: [
+              {
+                element: <StudyOfferFirst />,
+                children: [{ path: '/onboarding', element: <OnboardingPage /> }],
+              },
+            ],
           },
+          // L'étude est proposée avant le profil : l'écran reste hors des garde-fous de profil.
+          { path: '/bienvenue/etude', element: <StudyWelcomePage /> },
           {
             element: <RequireOnboardingComplete />,
             children: [
@@ -164,7 +172,6 @@ export const router = createBrowserRouter([
                   { path: '/parametres/affichage', element: <DisplaySettingsPage /> },
                   { path: '/etude', element: <StudyPage /> },
                   { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
-                  { path: '/bienvenue/etude', element: <StudyWelcomePage /> },
                   { path: '/objectifs', element: <GoalsPage /> },
                   // Design board: for critique in dev and preview builds only, never in production.
                   ...(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DESIGN_BOARD === 'true'

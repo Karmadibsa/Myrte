@@ -1,3 +1,4 @@
+import { safePostAuthDestination } from '../auth/redirect';
 import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -541,8 +542,9 @@ function ScopedOnboardingPage() {
         // The next sign-out and local retention cleanup remain safeguards.
       }
       const returnTo = (location.state as { returnTo?: unknown } | null)?.returnTo;
-      // The study is offered right after the profile (CDC V2 section 9.2).
-      navigate('/bienvenue/etude', { replace: true, state: { returnTo } });
+      // The study was offered before the profile (CDC V2 section 9.2, same order as the mockup):
+      // a participant reaches the initial questionnaire J0 through the study gate.
+      navigate(safePostAuthDestination(returnTo), { replace: true });
     } catch (cause) {
       setError(toPublicActionError(cause, 'onboarding'));
     } finally {
@@ -612,9 +614,11 @@ function ScopedOnboardingPage() {
 
   return (
     <section className="auth" aria-labelledby="onboarding-title">
-      <p className="auth-fine" aria-label="Progression">
-        Étape 1 sur 2 · Votre profil, puis l’étude (facultative)
-      </p>
+      {(location.state as { studyOffered?: unknown } | null)?.studyOffered === true ? (
+        <p className="auth-fine" aria-label="Progression">
+          Étape 2 sur 2 · Votre profil
+        </p>
+      ) : null}
       <h1 id="onboarding-title">Configurer Myrte</h1>
       <p className="auth-lead">
         Quelques réponses pour adapter Myrte à votre rythme. Deux minutes suffisent, vous pourrez
