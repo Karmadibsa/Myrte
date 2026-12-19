@@ -906,3 +906,52 @@ body {
 .auth-ok {
   color: var(--st-done, #1f7a52);
 }
+
+/* Bilan : barres hebdomadaires (S1 à S4) */
+.wk-bars ul {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.wk-bars li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr 2rem;
+  align-items: center;
+  gap: 8px;
+}
+.wk-bars-label small {
+  display: block;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+.wk-bars-track {
+  display: flex;
+  height: 20px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  overflow: hidden;
+}
+.wk-seg {
+  display: block;
+  height: 100%;
+  transition: width var(--m-dur-2, 240ms) var(--m-ease-out, ease-out);
+}
+.wk-done {
+  background: #0e9f6e;
+}
+.wk-spontaneous {
+  background: #4f6fd8;
+}
+.wk-adapted {
+  background: #d98a0b;
+}
+.wk-cancelled {
+  background: #e0594d;
+}
+.wk-bars-total {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-weight: 700;
+}

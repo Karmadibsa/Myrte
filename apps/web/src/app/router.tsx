@@ -24,6 +24,7 @@ import { PrivacySettingsPage } from '../pages/PrivacySettingsPage';
 import { NotificationSettingsPage } from '../pages/NotificationSettingsPage';
 import { BODY_METRICS_ENABLED } from '../body-metrics/enabled';
 import { BodyMetricsPage } from '../pages/BodyMetricsPage';
+import { BilanPage } from '../pages/BilanPage';
 import { StudyPage } from '../pages/StudyPage';
 import { StudyQuestionnairePage } from '../pages/StudyQuestionnairePage';
 import { GoalsPage } from '../pages/GoalsPage';
@@ -143,6 +144,7 @@ export const router = createBrowserRouter([
                   { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
                   { path: '/seances/:sessionId', element: <SessionPage /> },
                   { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
+                  { path: '/suivi', element: <BilanPage /> },
                   { path: '/suivi/historique', element: <HistoryPage /> },
                   { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
                   { path: '/suivi/tendances', element: <TrendsPage /> },

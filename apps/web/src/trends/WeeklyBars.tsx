@@ -1,0 +1,47 @@
+import type { WeekBar } from './weekly-bars';
+
+const fr = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+
+/** Barres empilées (pas de camembert). Chaque barre a un libellé texte : la couleur ne porte jamais seule le sens. */
+export function WeeklyBars({ bars }: { bars: WeekBar[] }) {
+  const max = Math.max(1, ...bars.map((b) => b.done + b.spontaneous + b.adapted + b.cancelled));
+  return (
+    <figure aria-labelledby="weekly-bars-title" className="wk-bars">
+      <figcaption id="weekly-bars-title">Séances par semaine</figcaption>
+      <ul>
+        {bars.map((b) => {
+          const total = b.done + b.spontaneous + b.adapted + b.cancelled;
+          return (
+            <li key={b.weekStart}>
+              <span className="wk-bars-label">
+                {b.label}
+                <small>{fr.format(new Date(`${b.weekStart}T12:00:00Z`))}</small>
+              </span>
+              <span
+                className="wk-bars-track"
+                role="img"
+                aria-label={`${b.label} : ${b.done} réalisée${b.done > 1 ? 's' : ''}, ${b.spontaneous} spontanée${b.spontaneous > 1 ? 's' : ''}, ${b.adapted} adaptée${b.adapted > 1 ? 's' : ''}, ${b.cancelled} annulée${b.cancelled > 1 ? 's' : ''}`}
+              >
+                <i className="wk-seg wk-done" style={{ width: `${(b.done / max) * 100}%` }} />
+                <i
+                  className="wk-seg wk-spontaneous"
+                  style={{ width: `${(b.spontaneous / max) * 100}%` }}
+                />
+                <i className="wk-seg wk-adapted" style={{ width: `${(b.adapted / max) * 100}%` }} />
+                <i
+                  className="wk-seg wk-cancelled"
+                  style={{ width: `${(b.cancelled / max) * 100}%` }}
+                />
+              </span>
+              <span className="wk-bars-total">{total}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted">
+        Vert : comme prévu · Bleu : spontanée · Ambre : adaptée · Corail : annulée. Les{' '}
+        {bars.length} dernières semaines.
+      </p>
+    </figure>
+  );
+}
