@@ -12,6 +12,7 @@ import { ParticipantsPage } from '../pages/ParticipantsPage';
 import { ParticipantPage } from '../pages/ParticipantPage';
 import { FunnelPage } from '../pages/FunnelPage';
 import { H1Page } from '../pages/H1Page';
+import { ParcoursPage } from '../pages/ParcoursPage';
 import { ChallengesPage } from '../pages/ChallengesPage';
 import { ModerationPage } from '../pages/ModerationPage';
 import { WaitlistPage } from '../pages/WaitlistPage';
@@ -91,6 +92,9 @@ function Shell() {
               </Link>
               <Link to="/entonnoir" className={navLinkClass('/entonnoir')} viewTransition>
                 Entonnoir
+              </Link>
+              <Link to="/parcours" className={navLinkClass('/parcours')} viewTransition>
+                Parcours
               </Link>
               <Link to="/defis" className={navLinkClass('/defis')} viewTransition>
                 Défis
@@ -204,6 +208,14 @@ export const router = createBrowserRouter([
         element: (
           <AdminRoleGate role="researcher_admin">
             <FunnelPage />
+          </AdminRoleGate>
+        ),
+      },
+      {
+        path: '/parcours',
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <ParcoursPage />
           </AdminRoleGate>
         ),
       },
