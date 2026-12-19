@@ -172,17 +172,16 @@
 }
 
 .mv .k-field.is-error {
-  background: color-mix(in srgb, var(--st-cancelled-wash) 45%, var(--card));
+  background: transparent;
 }
 
-/* Le champ en erreur reste lisible comme un champ : soulignement rouge. */
+/* Un seul marquage par champ : le soulignement rouge et le message sous le champ. */
 .mv .k-field.is-error input {
   box-shadow: inset 0 -2px 0 var(--st-cancelled);
 }
 
 .mv .k-field.is-error::before {
-  background: var(--st-cancelled);
-  opacity: 1;
+  opacity: 0;
 }
 
 .mv .k-field.is-disabled > * {

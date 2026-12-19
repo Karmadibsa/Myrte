@@ -1152,7 +1152,8 @@ fieldset > legend + * {
 }
 
 /* Liens d'écrans d'accès : cibles de 44 px. */
-.auth a:not(.btn, .prose a, .auth-fine a) {
+#main-content .auth a:not(.btn, .auth-fine a),
+#main-content .auth .auth-links a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -1212,7 +1213,7 @@ input[type='radio'] {
   font-size: 14px;
   font-weight: 600;
 }
-#main-content [aria-invalid='true'] {
+#main-content [aria-invalid='true']:not(.k-field *) {
   outline: 2px solid var(--st-cancelled, #b4261b);
   outline-offset: 1px;
 }
@@ -1277,4 +1278,20 @@ input[type='radio'] {
   .mv input:is([type='checkbox'], [type='radio']):not([class*='k-']) {
     transition: none;
   }
+}
+
+/* Message d'erreur d'un champ : du texte avec son icône, sans second cadre teinté. */
+#main-content .k-field .k-error[role='alert'] {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Liens de connexion et d'inscription : phrase et lien alignés, lien de 44 px. */
+.auth-links p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
 }
