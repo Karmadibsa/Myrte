@@ -53,6 +53,18 @@ test.describe('personal data export', () => {
   }) => {
     await login(page);
     await page.goto('/parametres/donnees');
+    // La base locale est créée par l'application : attendre ses magasins avant d'y écrire.
+    await page.waitForFunction(async () => {
+      const db = await new Promise<IDBDatabase | null>((resolve) => {
+        const request = indexedDB.open('myrte-local');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => resolve(null);
+      });
+      if (!db) return false;
+      const ready = ['drafts', 'mutations'].every((name) => db.objectStoreNames.contains(name));
+      db.close();
+      return ready;
+    });
 
     await page.evaluate(async () => {
       let currentUserId: string | null = null;
