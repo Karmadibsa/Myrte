@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useBlocker } from 'react-router';
 import { submitMyQuestionnaire } from '@myrte/database';
@@ -93,7 +94,7 @@ export function StudyQuestionnairePage() {
         </p>
       </section>
     );
-  if (phase === 'loading') return <p role="status">Chargement du questionnaire…</p>;
+  if (phase === 'loading') return <LoadingState label="Chargement du questionnaire…" />;
   if (error || !data)
     return (
       <section aria-labelledby="questionnaire-title">

@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import {
   createCustomActivity,
@@ -263,7 +264,7 @@ function ScopedActivitiesSettingsPage() {
         Les activités fréquentes sont proposées en priorité lors de la création d’une séance.
         Retirer ou masquer une activité ne supprime jamais l’historique des séances.
       </p>
-      {loading ? <p role="status">Chargement de vos activités…</p> : null}
+      {loading ? <LoadingState label="Chargement de vos activités…" /> : null}
       {status ? <p role="status">{status}</p> : null}
       {error ? (
         <div>

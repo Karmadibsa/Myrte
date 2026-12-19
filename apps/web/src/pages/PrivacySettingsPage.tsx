@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import {
   getSharingPresets,
@@ -261,7 +262,7 @@ function ScopedPrivacySettingsPage() {
         Une règle « Amis proches » explicite peut être plus restrictive ou plus permissive que la
         règle « Amis ». Sans règle spécifique, les amis proches héritent du réglage « Amis ».
       </p>
-      {loading ? <p role="status">Chargement de vos réglages de partage…</p> : null}
+      {loading ? <LoadingState label="Chargement de vos réglages de partage…" /> : null}
       {status ? <p role="status">{status}</p> : null}
       {error ? (
         <div>

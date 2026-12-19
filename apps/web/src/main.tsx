@@ -9,6 +9,8 @@ import '@myrte/ui/primitives.css';
 import '@myrte/ui/myrte.css';
 import '@myrte/ui/kit.css';
 import './styles/global.css';
+import './styles/shell.css';
+import './styles/polish.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>

@@ -1,3 +1,4 @@
+@import '../motion/motion.css';
 /* Kit « Myrte calme » : une feuille par famille, chargée après myrte.css. */
 @import './choice.css';
 @import './value.css';

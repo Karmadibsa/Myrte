@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { AnimatedNumber, LoadingState } from '@myrte/ui';
 import { HomePlanBCard } from '../home/HomePlanBCard';
 import { getHomeSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
@@ -41,7 +42,7 @@ export function HomePage() {
     <section aria-labelledby="home-title">
       <h1 id="home-title">Accueil</h1>
       <StudyHomeCard />
-      {loading ? <p role="status">Chargement de l’accueil…</p> : null}
+      {loading ? <LoadingState label="Chargement de l’accueil…" /> : null}
       {error ? (
         <div>
           <p role="alert">{error}</p>
@@ -102,15 +103,21 @@ export function HomePage() {
           <div className="home-kpi-strip" aria-label="Vue rapide">
             <div className="home-kpi-card">
               <span className="home-kpi-label">Prochainement</span>
-              <strong className="home-kpi-value">{data.planned_next.length}</strong>
+              <strong className="home-kpi-value">
+                <AnimatedNumber value={data.planned_next.length} />
+              </strong>
             </div>
             <div className="home-kpi-card">
               <span className="home-kpi-label">À compléter</span>
-              <strong className="home-kpi-value">{data.pending_results.length}</strong>
+              <strong className="home-kpi-value">
+                <AnimatedNumber value={data.pending_results.length} />
+              </strong>
             </div>
             <div className="home-kpi-card">
               <span className="home-kpi-label">Constats</span>
-              <strong className="home-kpi-value">{data.latest_new_trend ? 1 : 0}</strong>
+              <strong className="home-kpi-value">
+                <AnimatedNumber value={data.latest_new_trend ? 1 : 0} />
+              </strong>
             </div>
           </div>
 

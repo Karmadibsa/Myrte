@@ -631,6 +631,14 @@ export function ChevronRightIcon(props: IconProps): JSX.Element {
   );
 }
 
+export function ChevronLeftIcon(props: IconProps): JSX.Element {
+  return (
+    <SvgBase {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </SvgBase>
+  );
+}
+
 export function HelpCircleIcon(props: IconProps): JSX.Element {
   return (
     <SvgBase {...props}>

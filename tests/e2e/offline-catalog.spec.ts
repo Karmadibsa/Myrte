@@ -65,7 +65,7 @@ test.describe('activity choices available after a connection failure', () => {
 
   test('spontaneous entry remains available with cached choices', async ({ page, context }) => {
     await page.goto('/seances/spontanee');
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await expect.poll(() => cacheExists(page)).toBe(true);
 
     await page.route(
@@ -73,7 +73,7 @@ test.describe('activity choices available after a connection failure', () => {
       (route) => route.abort('failed'),
     );
     await page.reload();
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
 
     await page.getByLabel('Durée réelle (min)').fill('19');
     await context.setOffline(true);
@@ -91,7 +91,7 @@ test.describe('activity choices available after a connection failure', () => {
     context,
   }) => {
     await page.goto('/semaine?mode=souple');
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await expect.poll(() => cacheExists(page)).toBe(true);
 
     await page.route(
@@ -99,7 +99,7 @@ test.describe('activity choices available after a connection failure', () => {
       (route) => route.abort('failed'),
     );
     await page.reload();
-    await expect(page.getByLabel('Activité')).toBeEnabled();
+    await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await page.getByLabel('Précision').selectOption('week');
     await page.getByLabel('Note d’intention').fill('E2E — intention sur catalogue local');
 

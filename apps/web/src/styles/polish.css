@@ -1,0 +1,908 @@
+/* Finition du contenu : une seule grammaire pour tous les écrans.
+   Chargé après global.css. Ne définit aucune couleur en dur : tout vient des jetons de `.mv`. */
+
+/* ---------- Titres et textes ---------- */
+:where(#main-content) h1 {
+  font-size: clamp(1.625rem, 1.35rem + 1.2vw, 2rem);
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+:where(#main-content) h2 {
+  font-size: 1.1875rem;
+  font-weight: 750;
+  letter-spacing: -0.012em;
+}
+
+:where(#main-content) h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+:where(#main-content) p {
+  line-height: 1.55;
+}
+
+/* ---------- Cartes ---------- */
+:where(#main-content) section:not(:where([class*='k-'], [class*='k-'] *)) {
+  border-radius: 20px;
+  padding: 24px;
+  gap: 18px;
+  border-color: var(--line, var(--web-line));
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--ink, #1d1a26) 6%, transparent),
+    0 12px 32px -24px color-mix(in srgb, var(--ink, #1d1a26) 28%, transparent);
+}
+
+:where(#main-content) section > section:not(:where([class*='k-'], [class*='k-'] *)) {
+  border-radius: 14px;
+  padding: 16px 18px;
+  gap: 12px;
+  background: var(--bg, var(--web-bg));
+  border-color: transparent;
+  box-shadow: none;
+}
+
+#main-content aside {
+  border: 1px solid var(--now-line, var(--web-now-line));
+  background: var(--now-wash, var(--web-now-wash));
+  border-radius: 16px;
+  color: var(--ink, var(--web-ink));
+}
+
+#main-content aside h2,
+#main-content aside h3 {
+  color: var(--now-line, var(--web-now-line));
+}
+
+/* Listes : points discrets, lignes séparées par un filet fin. */
+#main-content ul:not(.raw-list):not([class]) {
+  padding-left: 20px;
+  gap: 6px;
+}
+
+#main-content ul:not(.raw-list):not([class]) li::marker {
+  color: var(--now, var(--web-now));
+}
+
+/* ---------- Liens ---------- */
+:where(#main-content) a {
+  font-weight: 650;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 160ms;
+}
+
+:where(#main-content) a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Un lien seul sur sa ligne est une action : il devient un bouton discret. */
+#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]),
+#main-content :is(p, li, div):not([class*='k-']) > a.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--now-wash, var(--web-now-wash));
+  color: var(--now-line, var(--web-now-line));
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color 160ms,
+    transform 160ms;
+}
+
+#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]):hover,
+#main-content :is(p, li, div):not([class*='k-']) > a.cta:hover {
+  background: color-mix(in srgb, var(--now, #5a3ce0) 22%, var(--now-wash, #e6e0fb));
+}
+
+/* Les liens d'aide et de retour restent des liens de texte. */
+#main-content :is(p, li):not([class*='k-']) > a:only-child[href^='/aide'],
+#main-content nav a {
+  background: none;
+  padding: 0;
+  min-height: 0;
+}
+
+/* ---------- Formulaires ---------- */
+#main-content form {
+  max-width: 560px;
+  gap: 16px;
+}
+
+:where(#main-content) label {
+  display: grid;
+  gap: 6px;
+  align-items: start;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--soft, var(--web-soft));
+}
+
+/* Case à cocher ou bouton radio : l'étiquette reste sur une ligne. */
+:where(#main-content) label:has(> input[type='checkbox'], > input[type='radio']) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 550;
+  color: var(--ink, var(--web-ink));
+}
+
+:where(#main-content)
+  input:not(
+    :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
+  ),
+:where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)),
+:where(#main-content) textarea:not(:where([class*='k-'], [class*='k-'] *)) {
+  min-height: 48px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line, var(--web-line));
+  background: var(--card, var(--web-card));
+  color: var(--ink, var(--web-ink));
+  font-size: 1rem;
+  font-weight: 500;
+  transition:
+    border-color 160ms,
+    box-shadow 160ms;
+}
+
+:where(#main-content) section > section input:not(:where([type='checkbox'], [type='radio'])),
+:where(#main-content) section > section select,
+:where(#main-content) section > section textarea {
+  background: var(--card, var(--web-card));
+}
+
+:where(#main-content)
+  input:not(
+    :where([type='checkbox'], [type='radio'], [type='range'], [class*='k-'], [class*='k-'] *)
+  )::placeholder,
+:where(#main-content) textarea::placeholder {
+  color: color-mix(in srgb, var(--soft, #595565) 70%, transparent);
+}
+
+:where(#main-content) select:not(:where([class*='k-'], [class*='k-'] *)) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8499' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+:where(#main-content) input[type='checkbox'],
+:where(#main-content) input[type='radio'] {
+  width: 24px;
+  height: 24px;
+}
+
+#main-content fieldset {
+  border-radius: 16px;
+  padding: 16px 18px 12px;
+  gap: 4px;
+  background: var(--card, var(--web-card));
+}
+
+#main-content legend {
+  padding: 0 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--soft, var(--web-soft));
+}
+
+/* Deux niveaux seulement : le bouton qui valide un formulaire est plein (violet),
+   tous les autres sont discrets. Une page n'a ainsi qu'une action dominante. */
+#main-content
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  ) {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--off, var(--web-off));
+  color: var(--ink, var(--web-ink));
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+#main-content
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  ):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink, #1d1a26) 11%, var(--off, #ebe8f2));
+}
+
+#main-content
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  )[type='submit'] {
+  min-height: 48px;
+  background: var(--now, var(--web-btn));
+  color: var(--on-now, #fff);
+  font-size: 1rem;
+}
+
+#main-content
+  button:not(
+    :where(
+      .btn,
+      .iconbtn,
+      .chip,
+      .quiet,
+      .scale button,
+      .sld button,
+      .q-choice,
+      [class*='k-'],
+      [class*='k-'] *
+    )
+  )[type='submit']:hover:not(:disabled) {
+  background: var(--now-line, var(--web-now-line));
+}
+
+/* Le bouton qui valide un formulaire occupe toute la largeur du formulaire. */
+#main-content form > button[type='submit']:last-child,
+#main-content form > button[type='submit']:only-of-type {
+  justify-self: stretch;
+}
+
+/* Les actions sans importance (effacer, annuler…) passent en second plan. */
+#main-content button:is([class*='secondary'], [class*='ghost'], [class*='cancel']) {
+  background: var(--off, var(--web-off));
+  color: var(--ink, var(--web-ink));
+}
+
+/* ---------- Messages ---------- */
+#main-content [role='alert'],
+#main-content [role='status']:not(.m-loading) {
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* ---------- Tableaux et listes de définitions ---------- */
+#main-content table {
+  display: table;
+  width: 100%;
+  border-radius: 14px;
+}
+
+#main-content caption {
+  padding: 0 0 8px;
+  text-align: left;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink, var(--web-ink));
+}
+
+@media (max-width: 599px) {
+  #main-content table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+#main-content tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#main-content dl {
+  border-radius: 14px;
+}
+
+#main-content dt:last-of-type,
+#main-content dd:last-of-type {
+  border-bottom: 0;
+}
+
+/* ---------- Pied de page ---------- */
+.web-foot a {
+  color: var(--soft, var(--web-soft));
+}
+
+/* ---------- Écrans d'accès : connexion, inscription, mot de passe ---------- */
+#main-content section.auth {
+  width: 100%;
+  max-width: 440px;
+  margin: clamp(8px, 6vh, 56px) auto 0;
+  padding: 32px 28px 28px;
+  gap: 8px;
+  border-radius: 24px;
+}
+
+#main-content section.auth h1 {
+  font-size: 1.875rem;
+}
+
+#main-content section.auth form {
+  max-width: none;
+  margin-top: 12px;
+}
+
+.auth-lead {
+  color: var(--soft, var(--web-soft));
+  font-size: 1rem;
+}
+
+.auth-links {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line, var(--web-line));
+}
+
+#main-content .auth-switch,
+#main-content .auth-fine {
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+#main-content .auth-fine {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+#main-content a.auth-quiet {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--now-line, var(--web-now-line));
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#main-content a.auth-quiet:hover {
+  text-decoration: underline;
+}
+
+.auth-links > a.auth-quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 599px) {
+  #main-content section.auth {
+    padding: 24px 18px 20px;
+    border-radius: 20px;
+  }
+}
+
+/* ---------- Barres d'actions dans le contenu ---------- */
+#main-content nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#main-content nav[aria-label='Changer de semaine'] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+#main-content nav[aria-label='Changer de semaine'] > strong {
+  grid-column: 1 / -1;
+  order: -1;
+  text-align: center;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#main-content nav[aria-label='Changer de semaine'] > button:last-of-type {
+  grid-column: 1 / -1;
+  background: none;
+  color: var(--now-line, var(--web-now-line));
+}
+
+@media (min-width: 720px) {
+  #main-content nav[aria-label='Changer de semaine'] {
+    grid-template-columns: auto 1fr auto auto;
+  }
+
+  #main-content nav[aria-label='Changer de semaine'] > strong {
+    grid-column: auto;
+    order: 0;
+  }
+
+  #main-content nav[aria-label='Changer de semaine'] > button:last-of-type {
+    grid-column: auto;
+  }
+}
+
+/* ---------- Jetons : les composants V2 anciens lisent --web-*, on les rattache à `.mv` ----------
+   Ainsi le thème sombre et le thème clair suivent les mêmes valeurs partout. */
+.mv.web-shell {
+  --web-border: var(--line);
+  --web-fg: var(--ink);
+  --web-muted: var(--soft);
+  --web-card: var(--card);
+  --web-btn: var(--now);
+  --web-btn-fg: var(--on-now);
+}
+
+/* ---------- Accueil : repères et actions ---------- */
+.home-kpi-strip {
+  gap: 12px;
+}
+
+.home-kpi-card {
+  border-radius: 16px;
+  padding: 14px 16px;
+  border-color: var(--line);
+  background: var(--card);
+  gap: 2px;
+}
+
+.home-kpi-label {
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.home-kpi-value {
+  font-family: var(--f-sport, inherit);
+  font-size: 1.875rem;
+  line-height: 1.1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 599px) {
+  .home-kpi-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .home-kpi-card {
+    padding: 12px;
+  }
+}
+
+/* Une liste d'actions (un lien par ligne) n'a ni puce ni retrait. */
+#main-content ul:not(.raw-list):not([class]):has(> li > a:only-child) {
+  padding-left: 0;
+  list-style: none;
+}
+
+/* Lien d'action seul dans un encadré : même bouton que partout. */
+#main-content aside > a:only-child,
+#main-content aside > a:last-child:not(:first-child) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--now, var(--web-now));
+  color: var(--on-now, #fff);
+  text-decoration: none;
+}
+
+#main-content aside > a:only-child:hover,
+#main-content aside > a:last-child:not(:first-child):hover {
+  background: var(--now-line, var(--web-now-line));
+}
+
+/* Dans une grille, une carte plus courte que sa voisine ne répartit pas son contenu. */
+#main-content form,
+#main-content section {
+  align-content: start;
+}
+
+/* =====================================================================
+   Mouvement (jetons et primitives : @myrte/ui/motion.css, docs/da/motion.md)
+   ===================================================================== */
+
+/* Chaque page arrive en douceur : un léger fondu avec 6 px de montée (jamais assez pour déplacer
+   une cible qu'on est en train de viser). Les blocs se suivent sur quatre rangs au plus.
+   L'écran d'une question à la fois (.q-screen) gère lui-même ses transitions. */
+.web-main > :is(section, div):not(.auth):not(.q-screen) > *,
+.web-main > .auth {
+  animation: m-rise-small var(--m-dur-base) var(--m-ease-out) backwards;
+}
+
+@keyframes m-rise-small {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--m-dist-sm), 0);
+  }
+}
+
+.web-main > :is(section, div):not(.q-screen) > :nth-child(2) {
+  animation-delay: var(--m-stagger);
+}
+.web-main > :is(section, div):not(.q-screen) > :nth-child(3) {
+  animation-delay: calc(2 * var(--m-stagger));
+}
+.web-main > :is(section, div):not(.q-screen) > :nth-child(n + 4) {
+  animation-delay: calc(3 * var(--m-stagger));
+}
+
+/* Messages et états : ils entrent, ils ne surgissent pas. */
+#main-content [role='alert'],
+#main-content [role='status']:not(.m-loading) {
+  animation: m-rise var(--m-dur-base) var(--m-ease-out) backwards;
+}
+
+/* Un seul comportement tactile pour tout ce qui se touche : retour immédiat, retour au calme en ressort. */
+:is(
+  #main-content button,
+  .web-nav a,
+  .web-subnav a,
+  .web-bug-btn,
+  .web-brand,
+  #main-content a.cta
+):not(:disabled) {
+  transition:
+    transform var(--m-dur-base) var(--m-spring-snappy),
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    color var(--m-dur-fast) var(--m-ease-standard),
+    border-color var(--m-dur-fast) var(--m-ease-standard);
+}
+
+:is(#main-content button, .web-nav a, .web-subnav a, .web-bug-btn, .web-brand):not(
+    :disabled
+  ):active {
+  transform: scale(var(--m-scale-press));
+  transition-duration:
+    var(--m-dur-instant), var(--m-dur-fast), var(--m-dur-fast), var(--m-dur-fast);
+}
+
+#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]) {
+  transition:
+    transform var(--m-dur-base) var(--m-spring-snappy),
+    background-color var(--m-dur-fast) var(--m-ease-standard);
+}
+
+#main-content :is(p, li, div):not([class*='k-']) > a:only-child:not([class]):active {
+  transform: scale(var(--m-scale-press));
+  transition-duration: var(--m-dur-instant), var(--m-dur-fast);
+}
+
+/* Champs : le focus s'installe, il ne claque pas. */
+:where(#main-content) :is(input, select, textarea) {
+  transition:
+    border-color var(--m-dur-fast) var(--m-ease-standard),
+    box-shadow var(--m-dur-base) var(--m-ease-out),
+    background-color var(--m-dur-fast) var(--m-ease-standard);
+}
+
+/* Barres de progression : la valeur glisse. */
+#main-content progress {
+  accent-color: var(--now, var(--web-now));
+}
+
+/* Fenêtre « Bug ou idée ? » : fondu du voile, la fenêtre se pose en ressort. */
+.fb-backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.fb-backdrop[data-presence='enter'] {
+  animation: m-fade-in var(--m-dur-base) var(--m-ease-standard) backwards;
+}
+
+.fb-backdrop[data-presence='exit'] {
+  animation: m-fade-out var(--m-dur-fast) var(--m-ease-in) forwards;
+  pointer-events: none;
+}
+
+.fb-dialog[data-presence='enter'] {
+  animation: m-pop var(--m-dur-base) var(--m-spring-snappy) backwards;
+}
+
+.fb-dialog[data-presence='exit'] {
+  animation: m-pop-out var(--m-dur-fast) var(--m-ease-in) forwards;
+}
+
+/* ---------- Vraie interface mobile ---------- */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.web-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.web-nav a,
+.web-subnav a,
+.web-brand {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (max-width: 719px) {
+  /* Fenêtre = feuille qui monte du bas de l'écran. */
+  .fb-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .fb-dialog {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .fb-dialog[data-presence='enter'] {
+    animation: m-sheet-in var(--m-dur-slow) var(--m-spring-gentle) backwards;
+  }
+
+  .fb-dialog[data-presence='exit'] {
+    animation: m-sheet-out var(--m-dur-base) var(--m-ease-in) forwards;
+  }
+}
+
+@media (max-width: 719px) and (max-height: 460px) {
+  .web-nav {
+    position: static;
+  }
+
+  .web-main,
+  .web-foot {
+    padding-bottom: 24px !important;
+  }
+}
+
+/* =====================================================================
+   Écrans pleine page, peu de défilement (packages/ui/PRINCIPES-UX.md)
+   ===================================================================== */
+
+/* Un bloc secondaire qui ne contient qu'un titre et une phrase tient sur une ligne
+   (ex. un jour sans séance) : il ne prend pas la place d'une carte. */
+#main-content section > section:not(:has(> :nth-child(3))):has(> :is(h2, h3) + p) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 16px;
+}
+
+#main-content section > section:not(:has(> :nth-child(3))):has(> :is(h2, h3) + p) > p {
+  max-width: none;
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 599px) {
+  .web-main {
+    padding: 0 0 40px;
+    gap: 12px;
+  }
+
+  /* La page occupe toute la largeur : plus de carte dans la page. */
+  :where(#main-content) .web-main > section:not(.auth, [class*='k-']),
+  #main-content > section:not(.auth, [class*='k-']) {
+    border-radius: 0;
+    border-width: 1px 0;
+    box-shadow: none;
+    padding: 20px 16px;
+    gap: 14px;
+  }
+
+  #main-content > section > section:not([class*='k-']) {
+    padding: 14px;
+  }
+
+  :where(#main-content) h1 {
+    font-size: 1.625rem;
+  }
+
+  #main-content
+    :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+    min-height: 44px;
+  }
+
+  #main-content form {
+    gap: 12px;
+  }
+
+  .web-top-row {
+    padding-block: 2px;
+  }
+
+  .web-subnav ul {
+    padding-block: 2px;
+    scroll-snap-type: x proximity;
+  }
+
+  .web-subnav a {
+    scroll-snap-align: center;
+  }
+
+  /* Bords estompés : on voit qu'il reste des pages de part et d'autre. */
+  .web-subnav ul {
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 16px,
+      #000 calc(100% - 24px),
+      transparent
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 16px,
+      #000 calc(100% - 24px),
+      transparent
+    );
+  }
+}
+
+/* ---------- Liste de réglages (Profil) ---------- */
+#main-content > section.hub {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 0 0;
+  gap: 20px;
+  border-radius: 0;
+}
+
+.hub-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hub-lead-ic {
+  flex: none;
+  color: var(--now, var(--web-now));
+}
+
+@media (max-width: 599px) {
+  #main-content > section.hub {
+    border-width: 0;
+    padding: 16px 16px 8px;
+  }
+}
+
+/* Barre de retour des pages de réglages. */
+.web-back a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px 0 12px;
+  width: 100%;
+  color: var(--now-line, var(--web-now-line));
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Les groupes de la liste de réglages se suivent sans double marge : tout tient sur un écran. */
+#main-content > section.hub {
+  gap: 10px;
+}
+
+#main-content .hub .k-section {
+  margin: 0;
+}
+
+.hub .k-row {
+  min-height: 46px;
+}
+
+@media (max-width: 599px) {
+  #main-content > section.hub {
+    padding: 12px 16px 8px;
+  }
+
+  .hub-lead {
+    display: none;
+  }
+}
+
+/* ---------- Filtres : pastilles retirables et compteur ---------- */
+.filters {
+  display: grid;
+  gap: 12px;
+}
+
+.filters-activity {
+  max-width: 360px;
+}
+
+.filters-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+#main-content p.filters-count[role='status'] {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+  background: none;
+  color: var(--soft, var(--web-soft));
+  animation: none;
+}
+
+#main-content ul.filters-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#main-content button.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--now-wash, var(--web-now-wash));
+  color: var(--now-line, var(--web-now-line));
+  font-size: 0.9375rem;
+}
+
+#main-content button.filter-clear {
+  min-height: 44px;
+  padding: 0 8px;
+  background: none;
+  color: var(--soft, var(--web-soft));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-ok {
+  color: var(--st-done, #1f7a52);
+}

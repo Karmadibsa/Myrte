@@ -1,3 +1,4 @@
+import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { completeOnboarding, getSystemAndOwnActivityTypes } from '@myrte/database';
@@ -737,7 +738,9 @@ function ScopedOnboardingPage() {
           <fieldset>
             <legend>Activités pratiquées ou envisagées</legend>
             <p>Cette sélection est facultative. Vous pourrez la modifier ensuite.</p>
-            {activityStatus === 'loading' ? <p role="status">Chargement des activités…</p> : null}
+            {activityStatus === 'loading' ? (
+              <LoadingState label="Chargement des activités…" />
+            ) : null}
             {activityError ? <p role="alert">{activityError}</p> : null}
             {activityStatus === 'error' ? (
               <button type="button" onClick={() => setActivityRefresh((value) => value + 1)}>
