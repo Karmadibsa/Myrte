@@ -148,6 +148,8 @@ function AccountSessionPage() {
       setCompanySaving(false);
     }
   }
+  const statusChosenRef = useRef(false);
+  const [statusError, setStatusError] = useState(false);
   const [fallbackInput, setFallbackInput] = useState<RecordSessionResultInput | null>(null);
 
   const editedRef = useRef(false);
@@ -581,6 +583,20 @@ function AccountSessionPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Séance prévue : « comme prévu » n'est jamais une réponse par défaut. Sans choix explicite
+    // (bouton « Fait comme prévu » ou autre issue), rien n'est envoyé : cela fausserait l'étude.
+    if (
+      session &&
+      draft &&
+      session.origin === 'planned' &&
+      !session.result_status &&
+      draft.status === 'completed_as_planned' &&
+      !statusChosenRef.current
+    ) {
+      setStatusError(true);
+      document.getElementById('result-status-error')?.focus();
+      return;
+    }
     if (
       !session ||
       !draft ||
@@ -1056,6 +1072,8 @@ function AccountSessionPage() {
             disabled={busy || !draft || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
             onClick={() => {
               if (!draft) return;
+              statusChosenRef.current = true;
+              setStatusError(false);
               editDraft({ status: 'completed_as_planned' });
               setQuickSubmit(true);
             }}
@@ -1215,6 +1233,12 @@ function AccountSessionPage() {
             disabled={busy || queued || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
           >
             <legend>{quickShown ? 'Une autre issue ?' : 'Résultat'}</legend>
+            {statusError ? (
+              <p role="alert" id="result-status-error" tabIndex={-1}>
+                Choisissez comment s’est passée la séance : « Fait comme prévu » ci-dessus, ou une
+                autre issue ci-dessous.
+              </p>
+            ) : null}
             {(
               [
                 ['completed_as_planned', 'Réalisée comme prévu'],
@@ -1236,7 +1260,11 @@ function AccountSessionPage() {
                     name="status"
                     value={value}
                     checked={draft.status === value}
-                    onChange={() => editDraft({ status: value })}
+                    onChange={() => {
+                      statusChosenRef.current = true;
+                      setStatusError(false);
+                      editDraft({ status: value });
+                    }}
                   />{' '}
                   {label}{' '}
                 </label>

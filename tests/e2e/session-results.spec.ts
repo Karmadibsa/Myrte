@@ -77,13 +77,26 @@ test.describe('planned session results', () => {
     await login(page);
   });
 
+  test('refuses to record a result when nothing was chosen', async ({ page }) => {
+    await createPlannedSession(page, 30, 'E2E — aucun choix');
+
+    // Aucune issue choisie : « Enregistrer » ne doit rien envoyer (pas de « comme prévu » par défaut).
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Choisissez comment' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Après la séance' })).toHaveCount(0);
+
+    // Choisir une issue lève le blocage.
+    await page.getByLabel('Annulée').check();
+    await expect(page.getByRole('alert').filter({ hasText: 'Choisissez comment' })).toHaveCount(0);
+  });
+
   test('records an as-planned result without reasons', async ({ page }) => {
     await createPlannedSession(page, 30, 'E2E — résultat comme prévu');
 
     await expect(page.getByLabel('Raison principale')).toHaveCount(0);
     await page.getByLabel('Durée réelle (min)').fill('30');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('3');
-    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await page.getByRole('button', { name: 'Fait comme prévu', exact: true }).click();
 
     await expect(page.getByText('Réalisée comme prévu', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();
