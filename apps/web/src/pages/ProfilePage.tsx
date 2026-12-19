@@ -476,6 +476,12 @@ function ScopedProfilePage() {
           ))}
         </ul>
       )}
+      <section aria-labelledby="weight-link-title">
+        <h2 id="weight-link-title">Poids (facultatif, privé)</h2>
+        <p>
+          <Link to="/profil/poids">Gérer le suivi de mon poids</Link>
+        </p>
+      </section>
       <section aria-labelledby="session-title">
         <h2 id="session-title">Session</h2>
         <p>
