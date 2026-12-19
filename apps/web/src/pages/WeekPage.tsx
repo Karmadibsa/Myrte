@@ -919,7 +919,7 @@ function AccountWeekPage() {
         <Link to="/seances/spontanee">Ajouter une activité spontanée</Link>
       </p>
 
-      <nav aria-label="Changer de semaine">
+      <nav aria-label="Changer de semaine" className="week-nav">
         <button
           type="button"
           disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}

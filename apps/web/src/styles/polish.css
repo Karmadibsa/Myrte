@@ -1064,3 +1064,43 @@ body {
     box-sizing: border-box;
   }
 }
+
+/* Questionnaires déjà envoyés : liste alignée sur le texte, sans retrait. */
+#main-content ul.study-done {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  color: var(--web-muted, #52525b);
+}
+
+/* Changer de semaine : la plage de dates en tête, puis trois boutons alignés. */
+#main-content .week-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-block: 8px 24px;
+}
+#main-content .week-nav strong {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+#main-content .week-nav button {
+  min-height: 44px;
+}
+#main-content .week-nav button:last-of-type {
+  grid-column: 1 / -1;
+}
+@media (min-width: 700px) {
+  #main-content .week-nav {
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+  }
+  #main-content .week-nav strong {
+    grid-column: auto;
+    grid-row: 1;
+    grid-column: 2;
+  }
+  #main-content .week-nav button:last-of-type {
+    grid-column: auto;
+  }
+}
