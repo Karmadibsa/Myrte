@@ -3,6 +3,7 @@ export type * from './database.types';
 
 export * from './auth';
 export * from './admin';
+export * from './installFunnel';
 export * from './sessions';
 export * from './onboarding';
 export * from './errors';
