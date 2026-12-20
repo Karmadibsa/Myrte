@@ -2759,3 +2759,98 @@ body {
     display: none;
   }
 }
+
+/* Première ouverture (Intro.tsx) */
+.mv .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+  padding: var(--s5) var(--s5) calc(64px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--ink);
+  text-align: center;
+  animation: intro-out 0.3s ease 2.6s forwards;
+}
+.mv .phone .intro {
+  position: absolute;
+}
+.mv .intro-berries {
+  position: relative;
+  width: 160px;
+  height: 130px;
+}
+.mv .intro-berries span {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--now);
+}
+.mv .intro-big {
+  width: 96px;
+  height: 96px;
+  left: 32px;
+  top: 24px;
+  animation:
+    intro-drop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both,
+    intro-step-back 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.8s forwards;
+}
+.mv .intro-small {
+  width: 68px;
+  height: 68px;
+  left: 74px;
+  top: 40px;
+  box-shadow: 0 0 0 6px var(--bg);
+  animation: intro-relay 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.8s both;
+}
+.mv .intro-name {
+  margin: 0;
+  font: 800 3.5rem/1 var(--f-sport);
+}
+.mv .intro-name span {
+  display: inline-block;
+  animation: intro-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) calc(1.25s + var(--i) * 0.07s) both;
+}
+.mv .intro-line {
+  margin: 0;
+  max-width: 28ch;
+  color: var(--soft);
+  animation: intro-rise 0.4s ease 1.75s both;
+}
+.mv .intro-skip {
+  position: absolute;
+  bottom: calc(var(--s5) + env(safe-area-inset-bottom));
+  min-height: 44px;
+}
+@keyframes intro-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.6);
+  }
+}
+@keyframes intro-step-back {
+  to {
+    opacity: 0.35;
+    transform: translateX(-30px) scale(0.82);
+  }
+}
+@keyframes intro-relay {
+  from {
+    opacity: 0;
+    transform: translateX(60px) scale(0.4);
+  }
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+  }
+}
