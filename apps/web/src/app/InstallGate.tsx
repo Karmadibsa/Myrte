@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { recordInstallEvent } from '@myrte/database';
+import { supabase } from '../lib/supabase';
 import { MyrteFlower } from '@myrte/ui';
 import { installPlatform, type InstallPlatform } from './install-gate';
 
@@ -24,6 +26,13 @@ const STEPS: Record<Exclude<InstallPlatform, 'in-app'>, string[]> = {
 export function InstallGate() {
   const platform = installPlatform(navigator.userAgent);
   const [copied, setCopied] = useState(false);
+  // Une fois par affichage : compteur agrégé et anonyme, sans identifiant (migration 0135).
+  useEffect(() => {
+    void recordInstallEvent(supabase, 'gate_shown').then(
+      () => undefined,
+      () => undefined,
+    );
+  }, []);
   return (
     <section className="auth" aria-labelledby="install-title">
       <MyrteFlower size={48} />

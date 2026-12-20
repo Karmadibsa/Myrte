@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { InstallGate } from './InstallGate';
 import { installGateNeeded, readInstallEnv } from './install-gate';
+import { useInstalledOpening } from './useInstalledOpening';
 import { createBrowserRouter, Link, Navigate, Outlet, useLocation } from 'react-router';
 import { BugIcon, MyrteFlower, UndoProvider } from '@myrte/ui';
 import { BASE_PATH } from '../lib/base-path';
@@ -57,6 +58,7 @@ function Shell() {
   const theme = useWebTheme();
   const { user } = useAuth();
   const location = useLocation();
+  useInstalledOpening();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [pickedPath, setPickedPath] = useState<string | null>(null);
