@@ -78,7 +78,7 @@ function Root(): JSX.Element {
         data-theme={ui.theme}
       >
         {screen}
-        <MissionsPanel />
+        {ui.edition === 'public' ? null : <MissionsPanel />}
       </div>
     );
   }
@@ -95,7 +95,7 @@ function Root(): JSX.Element {
       ) : (
         <div className="desk">{screen}</div>
       )}
-      <MissionsPanel />
+      {ui.edition === 'public' ? null : <MissionsPanel />}
     </div>
   );
 }
@@ -168,14 +168,30 @@ function DemoBar(): JSX.Element {
           <MoonIcon className="ic" size={18} />
         )}
       </button>
-      <button
-        type="button"
-        className={`btn ${ui.missions ? 'soft' : 'line'}`}
-        aria-pressed={ui.missions}
-        onClick={() => setUi({ missions: !ui.missions })}
-      >
-        <FlagTaskIcon className="ic" size={16} /> Missions
-      </button>
+      {pub ? (
+        <button
+          type="button"
+          className="btn soft"
+          onClick={() => {
+            withViewTransition(() => setUi({ screen: 'vitrine' }));
+            window.setTimeout(
+              () => document.getElementById('etude')?.scrollIntoView({ behavior: 'smooth' }),
+              60,
+            );
+          }}
+        >
+          Participer à l’étude
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={`btn ${ui.missions ? 'soft' : 'line'}`}
+          aria-pressed={ui.missions}
+          onClick={() => setUi({ missions: !ui.missions })}
+        >
+          <FlagTaskIcon className="ic" size={16} /> Missions
+        </button>
+      )}
       {pub ? null : (
         <button
           type="button"

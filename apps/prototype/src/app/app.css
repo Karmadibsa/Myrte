@@ -2854,3 +2854,69 @@ body {
     opacity: 0;
   }
 }
+
+/* Feuille de route et pied de page de la vitrine. */
+.mv .roadmap {
+  display: grid;
+  gap: var(--s3);
+}
+.mv .roadmap ol {
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.mv .roadmap li {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding-top: var(--s3);
+  border-top: 2px solid var(--line);
+}
+.mv .roadmap li.is-now {
+  border-top-color: var(--now);
+}
+.mv .roadmap li p {
+  color: var(--soft);
+}
+.mv .rm-when {
+  font-size: var(--t-s);
+  font-weight: 700;
+  color: var(--soft);
+}
+.mv .roadmap li.is-now .rm-when {
+  color: var(--now);
+}
+.mv .foot-cols {
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.mv .foot-brand,
+.mv .foot-col {
+  display: grid;
+  gap: var(--s1, 8px);
+  align-content: start;
+}
+.mv .foot-brand .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 800;
+}
+.mv .foot-h {
+  font-size: var(--t-s);
+  font-weight: 800;
+  color: var(--ink);
+}
+.mv .foot-col a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--soft);
+  text-decoration: none;
+}
+.mv .foot-col a:hover {
+  color: var(--ink);
+}

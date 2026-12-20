@@ -165,7 +165,7 @@ function readInitialUi(): UiState {
     viewport: saved.viewport ?? 'desktop',
     persona,
     edition,
-    missions: saved.missions ?? edition === 'public',
+    missions: edition === 'public' ? false : (saved.missions ?? false),
     installBypass: saved.installBypass ?? false,
   };
 }
