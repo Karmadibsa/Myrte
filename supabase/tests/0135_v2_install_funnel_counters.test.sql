@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(11);
 
 select has_table('private', 'install_event_counts', 'install_event_counts exists');
 select has_function('public', 'record_install_event', array['text'], 'record_install_event exists');
@@ -18,12 +18,12 @@ end;
 $$;
 
 set local role anon;
-select throws_ok($select public.record_install_event('gate_shown')$, '42501', null, 'anon has no direct EXECUTE');
+select throws_ok($$select public.record_install_event('gate_shown')$$, '42501', null, 'anon has no direct EXECUTE');
 reset role;
 set local role service_role;
-select lives_ok($select public.record_install_event('gate_shown')$, 'the server function can count the install screen');
-select lives_ok($select public.record_install_event('installed')$, 'the server function can count a first installed opening');
-select throws_ok($select public.record_install_event('autre')$, '22023', 'invalid_event', 'unknown events are refused');
+select lives_ok($$select public.record_install_event('gate_shown')$$, 'the server function can count the install screen');
+select lives_ok($$select public.record_install_event('installed')$$, 'the server function can count a first installed opening');
+select throws_ok($$select public.record_install_event('autre')$$, '22023', 'invalid_event', 'unknown events are refused');
 reset role;
 set local role anon;
 select throws_ok($$select * from private.install_event_counts$$, '42501', null, 'anon cannot read the counters');
@@ -33,11 +33,12 @@ reset role;
 -- Plafond quotidien : 2000, puis les appels sont ignorés sans erreur.
 update private.install_event_counts set total = 2000 where event = 'gate_shown';
 set local role service_role;
-select public.record_install_event('gate_shown');
+select lives_ok($$select public.record_install_event('gate_shown')$$, 'a call over the cap is ignored without error');
 reset role;
 select is((select total from private.install_event_counts where event = 'gate_shown'), 2000, 'daily cap stops the counter');
 
 set local role authenticated;
+set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222220135';
 set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222220135","role":"authenticated","aal":"aal2"}';
 select ok((public.admin_install_funnel()->>'installed')::int >= 1, 'researcher admin reads the totals');
 
