@@ -33,6 +33,8 @@ export function BilanScreen(): JSX.Element {
   );
   const goals = store.goals.filter((g) => g.personaId === persona);
   const prefs = useMetricPrefs(goals);
+  const [shownCurve, setShownCurve] = useState(0);
+  const curve = Math.min(shownCurve, Math.max(0, goals.length - 1));
   const pc = (p: Pane): string => `pane${pane === p ? ' on' : ''}`;
 
   return (
@@ -87,6 +89,7 @@ export function BilanScreen(): JSX.Element {
 
       <section
         className={`total glass rv ${pc('weeks')}`}
+        data-defile="ajuste"
         style={{ ['--i' as string]: 2 }}
         aria-labelledby="bw"
         data-myrte-label="Semaines S1 à S4"
@@ -141,6 +144,7 @@ export function BilanScreen(): JSX.Element {
 
       <section
         className={`savedc glass rv ${pc('saved')}`}
+        data-defile="ajuste"
         style={{ ['--i' as string]: 3 }}
         aria-labelledby="sv"
         data-myrte-label="Séances sauvées"
@@ -170,6 +174,7 @@ export function BilanScreen(): JSX.Element {
 
       <section
         className={`flow glass rv ${pc('flow')}`}
+        data-defile
         style={{ ['--i' as string]: 4 }}
         aria-labelledby="fl"
         data-myrte-label="Schéma Du prévu au réel"
@@ -215,6 +220,7 @@ export function BilanScreen(): JSX.Element {
 
       <section
         className={`evo glass rv ${pc('evo')}`}
+        data-defile
         style={{ ['--i' as string]: 5 }}
         aria-labelledby="ev"
         data-myrte-label="Évolution des objectifs"
@@ -223,8 +229,8 @@ export function BilanScreen(): JSX.Element {
           Tes objectifs, J0 → J28
         </h2>
         <ul className="minis">
-          {goals.map((g) => (
-            <li key={g.id}>
+          {goals.map((g, i) => (
+            <li key={g.id} className={i === curve ? 'on' : ''}>
               <MiniLine
                 title={g.title}
                 unit={g.unit}
@@ -234,6 +240,27 @@ export function BilanScreen(): JSX.Element {
             </li>
           ))}
         </ul>
+        {goals.length > 1 ? (
+          <div className="goal-nav only-m">
+            <button
+              type="button"
+              className="btn soft"
+              onClick={() => setShownCurve((curve + goals.length - 1) % goals.length)}
+            >
+              Précédent
+            </button>
+            <span className="num" aria-live="polite">
+              {curve + 1} sur {goals.length}
+            </span>
+            <button
+              type="button"
+              className="btn soft"
+              onClick={() => setShownCurve((curve + 1) % goals.length)}
+            >
+              Suivant
+            </button>
+          </div>
+        ) : null}
         <h3 className="h3">Seul, à deux ou en groupe</h3>
         <ul className="ctx">
           {ctx.map((c) => (

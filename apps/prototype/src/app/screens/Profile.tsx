@@ -120,7 +120,7 @@ export function ProfileScreen(): JSX.Element {
         ]}
       />
 
-      <div className="prof-grid">
+      <div className="prof-grid" data-defile>
         <section
           className={`glass pad rv ${pc('account')}`}
           style={{ ['--i' as string]: 1 }}

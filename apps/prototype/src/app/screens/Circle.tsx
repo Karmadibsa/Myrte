@@ -82,7 +82,7 @@ export function CircleScreen(): JSX.Element {
           { id: 'friends', label: requests ? `Amis · ${requests}` : 'Amis' },
         ]}
       />
-      <div className="circle-body" key={pane}>
+      <div className="circle-body" key={pane} data-defile>
         {pane === 'feed' ? (
           <Feed />
         ) : pane === 'challenges' ? (

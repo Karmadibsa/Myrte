@@ -19,6 +19,7 @@
     "unit": "pnpm -r --if-present unit",
     "check": "pnpm test:preflight && pnpm audit:static && pnpm format:check && pnpm lint && pnpm typecheck && pnpm unit && pnpm build",
     "test:e2e": "playwright test",
+    "test:e2e:prototype": "playwright test --config playwright.prototype.config.ts",
     "test:db": "supabase test db",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
