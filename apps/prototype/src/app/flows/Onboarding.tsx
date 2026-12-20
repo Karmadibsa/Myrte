@@ -536,7 +536,7 @@ export function Onboarding(): JSX.Element {
                 Quand bouges-tu, d’habitude ?
               </h1>
               <div className="field rv" style={{ ['--i' as string]: 2 }}>
-                <span>Quels sports pratiques-tu ? (2 au plus)</span>
+                <span>Quels sports veux-tu planifier ? (2 au plus)</span>
                 <small className="muted">
                   Pourquoi : pour construire ta semaine-type avec tes sports. Les jours, les durées
                   et le nombre de séances restent à ton choix.
@@ -625,7 +625,8 @@ export function Onboarding(): JSX.Element {
                 </li>
               </ul>
               <p className="lead rv" style={{ ['--i' as string]: 3 }}>
-                Jamais de « Tu n’as pas fait ton sport ». Jamais entre 21 h 30 et 7 h 30.
+                <b>Pourquoi ?</b> Pour que ton Plan B te parvienne au bon moment, et le mot d’un
+                proche aussi. Jamais de « Tu n’as pas fait ton sport », jamais la nuit.
               </p>
               {notif === 'granted' ? (
                 <p className="note ok">
@@ -638,7 +639,9 @@ export function Onboarding(): JSX.Element {
                 </p>
               ) : notif === 'denied' ? (
                 <p className="note warn">
-                  Bloquées par le navigateur. Tu pourras les réactiver dans ses réglages.
+                  Bloquées par le navigateur. Sans elles, ton Plan B ne peut pas te prévenir. Tu
+                  pourras les réactiver dans ses réglages, et on te le reproposera après ta première
+                  séance.
                 </p>
               ) : (
                 <button
