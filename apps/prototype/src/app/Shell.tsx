@@ -24,6 +24,7 @@ import { ProfileScreen } from './screens/Profile';
 import { BugIdea } from './flows/BugIdea';
 import { SignedOut } from './flows/SignedOut';
 import { QuestionnaireBanner } from './flows/Questionnaires';
+import { NotifNudge } from './flows/NotifNudge';
 
 const NAV_ICON: Record<Tab, () => JSX.Element> = {
   today: () => <HomeTodayIcon />,
@@ -127,6 +128,7 @@ export function Shell(): JSX.Element {
       <div id="mv-sheet-host" className="sheet-host" />
       <Toasts />
       <SosSheet />
+      <NotifNudge />
       <BugIdea open={bugOpen} onClose={() => setBugOpen(false)} />
     </div>
   );

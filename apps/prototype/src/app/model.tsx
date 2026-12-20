@@ -99,6 +99,8 @@ export type AppEvent =
   | 'share.exported'
   | 'feedback.sent'
   | 'notif.asked'
+  | 'install.gate_shown'
+  | 'install.completed'
   | 'questionnaire.sent'
   | 'tab.change';
 
