@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { InstallGate } from './InstallGate';
+import { installGateNeeded, readInstallEnv } from './install-gate';
 import { createBrowserRouter, Link, Navigate, Outlet, useLocation } from 'react-router';
 import { BugIcon, MyrteFlower, UndoProvider } from '@myrte/ui';
 import { BASE_PATH } from '../lib/base-path';
@@ -112,7 +114,7 @@ function Shell() {
         <main id="main-content" className="web-main" tabIndex={-1}>
           <PwaUpdatePrompt />
           <OfflineSyncStatus />
-          <Outlet />
+          {installGateNeeded(readInstallEnv(location.pathname)) ? <InstallGate /> : <Outlet />}
         </main>
         {focused ? null : (
           <footer className="web-foot" aria-label="Informations légales">
