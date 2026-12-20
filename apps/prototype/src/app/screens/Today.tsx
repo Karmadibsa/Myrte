@@ -493,7 +493,7 @@ function SessionCard({ s }: { s: SessionRecord }): JSX.Element {
             {!s.usedPlanB ? (
               <p className="planb-ready">
                 <BerryIcon size={16} />
-                <span>
+                <span data-clamp>
                   <b>Plan B prêt :</b> {s.planBDescription}
                 </span>
               </p>

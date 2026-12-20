@@ -3089,3 +3089,97 @@ body {
 .mv .foot-col a:hover {
   color: var(--ink);
 }
+
+/* Téléphone : titre, sous-onglets et action restent en place ; seule la vue choisie défile,
+   dans son propre bloc, quand sa liste est plus longue que l'écran (guide PLS, 20/12). */
+@container app (max-width: 899px) {
+  .mv .view {
+    padding-bottom: 96px;
+  }
+  .mv .view:has(> :is(.circle, .goals, .bilan, .profile)) {
+    display: flex;
+    flex-direction: column;
+  }
+  .mv .view > :is(.circle, .goals, .bilan, .profile) {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+  }
+  .mv .view > :is(.circle, .goals, .bilan, .profile) > * {
+    flex: none;
+  }
+  .mv .view > :is(.circle, .goals, .bilan, .profile) > :is(.circle-body, .prof-grid, .pane.on) {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-content: start;
+    border-radius: 20px;
+  }
+  .mv .profile > .head {
+    padding-block: 0;
+  }
+  .mv .evo .minis li:not(.on) {
+    display: none;
+  }
+  .mv .prof-grid > section + section {
+    margin-top: var(--s3);
+  }
+}
+@media (max-height: 760px) {
+  .mv.is-phone .view .head {
+    padding-block: 0 4px;
+  }
+  .mv.is-phone .view .h1 {
+    font-size: 1.25rem;
+  }
+  .mv.is-phone .goals .tank .v {
+    font-size: 2rem;
+  }
+  .mv.is-phone .profile .av.big {
+    display: none;
+  }
+  .mv.is-phone .bilan .kpirow li {
+    padding-block: 4px;
+  }
+  .mv.is-phone .bilan .bars {
+    height: 96px;
+  }
+}
+
+/* La vue prend toujours la hauteur restante, avec ou sans bandeau de questionnaire. */
+.mv .mv-app > .view {
+  grid-row: 3;
+}
+@container app (max-width: 899px) {
+  /* Demandes d'amis : les boutons passent sous le nom au lieu de l'écraser. */
+  .mv .circle .rows li:has(> .pair) {
+    flex-wrap: wrap;
+  }
+  .mv .circle .rows li > .pair {
+    flex-basis: 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--s2);
+  }
+  .mv .circle .rows li:has(> .pair) {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+  }
+  /* Profil : identité et « Modifier » sur une ligne. */
+  .mv .profile > .head {
+    flex-wrap: nowrap;
+    gap: var(--s2);
+  }
+  .mv .profile > .head .who-me {
+    min-width: 0;
+    gap: var(--s3);
+  }
+  .mv .profile > .head .lead {
+    overflow-wrap: anywhere;
+  }
+}

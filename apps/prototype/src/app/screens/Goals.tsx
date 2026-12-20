@@ -79,7 +79,7 @@ export function GoalsScreen(): JSX.Element {
           { id: 'body', label: 'Corps' },
         ]}
       />
-      <div className={`tanks ${pc('goals')}`}>
+      <div className={`tanks ${pc('goals')}`} data-defile="ajuste">
         {goals.map((g, i) => (
           <div key={g.id} className={`tank-slot${i === current ? ' on' : ''}`}>
             <Tank g={g} i={i} onEdit={() => setEdit(g)} />
@@ -353,6 +353,7 @@ function Body({ cls }: { cls: string }): JSX.Element {
   return (
     <section
       className={`body glass rv ${cls}`}
+      data-defile="ajuste"
       style={{ ['--i' as string]: 5 }}
       aria-labelledby="bd"
       data-myrte-label="Suivi du corps"
@@ -449,6 +450,7 @@ function WeekType({ cls }: { cls: string }): JSX.Element {
   return (
     <section
       className={`weektype glass rv ${cls}`}
+      data-defile
       style={{ ['--i' as string]: 4 }}
       aria-labelledby="wt"
       data-myrte-label="Semaine-type"
