@@ -52,9 +52,11 @@ const VIS: readonly { id: VisibilityScope; label: string }[] = [
 export function GoalsScreen(): JSX.Element {
   const { store, persona } = useMyrte();
   const [pane, setPane] = useState<Pane>('goals');
+  const [shownGoal, setShownGoal] = useState(0);
   const [edit, setEdit] = useState<GoalRecord | 'new' | null>(null);
   const goals = store.goals.filter((g) => g.personaId === persona);
   const pc = (p: Pane): string => `pane${pane === p ? ' on' : ''}`;
+  const current = Math.min(shownGoal, Math.max(0, goals.length - 1));
   return (
     <div className="goals">
       <header className="head rv" style={{ ['--i' as string]: 0 }}>
@@ -79,8 +81,31 @@ export function GoalsScreen(): JSX.Element {
       />
       <div className={`tanks ${pc('goals')}`}>
         {goals.map((g, i) => (
-          <Tank key={g.id} g={g} i={i} onEdit={() => setEdit(g)} />
+          <div key={g.id} className={`tank-slot${i === current ? ' on' : ''}`}>
+            <Tank g={g} i={i} onEdit={() => setEdit(g)} />
+          </div>
         ))}
+        {goals.length > 1 ? (
+          <div className="goal-nav only-m">
+            <button
+              type="button"
+              className="btn soft"
+              onClick={() => setShownGoal((current + goals.length - 1) % goals.length)}
+            >
+              Précédent
+            </button>
+            <span className="num" aria-live="polite">
+              {current + 1} sur {goals.length}
+            </span>
+            <button
+              type="button"
+              className="btn soft"
+              onClick={() => setShownGoal((current + 1) % goals.length)}
+            >
+              Suivant
+            </button>
+          </div>
+        ) : null}
         <button type="button" className="tank add glass rv only-m" onClick={() => setEdit('new')}>
           <PlusIcon className="ic" /> Nouvel objectif
         </button>
