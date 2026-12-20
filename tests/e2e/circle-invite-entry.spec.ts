@@ -94,6 +94,10 @@ test.describe('Circle invite deep links and first login', () => {
     await page.goto('/cercle#invite=' + invite);
     await expect(page).toHaveURL(/\/connexion$/);
     await page.getByRole('link', { name: 'Créer un compte' }).click();
+    await expect(page).toHaveURL(/\/bienvenue$/);
+    await page.getByRole('button', { name: 'Suivant' }).click();
+    await page.getByRole('button', { name: 'Suivant' }).click();
+    await page.getByRole('button', { name: 'Créer mon compte' }).click();
     await expect(page).toHaveURL(/\/inscription$/);
     await expect(
       page.getByText('ouvrez de nouveau le lien d’invitation reçu', { exact: false }),

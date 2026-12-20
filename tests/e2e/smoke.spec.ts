@@ -13,6 +13,7 @@ test('public stable pages have no automatically detectable accessibility violati
 }) => {
   for (const route of [
     '/connexion',
+    '/bienvenue',
     '/inscription',
     '/mot-de-passe-oublie',
     '/nouveau-mot-de-passe',

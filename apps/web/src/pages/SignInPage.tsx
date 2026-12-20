@@ -92,7 +92,7 @@ export function SignInPage() {
         <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
         <p>
           Pas encore de compte ?{' '}
-          <Link to="/inscription" state={{ from: destination }}>
+          <Link to="/bienvenue" state={{ from: destination }}>
             Créer un compte
           </Link>
         </p>

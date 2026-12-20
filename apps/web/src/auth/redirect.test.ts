@@ -37,6 +37,7 @@ describe('safe return after sign-in and first-use onboarding', () => {
       '\\evil.test',
       '/connexion',
       '/inscription',
+      '/bienvenue',
       '/onboarding',
       'a'.repeat(3000),
     ]) {
