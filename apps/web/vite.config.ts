@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
    unique (vitrine /, maquette /demo, app /app). Voir scripts/build-site.mjs. */
 export default defineConfig(({ mode }) => {
   const rawBase = loadEnv(mode, '.', '').MYRTE_BASE ?? '/';
+  const quickFeedback = loadEnv(mode, '.', 'MYRTE_').MYRTE_QUICK_FEEDBACK === 'true';
   const base = `/${rawBase.replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
   return {
     base,
@@ -18,7 +19,7 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml: {
           order: 'post' as const,
           handler(html: string, ctx: { server?: unknown }) {
-            if (!ctx.server || process.env.MYRTE_QUICK_FEEDBACK !== 'true') return html;
+            if (!ctx.server || !quickFeedback) return html;
             return html.replace(
               '</body>',
               '<script src="/quick-feedback.js" defer></script></body>',
