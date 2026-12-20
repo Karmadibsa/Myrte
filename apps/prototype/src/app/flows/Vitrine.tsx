@@ -16,6 +16,7 @@ import { LOGIN_URL, SHOW_LOGIN } from '../site';
 import { fictionalize } from '../fiction';
 import { saveWaitlistEntry } from '../research-inbox';
 import { joinWaitlistRemote } from '../waitlist-remote';
+import { WaitlistNotice } from './WaitlistNotice';
 import { SankeySvg } from '../screens/Bilan';
 import { sankeyStory, type SkNodeId } from '../sankey-model';
 
@@ -421,6 +422,7 @@ function Waitlist({ variant = 'section' }: { variant?: 'hero' | 'section' }): JS
               Je veux bien qu’on me propose de participer à l’étude (quatre semaines, facultative).
             </span>
           </label>
+          <WaitlistNotice />
           {state === 'full' ? (
             <p className="err" role="alert">
               La liste est complète pour l’instant. Reviens un peu plus tard : on rouvre des places.

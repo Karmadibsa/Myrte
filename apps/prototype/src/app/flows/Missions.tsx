@@ -21,6 +21,9 @@ import {
   type TrackEntry,
 } from '../tracking';
 import { describe } from './BugIdea';
+import { saveWaitlistEntry } from '../research-inbox';
+import { joinWaitlistRemote } from '../waitlist-remote';
+import { WaitlistNotice } from './WaitlistNotice';
 import { InterfaceFeedbackForm } from './InterfaceFeedback';
 
 interface Mission {
@@ -664,20 +667,28 @@ function Welcome({ onStart }: { onStart: (t: Tester, mode: TestMode) => void }):
   const [recontact, setRecontact] = useState(false);
   const [tried, setTried] = useState(false);
   const errs = {
-    firstName: firstName.trim().length < 2 ? 'Indique ton prénom.' : '',
     email: email.trim() && !EMAIL.test(email.trim()) ? 'Cette adresse semble incomplète.' : '',
     research: research ? '' : 'Coche cette case pour commencer.',
+    notify:
+      email.trim() && !recontact ? 'Coche la case pour être prévenu, ou efface l’adresse.' : '',
   };
-  const ok = !errs.firstName && !errs.email && !errs.research;
+  const ok = !errs.email && !errs.research && !errs.notify;
   const start = (mode: TestMode): void => {
     setTried(true);
     if (!ok) return;
+    /* L'adresse sert seulement à être prévenu : elle va dans la liste d'attente, avec sa case de
+       consentement, et n'est pas enregistrée avec le test. */
+    const mail = email.trim().toLowerCase();
+    if (mail && recontact) {
+      saveWaitlistEntry(mail, 'missions');
+      void joinWaitlistRemote({ email: mail, studyInterest: false });
+    }
     onStart(
       {
-        firstName: firstName.trim().slice(0, 40),
-        email: email.trim().slice(0, 120),
+        firstName: firstName.trim().slice(0, 40) || 'Anonyme',
+        email: '',
         researchConsent: true,
-        recontactConsent: !!email.trim() && recontact,
+        recontactConsent: false,
       },
       mode,
     );
@@ -700,19 +711,22 @@ function Welcome({ onStart }: { onStart: (t: Tester, mode: TestMode) => void }):
           supprimé. Tu peux demander l’effacement à tout moment.
         </p>
       </div>
+      <p className="small">
+        <b>Rien n’est obligatoire pour donner ton avis</b>, ni compte, ni prénom, ni e-mail. Si tu
+        laisses ton e-mail, c’est seulement pour être prévenu de la suite : l’ouverture de la bêta
+        et de l’étude.
+      </p>
       <label className="field">
-        <span>Ton prénom</span>
+        <span>Ton prénom (facultatif)</span>
         <input
           className="input"
           value={firstName}
           onChange={(e) => setFirstName(e.target.value)}
           autoComplete="given-name"
-          aria-invalid={tried && !!errs.firstName}
         />
       </label>
-      {tried && errs.firstName ? <p className="err">{errs.firstName}</p> : null}
       <label className="field">
-        <span>Ton e-mail (facultatif)</span>
+        <span>Ton e-mail, pour être prévenu (facultatif)</span>
         <input
           className="input"
           type="email"
@@ -725,14 +739,18 @@ function Welcome({ onStart }: { onStart: (t: Tester, mode: TestMode) => void }):
       </label>
       {tried && errs.email ? <p className="err">{errs.email}</p> : null}
       {email.trim() ? (
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={recontact}
-            onChange={(e) => setRecontact(e.target.checked)}
-          />
-          <span>On peut me recontacter pour la bêta ou un court échange sur mon test.</span>
-        </label>
+        <>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={recontact}
+              onChange={(e) => setRecontact(e.target.checked)}
+            />
+            <span>Je veux être prévenu de l’ouverture de la bêta et de l’étude.</span>
+          </label>
+          {tried && errs.notify ? <p className="err">{errs.notify}</p> : null}
+          <WaitlistNotice />
+        </>
       ) : null}
       <label className="check">
         <input type="checkbox" checked={research} onChange={(e) => setResearch(e.target.checked)} />

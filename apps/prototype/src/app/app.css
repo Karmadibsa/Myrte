@@ -3183,3 +3183,15 @@ body {
     overflow-wrap: anywhere;
   }
 }
+
+/* Notice d'information en deux niveaux */
+.mv .legal-notice {
+  display: grid;
+  gap: var(--s2);
+}
+.mv .legal-notice ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.1em;
+  list-style: disc;
+}
