@@ -1,0 +1,408 @@
+/* Retour rapide (testeurs, site local) — bouton flottant sur /, /demo et /app.
+   Un script autonome (sans React) pour fonctionner à l'identique sur les trois.
+   Écrit dans .local-feedback/retours.json|md via /__local-feedback (voir local-feedback-plugin.mjs).
+   Jamais chargé en production : injecté seulement par le serveur de développement. */
+(function () {
+  if (window.__myrteQuickFeedback) return;
+  window.__myrteQuickFeedback = true;
+
+  var ROOT_ID = 'myrte-qf-root';
+  var state = { picking: false, target: null, shot: '', sentCount: 0, hover: null };
+
+  function el(tag, attrs, children) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') n.textContent = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) {
+      n.appendChild(c);
+    });
+    return n;
+  }
+
+  var css =
+    '#' +
+    ROOT_ID +
+    '{all:initial;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}' +
+    '#' +
+    ROOT_ID +
+    ' *{box-sizing:border-box;font-family:inherit}' +
+    '.qf-fab{position:fixed;right:16px;bottom:16px;z-index:2147483000;min-height:48px;padding:0 18px;border-radius:24px;border:0;background:#4727a8;color:#fff;font:600 15px/1 system-ui,sans-serif;display:flex;gap:8px;align-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(20,10,60,.35)}' +
+    '.qf-fab:focus-visible,.qf-btn:focus-visible,.qf-x:focus-visible{outline:3px solid #f08a24;outline-offset:2px}' +
+    '.qf-panel{position:fixed;right:16px;bottom:76px;z-index:2147483001;width:min(360px,calc(100vw - 32px));background:#fff;color:#1c1530;border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(20,10,60,.4);display:none;flex-direction:column;gap:12px;font-size:15px}' +
+    '.qf-panel.open{display:flex}' +
+    '.qf-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:16px}' +
+    '.qf-x{min-width:44px;min-height:44px;border:0;background:none;font-size:22px;cursor:pointer;color:#1c1530}' +
+    '.qf-where{background:#f1edfb;border-radius:10px;padding:10px;font-size:13px;line-height:1.4;word-break:break-word}' +
+    '.qf-where b{display:block;font-size:12px;color:#4727a8;margin-bottom:2px}' +
+    '.qf-row{display:flex;gap:8px;flex-wrap:wrap}' +
+    '.qf-btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #c9bdf0;background:#fff;color:#4727a8;font:600 14px system-ui,sans-serif;cursor:pointer}' +
+    '.qf-btn.primary{background:#4727a8;color:#fff;border-color:#4727a8;flex:1}' +
+    '.qf-btn[disabled]{opacity:.5;cursor:default}' +
+    '.qf-text{width:100%;min-height:96px;resize:vertical;border:1px solid #c9bdf0;border-radius:10px;padding:10px;font:15px/1.4 system-ui,sans-serif;color:#1c1530;background:#fff}' +
+    '.qf-note{font-size:13px;color:#4a4066}' +
+    '.qf-toast{position:fixed;right:16px;bottom:76px;z-index:2147483002;background:#1c1530;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;display:none}' +
+    '.qf-toast.open{display:block}' +
+    '.qf-hl{position:fixed;z-index:2147482999;pointer-events:none;border:2px solid #f08a24;background:rgba(240,138,36,.12);border-radius:4px;display:none}' +
+    '.qf-banner{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483003;background:#1c1530;color:#fff;border-radius:12px;padding:8px 8px 8px 14px;font-size:14px;display:none;gap:10px;align-items:center}' +
+    '.qf-banner.open{display:flex}' +
+    '@media (prefers-reduced-motion:no-preference){.qf-panel.open{animation:qfin .16s ease-out}@keyframes qfin{from{opacity:0;transform:translateY(8px)}}}';
+
+  var style = el('style');
+  style.textContent = css;
+
+  var root = el('div', { id: ROOT_ID });
+  var fab = el('button', { class: 'qf-fab', type: 'button', 'aria-label': 'Laisser un retour' });
+  fab.textContent = '✎ Un retour';
+  var hl = el('div', { class: 'qf-hl' });
+  var banner = el('div', { class: 'qf-banner', role: 'status' });
+  var bannerText = el('span', { text: 'Touchez l’élément concerné' });
+  var bannerNone = el('button', { class: 'qf-btn', type: 'button', text: 'Pas d’élément précis' });
+  var bannerCancel = el('button', { class: 'qf-btn', type: 'button', text: 'Annuler' });
+  banner.appendChild(bannerText);
+  banner.appendChild(bannerNone);
+  banner.appendChild(bannerCancel);
+
+  var panel = el('div', { class: 'qf-panel', role: 'dialog', 'aria-label': 'Retour rapide' });
+  var close = el('button', { class: 'qf-x', type: 'button', 'aria-label': 'Fermer', text: '×' });
+  var head = el('div', { class: 'qf-head' }, [el('span', { text: 'Un retour rapide' }), close]);
+  var where = el('div', { class: 'qf-where' });
+  var pickBtn = el('button', { class: 'qf-btn', type: 'button', text: 'Choisir un autre élément' });
+  var shotBtn = el('button', { class: 'qf-btn', type: 'button', text: 'Joindre une capture' });
+  var text = el('textarea', {
+    class: 'qf-text',
+    placeholder: 'Qu’est-ce qui ne va pas, ou quelle idée ?',
+    'aria-label': 'Votre retour',
+  });
+  var note = el('div', { class: 'qf-note' });
+  var send = el('button', { class: 'qf-btn primary', type: 'button', text: 'Envoyer' });
+  panel.appendChild(head);
+  panel.appendChild(where);
+  panel.appendChild(el('div', { class: 'qf-row' }, [pickBtn, shotBtn]));
+  panel.appendChild(text);
+  panel.appendChild(note);
+  panel.appendChild(el('div', { class: 'qf-row' }, [send]));
+  var toast = el('div', { class: 'qf-toast', role: 'status' });
+
+  [style, fab, hl, banner, panel, toast].forEach(function (n) {
+    root.appendChild(n);
+  });
+
+  function mount() {
+    document.body.appendChild(root);
+  }
+  if (document.body) mount();
+  else document.addEventListener('DOMContentLoaded', mount);
+
+  /* ---------- Identification de l'élément ---------- */
+  function clip(s, n) {
+    s = String(s || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  }
+  function cssPath(node) {
+    var parts = [];
+    while (node && node.nodeType === 1 && node !== document.body && parts.length < 6) {
+      var seg = node.tagName.toLowerCase();
+      var testid = node.getAttribute('data-testid');
+      if (testid) {
+        parts.unshift(seg + '[data-testid="' + testid + '"]');
+        break;
+      }
+      if (node.id) {
+        parts.unshift(seg + '#' + node.id);
+        break;
+      }
+      var cls = (typeof node.className === 'string' ? node.className : '')
+        .split(/\s+/)
+        .filter(function (c) {
+          return c && !/^qf-/.test(c);
+        })
+        .slice(0, 2)
+        .join('.');
+      if (cls) seg += '.' + cls;
+      var parent = node.parentElement;
+      if (parent) {
+        var same = Array.prototype.filter.call(parent.children, function (c) {
+          return c.tagName === node.tagName;
+        });
+        if (same.length > 1) seg += ':nth-of-type(' + (same.indexOf(node) + 1) + ')';
+      }
+      parts.unshift(seg);
+      node = node.parentElement;
+    }
+    return parts.join(' > ');
+  }
+  function sectionName(node) {
+    var s = node.closest(
+      'section,nav,header,footer,form,dialog,[role="dialog"],main,aside,[aria-label]',
+    );
+    if (!s) return '';
+    var h = s.querySelector('h1,h2,h3');
+    return clip(
+      s.getAttribute('aria-label') || (h && h.textContent) || s.tagName.toLowerCase(),
+      50,
+    );
+  }
+  function screenName() {
+    var h = document.querySelector('main h1, h1');
+    return clip((h && h.textContent) || document.title, 60);
+  }
+  function describe(node) {
+    if (!node) return null;
+    var inter =
+      node.closest(
+        'button,a,[role="button"],[role="tab"],input,select,textarea,label,summary,h1,h2,h3,img,svg',
+      ) || node;
+    var kind = inter.tagName.toLowerCase();
+    var label = clip(
+      inter.getAttribute('aria-label') ||
+        inter.textContent ||
+        inter.getAttribute('placeholder') ||
+        '',
+      70,
+    );
+    var zone = sectionName(inter);
+    var r = inter.getBoundingClientRect();
+    return {
+      element_kind: kind,
+      element_label: label,
+      zone: zone,
+      selector: cssPath(inter),
+      rect: {
+        x: Math.round(r.x),
+        y: Math.round(r.y),
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+      },
+    };
+  }
+  function pageInfo() {
+    return {
+      url: location.pathname + location.search + location.hash,
+      screen: screenName(),
+      zone:
+        location.pathname.indexOf('/app') === 0
+          ? 'App'
+          : location.pathname.indexOf('/demo') === 0
+            ? 'Maquette'
+            : 'Vitrine',
+      viewport: window.innerWidth + '×' + window.innerHeight,
+      theme:
+        document.documentElement.getAttribute('data-theme') ||
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+      userAgent: navigator.userAgent,
+    };
+  }
+
+  function renderWhere() {
+    var p = pageInfo();
+    var t = state.target;
+    where.textContent = '';
+    where.appendChild(el('b', { text: 'Où vous êtes' }));
+    var line = p.zone + ' · ' + p.url + ' · ' + p.screen;
+    where.appendChild(el('div', { text: line }));
+    where.appendChild(
+      el('div', {
+        text: t
+          ? 'Élément : ' + (t.zone ? t.zone + ' → ' : '') + (t.element_label || t.element_kind)
+          : 'Aucun élément précis (toute la page)',
+      }),
+    );
+  }
+
+  /* ---------- Sélection ---------- */
+  function inOwnUi(n) {
+    return n && n.closest && n.closest('#' + ROOT_ID);
+  }
+  function onMove(e) {
+    var n = e.target;
+    if (inOwnUi(n)) return;
+    state.hover = n;
+    var r = n.getBoundingClientRect();
+    hl.style.display = 'block';
+    hl.style.left = r.left + 'px';
+    hl.style.top = r.top + 'px';
+    hl.style.width = r.width + 'px';
+    hl.style.height = r.height + 'px';
+  }
+  function swallow(e) {
+    if (inOwnUi(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  function onPick(e) {
+    if (inOwnUi(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    state.target = describe(e.target);
+    stopPicking();
+    openPanel();
+  }
+  function onKey(e) {
+    if (e.key === 'Escape') {
+      stopPicking();
+      openPanel();
+    }
+  }
+  function startPicking() {
+    state.picking = true;
+    panel.classList.remove('open');
+    banner.classList.add('open');
+    document.addEventListener('mousemove', onMove, true);
+    document.addEventListener('click', onPick, true);
+    ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchend'].forEach(function (t) {
+      document.addEventListener(t, swallow, true);
+    });
+    document.addEventListener('keydown', onKey, true);
+  }
+  function stopPicking() {
+    state.picking = false;
+    banner.classList.remove('open');
+    hl.style.display = 'none';
+    document.removeEventListener('mousemove', onMove, true);
+    document.removeEventListener('click', onPick, true);
+    ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchend'].forEach(function (t) {
+      document.removeEventListener(t, swallow, true);
+    });
+    document.removeEventListener('keydown', onKey, true);
+  }
+
+  /* ---------- Panneau ---------- */
+  function openPanel() {
+    renderWhere();
+    note.textContent = state.shot ? 'Capture jointe.' : '';
+    shotBtn.textContent = state.shot ? 'Retirer la capture' : 'Joindre une capture';
+    panel.classList.add('open');
+    text.focus();
+  }
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('open');
+    setTimeout(function () {
+      toast.classList.remove('open');
+    }, 2600);
+  }
+
+  fab.addEventListener('click', function () {
+    if (panel.classList.contains('open')) {
+      panel.classList.remove('open');
+      return;
+    }
+    /* À l'ouverture, on propose tout de suite de désigner l'élément (le geste principal). */
+    if (!state.target && !text.value) startPicking();
+    else openPanel();
+  });
+  close.addEventListener('click', function () {
+    panel.classList.remove('open');
+  });
+  pickBtn.addEventListener('click', startPicking);
+  bannerNone.addEventListener('click', function () {
+    state.target = null;
+    stopPicking();
+    openPanel();
+  });
+  bannerCancel.addEventListener('click', function () {
+    stopPicking();
+    openPanel();
+  });
+
+  shotBtn.addEventListener('click', function () {
+    if (state.shot) {
+      state.shot = '';
+      note.textContent = '';
+      shotBtn.textContent = 'Joindre une capture';
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      note.textContent = 'Capture indisponible sur cet appareil.';
+      return;
+    }
+    panel.classList.remove('open');
+    /* Laisse le panneau se fermer avant de choisir l'onglet à capturer. */
+    navigator.mediaDevices
+      .getDisplayMedia({ video: true, preferCurrentTab: true })
+      .then(function (stream) {
+        var v = document.createElement('video');
+        v.srcObject = stream;
+        v.muted = true;
+        return v.play().then(function () {
+          return new Promise(function (res) {
+            setTimeout(function () {
+              var c = document.createElement('canvas');
+              var scale = Math.min(1, 1400 / v.videoWidth);
+              c.width = Math.round(v.videoWidth * scale);
+              c.height = Math.round(v.videoHeight * scale);
+              c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+              stream.getTracks().forEach(function (t) {
+                t.stop();
+              });
+              res(c.toDataURL('image/jpeg', 0.7));
+            }, 250);
+          });
+        });
+      })
+      .then(function (url) {
+        state.shot = url;
+        openPanel();
+      })
+      .catch(function () {
+        openPanel();
+        note.textContent = 'Capture annulée.';
+      });
+  });
+
+  send.addEventListener('click', function () {
+    var msg = text.value.trim();
+    if (!msg) {
+      note.textContent = 'Écrivez quelques mots avant d’envoyer.';
+      text.focus();
+      return;
+    }
+    send.disabled = true;
+    var p = pageInfo();
+    var id = 'qf-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var t = state.target;
+    var record = {
+      id: id,
+      kind: 'quick',
+      createdAt: new Date().toISOString(),
+      message: msg,
+      title: clip(msg, 60),
+      page_url: p.url,
+      page_screen: p.screen,
+      page_zone: p.zone,
+      viewport: p.viewport,
+      theme: p.theme,
+      user_agent: p.userAgent,
+      element: t || null,
+      target_breadcrumb:
+        p.zone + ' → ' + p.screen + (t ? ' → ' + (t.element_label || t.element_kind) : ''),
+    };
+    if (state.shot) record.screenshot_data_url = state.shot;
+    fetch('/__local-feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'quick', record: record }),
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        state.sentCount += 1;
+        text.value = '';
+        state.target = null;
+        state.shot = '';
+        panel.classList.remove('open');
+        showToast(
+          'Retour envoyé (' + state.sentCount + ' cette session). Vous pouvez en faire un autre.',
+        );
+      })
+      .catch(function () {
+        note.textContent = 'Envoi impossible : le site est-il lancé en local (LANCER-TOUT) ?';
+      })
+      .then(function () {
+        send.disabled = false;
+      });
+  });
+})();

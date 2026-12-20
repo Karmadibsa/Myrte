@@ -6,12 +6,27 @@ import { VitePWA } from 'vite-plugin-pwa';
    unique (vitrine /, maquette /demo, app /app). Voir scripts/build-site.mjs. */
 export default defineConfig(({ mode }) => {
   const rawBase = loadEnv(mode, '.', '').MYRTE_BASE ?? '/';
+  const quickFeedback = loadEnv(mode, '.', 'MYRTE_').MYRTE_QUICK_FEEDBACK === 'true';
   const base = `/${rawBase.replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
   return {
     base,
     envDir: '../..',
     plugins: [
       react(),
+      /* Site unique en local : le bouton « Un retour » (servi par la maquette, port 5175) y est aussi. */
+      {
+        name: 'myrte-quick-feedback',
+        transformIndexHtml: {
+          order: 'post' as const,
+          handler(html: string, ctx: { server?: unknown }) {
+            if (!ctx.server || !quickFeedback) return html;
+            return html.replace(
+              '</body>',
+              '<script src="/quick-feedback.js" defer></script></body>',
+            );
+          },
+        },
+      },
       VitePWA({
         strategies: 'injectManifest',
         srcDir: 'src',

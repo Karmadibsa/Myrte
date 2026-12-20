@@ -33,6 +33,18 @@ function buildMarkdownSummary(items) {
           `- **Commentaire libre :** ${String(item.free_comment || '—')}`,
         ].join('\n'),
       );
+    } else if (item.kind === 'quick') {
+      const el = item.element;
+      const lines = [
+        `### [RETOUR] ${String(item.title || 'Sans titre')} (\`${String(item.id || '')}\`)`,
+        `- **Date :** ${String(item.createdAt || '').slice(0, 19)} | **Vue :** ${String(item.page_zone || '')} | **Écran :** ${String(item.viewport || '')} ${String(item.theme || '')}`,
+        `- **Page :** \`${String(item.page_url || '')}\` (${String(item.page_screen || '')})`,
+        `- **Élément :** ${el ? `${String(el.zone || '')} → ${String(el.element_label || el.element_kind || '')} — \`${String(el.selector || '')}\`` : 'aucun (page entière)'}`,
+        `- **Message :** ${String(item.message || '—')}`,
+      ];
+      if (item.screenshot_file)
+        lines.push(`- **Capture locale :** \`${String(item.screenshot_file)}\``);
+      blocks.push(lines.join('\n'));
     } else {
       const tag = item.feedback_type === 'bug' ? 'BUG' : 'IDEE';
       const lines = [
@@ -61,6 +73,14 @@ function buildMarkdownSummary(items) {
 export function myrteLocalFeedbackPlugin() {
   return {
     name: 'myrte-local-feedback',
+    /* Bouton « Un retour » flottant (serveur de développement seulement, jamais en production). */
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.server) return html;
+        return html.replace('</body>', '<script src="/quick-feedback.js" defer></script></body>');
+      },
+    },
     configureServer(server) {
       /* Sessions de test (missions) : un fichier JSON par session, réécrit à chaque envoi. */
       const TESTS_DIR = path.join(FEEDBACK_DIR, 'tests');
@@ -119,6 +139,13 @@ export function myrteLocalFeedbackPlugin() {
 
       server.middlewares.use('/__local-feedback', (req, res) => {
         const jsonPath = path.join(FEEDBACK_DIR, 'retours.json');
+        if (req.method === 'GET' && String(req.url).includes('format=md')) {
+          const mdPath = path.join(FEEDBACK_DIR, 'retours.md');
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+          res.end(fs.existsSync(mdPath) ? fs.readFileSync(mdPath, 'utf-8') : '# Aucun retour\n');
+          return;
+        }
         if (req.method === 'GET') {
           let list = [];
           if (fs.existsSync(jsonPath)) {
