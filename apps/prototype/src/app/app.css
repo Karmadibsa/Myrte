@@ -2954,6 +2954,76 @@ body {
   }
 }
 
+/* Onglets sur téléphone : une vue à la fois, des repères compacts. */
+.mv .tank-slot {
+  display: contents;
+}
+@container app (max-width: 899px) {
+  .mv .tank-slot {
+    display: none;
+  }
+  .mv .tank-slot.on {
+    display: block;
+  }
+  .mv .goal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+  }
+  .mv .tanks .tank.add {
+    min-height: 52px;
+  }
+  .mv .bilan {
+    gap: var(--s3);
+  }
+  .mv .bilan .head-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .mv .bilan .head-actions .btn {
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    gap: 4px;
+    justify-content: center;
+  }
+  .mv .bilan .head-actions .btn svg {
+    display: none;
+  }
+  .mv .kpirow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .mv .kpirow li {
+    padding: 8px 6px;
+    font-size: 0.6875rem;
+    text-align: center;
+    justify-items: center;
+  }
+  .mv .kpirow b {
+    font-size: 1.25rem;
+  }
+}
+@media (max-height: 760px) {
+  .mv.is-phone .bilan .head .lead,
+  .mv.is-phone .goals .head .lead {
+    display: none;
+  }
+  .mv.is-phone .bilan .bars {
+    height: 130px;
+  }
+}
+
+/* Sur téléphone, une vue non choisie reste cachée, quelle que soit la mise en forme de son bloc. */
+@container app (max-width: 899px) {
+  .mv .pane:not(.on) {
+    display: none !important;
+  }
+}
+
 /* Feuille de route et pied de page de la vitrine. */
 .mv .roadmap {
   display: grid;

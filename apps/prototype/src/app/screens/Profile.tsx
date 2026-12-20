@@ -9,6 +9,7 @@ import {
   LogOutIcon,
   MoonIcon,
   Sheet,
+  Segmented,
   ShieldCheckIcon,
   SunIcon,
   Switch,
@@ -38,6 +39,8 @@ export function ProfileScreen(): JSX.Element {
   const { store, persona, apply, ui, setUi, emit, nm, toast } = useMyrte();
   const me = store.profileOverrides[persona];
   const study = getPersonaStudy(store, persona);
+  const [pane, setPane] = useState<'alerts' | 'privacy' | 'account'>('alerts');
+  const pc = (p: typeof pane): string => `pane${pane === p ? ' on' : ''}`;
   const [editing, setEditing] = useState(false);
   const [dataChoice, setDataChoice] = useState<
     'purge_before_publication' | 'keep_anonymized' | null
@@ -105,9 +108,21 @@ export function ProfileScreen(): JSX.Element {
         </button>
       </header>
 
+      <Segmented
+        className="only-m rv"
+        value={pane}
+        onChange={setPane}
+        label="Vue du profil"
+        options={[
+          { id: 'alerts', label: 'Alertes' },
+          { id: 'privacy', label: 'Confidentialité' },
+          { id: 'account', label: 'Compte' },
+        ]}
+      />
+
       <div className="prof-grid">
         <section
-          className="glass pad rv"
+          className={`glass pad rv ${pc('account')}`}
           style={{ ['--i' as string]: 1 }}
           aria-labelledby="ap"
           data-myrte-label="Apparence"
@@ -143,7 +158,7 @@ export function ProfileScreen(): JSX.Element {
         </section>
 
         <section
-          className="glass pad rv"
+          className={`glass pad rv ${pc('alerts')}`}
           style={{ ['--i' as string]: 2 }}
           aria-labelledby="nt"
           data-myrte-label="Notifications"
@@ -224,7 +239,7 @@ export function ProfileScreen(): JSX.Element {
         </section>
 
         <section
-          className="glass pad rv"
+          className={`glass pad rv ${pc('privacy')}`}
           style={{ ['--i' as string]: 3 }}
           aria-labelledby="cf"
           data-myrte-label="Confidentialité"
@@ -264,7 +279,7 @@ export function ProfileScreen(): JSX.Element {
         </section>
 
         <section
-          className="glass pad rv"
+          className={`glass pad rv ${pc('privacy')}`}
           style={{ ['--i' as string]: 4 }}
           aria-labelledby="st"
           data-myrte-label="Participation à l'étude"
@@ -307,7 +322,7 @@ export function ProfileScreen(): JSX.Element {
         </section>
 
         <section
-          className="glass pad rv"
+          className={`glass pad rv ${pc('account')}`}
           style={{ ['--i' as string]: 5 }}
           aria-labelledby="dt"
           data-myrte-label="Mes données"
@@ -350,7 +365,7 @@ export function ProfileScreen(): JSX.Element {
         </section>
 
         <section
-          className="glass pad rv"
+          className={`glass pad rv ${pc('account')}`}
           style={{ ['--i' as string]: 6 }}
           aria-labelledby="ac"
           data-myrte-label="Compte"
