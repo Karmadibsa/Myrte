@@ -70,7 +70,8 @@ export interface OnboardingDemoState {
   t0Completed: boolean;
 }
 
-export type QuietHoursWindow = '21:30 - 07:30' | '22:00 - 08:00' | 'off';
+/** « HH:MM - HH:MM », ou « off ». */
+export type QuietHoursWindow = `${string} - ${string}` | 'off';
 
 export interface NotificationPrefs {
   webPushEnabled: boolean;

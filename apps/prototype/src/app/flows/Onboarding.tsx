@@ -25,6 +25,7 @@ import {
   type PrototypeStoreState,
 } from '../../state/prototype-store';
 import { useMyrte, withViewTransition } from '../model';
+import { passwordProblems } from './AccountPages';
 import {
   askNotificationPermission,
   isStandalone,
@@ -58,6 +59,8 @@ export function Onboarding(): JSX.Element {
   const [last, setLast] = useState('');
   const [email, setEmail] = useState('');
   const [pwd, setPwd] = useState('');
+  const [pwd2, setPwd2] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
   const [touched, setTouched] = useState(false);
   const [c1, setC1] = useState(false);
   const [c2, setC2] = useState(false);
@@ -91,9 +94,10 @@ export function Onboarding(): JSX.Element {
   const errs = {
     first: !first.trim() ? 'Ton prénom' : '',
     email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Une adresse e-mail valide' : '',
-    pwd: pwd.length < 8 ? '8 caractères au moins' : '',
+    pwd: passwordProblems(pwd, '').length ? 'Mot de passe trop simple' : '',
+    pwd2: pwd2 !== pwd ? 'Les deux saisies sont différentes' : '',
   };
-  const accountOk = !errs.first && !errs.email && !errs.pwd;
+  const accountOk = !errs.first && !errs.email && !errs.pwd && !errs.pwd2;
 
   const finish = (): void => {
     const g = GOAL_PRESETS[cat][preset] ?? GOAL_PRESETS[cat][0]!;
@@ -264,15 +268,39 @@ export function Onboarding(): JSX.Element {
                 <span>Mot de passe</span>
                 <input
                   className="input"
-                  type="password"
+                  type={showPwd ? 'text' : 'password'}
                   value={pwd}
                   onChange={(e) => setPwd(e.target.value)}
                   autoComplete="new-password"
                   aria-invalid={touched && Boolean(errs.pwd)}
                 />
-                <small>8 caractères au moins.</small>
+                <small>
+                  {pwd && passwordProblems(pwd, '').length
+                    ? `Il manque : ${passwordProblems(pwd, '').join(', ')}.`
+                    : '12 caractères au moins, avec majuscule, minuscule et chiffre.'}
+                </small>
                 {touched && errs.pwd ? <span className="err">{errs.pwd}</span> : null}
               </label>
+              <label className="field rv" style={{ ['--i' as string]: 6 }}>
+                <span>Confirme le mot de passe</span>
+                <input
+                  className="input"
+                  type={showPwd ? 'text' : 'password'}
+                  value={pwd2}
+                  onChange={(e) => setPwd2(e.target.value)}
+                  autoComplete="new-password"
+                  aria-invalid={touched && Boolean(errs.pwd2)}
+                />
+                {touched && errs.pwd2 ? <span className="err">{errs.pwd2}</span> : null}
+              </label>
+              <button
+                type="button"
+                className="link"
+                aria-pressed={showPwd}
+                onClick={() => setShowPwd((v) => !v)}
+              >
+                {showPwd ? 'Masquer le mot de passe' : 'Voir le mot de passe'}
+              </button>
               <Nav back={back} nextLabel="Créer mon compte" submit />
             </form>
           ) : step === 'study' ? (
