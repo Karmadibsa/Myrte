@@ -35,7 +35,7 @@ import {
 import { QuestionnaireSheet } from './Questionnaires';
 import { InstallSteps } from './InstallGate';
 
-type StepId = 'account' | 'study' | 't0' | 'goal' | 'week' | 'notif' | 'install';
+type StepId = 'welcome' | 'account' | 'study' | 't0' | 'goal' | 'week' | 'notif' | 'install';
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const GOAL_PRESETS: Record<
   GoalCategory,
@@ -52,9 +52,29 @@ const GOAL_PRESETS: Record<
   ],
 };
 
+/* Trois idées, une seule carte de séance qui change d'état : prévue, décalée, faite. */
+const WELCOME = [
+  {
+    title: 'Tu prévois ta semaine',
+    text: 'Tu choisis tes séances, les jours et les durées. Myrte les garde en vue.',
+    state: 'Prévue',
+  },
+  {
+    title: 'Un imprévu ? Ton Plan B prend le relais',
+    text: 'Une version courte, préparée à l’avance. Elle compte comme une séance faite.',
+    state: 'Plan B',
+  },
+  {
+    title: 'Tes proches te soutiennent, personne n’est classé',
+    text: 'Le cercle est facultatif. On voit qui a bougé, pas qui est premier.',
+    state: 'Faite',
+  },
+] as const;
+
 export function Onboarding(): JSX.Element {
   const { apply, setUi, emit, ui, toast } = useMyrte();
-  const [step, setStep] = useState<StepId>('account');
+  const [step, setStep] = useState<StepId>('welcome');
+  const [slide, setSlide] = useState(0);
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
   const [email, setEmail] = useState('');
@@ -67,14 +87,16 @@ export function Onboarding(): JSX.Element {
   const [t0Open, setT0Open] = useState(false);
   const [t0Done, setT0Done] = useState(false);
   const [cat, setCat] = useState<GoalCategory>('sport_cap');
-  const [preset, setPreset] = useState(0);
-  const [sports, setSports] = useState<SportId[]>(['running']);
-  const [days, setDays] = useState<string[]>(['Mardi', 'Jeudi', 'Dimanche']);
+  const [preset, setPreset] = useState<number | null>(null);
+  const [own, setOwn] = useState({ title: '', unit: 'km', cur: 0, tgt: 5 });
+  const [sports, setSports] = useState<SportId[]>([]);
+  const [days, setDays] = useState<string[]>([]);
   const [mins, setMins] = useState(40);
-  const [planB, setPlanB] = useState('20 min de renfo à la maison');
+  const [planB, setPlanB] = useState('');
   const [notif, setNotif] = useState(notificationState());
   const optIn = c1 && c2;
   const order: StepId[] = [
+    'welcome',
     'account',
     'study',
     ...(optIn ? (['t0'] as const) : []),
@@ -100,7 +122,16 @@ export function Onboarding(): JSX.Element {
   const accountOk = !errs.first && !errs.email && !errs.pwd && !errs.pwd2;
 
   const finish = (): void => {
-    const g = GOAL_PRESETS[cat][preset] ?? GOAL_PRESETS[cat][0]!;
+    const g =
+      preset === null
+        ? {
+            title: own.title.trim(),
+            unit: cat === 'wellbeing' ? '/ 10' : cat === 'regularity' ? 'séances' : own.unit,
+            cur: own.cur,
+            tgt: own.tgt,
+          }
+        : (GOAL_PRESETS[cat][preset] ?? GOAL_PRESETS[cat][0]!);
+    const planBText = planB.trim() || 'Une version courte, 15 minutes à la maison';
     const sport = SPORTS_CATALOG.find((s) => s.id === (sports[0] ?? 'running'))!;
     apply((s0) => {
       let s: PrototypeStoreState = updateProfileIdentity(s0, 'new_user', {
@@ -138,7 +169,7 @@ export function Onboarding(): JSX.Element {
               : 0,
             plannedElevationM: 0,
             socialContext: 'solo',
-            planBDescription: planB,
+            planBDescription: planBText,
           },
           false,
         );
@@ -159,7 +190,7 @@ export function Onboarding(): JSX.Element {
           ? Math.round((mins / sport.defaultMinutes) * sport.defaultKm * 10) / 10
           : 0,
         plannedElevationM: 0,
-        planBDescription: planB,
+        planBDescription: planBText,
         guideId: 'progressivity',
         status: 'planned',
         isToday: true,
@@ -211,7 +242,35 @@ export function Onboarding(): JSX.Element {
       </header>
       <main className="onb-main" style={{ viewTransitionName: 'mv-view' }}>
         <div className="onb-card glass" key={step}>
-          {step === 'account' ? (
+          {step === 'welcome' ? (
+            <div className="stack welcome" aria-live="polite">
+              <p className="kick rv">
+                {slide + 1} sur {WELCOME.length}
+              </p>
+              <div className={`welcome-card glass w-${slide}`} aria-hidden="true">
+                <span className="w-name">Course à pied · 45 min</span>
+                <span className="w-state">{WELCOME[slide]!.state}</span>
+              </div>
+              <h1 className="h1">{WELCOME[slide]!.title}</h1>
+              <p className="lead">{WELCOME[slide]!.text}</p>
+              <div className="onb-nav">
+                <button
+                  type="button"
+                  className="btn soft"
+                  onClick={() => (slide === 0 ? back() : setSlide(slide - 1))}
+                >
+                  Retour
+                </button>
+                <button
+                  type="button"
+                  className="btn now"
+                  onClick={() => (slide === WELCOME.length - 1 ? next() : setSlide(slide + 1))}
+                >
+                  {slide === WELCOME.length - 1 ? 'Créer mon compte' : 'Suivant'}
+                </button>
+              </div>
+            </div>
+          ) : step === 'account' ? (
             <form
               className="stack"
               onSubmit={(e) => {
@@ -398,7 +457,7 @@ export function Onboarding(): JSX.Element {
                   value={cat}
                   onChange={(v) => {
                     setCat((v as GoalCategory) ?? 'sport_cap');
-                    setPreset(0);
+                    setPreset(null);
                   }}
                   label="Type d’objectif"
                 />
@@ -425,10 +484,50 @@ export function Onboarding(): JSX.Element {
                   </li>
                 ))}
               </ul>
+              <div className="own-goal rv" style={{ ['--i' as string]: 4 }}>
+                <p className="small muted">Ou écris le tien, avec le chiffre que tu veux :</p>
+                <input
+                  className="input"
+                  value={own.title}
+                  placeholder={
+                    cat === 'wellbeing' ? 'Ex. monter 2 étages sans m’arrêter' : 'Ex. courir 5 km'
+                  }
+                  aria-label="Mon objectif"
+                  onChange={(e) => {
+                    setOwn({ ...own, title: e.target.value });
+                    setPreset(null);
+                  }}
+                />
+                <div className="steps">
+                  <div className="field">
+                    <span>Aujourd’hui</span>
+                    <Stepper
+                      value={own.cur}
+                      onChange={(v) => setOwn({ ...own, cur: v })}
+                      min={0}
+                      max={cat === 'wellbeing' ? 10 : 999}
+                      unit={cat === 'wellbeing' ? '/10' : own.unit}
+                      label="Valeur actuelle"
+                    />
+                  </div>
+                  <div className="field">
+                    <span>Objectif</span>
+                    <Stepper
+                      value={own.tgt}
+                      onChange={(v) => setOwn({ ...own, tgt: v })}
+                      min={1}
+                      max={cat === 'wellbeing' ? 10 : 999}
+                      unit={cat === 'wellbeing' ? '/10' : own.unit}
+                      label="Valeur visée"
+                    />
+                  </div>
+                </div>
+              </div>
               <p className="hint">
-                Tu pourras en ajouter d’autres, et suivre ton poids en privé si tu le souhaites.
+                Rien n’est choisi à ta place. Ton objectif sert à adapter les repères que tu verras
+                ; tu pourras le changer quand tu veux.
               </p>
-              <Nav back={back} next={next} />
+              <Nav back={back} next={next} disabled={preset === null && !own.title.trim()} />
             </div>
           ) : step === 'week' ? (
             <div className="stack">
@@ -437,7 +536,11 @@ export function Onboarding(): JSX.Element {
                 Quand bouges-tu, d’habitude ?
               </h1>
               <div className="field rv" style={{ ['--i' as string]: 2 }}>
-                <span>Sport principal</span>
+                <span>Quels sports veux-tu planifier ? (2 au plus)</span>
+                <small className="muted">
+                  Pourquoi : pour construire ta semaine-type avec tes sports. Les jours, les durées
+                  et le nombre de séances restent à ton choix.
+                </small>
                 <ChoiceChips
                   options={SPORTS_CATALOG.map((s) => ({
                     id: s.id,
@@ -475,7 +578,12 @@ export function Onboarding(): JSX.Element {
                 <span>
                   <BerryIcon size={14} /> Ton Plan B, préparé à froid
                 </span>
-                <input className="input" value={planB} onChange={(e) => setPlanB(e.target.value)} />
+                <input
+                  className="input"
+                  value={planB}
+                  placeholder="Ex. 20 minutes de renfo à la maison"
+                  onChange={(e) => setPlanB(e.target.value)}
+                />
                 <small>
                   S’il pleut, si le travail déborde : la version courte qui sauve la séance.
                 </small>
@@ -517,7 +625,8 @@ export function Onboarding(): JSX.Element {
                 </li>
               </ul>
               <p className="lead rv" style={{ ['--i' as string]: 3 }}>
-                Jamais de « Tu n’as pas fait ton sport ». Jamais entre 21 h 30 et 7 h 30.
+                <b>Pourquoi ?</b> Pour que ton Plan B te parvienne au bon moment, et le mot d’un
+                proche aussi. Jamais de « Tu n’as pas fait ton sport », jamais la nuit.
               </p>
               {notif === 'granted' ? (
                 <p className="note ok">
@@ -530,7 +639,9 @@ export function Onboarding(): JSX.Element {
                 </p>
               ) : notif === 'denied' ? (
                 <p className="note warn">
-                  Bloquées par le navigateur. Tu pourras les réactiver dans ses réglages.
+                  Bloquées par le navigateur. Sans elles, ton Plan B ne peut pas te prévenir. Tu
+                  pourras les réactiver dans ses réglages, et on te le reproposera après ta première
+                  séance.
                 </p>
               ) : (
                 <button

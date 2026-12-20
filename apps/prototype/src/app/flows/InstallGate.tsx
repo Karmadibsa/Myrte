@@ -99,7 +99,12 @@ export function InstallSteps({ platform }: { platform: 'ios' | 'android' | 'othe
 }
 
 export function InstallGate(): JSX.Element {
-  const { setUi } = useMyrte();
+  const { setUi, emit } = useMyrte();
+  useEffect(() => {
+    emit('install.gate_shown');
+    // une seule fois à l'affichage de l'écran
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div className="gate" data-feedback-screen="Installation">
       <div className="lagoon" aria-hidden="true">
@@ -111,13 +116,20 @@ export function InstallGate(): JSX.Element {
         <MyrteFlower size={56} anim="enter" />
         <h1 className="h1">Installe Myrte sur ton téléphone</h1>
         <p className="lead">
-          Sur mobile, Myrte s’utilise comme une vraie appli : plein écran, sans réseau, avec les
-          notifications.
+          Pour recevoir ton Plan B au bon moment : sur mobile, Myrte s’utilise comme une vraie
+          appli, en plein écran, sans réseau, avec les notifications.
         </p>
         <InstallSteps platform={platformHint()} />
-        <button type="button" className="link" onClick={() => setUi({ installBypass: true })}>
-          Je n’arrive pas à l’installer, continuer dans le navigateur
-        </button>
+        {window.isSecureContext ? null : (
+          <>
+            <p className="hint">
+              Cette adresse n’est pas sécurisée (test local) : l’installation est impossible ici.
+            </p>
+            <button type="button" className="link" onClick={() => setUi({ installBypass: true })}>
+              Continuer quand même pour tester
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

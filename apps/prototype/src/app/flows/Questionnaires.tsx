@@ -154,6 +154,8 @@ export function QuestionnaireLauncher(): JSX.Element {
 /* ---------- Le formulaire, page par page ---------- */
 interface Step {
   title: string;
+  /** Pourquoi cette question est posée, en une phrase. */
+  why?: string;
   render: (a: Answers, set: (k: string, v: Answers[string]) => void) => JSX.Element;
   ready?: (a: Answers) => boolean;
 }
@@ -169,6 +171,8 @@ export function QuestionnaireSheet({
 }): JSX.Element {
   const { store, persona, apply } = useMyrte();
   const [step, setStep] = useState(0);
+  const [intro, setIntro] = useState(true);
+  const [ack, setAck] = useState(false);
   const [a, setA] = useState<Answers>({});
   const goals = store.goals.filter((g) => g.personaId === persona);
   const cap = goals.find((g) => g.category === 'sport_cap');
@@ -181,6 +185,8 @@ export function QuestionnaireSheet({
   );
   const close = (): void => {
     setStep(0);
+    setIntro(true);
+    setAck(false);
     setA({});
     onClose();
   };
@@ -272,36 +278,82 @@ export function QuestionnaireSheet({
       open={Boolean(milestone)}
       onClose={close}
       wide
-      kicker={milestone ? `${MILESTONE_LABEL[milestone].t} · ${step + 1}/${steps.length}` : ''}
-      title={cur?.title ?? ''}
+      kicker={
+        milestone
+          ? intro
+            ? MILESTONE_LABEL[milestone].t
+            : `${MILESTONE_LABEL[milestone].t} · ${step + 1}/${steps.length}`
+          : ''
+      }
+      title={intro ? 'Avant de commencer' : (cur?.title ?? '')}
       footer={
         <>
           <button
             type="button"
             className="btn soft"
-            onClick={() => (step === 0 ? close() : setStep(step - 1))}
+            onClick={() => {
+              setAck(false);
+              if (intro) close();
+              else if (step === 0) setIntro(true);
+              else setStep(step - 1);
+            }}
           >
-            {step === 0 ? 'Plus tard' : 'Retour'}
+            {intro ? 'Plus tard' : 'Retour'}
           </button>
           <button
             type="button"
             className="btn now"
-            disabled={cur?.ready ? !cur.ready(a) : false}
-            onClick={() => (last ? submit() : setStep(step + 1))}
+            disabled={!intro && cur?.ready ? !cur.ready(a) : false}
+            onClick={() => {
+              if (intro) {
+                setIntro(false);
+                return;
+              }
+              if (last) {
+                submit();
+                return;
+              }
+              setAck(true);
+              setStep(step + 1);
+            }}
           >
-            {last ? 'Envoyer' : 'Suivant'}
+            {intro ? 'Commencer' : last ? 'Envoyer' : 'Suivant'}
           </button>
         </>
       }
     >
-      <div className="progress" aria-hidden="true">
-        <i style={{ width: `${((step + 1) / Math.max(1, steps.length)) * 100}%` }} />
-      </div>
-      {step === 0 ? <p className="note">{NEUTRAL}</p> : null}
-      {cur ? cur.render(a, set) : null}
-      {store.questionnaires[milestone ?? 't0'] && step === 0 ? (
-        <p className="hint">Tu as déjà répondu : un nouvel envoi remplace le précédent.</p>
-      ) : null}
+      {intro ? (
+        <div className="stack">
+          <p className="note">{NEUTRAL}</p>
+          <p>
+            <b>Pourquoi ces questions ?</b> Elles servent à comprendre si Myrte t’aide à garder ta
+            pratique, pas à te noter. Chaque question dit pourquoi elle est posée.
+          </p>
+          <p className="muted">
+            {steps.length} étape{steps.length > 1 ? 's' : ''} courte{steps.length > 1 ? 's' : ''}.
+            Tu peux répondre plus tard : tes réponses ne sont pas gardées tant que tu n’as pas
+            envoyé.
+          </p>
+          {store.questionnaires[milestone ?? 't0'] ? (
+            <p className="hint">Tu as déjà répondu : un nouvel envoi remplace le précédent.</p>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          <div className="progress" aria-hidden="true">
+            <i style={{ width: `${((step + 1) / Math.max(1, steps.length)) * 100}%` }} />
+          </div>
+          <p className="small muted" role="status" aria-live="polite">
+            {ack && step > 0 ? 'Ok, je note.' : ''}
+          </p>
+          {cur?.why ? (
+            <p className="hint">
+              <b>Pourquoi cette étape :</b> {cur.why}
+            </p>
+          ) : null}
+          {cur ? cur.render(a, set) : null}
+        </>
+      )}
     </Sheet>
   );
 }
@@ -400,6 +452,7 @@ function buildSteps(
   if (!m) return [];
   const voletA: Step = {
     title: 'Tes habitudes',
+    why: 'Pour situer ton point de départ. Aucune réponse n’est meilleure qu’une autre.',
     render: (a, set) => (
       <>
         {VOLET_A.map(([k, q]) => (
@@ -411,6 +464,7 @@ function buildSteps(
   };
   const voletB: Step = {
     title: 'Ta semaine-type et tes objectifs',
+    why: 'Pour comparer ce que tu prévois avec ce que tu fais, sans jugement.',
     render: (a, set) => (
       <>
         <div className="qitem">
@@ -466,6 +520,7 @@ function buildSteps(
   };
   const voletC: Step = {
     title: 'L’application',
+    why: 'Pour savoir ce qui t’aide et ce qui te gêne dans Myrte.',
     render: (a, set) => (
       <>
         <Likert
@@ -522,6 +577,7 @@ function buildSteps(
     return [
       {
         title: 'Pour mieux te connaître',
+        why: 'Pour décrire le groupe de participants, de façon anonyme.',
         render: (a, set) => (
           <>
             <Pick

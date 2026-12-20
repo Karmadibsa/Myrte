@@ -47,8 +47,19 @@ function usePhone(): boolean {
 }
 
 function Root(): JSX.Element {
-  const { ui } = useMyrte();
+  const { ui, emit } = useMyrte();
   const phone = usePhone();
+  /* Pour compter les abandons à l'installation : écran vu, puis première ouverture en appli. */
+  useEffect(() => {
+    if (!phone || !isStandalone()) return;
+    try {
+      if (window.localStorage.getItem('myrte.maquette.install.done') !== null) return;
+      window.localStorage.setItem('myrte.maquette.install.done', '1');
+    } catch {
+      return;
+    }
+    emit('install.completed');
+  }, [phone, emit]);
   useEffect(() => {
     document.documentElement.dataset.theme = ui.theme;
     document.documentElement.style.colorScheme = ui.theme;

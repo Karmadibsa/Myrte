@@ -736,6 +736,9 @@ function FollowUp({ s }: { s: SessionRecord }): JSX.Element {
 
 /* « Pas ce soir » : 4 issues, Plan B en premier ; la raison se choisit en 1 tap. */
 const LATER_DAYS = ['Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const;
+/* Explication donnée la première fois seulement. */
+const HINT_NOT_TONIGHT = 'myrte.maquette.hint.not-tonight.v1';
+
 function NotTonightSheet({
   s,
   open,
@@ -749,7 +752,19 @@ function NotTonightSheet({
   const [choice, setChoice] = useState<'planb' | 'shift' | 'rest' | 'cancel' | null>(null);
   const [why, setWhy] = useState<Obstacle | null>(null);
   const [day, setDay] = useState<string>('Jeudi');
+  const [firstUse] = useState(() => {
+    try {
+      return window.localStorage.getItem(HINT_NOT_TONIGHT) === null;
+    } catch {
+      return false;
+    }
+  });
   const close = (): void => {
+    try {
+      window.localStorage.setItem(HINT_NOT_TONIGHT, '1');
+    } catch {
+      /* stockage indisponible */
+    }
     setChoice(null);
     setWhy(null);
     onClose();
@@ -835,6 +850,12 @@ function NotTonightSheet({
         ) : undefined
       }
     >
+      {!choice && firstUse ? (
+        <p className="note" role="note">
+          Première fois ici : Plan B, décaler ou repos choisi comptent aussi. Aucune de ces options
+          n’est une séance perdue.
+        </p>
+      ) : null}
       {!choice ? (
         <ul className="options">
           {OPTIONS.map((o) => (
