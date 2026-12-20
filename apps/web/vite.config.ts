@@ -12,6 +12,20 @@ export default defineConfig(({ mode }) => {
     envDir: '../..',
     plugins: [
       react(),
+      /* Site unique en local : le bouton « Un retour » (servi par la maquette, port 5175) y est aussi. */
+      {
+        name: 'myrte-quick-feedback',
+        transformIndexHtml: {
+          order: 'post' as const,
+          handler(html: string, ctx: { server?: unknown }) {
+            if (!ctx.server || process.env.MYRTE_QUICK_FEEDBACK !== 'true') return html;
+            return html.replace(
+              '</body>',
+              '<script src="/quick-feedback.js" defer></script></body>',
+            );
+          },
+        },
+      },
       VitePWA({
         strategies: 'injectManifest',
         srcDir: 'src',
