@@ -17,7 +17,10 @@ const run = (cwd, args, env) =>
     env: { ...process.env, ...env },
   });
 
-const web = run('apps/web', ['--port', '5173', '--strictPort', ...extra], { MYRTE_BASE: '/app/', MYRTE_QUICK_FEEDBACK: 'true' });
+const web = run('apps/web', ['--port', '5173', '--strictPort', ...extra], {
+  MYRTE_BASE: '/app/',
+  MYRTE_QUICK_FEEDBACK: 'true',
+});
 const site = run('apps/prototype', ['--port', '5175', '--strictPort', '--bypass-lock', ...extra], {
   VITE_UNIFIED_SITE: 'true',
   VITE_SHOW_LOGIN: showLogin,
