@@ -205,7 +205,7 @@ describe('prototype-store', () => {
       targetValue: 25,
       unit: 'pompes',
       deadlineMode: 'free',
-      deadlineLabel: 'À mon rythme',
+      deadlineLabel: 'Sans date limite',
       visibility: 'friends',
     });
     expect(store.goals).toHaveLength(prevGoalsCount + 1);
@@ -518,7 +518,7 @@ describe('prototype-store', () => {
       targetValue: 16,
       unit: 'séances',
       deadlineMode: 'free',
-      deadlineLabel: 'À mon rythme',
+      deadlineLabel: 'Sans date limite',
       visibility: 'friends',
     });
     const addedReg = store.goals.find((g) => g.title === 'Objectif régularité secondaire');

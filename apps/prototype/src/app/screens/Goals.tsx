@@ -59,8 +59,8 @@ export function GoalsScreen(): JSX.Element {
     <div className="goals">
       <header className="head rv" style={{ ['--i' as string]: 0 }}>
         <div>
-          <p className="lead">Choisis par toi · à ton rythme</p>
-          <h1 className="h1">Ça monte, à ton rythme.</h1>
+          <p className="lead">Choisis par toi</p>
+          <h1 className="h1">Ce que tu vises.</h1>
         </div>
         <button type="button" className="btn now only-d" onClick={() => setEdit('new')}>
           <PlusIcon className="ic" size={18} /> Nouvel objectif
@@ -196,7 +196,7 @@ function GoalSheet({
                     targetValue: tgt,
                     unit: cat === 'wellbeing' ? '/ 10' : unit,
                     deadlineMode: 'free',
-                    deadlineLabel: 'À mon rythme',
+                    deadlineLabel: 'Sans date limite',
                     visibility: vis,
                   }),
                 { toast: 'Objectif ajouté.', undo: true, event: 'goal.added' },

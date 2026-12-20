@@ -113,7 +113,7 @@ export function Onboarding(): JSX.Element {
         targetValue: g.tgt,
         unit: g.unit,
         deadlineMode: 'free',
-        deadlineLabel: 'À mon rythme',
+        deadlineLabel: 'Sans date limite',
         visibility: 'friends',
       });
       for (const d of days) {

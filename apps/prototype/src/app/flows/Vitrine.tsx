@@ -69,9 +69,9 @@ export function Vitrine(): JSX.Element {
       <main id="top">
         <section className="hero">
           <div className="hero-txt">
-            <p className="kick rv">Sport et régularité · sans culpabilité</p>
+            <p className="kick rv">Sport et régularité</p>
             <h1 className="display rv" style={{ ['--i' as string]: 1 }}>
-              Bouger à son rythme.
+              Bouger, même quand la semaine déraille.
             </h1>
             <p className="hero-sub rv" style={{ ['--i' as string]: 2 }}>
               Observer, comprendre, ajuster. Myrte garde ta semaine de sport debout quand la vie

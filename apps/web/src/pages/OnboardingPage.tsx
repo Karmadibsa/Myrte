@@ -644,7 +644,7 @@ function ScopedOnboardingPage() {
       ) : null}
       <h1 id="onboarding-title">Configurer Myrte</h1>
       <p className="auth-lead">
-        Quelques réponses pour adapter Myrte à votre rythme. Deux minutes suffisent, vous pourrez
+        Quelques réponses pour adapter Myrte à votre pratique. Deux minutes suffisent, vous pourrez
         tout modifier ensuite.
       </p>
       <p className="auth-fine">

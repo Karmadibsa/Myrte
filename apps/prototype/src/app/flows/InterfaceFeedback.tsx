@@ -95,7 +95,7 @@ const BRAKES = [
   { id: 'none', label: 'Rien de particulier' },
 ] as const;
 const DEADLINES = [
-  { id: 'own', label: 'À mon rythme' },
+  { id: 'own', label: 'Sans date limite' },
   { id: 'period', label: 'Période' },
   { id: 'date', label: 'Date' },
 ] as const;

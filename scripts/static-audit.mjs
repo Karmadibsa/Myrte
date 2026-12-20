@@ -43,6 +43,28 @@ for (const file of files) {
   }
 }
 
+// Ton des textes : aucune formule qui laisse entendre que l’effort est « à moitié ».
+const TON_INTERDIT = [
+  /à (son|mon|ton|ta|votre) (propre )?rythme/i,
+  /à (ta|sa|ma) façon/i,
+  /sans culpabilis/i,
+  /sans culpabilité/i,
+  /aurai(en)?t compté comme ratées/i,
+];
+for (const file of files) {
+  const name = portablePath(relative(root, file));
+  const isText =
+    (name.startsWith('apps/prototype/src/') || name.startsWith('apps/web/src/')) &&
+    /\.(tsx?|html)$/.test(name) &&
+    !/\.test\./.test(name);
+  if (!isText) continue;
+  const source = await readFile(file, 'utf8');
+  for (const motif of TON_INTERDIT) {
+    const m = source.match(motif);
+    if (m) failures.push(name + ': formule à éviter « ' + m[0] + ' »');
+  }
+}
+
 const sqlFiles = files
   .filter((f) => portablePath(f).includes('/supabase/migrations/') && f.endsWith('.sql'))
   .sort();

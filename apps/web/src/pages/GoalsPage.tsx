@@ -227,7 +227,7 @@ function GoalCard({ goal, busy, run }: { goal: GoalRow; busy: boolean; run: Run 
 }
 
 const DEADLINES: readonly { id: GoalDraft['deadlineMode']; label: string }[] = [
-  { id: 'own_pace', label: 'À mon rythme' },
+  { id: 'own_pace', label: 'Sans date limite' },
   { id: 'flexible_period', label: 'Période souple' },
   { id: 'fixed_date', label: 'Date précise' },
 ];
@@ -495,7 +495,7 @@ export function GoalsPage() {
   return (
     <section aria-labelledby="goals-title">
       <h1 id="goals-title">Objectifs</h1>
-      <p>Des repères pour vous, à votre rythme. Aucun autre utilisateur ne les voit.</p>
+      <p>Des repères pour vous. Aucun autre utilisateur ne les voit.</p>
       {status ? <p role="status">{status}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
       {phase === 'loading' ? <p>Chargement de vos objectifs…</p> : null}

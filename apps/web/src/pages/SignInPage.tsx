@@ -59,7 +59,7 @@ export function SignInPage() {
       <header className="auth-head">
         <MyrteFlower size={48} />
         <h1 id="signin-title">Connexion</h1>
-        <p>Bon retour. Retrouvez votre semaine à votre rythme.</p>
+        <p>Bon retour. Retrouvez votre semaine.</p>
       </header>
       <form onSubmit={onSubmit} noValidate aria-labelledby="signin-title">
         <FormGroup>

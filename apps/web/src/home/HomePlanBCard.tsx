@@ -66,7 +66,7 @@ export function HomePlanBCard({ session, onUpdated }: HomePlanBCardProps) {
     <section className="planb-card" aria-labelledby="home-planb-title">
       <div className="planb-head">
         <span className="planb-badge">Plan B à portée de main</span>
-        <h2 id="home-planb-title">Adapter la prochaine séance sans culpabiliser</h2>
+        <h2 id="home-planb-title">Adapter la prochaine séance</h2>
         <p className="muted">
           {session.activity_label ? `${session.activity_label} · ` : ''}
           {session.planned_date

@@ -686,8 +686,8 @@ function Welcome({ onStart }: { onStart: (t: Tester, mode: TestMode) => void }):
     <div className="stack">
       <p className="h3">Merci de tester Myrte !</p>
       <p className="small">
-        Myrte aide à garder le rythme en sport, sans culpabiliser. Ton avis sert à l’améliorer avant
-        la vraie version.
+        Myrte aide à garder une pratique sportive régulière. Ton avis sert à l’améliorer avant la
+        vraie version.
       </p>
       <div className="m-info">
         <p className="small">
@@ -748,7 +748,7 @@ function Welcome({ onStart }: { onStart: (t: Tester, mode: TestMode) => void }):
       </button>
       <button type="button" className="m-choice" onClick={() => start('libre')}>
         <b>Exploration libre</b>
-        <span>Tu découvres l’appli à ta façon, puis tu donnes ton avis.</span>
+        <span>Tu explores librement, puis tu donnes ton avis.</span>
       </button>
     </div>
   );

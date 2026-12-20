@@ -89,7 +89,7 @@ function summary(
   const minutes = done.reduce((n, s) => n + s.actualMinutes, 0);
   const km = done.reduce((n, s) => n + s.actualKm, 0);
   const stats: ShareStat[] = [
-    { value: `${done.length}/${contract}`, label: kind === 'week' ? 'séances' : 'séances tenues' },
+    { value: `${done.length}/${contract}`, label: kind === 'week' ? 'séances' : 'séances faites' },
     { value: hm(minutes), label: 'en mouvement' },
   ];
   if (km > 0) stats.push({ value: fr(km), label: 'kilomètres' });
@@ -105,7 +105,7 @@ function summary(
   return {
     kind,
     kicker: kind === 'week' ? 'MA SEMAINE' : 'MON MOIS',
-    title: kind === 'week' ? 'Une semaine tenue à mon rythme' : 'Quatre semaines, à mon rythme',
+    title: kind === 'week' ? 'Ma semaine en mouvement' : 'Mes quatre semaines en mouvement',
     subtitle: '',
     stats,
     dots,

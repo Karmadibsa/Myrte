@@ -280,7 +280,7 @@ export const KNOWLEDGE_GUIDES: readonly KnowledgeGuide[] = [
     whyItHelps:
       'Améliore l’aisance à toutes les allures plus lentes dès qu’on garde au moins 48 h faciles ensuite.',
     fieldTip:
-      'Fatigue importante au réveil ou après une grosse journée ? Basculer en EF sans culpabilité évite d’annuler.',
+      'Fatigue importante au réveil ou après une grosse journée ? Basculer en EF permet de ne pas annuler.',
   },
   {
     id: 'long_run',
@@ -714,7 +714,7 @@ export function createInitialGoals(): GoalRecord[] {
       targetValue: 10,
       unit: '/ 10',
       deadlineMode: 'free',
-      deadlineLabel: 'À mon rythme',
+      deadlineLabel: 'Sans date limite',
       visibility: 'private',
       historyPoints: [
         { label: 'J0', value: 4 },
@@ -748,7 +748,7 @@ export function createInitialGoals(): GoalRecord[] {
       targetValue: 10,
       unit: '/ 10',
       deadlineMode: 'free',
-      deadlineLabel: 'À mon rythme',
+      deadlineLabel: 'Sans date limite',
       visibility: 'private',
       historyPoints: [
         { label: 'J0', value: 4 },
@@ -782,7 +782,7 @@ export function createInitialGoals(): GoalRecord[] {
       targetValue: 10,
       unit: '/ 10',
       deadlineMode: 'free',
-      deadlineLabel: 'À mon rythme',
+      deadlineLabel: 'Sans date limite',
       visibility: 'private',
       historyPoints: [
         { label: 'J0', value: 4 },
