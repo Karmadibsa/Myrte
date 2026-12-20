@@ -32,7 +32,7 @@ La CSP n'autorise que `https://*.supabase.co` en connexion. Si un domaine Supaba
 
 ## 3. Supabase (projet de production, plan gratuit)
 
-1. Créer le projet (région UE), noter l'URL et la clé publishable.
+1. Créer le projet **en région UE** (décision d'Axel du 20/12/2026 : la région ne se change pas après coup, donc à choisir à la création ; Francfort `eu-central-1` ou Paris `eu-west-3`), noter l'URL et la clé publishable. Vérifier ensuite la ligne _Region_ dans Project Settings, puis reporter le code exact dans `docs/legal/aipd.md`.
 2. `supabase link --project-ref <ref>` puis `supabase db push` : applique les migrations `0001` à `0105` dans l'ordre. Lancer d'abord `pnpm test:db` en local.
 3. **Ne pas** charger `supabase/seed.sql` en production (données de test).
 4. Authentication → URL Configuration : mettre `Site URL` sur l'adresse Netlify de l'appli, et dans `Redirect URLs` les adresses `web` et `admin` (pas de joker `**` large). `supabase/config.toml` ne règle que le local.
@@ -44,6 +44,7 @@ La CSP n'autorise que `https://*.supabase.co` en connexion. Si un domaine Supaba
 
 ## 4. Check-list avant feu vert
 
+- [ ] **Projet Supabase de production créé en région UE**, code de région noté dans `docs/legal/aipd.md` et dans la notice de la liste d'attente (Axel : le projet de production n'existe pas encore).
 - [ ] PR #57 et #58 fusionnées dans `dev`, puis `dev → main` par PR, CI verte.
 - [ ] `pnpm check`, `pnpm test:db`, `pnpm test:e2e`, `pnpm test:e2e:admin` passent.
 - [ ] En-têtes vérifiés sur le site déployé : `curl -I https://<site>` (CSP, HSTS, `X-Frame-Options`, `noindex`).
