@@ -2760,6 +2760,105 @@ body {
   }
 }
 
+/* Aujourd'hui sur téléphone : un écran, sans défiler. La semaine détaillée s'ouvre en tiroir. */
+.mv .weekrow {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 8px 16px;
+  text-align: left;
+}
+.mv .weekrow span {
+  display: grid;
+}
+.mv .weekrow small {
+  color: var(--soft);
+}
+@container app (min-width: 900px) {
+  .mv .weekrow {
+    display: none;
+  }
+}
+@container app (max-width: 899px) {
+  .mv .today > .actions {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .mv .today > .actions .planb-ready,
+  .mv .today > .actions .follow {
+    grid-column: 1 / -1;
+  }
+  .mv .today > .actions .go,
+  .mv .today > .actions .later {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .mv .today > .actions .go small,
+  .mv .today > .actions .later small {
+    display: none;
+  }
+  .mv .today > .actions .planb-ready span {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+@media (max-height: 760px) {
+  .mv.is-phone .today > .head .lead,
+  .mv.is-phone .today > .session .who,
+  .mv.is-phone .today > .actions .planb-ready {
+    display: none;
+  }
+  .mv.is-phone .today {
+    gap: var(--s2);
+  }
+}
+/* Petits téléphones : on réduit la forme, on ne retire ni la séance ni les deux actions. */
+@media (max-height: 760px) {
+  .mv.is-phone .top {
+    padding-bottom: 4px;
+  }
+  .mv.is-phone .qbanner {
+    padding-block: 4px;
+  }
+  .mv.is-phone .today .h1 {
+    font-size: 1.25rem;
+  }
+  .mv.is-phone .today .strip li {
+    padding: 0;
+    gap: 0;
+  }
+  .mv.is-phone .today > .session {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .mv.is-phone .today .session .poster {
+    font-size: 1.4rem;
+  }
+  .mv.is-phone .today .session .badge {
+    display: none;
+  }
+  .mv.is-phone .today > .actions .go,
+  .mv.is-phone .today > .actions .later {
+    min-height: 52px;
+  }
+  .mv.is-phone .today > .actions .go i {
+    display: none;
+  }
+  .mv.is-phone .weekrow {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+}
+@media (max-height: 680px) {
+  .mv.is-phone .weekrow small {
+    display: none;
+  }
+}
+
 /* Première ouverture (Intro.tsx) */
 .mv .intro {
   position: fixed;

@@ -69,9 +69,8 @@ export function Shell(): JSX.Element {
         <i />
       </div>
       <header className="top" data-myrte-label="Barre du haut">
-        <span className="brand">
+        <span className="brand" role="img" aria-label="Myrte">
           <MyrteFlower size={32} anim={tone === 'adapted' ? 'planb' : 'none'} />
-          <span>Myrte</span>
         </span>
         <span className="grow" />
         <button
