@@ -2,6 +2,7 @@ import { formatPlanned, formatPlannedWeek } from '../lib/format-planned';
 import { Link } from 'react-router';
 import { AnimatedNumber, LoadingState } from '@myrte/ui';
 import { HomePlanBCard } from '../home/HomePlanBCard';
+import { NotificationNudgeCard } from '../home/NotificationNudgeCard';
 import { getHomeSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -85,6 +86,7 @@ export function HomePage() {
 
       {data ? (
         <>
+          {hasActivity ? <NotificationNudgeCard /> : null}
           {hasActivity ? (
             <div className="home-kpi-strip" aria-label="Vue rapide">
               <div className="home-kpi-card">
