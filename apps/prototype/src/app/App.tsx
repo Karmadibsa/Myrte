@@ -24,6 +24,7 @@ import { Onboarding } from './flows/Onboarding';
 import { AdminDashboard } from './flows/Admin';
 import { MissionsPanel } from './flows/Missions';
 import { InstallGate } from './flows/InstallGate';
+import { Intro } from './flows/Intro';
 import { isRealPhone, isStandalone } from './notifications';
 
 export function MaquetteApp(): JSX.Element {
@@ -62,7 +63,13 @@ function Root(): JSX.Element {
     !ui.installBypass &&
     ui.screen !== 'vitrine' &&
     ui.screen !== 'admin';
-  const screen = gated ? <InstallGate /> : <ScreenSwitch />;
+  const inApp = ui.screen !== 'vitrine' && ui.screen !== 'admin';
+  const screen = (
+    <>
+      {inApp && !gated ? <Intro /> : null}
+      {gated ? <InstallGate /> : <ScreenSwitch />}
+    </>
+  );
 
   if (phone) {
     return (
