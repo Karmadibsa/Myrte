@@ -9,7 +9,7 @@ const BASE = import.meta.env.BASE_URL; // « / » ou « /app/ »
 
 const SHELL_CACHE = 'myrte-web-shell-v1';
 const precacheUrls = self.__WB_MANIFEST.map((entry) =>
-  new URL(entry.url, self.location.origin).toString(),
+  new URL(entry.url, new URL(BASE, self.location.origin)).toString(),
 );
 
 self.addEventListener('install', (event) => {
