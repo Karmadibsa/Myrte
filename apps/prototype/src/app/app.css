@@ -3184,6 +3184,18 @@ body {
   }
 }
 
+/* Notice d'information en deux niveaux */
+.mv .legal-notice {
+  display: grid;
+  gap: var(--s2);
+}
+.mv .legal-notice ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
 /* Accueil en 3 écrans : une carte de séance qui change d'état d'un écran à l'autre. */
 .mv .welcome-card {
   display: flex;
