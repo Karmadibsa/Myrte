@@ -29,6 +29,7 @@
     ROOT_ID +
     ' *{box-sizing:border-box;font-family:inherit}' +
     '.qf-fab{position:fixed;right:16px;bottom:16px;z-index:2147483000;min-height:48px;padding:0 18px;border-radius:24px;border:0;background:#4727a8;color:#fff;font:600 15px/1 system-ui,sans-serif;display:flex;gap:8px;align-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(20,10,60,.35)}' +
+    'body:has(.navbar) .qf-fab{bottom:calc(96px + env(safe-area-inset-bottom))}' +
     '.qf-fab:focus-visible,.qf-btn:focus-visible,.qf-x:focus-visible{outline:3px solid #f08a24;outline-offset:2px}' +
     '.qf-panel{position:fixed;right:16px;bottom:76px;z-index:2147483001;width:min(360px,calc(100vw - 32px));background:#fff;color:#1c1530;border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(20,10,60,.4);display:none;flex-direction:column;gap:12px;font-size:15px}' +
     '.qf-panel.open{display:flex}' +

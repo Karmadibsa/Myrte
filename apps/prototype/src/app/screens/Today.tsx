@@ -111,7 +111,92 @@ export function TodayScreen(): JSX.Element {
           ? 'Ce sera pour une autre fois.'
           : `C’est noté. Belle soirée, ${me.firstName}.`;
 
+  const [weekOpen, setWeekOpen] = useState(false);
   const sos = store.sosAlerts.find((a) => a.senderId !== persona && !a.boostedByMe);
+
+  const weekCard = (titleId: string): JSX.Element => (
+    <section
+      className="typ glass rv"
+      style={{ ['--i' as string]: 5 }}
+      aria-labelledby={titleId}
+      data-myrte-label="Semaine-type"
+    >
+      <div className="hd">
+        <div>
+          <p className="kick">Semaine 4 · {DEMO_DAY.weekRange}</p>
+          <h2 className="h2" id={titleId}>
+            Ta semaine-type
+          </h2>
+        </div>
+      </div>
+      <div className="mini">
+        <div className="pot">
+          <Ring
+            value={kpi.completedCount}
+            max={Math.max(1, kpi.activeDenominator)}
+            label={`${kpi.completedCount} séances sur ${kpi.activeDenominator} cette semaine`}
+          />
+        </div>
+        <p className="mt">
+          <b>
+            {kpi.completedCount} séance{kpi.completedCount > 1 ? 's' : ''} sur{' '}
+            {kpi.activeDenominator}
+          </b>
+          <span>
+            {weekMode === 'pause'
+              ? 'Semaine en pause : rien ne compte contre toi.'
+              : kpi.plannedRemainingCount > 0
+                ? `Encore ${kpi.plannedRemainingCount} possible${kpi.plannedRemainingCount > 1 ? 's' : ''}, chacune avec un Plan B.`
+                : 'Semaine tenue.'}
+          </span>
+        </p>
+      </div>
+      <ul className="tally">
+        <li>
+          <StatusMark state="done" />
+          <span>Faites</span>
+          <b className="num">{kpi.completedCount - kpi.adaptedCount}</b>
+        </li>
+        <li>
+          <StatusMark state="planb" />
+          <span>Sauvées par le Plan B</span>
+          <b className="num">{kpi.planBCount}</b>
+        </li>
+        <li>
+          <StatusMark state="adapted" />
+          <span>Adaptées</span>
+          <b className="num">{kpi.adaptedCount - kpi.planBCount}</b>
+        </li>
+        <li>
+          <StatusMark state="rest" />
+          <span>Repos choisi</span>
+          <b className="num">{kpi.restCount}</b>
+        </li>
+      </ul>
+      <div className="typ-actions">
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            setWeekOpen(false);
+            openSheet('lighten');
+          }}
+        >
+          Alléger ma semaine
+        </button>
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            setWeekOpen(false);
+            openSheet('add');
+          }}
+        >
+          <PlusIcon className="ic" size={16} /> Ajouter une séance
+        </button>
+      </div>
+    </section>
+  );
 
   return (
     <div className="today">
@@ -221,76 +306,35 @@ export function TodayScreen(): JSX.Element {
         </ol>
       </section>
 
-      <div className="side">
-        <section
-          className="typ glass rv"
-          style={{ ['--i' as string]: 5 }}
-          aria-labelledby="typ"
-          data-myrte-label="Semaine-type"
-        >
-          <div className="hd only-d">
-            <div>
-              <p className="kick">Semaine 4 · {DEMO_DAY.weekRange}</p>
-              <h2 className="h2" id="typ">
-                Ta semaine-type
-              </h2>
-            </div>
-          </div>
-          <div className="mini">
-            <div className="pot">
-              <Ring
-                value={kpi.completedCount}
-                max={Math.max(1, kpi.activeDenominator)}
-                label={`${kpi.completedCount} séances sur ${kpi.activeDenominator} cette semaine`}
-              />
-            </div>
-            <p className="mt">
-              <b>
-                {kpi.completedCount} séance{kpi.completedCount > 1 ? 's' : ''} sur{' '}
-                {kpi.activeDenominator}
-              </b>
-              <span>
-                {weekMode === 'pause'
-                  ? 'Semaine en pause : rien ne compte contre toi.'
-                  : kpi.plannedRemainingCount > 0
-                    ? `Encore ${kpi.plannedRemainingCount} possible${kpi.plannedRemainingCount > 1 ? 's' : ''}, chacune avec un Plan B.`
-                    : 'Semaine tenue.'}
-              </span>
-            </p>
-          </div>
-          <ul className="tally only-d">
-            <li>
-              <StatusMark state="done" />
-              <span>Faites</span>
-              <b className="num">{kpi.completedCount - kpi.adaptedCount}</b>
-            </li>
-            <li>
-              <StatusMark state="planb" />
-              <span>Sauvées par le Plan B</span>
-              <b className="num">{kpi.planBCount}</b>
-            </li>
-            <li>
-              <StatusMark state="adapted" />
-              <span>Adaptées</span>
-              <b className="num">{kpi.adaptedCount - kpi.planBCount}</b>
-            </li>
-            <li>
-              <StatusMark state="rest" />
-              <span>Repos choisi</span>
-              <b className="num">{kpi.restCount}</b>
-            </li>
-          </ul>
-          <div className="typ-actions">
-            <button type="button" className="link" onClick={() => openSheet('lighten')}>
-              Alléger ma semaine
-            </button>
-            <button type="button" className="link" onClick={() => openSheet('add')}>
-              <PlusIcon className="ic" size={16} /> Ajouter une séance
-            </button>
-          </div>
-        </section>
+      <div className="side only-d">
+        {weekCard('typ')}
         {sos ? <FriendSos id={sos.id} /> : null}
       </div>
+
+      {/* Téléphone : la même semaine et le même mot d'un proche, à un geste, sans défiler. */}
+      <button
+        type="button"
+        className="weekrow glass only-m rv"
+        style={{ ['--i' as string]: 4 }}
+        onClick={() => setWeekOpen(true)}
+        data-myrte-label="Ma semaine"
+      >
+        <span>
+          <b>
+            {kpi.completedCount} séance{kpi.completedCount > 1 ? 's' : ''} sur{' '}
+            {kpi.activeDenominator}
+          </b>
+          <small>{sos ? 'Un proche a un coup de mou' : 'Ma semaine et ma semaine-type'}</small>
+        </span>
+        <ChevronDownIcon className="ic" size={18} />
+      </button>
+      <Sheet open={weekOpen} onClose={() => setWeekOpen(false)} title="Ma semaine">
+        <p className="lead">
+          {fmtMinutes(total)} en mouvement · {flows.savedFromObstacleCount} séances sauvées
+        </p>
+        {weekCard('typ-m')}
+        {sos ? <FriendSos id={sos.id} /> : null}
+      </Sheet>
 
       <DayEditor s={picked} onClose={() => setPickedId(null)} />
       <AddSessionSheet open={sheet === 'add'} onClose={() => openSheet(null)} />
