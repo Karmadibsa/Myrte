@@ -19,6 +19,36 @@ import { joinWaitlistRemote } from '../waitlist-remote';
 import { SankeySvg } from '../screens/Bilan';
 import { sankeyStory, type SkNodeId } from '../sankey-model';
 
+type RoadmapStep = { when: string; title: string; text: string; state: 'now' | 'next' };
+
+/* Un ordre, pas un calendrier : seule l'ouverture de la liste d'attente a une échéance visée. */
+const ROADMAP: RoadmapStep[] = [
+  {
+    when: 'Maintenant',
+    title: 'Maquette à tester',
+    text: 'Tu essaies Myrte avec des données fictives et tu dis ce qui coince. Rien n’est enregistré sur toi.',
+    state: 'now',
+  },
+  {
+    when: 'Début janvier (visé)',
+    title: 'Ouverture de la liste d’attente',
+    text: 'Tu laisses ton e-mail une seule fois : on te prévient à l’ouverture, puis il est supprimé.',
+    state: 'next',
+  },
+  {
+    when: 'Ensuite',
+    title: 'Étude de quatre semaines',
+    text: 'Facultative, pseudonymisée, révocable en un clic. Les inscriptions ouvrent par vagues.',
+    state: 'next',
+  },
+  {
+    when: 'Après l’étude',
+    title: 'Résultats partagés',
+    text: 'Ce qu’on a appris sur le Plan B et le cercle de proches, restitué aux participants.',
+    state: 'next',
+  },
+];
+
 export function Vitrine(): JSX.Element {
   const { setUi, ui, nm } = useMyrte();
   const axel = useMemo(() => {
@@ -53,6 +83,7 @@ export function Vitrine(): JSX.Element {
           <a href="#principe">Le principe</a>
           <a href="#bilan">Le bilan</a>
           <a href="#etude">L’étude</a>
+          <a href="#feuille-de-route">Feuille de route</a>
         </nav>
         <div className="site-nav-cta">
           {SHOW_LOGIN ? (
@@ -82,6 +113,9 @@ export function Vitrine(): JSX.Element {
               <button type="button" className="btn now big" onClick={isPublic ? start : demo}>
                 {isPublic ? 'Tester Myrte (10 min)' : 'Explorer la démo'}
               </button>
+              <a className="btn line big" href="#etude">
+                Participer à l’étude
+              </a>
               {SHOW_LOGIN ? (
                 <a className="btn line big" href={LOGIN_URL}>
                   Connexion
@@ -92,20 +126,7 @@ export function Vitrine(): JSX.Element {
                   Parcours d’inscription
                 </button>
               )}
-              {isPublic ? null : (
-                <button
-                  type="button"
-                  className="btn line big only-d"
-                  onClick={() => {
-                    setUi({ viewport: 'phone' });
-                    demo();
-                  }}
-                >
-                  Vue téléphone
-                </button>
-              )}
             </div>
-            <Waitlist variant="hero" />
             <p className="hero-proof rv" style={{ ['--i' as string]: 4 }}>
               Données fictives · 10 minutes · sans compte · sans traceur
             </p>
@@ -169,6 +190,26 @@ export function Vitrine(): JSX.Element {
           <SankeySvg sessions={axel} active={pick} onPick={setPick} />
         </section>
 
+        <section className="roadmap" id="feuille-de-route" aria-labelledby="rm">
+          <p className="kick">Feuille de route</p>
+          <h2 className="h2" id="rm">
+            Où en est Myrte
+          </h2>
+          <ol>
+            {ROADMAP.map((step, i) => (
+              <li
+                key={step.title}
+                className={`rv${step.state === 'now' ? ' is-now' : ''}`}
+                style={{ ['--i' as string]: i + 1 }}
+              >
+                <span className="rm-when">{step.when}</span>
+                <h3 className="h3">{step.title}</h3>
+                <p>{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         <section className="study" id="etude" aria-labelledby="et">
           <div>
             <p className="kick">Mémoire MBA2 · Epitech</p>
@@ -185,11 +226,31 @@ export function Vitrine(): JSX.Element {
         </section>
       </main>
       <footer className="site-foot">
-        <div className="foot-meta">
-          <span>Myrte · maquette de test, données fictives</span>
-          <span>Aucun traceur, aucun cookie publicitaire</span>
+        <div className="foot-cols">
+          <div className="foot-brand">
+            <a className="brand" href="#top" aria-label="Myrte, haut de page">
+              <MyrteFlower size={28} />
+              <span>Myrte</span>
+            </a>
+            <p className="small">
+              Bouger, même quand la semaine déraille. Un projet de recherche du mémoire MBA2
+              EPITECH.
+            </p>
+          </div>
+          <nav aria-label="Pied de page : la page" className="foot-col">
+            <h2 className="foot-h">Découvrir</h2>
+            <a href="#principe">Le principe</a>
+            <a href="#bilan">Le bilan</a>
+            <a href="#feuille-de-route">Feuille de route</a>
+            <a href="#etude">L’étude</a>
+          </nav>
+          <div className="foot-col">
+            <h2 className="foot-h">Données et contact</h2>
+            <a href="mailto:mail@axel-momper.fr">mail@axel-momper.fr</a>
+            <span>Aucun traceur, aucun cookie publicitaire</span>
+          </div>
         </div>
-        <details className="more site-legal">
+        <details className="more site-legal" id="mentions">
           <summary>
             <ChevronDownIcon className="ic" size={16} /> Mentions légales et confidentialité
           </summary>
@@ -206,10 +267,11 @@ export function Vitrine(): JSX.Element {
             <p className="small">
               <b>Liste d’attente bêta :</b> ton e-mail sert uniquement à te prévenir du lancement de
               la bêta, puis est supprimé. Droit d’accès, de rectification et d’effacement sur
-              demande (ou réclamation auprès de la CNIL).
+              demande à mail@axel-momper.fr (ou réclamation auprès de la CNIL).
             </p>
           </div>
         </details>
+        <p className="foot-meta small">Myrte · maquette de test, données fictives</p>
       </footer>
     </div>
   );
