@@ -24,6 +24,7 @@ export function safePostAuthDestination(value: unknown): string {
     if (
       path === '/connexion' ||
       path === '/inscription' ||
+      path === '/bienvenue' ||
       path === '/onboarding' ||
       path === '/mot-de-passe-oublie' ||
       path === '/nouveau-mot-de-passe'

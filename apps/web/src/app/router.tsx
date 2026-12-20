@@ -9,6 +9,7 @@ import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
 import { SignInPage } from '../pages/SignInPage';
 import { SignUpPage } from '../pages/SignUpPage';
+import { WelcomePage } from '../pages/WelcomePage';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
 import { UpdatePasswordPage } from '../pages/UpdatePasswordPage';
 import { WaitlistLeavePage } from '../pages/WaitlistLeavePage';
@@ -152,6 +153,7 @@ export const router = createBrowserRouter(
       element: <Shell />,
       children: [
         { path: '/connexion', element: <SignInPage /> },
+        { path: '/bienvenue', element: <WelcomePage /> },
         { path: '/inscription', element: <SignUpPage /> },
         { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
         { path: '/nouveau-mot-de-passe', element: <UpdatePasswordPage /> },

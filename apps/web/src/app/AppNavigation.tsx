@@ -82,6 +82,7 @@ const sections: readonly Section[] = [
 
 const publicRoutes = new Set([
   '/connexion',
+  '/bienvenue',
   '/inscription',
   '/mot-de-passe-oublie',
   '/nouveau-mot-de-passe',
