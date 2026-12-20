@@ -174,10 +174,14 @@ function DemoBar(): JSX.Element {
           className="btn soft"
           onClick={() => {
             withViewTransition(() => setUi({ screen: 'vitrine' }));
-            window.setTimeout(
-              () => document.getElementById('etude')?.scrollIntoView({ behavior: 'smooth' }),
-              60,
-            );
+            /* La vitrine se monte après la transition : on attend que #etude existe. */
+            let tries = 0;
+            const scrollToStudy = (): void => {
+              const target = document.getElementById('etude');
+              if (target) target.scrollIntoView({ behavior: 'smooth' });
+              else if (tries++ < 60) requestAnimationFrame(scrollToStudy);
+            };
+            requestAnimationFrame(scrollToStudy);
           }}
         >
           Participer à l’étude
