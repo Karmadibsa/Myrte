@@ -221,6 +221,28 @@ export function ProfileScreen(): JSX.Element {
               onChange={(v) => setPrefs({ quietHours: (v as typeof prefs.quietHours) ?? 'off' })}
               label="Heures calmes"
             />
+            {prefs.quietHours === 'off' ? null : (
+              <div className="steps">
+                {(['De', 'À'] as const).map((label, i) => (
+                  <label key={label} className="field">
+                    <span>{label}</span>
+                    <input
+                      className="input"
+                      type="time"
+                      value={prefs.quietHours.split(' - ')[i] ?? ''}
+                      onChange={(e) => {
+                        if (!e.target.value) return;
+                        const [from = '21:30', to = '07:30'] = prefs.quietHours.split(' - ');
+                        setPrefs({
+                          quietHours:
+                            i === 0 ? `${e.target.value} - ${to}` : `${from} - ${e.target.value}`,
+                        });
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
           {notif === 'granted' ? (
             <button

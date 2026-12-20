@@ -98,6 +98,9 @@ export function CircleScreen(): JSX.Element {
 }
 
 /* ---------- Fil ---------- */
+/* Un fil avec une fin : les derniers messages, pas un défilement sans limite. */
+const FEED_LIMIT = 10;
+
 function Feed(): JSX.Element {
   const { store, persona, apply } = useMyrte();
   const me = store.profileOverrides[persona];
@@ -169,7 +172,7 @@ function Feed(): JSX.Element {
           </button>
         </form>
         <ol className="posts">
-          {posts.map((p) => (
+          {posts.slice(0, FEED_LIMIT).map((p) => (
             <li key={p.id}>
               <span className="av">{initials(p.authorName)}</span>
               <div>
@@ -205,6 +208,9 @@ function Feed(): JSX.Element {
             </li>
           ))}
         </ol>
+        <p className="hint feed-end" role="note">
+          Tu es à jour. Le fil s’arrête ici.
+        </p>
       </section>
       <section className="moved glass rv" style={{ ['--i' as string]: 3 }} aria-labelledby="sosl">
         <h2 className="h2" id="sosl">

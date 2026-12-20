@@ -386,12 +386,7 @@ function SessionCard({ s }: { s: SessionRecord }): JSX.Element {
         (st) => activatePlanB(st, s.id, true, s.obstacle === 'none' ? 'work_time' : s.obstacle),
         { toast: 'Plan B fait. Séance sauvée.', undo: true, event: 'session.done' },
       );
-    else
-      apply((st) => validateSessionAsPlanned(st, s.id), {
-        toast: 'C’est noté : faite comme prévu.',
-        undo: true,
-        event: 'session.done',
-      });
+    else apply((st) => validateSessionAsPlanned(st, s.id), { event: 'session.done' });
   };
   return (
     <>
@@ -519,6 +514,7 @@ function FollowUp({ s }: { s: SessionRecord }): JSX.Element {
   const { apply } = useMyrte();
   const [mode, setMode] = useState<'ask' | 'plus' | 'adapt' | 'closed'>(
     s.status === 'completed_as_planned' && s.feelingScale === undefined ? 'ask' : 'closed',
+    // l'état initial suffit : répondre au ressenti ne referme pas la modale
   );
   const [mins, setMins] = useState(s.plannedMinutes + 10);
   const [km, setKm] = useState(s.plannedKm + 1);
@@ -677,14 +673,19 @@ function FollowUp({ s }: { s: SessionRecord }): JSX.Element {
 
   if (mode === 'ask')
     return (
-      <section className="follow glass fade" aria-labelledby="fu">
-        <p className="h3" id="fu">
-          C’était comme prévu ?
-        </p>
-        <div className="answers">
+      <Sheet
+        open
+        onClose={() => setMode('closed')}
+        kicker="Séance enregistrée"
+        title="C’était comme prévu ?"
+        footer={
           <button type="button" className="btn done" onClick={() => setMode('closed')}>
-            <CheckIcon className="ic" size={18} /> Oui
+            <CheckIcon className="ic" size={18} /> Oui, comme prévu
           </button>
+        }
+      >
+        <p className="lead">Tout est facultatif : la séance est déjà comptée.</p>
+        <div className="answers">
           <button type="button" className="btn soft" onClick={() => setMode('plus')}>
             <PlusMoreIcon className="ic" size={18} /> J’ai fait plus
           </button>
@@ -692,8 +693,19 @@ function FollowUp({ s }: { s: SessionRecord }): JSX.Element {
             <SlidersIcon className="ic" size={18} /> Adaptée
           </button>
         </div>
-        <p className="hint">Facultatif. Sans réponse, la séance reste « faite comme prévu ».</p>
-      </section>
+        <ScalePicker
+          min={-5}
+          max={5}
+          value={s.feelingScale ?? null}
+          onChange={(v) => apply((st) => updateSessionFeeling(st, s.id, v))}
+          label="Comment tu t’es senti ? De −5 à +5"
+          lowLabel="Très mal"
+          highLabel="Très bien"
+        />
+        <button type="button" className="link" onClick={undo}>
+          <UndoIcon className="ic" size={16} /> Revenir en arrière
+        </button>
+      </Sheet>
     );
 
   return (
