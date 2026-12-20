@@ -115,9 +115,16 @@ export function InstallGate(): JSX.Element {
           notifications.
         </p>
         <InstallSteps platform={platformHint()} />
-        <button type="button" className="link" onClick={() => setUi({ installBypass: true })}>
-          Je n’arrive pas à l’installer, continuer dans le navigateur
-        </button>
+        {window.isSecureContext ? null : (
+          <>
+            <p className="hint">
+              Cette adresse n’est pas sécurisée (test local) : l’installation est impossible ici.
+            </p>
+            <button type="button" className="link" onClick={() => setUi({ installBypass: true })}>
+              Continuer quand même pour tester
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
