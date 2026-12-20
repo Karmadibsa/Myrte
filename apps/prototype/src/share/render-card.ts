@@ -261,7 +261,7 @@ export function renderShareCard(
   /* Pied : slogan et prénom facultatif. */
   ctx.fillStyle = p.soft;
   ctx.font = `500 ${tall ? 38 : 32}px ${BODY}`;
-  ctx.fillText('Bouger à son rythme', pad, h - pad - (name ? 56 : 0));
+  ctx.fillText('Bouger, même quand la semaine déraille', pad, h - pad - (name ? 56 : 0));
   if (name) {
     ctx.fillStyle = p.ink;
     ctx.font = `700 ${tall ? 44 : 38}px ${BODY}`;

@@ -104,7 +104,7 @@ export function TodayScreen(): JSX.Element {
         ? 'Ce soir, ton Plan B t’attend.'
         : today.socialContext === 'group'
           ? 'Ce soir, on bouge ensemble.'
-          : 'Ce soir, à ton rythme.'
+          : 'Ce soir, c’est ta séance.'
       : status === 'rest'
         ? 'Repos choisi. C’est aussi tenir.'
         : status === 'cancelled'

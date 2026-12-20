@@ -21,7 +21,7 @@ const homeError = (cause: unknown) => publicErrorMessage(cause, 'home');
 function FlexibleStartLinks() {
   return (
     <section aria-labelledby="flexible-start-title">
-      <h2 id="flexible-start-title">Commencer ou reprendre à votre rythme</h2>
+      <h2 id="flexible-start-title">Commencer ou reprendre votre pratique</h2>
       <p>
         Pas besoin de suivre un programme. Vous pouvez simplement garder une trace de ce que vous
         avez fait, ou poser une intention pour la semaine, sans choisir de jour ni d’heure.

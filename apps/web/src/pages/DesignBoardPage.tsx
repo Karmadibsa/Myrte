@@ -58,7 +58,7 @@ const BRAKES = [
 type Brake = (typeof BRAKES)[number]['id'];
 
 const DEADLINES = [
-  { id: 'own_pace', label: 'À mon rythme' },
+  { id: 'own_pace', label: 'Sans date limite' },
   { id: 'period', label: 'Période' },
   { id: 'date', label: 'Date' },
 ] as const;

@@ -40,7 +40,7 @@ export function BilanScreen(): JSX.Element {
       <header className="head rv" style={{ ['--i' as string]: 0 }}>
         <div>
           <p className="lead">4 semaines · 16 nov. → 13 déc.</p>
-          <h1 className="h1">Tu as tenu, à ta façon.</h1>
+          <h1 className="h1">Ton mois en bref.</h1>
         </div>
         <div className="head-actions">
           <MetricsButton
@@ -157,7 +157,7 @@ export function BilanScreen(): JSX.Element {
             séances sauvées
           </h2>
           <p className="how">
-            Par le Plan B ou en adaptant. Ailleurs, elles auraient compté comme ratées. Ici, elles
+            Par le Plan B ou en adaptant. Sans elles, ces séances auraient été perdues. Ici, elles
             comptent comme les autres.
           </p>
         </div>

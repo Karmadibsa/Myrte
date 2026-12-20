@@ -172,7 +172,7 @@ export function Toasts(): JSX.Element {
   );
 }
 
-/* Coup de mou : toujours accessible depuis la barre du haut. Prévient les amis proches, sans culpabiliser. */
+/* Coup de mou : toujours accessible depuis la barre du haut. Prévient les amis proches. */
 const SOS_MESSAGES = [
   { id: 'm1', label: 'Pas la forme ce soir, un mot me ferait du bien' },
   { id: 'm2', label: 'Je n’ai pas envie de sortir, motivez-moi' },

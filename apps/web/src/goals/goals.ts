@@ -116,9 +116,9 @@ export function readGoalDraft(
   if (draft.category === 'wellbeing' && current !== null && (current < 1 || current > 10))
     return fail('Votre repère se note de 1 à 10.');
   if (draft.deadlineMode === 'flexible_period' && !draft.flexiblePeriod)
-    return fail('Choisissez une période, ou gardez « À mon rythme ».');
+    return fail('Choisissez une période, ou gardez « Sans date limite ».');
   if (draft.deadlineMode === 'fixed_date' && !/^\d{4}-\d{2}-\d{2}$/.test(draft.dueOn))
-    return fail('Choisissez une date, ou gardez « À mon rythme ».');
+    return fail('Choisissez une date, ou gardez « Sans date limite ».');
   return {
     input: {
       category: draft.category,
@@ -152,5 +152,5 @@ export function goalDeadlineLabel(
     return FLEXIBLE_PERIODS.find((period) => period.id === goal.flexible_period)?.label ?? '';
   if (goal.deadline_mode === 'fixed_date' && goal.due_on)
     return `Pour le ${new Date(`${goal.due_on}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`;
-  return 'À mon rythme';
+  return 'Sans date limite';
 }
