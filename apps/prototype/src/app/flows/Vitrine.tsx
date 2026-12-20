@@ -12,6 +12,7 @@ import {
 } from '@myrte/ui';
 import { createInitialSessions } from '../../data/cercle-axel-seed';
 import { useMyrte, withViewTransition } from '../model';
+import { LOGIN_URL, SHOW_LOGIN } from '../site';
 import { fictionalize } from '../fiction';
 import { saveWaitlistEntry } from '../research-inbox';
 import { joinWaitlistRemote } from '../waitlist-remote';
@@ -53,9 +54,16 @@ export function Vitrine(): JSX.Element {
           <a href="#bilan">Le bilan</a>
           <a href="#etude">L’étude</a>
         </nav>
-        <button type="button" className="btn now" onClick={isPublic ? start : demo}>
-          {isPublic ? 'Tester Myrte' : 'Explorer la démo'}
-        </button>
+        <div className="site-nav-cta">
+          {SHOW_LOGIN ? (
+            <a className="btn line" href={LOGIN_URL}>
+              Connexion
+            </a>
+          ) : null}
+          <button type="button" className="btn now" onClick={isPublic ? start : demo}>
+            {isPublic ? 'Tester Myrte' : 'Explorer la démo'}
+          </button>
+        </div>
       </header>
 
       <main id="top">
@@ -74,6 +82,11 @@ export function Vitrine(): JSX.Element {
               <button type="button" className="btn now big" onClick={isPublic ? start : demo}>
                 {isPublic ? 'Tester Myrte (10 min)' : 'Explorer la démo'}
               </button>
+              {SHOW_LOGIN ? (
+                <a className="btn line big" href={LOGIN_URL}>
+                  Connexion
+                </a>
+              ) : null}
               {isPublic ? null : (
                 <button type="button" className="btn line big" onClick={start}>
                   Parcours d’inscription

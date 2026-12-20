@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createBrowserRouter, Link, Navigate, Outlet, useLocation } from 'react-router';
 import { BugIcon, MyrteFlower, UndoProvider } from '@myrte/ui';
+import { BASE_PATH } from '../lib/base-path';
 import { useAuth } from '../auth/AuthProvider';
 import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
@@ -142,76 +143,79 @@ function NotFoundPage() {
   );
 }
 
-export const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/accueil" replace /> },
-  {
-    element: <Shell />,
-    children: [
-      { path: '/connexion', element: <SignInPage /> },
-      { path: '/inscription', element: <SignUpPage /> },
-      { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
-      { path: '/nouveau-mot-de-passe', element: <UpdatePasswordPage /> },
-      { path: '/liste-attente/quitter', element: <WaitlistLeavePage /> },
-      {
-        element: <RequireAuth />,
-        children: [
-          {
-            element: <RequireOnboardingPending />,
-            children: [
-              {
-                element: <StudyOfferFirst />,
-                children: [{ path: '/onboarding', element: <OnboardingPage /> }],
-              },
-            ],
-          },
-          // L'étude est proposée avant le profil : l'écran reste hors des garde-fous de profil.
-          { path: '/bienvenue/etude', element: <StudyWelcomePage /> },
-          {
-            element: <RequireOnboardingComplete />,
-            children: [
-              {
-                element: <StudyGate />,
-                children: [
-                  { path: '/accueil', element: <HomePage /> },
-                  { path: '/semaine', element: <WeekPage /> },
-                  { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
-                  { path: '/seances/:sessionId', element: <SessionPage /> },
-                  { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
-                  { path: '/suivi', element: <BilanPage /> },
-                  { path: '/suivi/historique', element: <HistoryPage /> },
-                  { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
-                  { path: '/suivi/tendances', element: <TrendsPage /> },
-                  { path: '/cercle', element: <CirclePage /> },
-                  { path: '/cercle/fil', element: <CircleFeedPage /> },
-                  { path: '/cercle/:relationId', element: <RelationPage /> },
-                  { path: '/reglages', element: <SettingsHubPage /> },
-                  { path: '/profil', element: <ProfilePage /> },
-                  ...(BODY_METRICS_ENABLED
-                    ? [{ path: '/profil/poids', element: <BodyMetricsPage /> }]
-                    : []),
-                  { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
-                  { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
-                  { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
-                  { path: '/parametres/donnees', element: <DataSettingsPage /> },
-                  { path: '/parametres/affichage', element: <DisplaySettingsPage /> },
-                  { path: '/etude', element: <StudyPage /> },
-                  { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
-                  { path: '/objectifs', element: <GoalsPage /> },
-                  // Design board: for critique in dev and preview builds only, never in production.
-                  ...(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DESIGN_BOARD === 'true'
-                    ? [{ path: '/planche', element: <DesignBoardPage /> }]
-                    : []),
-                ],
-              },
-            ],
-          },
-        ],
-      },
-      { path: '/aide', element: <HelpPage /> },
-      { path: '/mentions-legales', element: <LegalNoticePage /> },
-      { path: '/confidentialite', element: <PrivacyPolicyPage /> },
-      { path: '/cgu', element: <TermsPage /> },
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
-]);
+export const router = createBrowserRouter(
+  [
+    { path: '/', element: <Navigate to="/accueil" replace /> },
+    {
+      element: <Shell />,
+      children: [
+        { path: '/connexion', element: <SignInPage /> },
+        { path: '/inscription', element: <SignUpPage /> },
+        { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
+        { path: '/nouveau-mot-de-passe', element: <UpdatePasswordPage /> },
+        { path: '/liste-attente/quitter', element: <WaitlistLeavePage /> },
+        {
+          element: <RequireAuth />,
+          children: [
+            {
+              element: <RequireOnboardingPending />,
+              children: [
+                {
+                  element: <StudyOfferFirst />,
+                  children: [{ path: '/onboarding', element: <OnboardingPage /> }],
+                },
+              ],
+            },
+            // L'étude est proposée avant le profil : l'écran reste hors des garde-fous de profil.
+            { path: '/bienvenue/etude', element: <StudyWelcomePage /> },
+            {
+              element: <RequireOnboardingComplete />,
+              children: [
+                {
+                  element: <StudyGate />,
+                  children: [
+                    { path: '/accueil', element: <HomePage /> },
+                    { path: '/semaine', element: <WeekPage /> },
+                    { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
+                    { path: '/seances/:sessionId', element: <SessionPage /> },
+                    { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
+                    { path: '/suivi', element: <BilanPage /> },
+                    { path: '/suivi/historique', element: <HistoryPage /> },
+                    { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
+                    { path: '/suivi/tendances', element: <TrendsPage /> },
+                    { path: '/cercle', element: <CirclePage /> },
+                    { path: '/cercle/fil', element: <CircleFeedPage /> },
+                    { path: '/cercle/:relationId', element: <RelationPage /> },
+                    { path: '/reglages', element: <SettingsHubPage /> },
+                    { path: '/profil', element: <ProfilePage /> },
+                    ...(BODY_METRICS_ENABLED
+                      ? [{ path: '/profil/poids', element: <BodyMetricsPage /> }]
+                      : []),
+                    { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
+                    { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
+                    { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
+                    { path: '/parametres/donnees', element: <DataSettingsPage /> },
+                    { path: '/parametres/affichage', element: <DisplaySettingsPage /> },
+                    { path: '/etude', element: <StudyPage /> },
+                    { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
+                    { path: '/objectifs', element: <GoalsPage /> },
+                    // Design board: for critique in dev and preview builds only, never in production.
+                    ...(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DESIGN_BOARD === 'true'
+                      ? [{ path: '/planche', element: <DesignBoardPage /> }]
+                      : []),
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        { path: '/aide', element: <HelpPage /> },
+        { path: '/mentions-legales', element: <LegalNoticePage /> },
+        { path: '/confidentialite', element: <PrivacyPolicyPage /> },
+        { path: '/cgu', element: <TermsPage /> },
+        { path: '*', element: <NotFoundPage /> },
+      ],
+    },
+  ],
+  BASE_PATH ? { basename: BASE_PATH } : {},
+);

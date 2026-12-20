@@ -5,9 +5,11 @@ declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: ReadonlyArray<{ url: string; revision?: string | null }>;
 };
 
+const BASE = import.meta.env.BASE_URL; // « / » ou « /app/ »
+
 const SHELL_CACHE = 'myrte-web-shell-v1';
 const precacheUrls = self.__WB_MANIFEST.map((entry) =>
-  new URL(entry.url, self.location.origin).toString(),
+  new URL(entry.url, new URL(BASE, self.location.origin)).toString(),
 );
 
 self.addEventListener('install', (event) => {
@@ -47,7 +49,7 @@ self.addEventListener('fetch', (event) => {
       fetch(request).catch(async () => {
         const cache = await caches.open(SHELL_CACHE);
         return (
-          (await cache.match(new URL('/index.html', self.location.origin).toString(), {
+          (await cache.match(new URL(`${BASE}index.html`, self.location.origin).toString(), {
             ignoreVary: true,
           })) ?? Response.error()
         );
@@ -68,18 +70,25 @@ self.addEventListener('fetch', (event) => {
 
 type PushPayload = { category?: string; url?: string };
 
+/** Les URL des notifications sont des routes de l'app : on y remet le préfixe du site. */
+function withBase(pathname: string): string {
+  const prefix = BASE.replace(/\/+$/, '');
+  if (!prefix || pathname === prefix || pathname.startsWith(`${prefix}/`)) return pathname;
+  return prefix + pathname;
+}
+
 function safeInternalUrl(value: unknown, fallback: string) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) {
-    return fallback;
+    return withBase(fallback);
   }
 
   try {
     const candidate = new URL(value, self.location.origin);
     return candidate.origin === self.location.origin
-      ? candidate.pathname + candidate.search + candidate.hash
-      : fallback;
+      ? withBase(candidate.pathname) + candidate.search + candidate.hash
+      : withBase(fallback);
   } catch {
-    return fallback;
+    return withBase(fallback);
   }
 }
 

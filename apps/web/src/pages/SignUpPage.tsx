@@ -6,6 +6,7 @@ import { signUpWithPassword } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { safePostAuthDestination } from '../auth/redirect';
 import { supabase } from '../lib/supabase';
+import { appUrl } from '../lib/base-path';
 
 export function SignUpPage() {
   const { user } = useAuth();
@@ -39,11 +40,7 @@ export function SignUpPage() {
     if (pending) return;
     setPending(true);
     try {
-      const result = await signUpWithPassword(
-        supabase,
-        parsed.data,
-        `${window.location.origin}/connexion`,
-      );
+      const result = await signUpWithPassword(supabase, parsed.data, appUrl('/connexion'));
       if (result.error) {
         setError('Création du compte impossible.');
         return;

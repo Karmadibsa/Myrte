@@ -21,6 +21,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { visibleRelationState } from '../social/relation-state';
 import { publicErrorMessage } from '../lib/user-errors';
+import { BASE_PATH } from '../lib/base-path';
 
 const permissions: Array<{ key: SharingPermissionKey; label: string }> = [
   { key: 'completed_activity', label: 'Activité réalisée' },
@@ -352,7 +353,7 @@ export function RelationPage() {
           failed = true;
         }
         // Si on est toujours dans le Cercle, il se recharge et affiche le résultat réel.
-        if (window.location.pathname === '/cercle') {
+        if (window.location.pathname === `${BASE_PATH}/cercle`) {
           void navigate('/cercle', { replace: true, state: { settled: Date.now(), failed } });
         }
       },

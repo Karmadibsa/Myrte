@@ -1,36 +1,44 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
-  envDir: '../..',
-  plugins: [
-    react(),
-    VitePWA({
-      strategies: 'injectManifest',
-      srcDir: 'src',
-      filename: 'sw.ts',
-      registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
-      manifest: {
-        name: 'Myrte',
-        short_name: 'Myrte',
-        lang: 'fr',
-        display: 'standalone',
-        start_url: '/',
-        background_color: '#f5f3fa',
-        theme_color: '#5a3ce0',
-        icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          {
-            src: '/icon-maskable-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-      },
-    }),
-  ],
+/* Chemin de service : « / » seul (app autonome), « /app/ » quand l'app est assemblée dans le site
+   unique (vitrine /, maquette /demo, app /app). Voir scripts/build-site.mjs. */
+export default defineConfig(({ mode }) => {
+  const rawBase = loadEnv(mode, '.', '').MYRTE_BASE ?? '/';
+  const base = `/${rawBase.replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
+  return {
+    base,
+    envDir: '../..',
+    plugins: [
+      react(),
+      VitePWA({
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
+        registerType: 'prompt',
+        includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+        manifest: {
+          name: 'Myrte',
+          short_name: 'Myrte',
+          lang: 'fr',
+          display: 'standalone',
+          start_url: base,
+          scope: base,
+          background_color: '#f5f3fa',
+          theme_color: '#5a3ce0',
+          icons: [
+            { src: `${base}icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: `${base}icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+            {
+              src: `${base}icon-maskable-512.png`,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+      }),
+    ],
+  };
 });

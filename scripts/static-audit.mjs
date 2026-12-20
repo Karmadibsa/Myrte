@@ -11,7 +11,11 @@ const failures = [];
 async function walk(dir) {
   const out = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (['node_modules', '.git', 'dist', 'playwright-report', 'test-results'].includes(entry.name))
+    if (
+      ['node_modules', '.git', 'dist', 'dist-site', 'playwright-report', 'test-results'].includes(
+        entry.name,
+      )
+    )
       continue;
     const path = join(dir, entry.name);
     if (entry.isDirectory()) out.push(...(await walk(path)));

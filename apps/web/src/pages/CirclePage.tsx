@@ -28,6 +28,7 @@ import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { socialErrorMessage } from '../lib/social-errors';
 import { normalizeFriendInviteToken } from '../lib/friend-invite';
+import { appUrl } from '../lib/base-path';
 import { useAuth } from '../auth/AuthProvider';
 
 type Relationship = {
@@ -603,7 +604,7 @@ function AccountCircle({ userId }: { userId: string }) {
                 </p>
                 <p>
                   <strong>Lien :</strong>{' '}
-                  <code>{`${window.location.origin}/cercle#invite=${encodeURIComponent(newInviteToken)}`}</code>
+                  <code>{`${appUrl('/cercle')}#invite=${encodeURIComponent(newInviteToken)}`}</code>
                 </p>
                 <InviteByEmail token={newInviteToken} />
               </div>

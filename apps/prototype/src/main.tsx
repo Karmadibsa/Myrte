@@ -8,6 +8,7 @@ import { ErrorBoundary } from './app/ErrorBoundary';
 import { registerServiceWorker } from './app/notifications';
 import { installFeedbackDiagnostics } from './feedback/feedback-diagnostics';
 import { missionsKey } from './app/flows/Missions';
+import { resolveEdition } from './app/model';
 import { STORE_STORAGE_KEY } from './state/prototype-store';
 
 /* ?fresh=1 : repartir de zéro dans l'édition demandée, comme un nouveau testeur.
@@ -15,7 +16,7 @@ import { STORE_STORAGE_KEY } from './state/prototype-store';
 function resetIfFresh(): void {
   const url = new URL(window.location.href);
   if (!url.searchParams.has('fresh')) return;
-  const edition = url.searchParams.get('v') === 'public' ? 'public' : 'complete';
+  const edition = resolveEdition(url.searchParams, url.pathname, false, null);
   const sfx = edition === 'public' ? '.public' : '';
   try {
     for (const k of [

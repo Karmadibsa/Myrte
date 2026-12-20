@@ -21,6 +21,7 @@ import {
   type PrototypeStoreState,
 } from '../state/prototype-store';
 import type { MarkState } from '@myrte/ui';
+import { isDemoPath, UNIFIED_SITE } from './site';
 
 export type Tab = 'today' | 'circle' | 'goals' | 'bilan' | 'profile';
 export type Screen = 'vitrine' | 'onboarding' | 'app' | 'admin';
@@ -125,6 +126,20 @@ function readSavedUi(edition: Edition): Partial<UiState> {
 /* L'appli installée s'ouvre sur « / » : elle reprend l'édition dans laquelle elle a été installée. */
 const INSTALLED_EDITION_KEY = 'myrte.maquette.edition';
 
+/** ?v= gagne ; sinon « /demo » = complète ; sinon la racine suit le réglage du site. */
+export function resolveEdition(
+  params: URLSearchParams,
+  pathname: string,
+  standalone: boolean,
+  remembered: string | null,
+): Edition {
+  const v = params.get('v');
+  if (v === 'public' || v === 'complete') return v;
+  if (isDemoPath(pathname)) return 'complete';
+  if (UNIFIED_SITE) return 'public';
+  return standalone && remembered === 'public' ? 'public' : 'complete';
+}
+
 function readInitialUi(): UiState {
   const params = new URLSearchParams(window.location.search);
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches ?? false;
@@ -136,10 +151,7 @@ function readInitialUi(): UiState {
   } catch {
     /* stockage indisponible : on reste sur l'adresse */
   }
-  const edition: Edition =
-    params.get('v') === 'public' || (standalone && !params.get('v') && remembered === 'public')
-      ? 'public'
-      : 'complete';
+  const edition = resolveEdition(params, window.location.pathname, standalone, remembered);
   const saved = readSavedUi(edition);
   const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   const persona: PersonaChoice =
