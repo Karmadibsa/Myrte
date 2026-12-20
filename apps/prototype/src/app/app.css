@@ -1,4 +1,4 @@
-/* ==============================================================
+/* =====================================================================
    Maquette fonctionnelle Myrte : mise en page des écrans.
    Les jetons, composants et mouvements viennent de @myrte/ui/myrte.css.
    Mobile d'abord ; la vue large s'active par requête de conteneur (≥ 900 px),
@@ -3195,7 +3195,7 @@ body {
   padding-left: 1.1em;
   list-style: disc;
 }
-=======
+
 /* Accueil en 3 écrans : une carte de séance qui change d'état d'un écran à l'autre. */
 .mv .welcome-card {
   display: flex;
