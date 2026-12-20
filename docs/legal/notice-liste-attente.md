@@ -18,11 +18,11 @@ Votre adresse e-mail, la source du formulaire, votre réponse facultative sur l'
 
 ## Qui les reçoit ?
 
-Axel Momper. Supabase (hébergement de la base, région UE à confirmer avant l'ouverture), Resend (envoi du message d'ouverture), Netlify (formulaire de secours si la base ne répond pas, avec transfert hors UE encadré par des clauses contractuelles types). Aucune revente, aucun traceur publicitaire.
+Axel Momper. Supabase (hébergement de la base, projet de production à créer en région UE avant l'ouverture), Resend (envoi du message d'ouverture), Netlify (formulaire de secours si la base ne répond pas, avec transfert hors UE encadré par des clauses contractuelles types). Aucune revente, aucun traceur publicitaire.
 
 ## Combien de temps ?
 
-Jusqu'à votre désinscription (via le lien présent dans chaque message, l'adresse est alors supprimée immédiatement), ou au plus tard **30 jours après le message d'ouverture** (durée proposée, à valider par Axel avant publication).
+Jusqu'à votre désinscription (via le lien présent dans chaque message, l'adresse est alors supprimée immédiatement), ou au plus tard **30 jours après le message d'ouverture**.
 
 ## Vos droits
 

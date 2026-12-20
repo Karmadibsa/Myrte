@@ -36,9 +36,9 @@
 
 - [x] Renseigner le statut d'éditeur, le contact RGPD (`mail@axel-momper.fr`), les durées de conservation et le volume pilote dans `LegalNoticePage.tsx`, `PrivacyPolicyPage.tsx`, `registre-traitements.md` et `aipd.md`.
 - [x] Documenter et renseigner la procédure de notification de violation de données sous 72 h (art. 33–34) dans `docs/operations/INCIDENT-RGPD-72H.md` (e-mail `mail@axel-momper.fr`, téléphone d'astreinte conservé hors dépôt Git).
-- [ ] Confirmer le code exact de région UE lors du provisionnement Supabase production, vérifier les coordonnées LCEN sur les profils Netlify/Supabase et archiver les DPA signés (art. 28) de Supabase et Netlify avant `J0`.
+- [ ] Créer le projet Supabase de production en région UE (décision d'Axel du 20/12/2026, projet pas encore créé) et confirmer le code exact de la région lors du provisionnement ; vérifier les coordonnées LCEN sur les profils Netlify/Supabase et archiver les DPA signés (art. 28) de Supabase et Netlify avant `J0`.
 - [ ] Valider formellement le présent document avant l'ouverture des inscriptions `J0`.
 - [x] Poids ajouté au registre (`TR-10`) et au §3 (risque de fuite de données de santé).
 - [x] Migration 0123 : consentement séparé du poids, mesures privées, retrait qui supprime tout, tests pgTAP.
 - [ ] Écrire le texte du consentement (`body-metrics-v1`), le faire valider et construire l'écran d'activation dans `apps/web` avant d'exposer la fonction à un testeur.
-- [ ] Ajouter la liste d'attente (`TR-09`) au §1 et au §3, valider la durée de conservation, puis publier la notice `docs/legal/notice-liste-attente.md` sous le formulaire.
+- [ ] Ajouter la liste d'attente (`TR-09`) au §1 et au §3 (durée de 30 jours après l'e-mail d'ouverture validée par Axel le 20/12/2026), puis publier la notice `docs/legal/notice-liste-attente.md` sous le formulaire.
