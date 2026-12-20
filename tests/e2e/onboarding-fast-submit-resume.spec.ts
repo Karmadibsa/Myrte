@@ -39,6 +39,8 @@ test.describe('onboarding after immediate submit and a lost server response', ()
       // Click immediately: no wait for the 200 ms local autosave debounce.
       await page.getByLabel('Nom ou pseudo').fill('Essai immédiat synthétique');
       await page.getByLabel('Situation actuelle').selectOption('irregular');
+      await page.getByLabel('Minimum réaliste de séances/semaine').fill('1');
+      await page.getByLabel('Rythme normal souhaité').fill('2');
       await page.getByRole('button', { name: 'Continuer' }).click();
       await expect.poll(() => attemptedCompletions).toBe(1);
       await expect(page).toHaveURL(/\/onboarding$/);

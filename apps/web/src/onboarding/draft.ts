@@ -23,8 +23,8 @@ export const emptyOnboardingDraft: OnboardingDraft = {
   currentSituation: '',
   whyText: '',
   goalText: '',
-  realisticMin: '1',
-  normalRhythm: '2',
+  realisticMin: '',
+  normalRhythm: '',
   activityTypeIds: [],
 };
 

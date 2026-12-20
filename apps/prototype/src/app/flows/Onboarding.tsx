@@ -97,8 +97,8 @@ export function Onboarding(): JSX.Element {
   const optIn = c1 && c2;
   const order: StepId[] = [
     'welcome',
-    'account',
     'study',
+    'account',
     ...(optIn ? (['t0'] as const) : []),
     'goal',
     'week',
@@ -266,7 +266,7 @@ export function Onboarding(): JSX.Element {
                   className="btn now"
                   onClick={() => (slide === WELCOME.length - 1 ? next() : setSlide(slide + 1))}
                 >
-                  {slide === WELCOME.length - 1 ? 'Créer mon compte' : 'Suivant'}
+                  {slide === WELCOME.length - 1 ? 'Continuer' : 'Suivant'}
                 </button>
               </div>
             </div>
