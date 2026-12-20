@@ -1936,6 +1936,16 @@ body {
   font-weight: 700;
   font-size: var(--t-s);
 }
+.mv .site-nav-cta {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: var(--s2);
+}
+.mv .site-nav-cta .btn,
+.mv .hero-cta a.btn {
+  text-decoration: none;
+}
 .mv .site-nav nav a {
   color: var(--soft);
   text-decoration: none;
@@ -2067,7 +2077,7 @@ body {
   .mv .site-nav nav {
     display: none;
   }
-  .mv .site-nav .btn {
+  .mv .site-nav-cta {
     margin-left: auto;
   }
   .mv .site main {

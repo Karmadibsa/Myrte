@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { emailSchema } from '@myrte/domain';
 import { requestPasswordReset } from '@myrte/database';
 import { supabase } from '../lib/supabase';
+import { appUrl } from '../lib/base-path';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -25,7 +26,7 @@ export function ForgotPasswordPage() {
       const result = await requestPasswordReset(
         supabase,
         parsed.data,
-        `${window.location.origin}/nouveau-mot-de-passe`,
+        appUrl('/nouveau-mot-de-passe'),
       );
       // Réponse identique que le compte existe ou non (pas d'énumération de comptes).
       // Seule une erreur de limitation ou de transport est signalée.

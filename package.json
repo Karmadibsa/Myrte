@@ -10,6 +10,8 @@
     "dev:prototype": "pnpm --filter @myrte/prototype dev",
     "build": "pnpm -r build",
     "build:prototype": "pnpm --filter @myrte/prototype build",
+    "dev:site": "node scripts/dev-site.mjs",
+    "build:site": "node scripts/build-site.mjs",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
