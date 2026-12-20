@@ -60,6 +60,14 @@ export function SignUpPage() {
         <h1 id="signup-title">Créer un compte</h1>
         <p>Une adresse e-mail et un mot de passe, rien d’autre pour commencer.</p>
       </header>
+      <aside className="prose auth-fine" aria-label="Information préalable">
+        <p>
+          <b>Avant de créer votre compte.</b> Myrte accompagne une étude de recherche (mémoire de
+          MBA2 EPITECH, responsable : Axel Momper). Elle est facultative et ne vous est proposée
+          qu’après la création du compte, avec la notice d’information complète et deux cases à
+          cocher, jamais pré-cochées. Sans elle, vous gardez exactement le même accès.
+        </p>
+      </aside>
       <form onSubmit={onSubmit} noValidate aria-labelledby="signup-title">
         <FormGroup>
           <TextFieldRow

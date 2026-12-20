@@ -8,7 +8,12 @@ import {
   readOnboardingDraft,
 } from './draft';
 
-const chosen = { ...emptyOnboardingDraft, currentSituation: 'restarting' as const };
+const chosen = {
+  ...emptyOnboardingDraft,
+  currentSituation: 'restarting' as const,
+  realisticMin: '1',
+  normalRhythm: '2',
+};
 
 describe('resumable onboarding draft', () => {
   it('uses a distinct, account-scoped key', () => {
@@ -127,6 +132,13 @@ describe('onboarding local recovery contract', () => {
         readOnboardingDraft,
       ),
     ).toEqual({ status: 'restored', draft: original });
+  });
+});
+
+describe('aucune valeur pré-remplie', () => {
+  it('laisse le rythme à choisir, sans « 1 » ni « 2 » par défaut', () => {
+    expect(emptyOnboardingDraft.realisticMin).toBe('');
+    expect(emptyOnboardingDraft.normalRhythm).toBe('');
   });
 });
 
