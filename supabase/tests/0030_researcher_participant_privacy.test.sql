@@ -69,10 +69,9 @@ select is(
   'onboarding signal is hidden after research permission is disabled'
 );
 
-select is(
-  (select last_structured_activity_at from public.admin_participant_summary('PSUM02')),
-  null,
-  'activity signal is hidden after research permission is disabled'
+select ok(
+  (select not to_jsonb(s) ? 'last_structured_activity_at' from public.admin_participant_summary('PSUM01') s),
+  'last activity date is never returned, even for an active participant'
 );
 
 select is(

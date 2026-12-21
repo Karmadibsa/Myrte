@@ -926,4 +926,115 @@ begin
 end
 $$;
 
+-- ---------------------------------------------------------------------------
+-- 8. Minimisation : la fiche participant de l'admin ne renvoie plus la date de
+--    dernière activité, que le registre (TR-05) ne prévoit pas. Le corps est
+--    celui de 0051, sans cette colonne.
+-- ---------------------------------------------------------------------------
+drop function if exists public.admin_participant_summary(text);
+
+create function public.admin_participant_summary(p_participant_code text)
+returns table(
+  participant_code text,
+  study_version text,
+  enrolled_at timestamptz,
+  consent_verified_at timestamptz,
+  withdrawn_at timestamptz,
+  study_completed_at timestamptz,
+  onboarding_completed_at timestamptz,
+  weeks_since_enrollment integer,
+  current_week_review_completed boolean,
+  app_version_at_entry text,
+  behavioral_data_visible boolean
+)
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_participant private.study_participants;
+  v_behavior_visible boolean;
+  v_timezone text;
+  v_local_today date;
+  v_current_week_start date;
+begin
+  if not private.has_active_admin_role('researcher_admin') then
+    raise exception 'admin_forbidden' using errcode='42501';
+  end if;
+
+  select *
+  into v_participant
+  from private.study_participants sp
+  where sp.participant_code=p_participant_code;
+
+  if not found then
+    return;
+  end if;
+
+  select coalesce(p.timezone,'Europe/Paris')
+  into v_timezone
+  from public.profiles p
+  where p.user_id=v_participant.user_id;
+
+  v_timezone:=coalesce(v_timezone,'Europe/Paris');
+  v_local_today:=(now() at time zone v_timezone)::date;
+  v_current_week_start:=
+    v_local_today-(extract(isodow from v_local_today)::int-1);
+
+  v_behavior_visible:=
+    v_participant.research_data_allowed
+    and v_participant.withdrawn_at is null;
+
+  insert into private.admin_audit_log(
+    admin_user_id,action_type,target_type,target_id,metadata
+  ) values (
+    auth.uid(),
+    'research_participant_summary_viewed',
+    'study_participant',
+    p_participant_code,
+    jsonb_build_object(
+      'behavioral_data_visible',v_behavior_visible
+    )
+  );
+
+  return query
+  select
+    v_participant.participant_code,
+    v_participant.study_version,
+    v_participant.enrolled_at,
+    v_participant.consent_verified_at,
+    v_participant.withdrawn_at,
+    v_participant.study_completed_at,
+    case
+      when v_behavior_visible then p.onboarding_completed_at
+      else null
+    end,
+    greatest(
+      0,
+      floor(
+        extract(epoch from (now()-v_participant.enrolled_at))/604800
+      )::int
+    ),
+    case
+      when v_behavior_visible then exists(
+        select 1
+        from public.weekly_reviews wr
+        where wr.user_id=v_participant.user_id
+          and wr.week_start=v_current_week_start
+      )
+      else null
+    end,
+    v_participant.app_version_at_entry,
+    v_behavior_visible
+  from (select 1) base
+  left join public.profiles p
+    on p.user_id=v_participant.user_id;
+end;
+$$;
+
+revoke all on function public.admin_participant_summary(text)
+  from public, anon, authenticated;
+grant execute on function public.admin_participant_summary(text)
+  to authenticated;
+
 commit;
