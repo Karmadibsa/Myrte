@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ActionButton, FormGroup, InlineNotice, MyrteFlower, TextFieldRow } from '@myrte/ui';
+import { ActionButton, FormGroup, InlineNotice, SendIcon, TextFieldRow } from '@myrte/ui';
 import { Link, Navigate, useLocation } from 'react-router';
 import { signUpSchema } from '@myrte/domain';
 import { signUpWithPassword } from '@myrte/database';
@@ -53,14 +53,40 @@ export function SignUpPage() {
     }
   }
 
+  const inviteNote = destination.includes('#invite=') ? (
+    <p className="ak-gate-fine">
+      Après confirmation de votre adresse e-mail, ouvrez de nouveau le lien d’invitation reçu si
+      votre navigateur ne l’a pas conservé.
+    </p>
+  ) : null;
+
+  if (status)
+    return (
+      <div className="ak-gate">
+        <header className="ak-gate-head">
+          <span className="ak-gate-ic" aria-hidden="true">
+            <SendIcon size={26} />
+          </span>
+          <h1>Vérifiez votre boîte mail</h1>
+        </header>
+        <InlineNotice tone="success">{status}</InlineNotice>
+        <p className="ak-gate-lead">
+          Le lien de confirmation part vers <b data-user-content>{email}</b>. Pensez à regarder dans
+          les courriers indésirables.
+        </p>
+        {inviteNote}
+        <Link className="btn now big wide" to="/connexion" state={{ from: destination }}>
+          Se connecter
+        </Link>
+      </div>
+    );
+
   return (
-    <div className="auth">
-      <header className="auth-head">
-        <MyrteFlower size={48} />
+    <div className="ak-gate">
+      <header className="ak-gate-head">
         <h1 id="signup-title">Créer un compte</h1>
-        <p>Une adresse e-mail et un mot de passe, rien d’autre pour commencer.</p>
       </header>
-      <aside className="prose auth-fine" aria-label="Information préalable">
+      <aside className="ak-gate-note" aria-label="Information préalable">
         <p>
           <b>Avant de créer votre compte.</b> Myrte accompagne une étude de recherche (mémoire de
           MBA2 EPITECH, responsable : Axel Momper). Elle est facultative et ne vous est proposée
@@ -82,7 +108,8 @@ export function SignUpPage() {
           />
           <TextFieldRow
             id="signup-password"
-            label="Mot de passe (10 caractères minimum)"
+            label="Mot de passe"
+            hint={password.length >= 10 ? 'Longueur suffisante.' : 'Au moins 10 caractères.'}
             type="password"
             autoComplete="new-password"
             value={password}
@@ -91,24 +118,18 @@ export function SignUpPage() {
           />
         </FormGroup>
         {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
-        {status ? <InlineNotice tone="success">{status}</InlineNotice> : null}
         <ActionButton type="submit" variant="primary" size="l" block busy={pending}>
           {pending ? 'Création…' : 'Créer mon compte'}
         </ActionButton>
       </form>
-      <p className="prose auth-fine">
+      <p className="ak-gate-fine">
         Votre adresse e-mail sert uniquement à créer et sécuriser votre compte (exécution du
         service). Aucune donnée n’est vendue ni géolocalisée. Consultez la{' '}
         <Link to="/confidentialite">politique de confidentialité</Link> et les{' '}
         <Link to="/cgu">CGU</Link>.
       </p>
-      {destination.includes('#invite=') ? (
-        <p className="auth-fine">
-          Après confirmation de votre adresse e-mail, ouvrez de nouveau le lien d’invitation reçu si
-          votre navigateur ne l’a pas conservé.
-        </p>
-      ) : null}
-      <nav className="auth-links" aria-label="Autres options">
+      {inviteNote}
+      <nav className="ak-gate-links" aria-label="Autres options">
         <Link to="/connexion" state={{ from: destination }}>
           Déjà inscrit ? Se connecter
         </Link>

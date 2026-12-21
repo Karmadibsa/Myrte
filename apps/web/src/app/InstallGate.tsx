@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { recordInstallEvent } from '@myrte/database';
 import { supabase } from '../lib/supabase';
-import { MyrteFlower } from '@myrte/ui';
+import { SmartphoneIcon } from '@myrte/ui';
 import { installPlatform, type InstallPlatform } from './install-gate';
 
 const STEPS: Record<Exclude<InstallPlatform, 'in-app'>, string[]> = {
@@ -34,10 +34,14 @@ export function InstallGate() {
     );
   }, []);
   return (
-    <section className="auth" aria-labelledby="install-title">
-      <MyrteFlower size={48} />
-      <h1 id="install-title">Installez Myrte sur votre téléphone</h1>
-      <p className="auth-lead">
+    <section className="ak-gate ak-install" aria-labelledby="install-title">
+      <span className="ak-gate-ic" aria-hidden="true">
+        <SmartphoneIcon size={28} />
+      </span>
+      <h1 id="install-title" className="h1">
+        Installez Myrte sur votre téléphone
+      </h1>
+      <p className="ak-gate-lead">
         Pour recevoir votre Plan B au bon moment : sur téléphone, Myrte s’utilise comme une vraie
         application, en plein écran, avec les notifications.
       </p>
@@ -48,7 +52,7 @@ export function InstallGate() {
           </p>
           <button
             type="button"
-            className="btn"
+            className="btn now big wide"
             onClick={() => {
               void navigator.clipboard
                 ?.writeText(window.location.href)
@@ -61,9 +65,11 @@ export function InstallGate() {
           {copied ? <p role="status">Lien copié.</p> : null}
         </>
       ) : (
-        <ol>
+        <ol className="ak-steps">
           {STEPS[platform].map((step) => (
-            <li key={step}>{step}</li>
+            <li key={step}>
+              <span>{step}</span>
+            </li>
           ))}
         </ol>
       )}

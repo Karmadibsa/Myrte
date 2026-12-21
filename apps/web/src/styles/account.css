@@ -1,0 +1,664 @@
+/* Écrans d'entrée et de compte : accueil, connexion, inscription, étude, configuration,
+   objectifs, profil et réglages. Même langage que screens.css (classes « ak- »). */
+
+/* ---------- Entrée : une colonne posée sur le fond, sans carte autour ---------- */
+#main-content > .ak-gate {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  width: 100%;
+  max-width: 440px;
+  margin: clamp(0px, 5vh, 48px) auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#main-content .ak-gate > *,
+.ak-gate form > * {
+  min-width: 0;
+}
+
+.ak-gate-head {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+#main-content .ak-gate-head h1 {
+  font-size: 2rem;
+}
+
+.ak-gate-head p,
+.ak-gate-lead {
+  color: var(--soft);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.ak-gate-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--now-wash);
+  color: var(--now-line);
+}
+
+.ak-gate form {
+  display: grid;
+  gap: 20px;
+}
+
+#main-content .ak-gate form {
+  max-width: none;
+}
+
+.ak-gate-fine,
+#main-content .ak-gate-note {
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+#main-content .ak-gate-note {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.ak-gate-note b {
+  color: var(--ink);
+}
+
+.ak-gate-links {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+#main-content nav.ak-gate-links {
+  display: grid;
+  justify-items: center;
+}
+
+#main-content .ak-gate-links a:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--now-line);
+  font-weight: 700;
+}
+
+/* Les liens d'une <nav> perdent leur fond par défaut : ici ce sont de vrais boutons. */
+#main-content .ak-gate-links a.btn {
+  min-height: 56px;
+  padding: 0 16px;
+  background: var(--off);
+}
+
+/* « Pas encore de compte ? » entre deux filets : la seconde voie est nette. */
+#main-content .ak-gate-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.ak-gate-or::before,
+.ak-gate-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* Champs du kit : un vrai cadre par champ, le libellé au-dessus. */
+.mv .ak-gate .k-section {
+  margin: 0;
+}
+
+.mv .ak-gate .k-group {
+  display: grid;
+  gap: 16px;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+
+.mv .ak-gate .k-field,
+.mv .ak-gate .k-field:focus-within {
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+
+.mv .ak-gate .k-field::before,
+.mv .ak-gate .k-group > .k-row + .k-row::after {
+  display: none;
+}
+
+.mv .ak-gate .k-label,
+.ak-field > label,
+.ak-rhythm > label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+  font: 700 0.9375rem/1.3 var(--f-body);
+}
+
+.mv .ak-gate .k-input-wrap {
+  min-height: 54px;
+  padding: 0 4px 0 16px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--ak-field-line);
+  transition: box-shadow var(--m-dur-fast) var(--m-ease-standard);
+}
+
+.mv .ak-gate .k-input {
+  min-height: 52px;
+}
+
+.mv .ak-gate .k-input-wrap:focus-within {
+  box-shadow: inset 0 0 0 2px var(--now);
+}
+
+.mv .ak-gate .k-field.is-error .k-input-wrap {
+  box-shadow: inset 0 0 0 2px var(--st-cancelled);
+}
+
+.mv .ak-gate .k-field.is-error input {
+  box-shadow: none;
+}
+
+.mv .ak-gate .k-hint {
+  margin-top: 8px;
+}
+
+/* Contour de champ : au moins 3:1 sur le fond, en clair comme en sombre. */
+.mv.web-shell {
+  --ak-field-line: color-mix(in srgb, var(--ink) 48%, var(--card));
+}
+
+/* ---------- Accueil : une séance qui change d'état, trois idées ---------- */
+.ak-scene {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--now-wash);
+}
+
+.ak-scene-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.ak-scene-week > span {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 8px 0;
+  border-radius: 14px;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ak-scene-week > span[data-on='true'] {
+  background: var(--card);
+  color: var(--now-line);
+}
+
+.ak-scene-card {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 24px;
+  background: #5a3ce0;
+  color: #fff;
+}
+
+#main-content .ak-scene-card p {
+  color: #fff;
+}
+
+.mv .ak-scene-card .poster {
+  font-size: 2.25rem;
+}
+
+.ak-scene-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+  animation: m-rise var(--m-dur-slow) var(--m-ease-out) backwards;
+}
+
+.ak-scene-line b {
+  font: 800 1.75rem/1 var(--f-sport);
+}
+
+#main-content .ak-scene-friend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  color: var(--now-line);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition:
+    opacity var(--m-dur-base) var(--m-ease-out),
+    transform var(--m-dur-base) var(--m-ease-out);
+}
+
+.ak-scene-friend[data-on='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+.ak-welcome-text {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+/* La hauteur du texte est réservée : le bouton ne bouge pas d'un écran à l'autre. */
+.ak-welcome-words {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-height: 148px;
+}
+
+.ak-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.ak-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 24%, var(--bg));
+  transition:
+    width var(--m-dur-base) var(--m-ease-out),
+    background-color var(--m-dur-base) var(--m-ease-standard);
+}
+
+.ak-dots i[data-on='true'] {
+  width: 28px;
+  background: var(--now);
+}
+
+.ak-gate-actions {
+  display: grid;
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  #main-content > .ak-gate.ak-welcome {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: center;
+    max-width: 920px;
+  }
+
+  .ak-scene {
+    min-height: 400px;
+    padding: 32px;
+  }
+
+  .mv .ak-scene-card .poster {
+    font-size: 3rem;
+  }
+}
+
+/* ---------- Installation : trois gestes numérotés ---------- */
+#main-content .ak-steps {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.ak-steps > li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 64px;
+  padding: 12px 16px;
+  counter-increment: step;
+}
+
+.ak-steps > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.ak-steps > li::before {
+  content: counter(step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--now-wash);
+  color: var(--now-line);
+  font: 800 1.125rem/1 var(--f-sport);
+}
+
+/* ---------- Étude : la notice entière, mise en page pour être lue ---------- */
+#main-content > .ak-study-offer {
+  max-width: 520px;
+}
+
+#main-content form.ak-notice {
+  gap: 16px;
+}
+
+.ak-notice-part {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.ak-notice-part h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ak-notice-part h3 svg {
+  flex: none;
+  color: var(--now-line);
+}
+
+#main-content ul.ak-points {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.ak-points > li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.ak-points > li::before {
+  content: '';
+  position: absolute;
+  top: 0.55em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--now);
+}
+
+#main-content label.ak-consent {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--ak-field-line);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+#main-content label.ak-consent:has(> input:checked) {
+  background: var(--now-wash);
+  box-shadow: inset 0 0 0 2px var(--now);
+}
+
+/* ---------- Configuration en quatre étapes ---------- */
+#main-content > .ak-setup {
+  margin-top: 0;
+  max-width: 520px;
+}
+
+#main-content .ak-setup .q-progress h1 {
+  display: inline;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.ak-setup .ak-head {
+  animation: m-rise-small var(--m-dur-base) var(--m-ease-out) backwards;
+}
+
+.ak-field {
+  display: grid;
+}
+
+#main-content .ak-field :is(input, textarea),
+#main-content .ak-rhythm input {
+  width: 100%;
+  min-height: 54px;
+  padding: 14px 16px;
+  border: 1px solid var(--ak-field-line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+#main-content .ak-field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+#main-content .ak-setup .ak-outcomes > legend,
+#main-content .ak-setup .ak-chips > legend {
+  margin-bottom: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+#main-content .ak-setup .ak-choice {
+  min-height: 52px;
+  padding: 8px 14px;
+}
+
+/* Cinq réponses courtes : deux colonnes, pour que l'étape tienne sur un écran. */
+#main-content .ak-setup .ak-outcomes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#main-content .ak-setup .ak-outcomes > :is(legend, .field-error) {
+  grid-column: 1 / -1;
+}
+
+#main-content .ak-setup .ak-chips > label:has(> input) {
+  min-height: 48px;
+  padding: 0 16px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+#main-content .ak-setup .ak-chips > label:has(> input:checked) {
+  background: var(--now-wash);
+  box-shadow: inset 0 0 0 2px var(--now);
+}
+
+.ak-rhythm {
+  display: grid;
+  gap: 8px;
+}
+
+.ak-rhythm > label {
+  margin: 0;
+}
+
+.ak-rhythm-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  gap: 8px;
+}
+
+#main-content .ak-rhythm input {
+  min-height: 56px;
+  padding: 0;
+  font: 800 1.75rem/1 var(--f-sport);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.ak-rhythm input::-webkit-inner-spin-button,
+.ak-rhythm input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#main-content button.ak-rhythm-btn {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--off);
+  color: var(--ink);
+}
+
+#main-content button.ak-rhythm-btn:disabled {
+  opacity: 0.45;
+}
+
+.ak-rhythm-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.ak-setup-foot {
+  display: grid;
+  gap: 8px;
+}
+
+.ak-setup-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ak-setup-actions > .btn {
+  flex: 1;
+}
+
+.ak-setup-actions > .btn.now {
+  flex: 2;
+}
+
+.ak-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 44px;
+}
+
+.ak-draft > p:not(:empty) {
+  margin-right: 16px;
+}
+
+.ak-notice .more-details {
+  margin: 0;
+}
+
+#main-content .ak-draft > p[role='status'] {
+  padding: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  animation: none;
+}
+
+#main-content .ak-draft > button.link {
+  padding: 0;
+  background: none;
+  color: var(--now-line);
+}
+
+[data-screen-title]:focus {
+  outline: none;
+}
+
+@media (max-width: 599px) {
+  .web-main:has(> .ak-gate) {
+    padding-bottom: 12px;
+  }
+
+  #main-content .ak-gate-note {
+    padding: 12px 14px;
+    font-size: 0.8125rem;
+  }
+
+  #main-content > .ak-gate {
+    margin-top: 0;
+    padding: 20px 20px 0;
+    gap: 16px;
+  }
+
+  .ak-gate form {
+    gap: 16px;
+  }
+
+  #main-content > .ak-setup {
+    padding-top: 16px;
+  }
+
+  #main-content > .ak-welcome {
+    padding-top: 16px;
+  }
+
+  .ak-scene {
+    padding: 16px;
+    gap: 12px;
+  }
+}
+
+/* Petits téléphones : la scène se tasse, le bouton reste à l'écran. */
+@media (max-width: 599px) and (max-height: 720px) {
+  .ak-scene-week,
+  .ak-scene-friend {
+    display: none;
+  }
+
+  .ak-welcome-words {
+    min-height: 124px;
+  }
+}

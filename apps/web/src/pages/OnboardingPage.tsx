@@ -1,6 +1,8 @@
 import { safePostAuthDestination } from '../auth/redirect';
 import { LoadingState } from '@myrte/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { RhythmField } from '../profile/RhythmField';
+import { SituationField } from '../profile/SituationField';
 import { useLocation, useNavigate } from 'react-router';
 import { completeOnboarding, getSystemAndOwnActivityTypes } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
@@ -30,6 +32,17 @@ import {
   readOnboardingDraft,
   type OnboardingDraft,
 } from '../onboarding/draft';
+
+const STEPS = [
+  { title: 'Faisons connaissance', lead: 'Deux réponses pour commencer. Tout reste modifiable.' },
+  {
+    title: 'Ce qui compte pour vous',
+    lead: 'Avec vos mots. Vous pouvez laisser vide et y revenir.',
+  },
+  { title: 'Votre rythme', lead: 'Une estimation honnête vaut mieux qu’un idéal.' },
+  { title: 'Vos activités', lead: 'Elles seront proposées en premier quand vous prévoyez.' },
+] as const;
+const LAST_STEP = STEPS.length - 1;
 
 type DraftStatus = 'restored' | 'saving' | 'saved' | 'unavailable' | null;
 export function OnboardingPage() {
@@ -74,6 +87,18 @@ function ScopedOnboardingPage() {
     if (error) errorRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [error]);
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState(0);
+  const stepTitleRef = useRef<HTMLHeadingElement>(null);
+
+  function goToStep(next: number, focusSelector?: string) {
+    setError(null);
+    setStep(next);
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0 });
+      const target = focusSelector ? document.querySelector<HTMLElement>(focusSelector) : null;
+      (target ?? stepTitleRef.current)?.focus({ preventScroll: !target });
+    });
+  }
   const [localConflict, setLocalConflict] = useState(false);
 
   const editedRef = useRef(false);
@@ -401,25 +426,37 @@ function ScopedOnboardingPage() {
     if (!token) return;
     setError(null);
 
+    // Chaque étape vérifie ses propres champs ; la dernière revérifie tout avant l'envoi.
     const missing = {
       ...(draft.displayName.trim() ? {} : { name: 'Indiquez un nom ou un pseudo.' }),
       ...(draft.currentSituation ? {} : { situation: 'Choisissez votre situation actuelle.' }),
     };
-    setFieldErrors(missing);
-    if (missing.name || missing.situation) {
-      document
-        .querySelector<HTMLElement>(
-          missing.name ? '[name="displayName"]' : '[name="currentSituation"]',
-        )
-        ?.focus();
-      return;
+    if (step === 0 || step === LAST_STEP) {
+      setFieldErrors(missing);
+      if (missing.name || missing.situation) {
+        goToStep(0, missing.name ? '[name="displayName"]' : '[name="currentSituation"]');
+        return;
+      }
     }
 
-    if (Number(draft.realisticMin) > Number(draft.normalRhythm)) {
-      setError({
-        code: 'validation',
-        message: 'Le minimum réaliste ne peut pas dépasser le rythme normal.',
-      });
+    if (step === 2 || step === LAST_STEP) {
+      const problem =
+        draft.realisticMin === '' || draft.normalRhythm === ''
+          ? 'Indiquez les deux nombres de séances par semaine.'
+          : Number(draft.realisticMin) > 21 || Number(draft.normalRhythm) > 21
+            ? 'Indiquez au plus 21 séances par semaine.'
+            : Number(draft.realisticMin) > Number(draft.normalRhythm)
+              ? 'Le minimum réaliste ne peut pas dépasser le rythme normal.'
+              : null;
+      if (problem) {
+        if (step !== 2) goToStep(2);
+        setError({ code: 'validation', message: problem });
+        return;
+      }
+    }
+
+    if (step < LAST_STEP) {
+      goToStep(step + 1);
       return;
     }
 
@@ -635,28 +672,39 @@ function ScopedOnboardingPage() {
     }
   }
 
+  const { title, lead } = STEPS[step]!;
+  const studyOffered = (location.state as { studyOffered?: unknown } | null)?.studyOffered === true;
+
   return (
-    <section className="auth" aria-labelledby="onboarding-title">
-      {(location.state as { studyOffered?: unknown } | null)?.studyOffered === true ? (
-        <p className="auth-fine" aria-label="Progression">
-          Étape 2 sur 2 · Votre profil
-        </p>
-      ) : null}
-      <h1 id="onboarding-title">Configurer Myrte</h1>
-      <p className="auth-lead">
-        Quelques réponses pour adapter Myrte à votre pratique. Deux minutes suffisent, vous pourrez
-        tout modifier ensuite.
-      </p>
-      <p className="auth-fine">
-        Vos réponses restent sur cet appareil le temps de la saisie pour reprendre plus tard. Elles
-        sont effacées après validation ou à la déconnexion, et les anciens brouillons après 7 jours.
-      </p>
+    <section className="ak-gate ak-setup" aria-labelledby="onboarding-title">
+      <div className="q-progress">
+        <div>
+          <div>
+            {studyOffered ? 'Étape 2 sur 2 · ' : ''}
+            <h1 id="onboarding-title">Configurer Myrte</h1>
+          </div>
+          <span aria-label="Progression">
+            {step + 1} / {STEPS.length}
+          </span>
+        </div>
+        <div
+          className="q-bar"
+          aria-hidden="true"
+          style={{ '--q-done': (step + 1) / STEPS.length } as CSSProperties}
+        />
+      </div>
       {!visibleDraftReady ? (
         <p role="status">Recherche d’un brouillon local…</p>
       ) : (
-        <form onSubmit={(event) => void onSubmit(event)} noValidate>
+        <form className="ak-form" onSubmit={(event) => void onSubmit(event)} noValidate>
+          <header className="ak-head" key={step}>
+            <h2 className="h1" ref={stepTitleRef} tabIndex={-1}>
+              {title}
+            </h2>
+            <p className="ak-gate-lead">{lead}</p>
+          </header>
           {localConflict ? (
-            <div>
+            <div className="ak-stack">
               <p role="alert">
                 Ce brouillon local a changé dans un autre onglet ou ne peut plus être lu. Il reste
                 protégé : la configuration ne sera ni écrasée ni renvoyée.
@@ -665,156 +713,133 @@ function ScopedOnboardingPage() {
                 Copiez les réponses non enregistrées si vous souhaitez les conserver avant de
                 recharger.
               </p>
-              <button type="button" disabled={saving} onClick={() => void reloadLocalDraft()}>
+              <button
+                type="button"
+                className="btn soft"
+                disabled={saving}
+                onClick={() => void reloadLocalDraft()}
+              >
                 Recharger le brouillon de cet appareil
               </button>
             </div>
           ) : null}
-          <p>
-            <label>
-              Nom ou pseudo{' '}
-              <input
-                name="displayName"
-                required
-                maxLength={80}
-                value={draft.displayName}
-                aria-invalid={fieldErrors.name ? true : undefined}
-                onChange={(event) => {
-                  setFieldErrors((current) => ({ ...current, name: undefined }));
-                  updateDraft({ displayName: event.target.value });
-                }}
-              />
-            </label>
-            {fieldErrors.name ? (
-              <span role="alert" className="field-error">
-                {fieldErrors.name}
-              </span>
-            ) : null}
-          </p>
-          <p>
-            <label>
-              Situation actuelle{' '}
-              <select
-                name="currentSituation"
-                required
-                value={draft.currentSituation}
-                aria-invalid={fieldErrors.situation ? true : undefined}
-                onChange={(event) => {
-                  setFieldErrors((current) => ({ ...current, situation: undefined }));
-                  updateDraft({
-                    currentSituation: event.target.value as OnboardingDraft['currentSituation'],
-                  });
-                }}
-              >
-                <option value="" disabled>
-                  Choisissez…
-                </option>
-                <option value="starting">Je commence</option>
-                <option value="restarting">Je reprends</option>
-                <option value="irregular">Ma pratique est irrégulière</option>
-                <option value="stable">Ma pratique est plutôt stable</option>
-                <option value="other">Autre</option>
-              </select>
-            </label>
-            {fieldErrors.situation ? (
-              <span role="alert" className="field-error">
-                {fieldErrors.situation}
-              </span>
-            ) : null}
-          </p>
-          <p>
-            <label>
-              Pourquoi souhaitez-vous bouger davantage ?{' '}
-              <textarea
-                name="whyText"
-                rows={3}
-                maxLength={2000}
-                value={draft.whyText}
-                onChange={(event) => updateDraft({ whyText: event.target.value })}
-              />
-            </label>
-          </p>
-          <p>
-            <label>
-              Votre objectif personnel{' '}
-              <textarea
-                name="goalText"
-                rows={3}
-                maxLength={2000}
-                value={draft.goalText}
-                onChange={(event) => updateDraft({ goalText: event.target.value })}
-              />
-            </label>
-          </p>
-          <p>
-            <label>
-              Minimum réaliste de séances/semaine{' '}
-              <input
-                name="realisticMin"
-                type="number"
-                min={0}
-                max={21}
-                required
-                value={draft.realisticMin}
-                onChange={(event) => updateDraft({ realisticMin: event.target.value })}
-              />
-            </label>
-          </p>
-          <p>
-            <label>
-              Rythme normal souhaité{' '}
-              <input
-                name="normalRhythm"
-                type="number"
-                min={0}
-                max={21}
-                required
-                value={draft.normalRhythm}
-                onChange={(event) => updateDraft({ normalRhythm: event.target.value })}
-              />
-            </label>
-          </p>
-          <fieldset>
-            <legend>Activités pratiquées ou envisagées</legend>
-            <p>Cette sélection est facultative. Vous pourrez la modifier ensuite.</p>
-            {activityStatus === 'loading' ? (
-              <LoadingState label="Chargement des activités…" />
-            ) : null}
-            {activityError ? <p role="alert">{activityError}</p> : null}
-            {activityStatus === 'error' ? (
-              <button type="button" onClick={() => setActivityRefresh((value) => value + 1)}>
-                Réessayer le chargement des activités
-              </button>
-            ) : null}
-            {activities.map((activity) => (
-              <label key={activity.id} className="check-row">
+          {step === 0 ? (
+            <>
+              <div className="ak-field">
+                <label htmlFor="onboarding-name">Nom ou pseudo</label>
                 <input
-                  type="checkbox"
-                  checked={draft.activityTypeIds.includes(activity.id)}
-                  onChange={(event) =>
-                    updateDraft({
-                      activityTypeIds: event.target.checked
-                        ? [...draft.activityTypeIds.filter((id) => id !== activity.id), activity.id]
-                        : draft.activityTypeIds.filter((id) => id !== activity.id),
-                    })
-                  }
-                />{' '}
-                {activity.label}
-              </label>
-            ))}
-          </fieldset>
-          {draftStatus === 'restored' ? (
-            <p role="status">Votre brouillon a été récupéré sur cet appareil.</p>
+                  id="onboarding-name"
+                  name="displayName"
+                  required
+                  maxLength={80}
+                  autoComplete="nickname"
+                  value={draft.displayName}
+                  aria-invalid={fieldErrors.name ? true : undefined}
+                  aria-describedby={fieldErrors.name ? 'onboarding-name-error' : undefined}
+                  onChange={(event) => {
+                    setFieldErrors((current) => ({ ...current, name: undefined }));
+                    updateDraft({ displayName: event.target.value });
+                  }}
+                />
+                {fieldErrors.name ? (
+                  <span role="alert" id="onboarding-name-error" className="field-error">
+                    {fieldErrors.name}
+                  </span>
+                ) : null}
+              </div>
+              <SituationField
+                value={draft.currentSituation}
+                error={fieldErrors.situation}
+                onChange={(currentSituation) => {
+                  setFieldErrors((current) => ({ ...current, situation: undefined }));
+                  updateDraft({ currentSituation });
+                }}
+              />
+            </>
           ) : null}
-          {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon…</p> : null}
-          {draftStatus === 'saved' ? (
-            <p role="status">Brouillon enregistré sur cet appareil.</p>
+          {step === 1 ? (
+            <>
+              <div className="ak-field">
+                <label htmlFor="onboarding-why">Pourquoi souhaitez-vous bouger davantage ?</label>
+                <textarea
+                  id="onboarding-why"
+                  name="whyText"
+                  rows={3}
+                  maxLength={2000}
+                  value={draft.whyText}
+                  onChange={(event) => updateDraft({ whyText: event.target.value })}
+                />
+              </div>
+              <div className="ak-field">
+                <label htmlFor="onboarding-goal">Votre objectif personnel</label>
+                <textarea
+                  id="onboarding-goal"
+                  name="goalText"
+                  rows={3}
+                  maxLength={2000}
+                  value={draft.goalText}
+                  onChange={(event) => updateDraft({ goalText: event.target.value })}
+                />
+              </div>
+            </>
           ) : null}
-          {draftStatus === 'unavailable' ? (
-            <p role="status">
-              Sauvegarde locale indisponible sur cet appareil : ne quittez pas cette page avant
-              d’avoir terminé.
-            </p>
+          {step === 2 ? (
+            <>
+              <RhythmField
+                name="realisticMin"
+                what="minimum"
+                label="Minimum réaliste de séances/semaine"
+                hint="Ce que vous tenez même une semaine chargée."
+                value={draft.realisticMin}
+                onChange={(realisticMin) => updateDraft({ realisticMin })}
+              />
+              <RhythmField
+                name="normalRhythm"
+                what="normal"
+                label="Rythme normal souhaité"
+                hint="Ce que vous visez une semaine ordinaire."
+                value={draft.normalRhythm}
+                onChange={(normalRhythm) => updateDraft({ normalRhythm })}
+              />
+            </>
+          ) : null}
+          {step === LAST_STEP ? (
+            <fieldset className="ak-chips">
+              <legend>Activités pratiquées ou envisagées</legend>
+              <p className="ak-fine">Facultatif. Vous pourrez modifier cette liste ensuite.</p>
+              {activityStatus === 'loading' ? (
+                <LoadingState label="Chargement des activités…" />
+              ) : null}
+              {activityError ? <p role="alert">{activityError}</p> : null}
+              {activityStatus === 'error' ? (
+                <button
+                  type="button"
+                  className="btn soft"
+                  onClick={() => setActivityRefresh((value) => value + 1)}
+                >
+                  Réessayer le chargement des activités
+                </button>
+              ) : null}
+              {activities.map((activity) => (
+                <label key={activity.id}>
+                  <input
+                    type="checkbox"
+                    checked={draft.activityTypeIds.includes(activity.id)}
+                    onChange={(event) =>
+                      updateDraft({
+                        activityTypeIds: event.target.checked
+                          ? [
+                              ...draft.activityTypeIds.filter((id) => id !== activity.id),
+                              activity.id,
+                            ]
+                          : draft.activityTypeIds.filter((id) => id !== activity.id),
+                      })
+                    }
+                  />
+                  <span>{activity.label}</span>
+                </label>
+              ))}
+            </fieldset>
           ) : null}
           {error ? (
             <p role="alert" ref={errorRef} tabIndex={-1}>
@@ -822,16 +847,50 @@ function ScopedOnboardingPage() {
               {error.code === 'validation' ? '' : ` (Code : ${error.code})`}
             </p>
           ) : null}
-          <button type="submit" disabled={saving || localConflict}>
-            {saving ? 'Enregistrement…' : 'Continuer'}
-          </button>{' '}
-          <button
-            type="button"
-            disabled={saving || localConflict}
-            onClick={() => void saveForLater()}
-          >
-            Enregistrer le brouillon maintenant
-          </button>
+          <div className="ak-setup-foot">
+            <div className="ak-setup-actions">
+              {step > 0 ? (
+                <button
+                  type="button"
+                  className="btn soft big"
+                  disabled={saving}
+                  onClick={() => goToStep(step - 1)}
+                >
+                  Retour
+                </button>
+              ) : null}
+              <button type="submit" className="btn now big" disabled={saving || localConflict}>
+                {saving ? 'Enregistrement…' : step === LAST_STEP ? 'Terminer' : 'Continuer'}
+              </button>
+            </div>
+            <div className="ak-draft">
+              <p role="status">
+                {draftStatus === 'restored'
+                  ? 'Votre brouillon a été récupéré sur cet appareil.'
+                  : draftStatus === 'saving'
+                    ? 'Enregistrement du brouillon…'
+                    : draftStatus === 'saved'
+                      ? 'Brouillon enregistré sur cet appareil.'
+                      : draftStatus === 'unavailable'
+                        ? 'Sauvegarde locale indisponible sur cet appareil : ne quittez pas cette page avant d’avoir terminé.'
+                        : ''}
+              </p>
+              <button
+                type="button"
+                className="link"
+                disabled={saving || localConflict}
+                onClick={() => void saveForLater()}
+              >
+                Enregistrer le brouillon maintenant
+              </button>
+            </div>
+          </div>
+          {step <= 1 ? (
+            <p className="ak-gate-fine">
+              Brouillon gardé sur cet appareil : effacé après validation, à la déconnexion, ou au
+              bout de 7 jours.
+            </p>
+          ) : null}
         </form>
       )}
     </section>
