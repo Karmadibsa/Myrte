@@ -86,6 +86,9 @@ test.describe('planned session results', () => {
     const save = page.getByRole('button', { name: 'Enregistrer', exact: true });
     for (const radio of await page.getByRole('radio').all()) await expect(radio).not.toBeChecked();
     await expect(save).toHaveCount(0);
+    // Le ressenti se propose avant tout enregistrement, sans l'avoir à deviner.
+    await expect(page.getByLabel('Ressenti après la séance (-5 à +5)')).toBeVisible();
+    await expect(page.getByLabel('Durée réelle (min)')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toHaveCount(0);
 
     // Choisir une issue replie la liste sur la réponse et ouvre la suite.
@@ -103,10 +106,9 @@ test.describe('planned session results', () => {
     await createPlannedSession(page, 30, 'E2E — résultat comme prévu');
 
     await expect(page.getByLabel('Raison principale')).toHaveCount(0);
-    await page.getByLabel('Fait, avec mes repères').check();
     await page.getByLabel('Durée réelle (min)').fill('30');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('3');
-    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await page.getByRole('button', { name: 'Fait comme prévu', exact: true }).click();
 
     await expect(page.getByText('Réalisée comme prévu', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();

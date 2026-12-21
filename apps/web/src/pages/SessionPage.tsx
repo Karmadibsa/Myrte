@@ -1153,7 +1153,7 @@ function AccountSessionPage() {
   const locked = busy || queued || Boolean(fallbackInput) || Boolean(draft?.potentiallySent);
   // Une réponse est choisie : un geste explicite, ou un brouillon qui en porte une autre.
   const chosen = statusChosen || (draft !== null && draft.status !== 'completed_as_planned');
-  // La suite n'apparaît qu'une fois la réponse donnée, ou si un brouillon contient déjà des repères.
+  // Le reste n'apparaît qu'une fois la réponse donnée, ou si des repères sont déjà saisis.
   const answered = chosen || !quickShown;
   const detailsShown =
     answered ||
@@ -1345,42 +1345,38 @@ function AccountSessionPage() {
                 autre issue ci-dessous.
               </p>
             ) : null}
-            {OUTCOMES.filter(({ value }) => allOutcomes || value === draft.status).map(
-              ({ value, label, hint, mark }) => {
-                // Avant toute réponse, « Fait comme prévu » s'enregistre en un geste au-dessus ;
-                // cette ligne-ci sert à ajouter la durée ou le ressenti avant d'enregistrer.
-                const withDetails = quickShown && !chosen && value === 'completed_as_planned';
-                return (
-                  <label key={value} className="ak-choice">
-                    <input
-                      type="radio"
-                      name="status"
-                      value={value}
-                      checked={draft.status === value && answered}
-                      onChange={(event) => {
-                        setStatusChosen(true);
-                        setStatusError(false);
-                        // Au doigt ou à la souris, la liste se replie sur la réponse. Au clavier,
-                        // les flèches parcourent les réponses : elle reste ouverte.
-                        const { nativeEvent } = event;
-                        setOutcomesOpen(
-                          !(nativeEvent instanceof MouseEvent && nativeEvent.detail > 0),
-                        );
-                        editDraft({ status: value });
-                      }}
-                      onClick={(event) => {
-                        if (event.detail > 0) setOutcomesOpen(false);
-                      }}
-                    />
-                    <StatusMark state={mark} />
-                    <span>
-                      <strong>{withDetails ? 'Fait, avec mes repères' : label}</strong>
-                      <small>{withDetails ? 'Durée, distance, ressenti' : hint}</small>
-                    </span>
-                  </label>
-                );
-              },
-            )}
+            {OUTCOMES.filter(({ value }) =>
+              allOutcomes
+                ? // Avant toute réponse, « Fait comme prévu » est le bouton du haut.
+                  answered || value !== 'completed_as_planned'
+                : value === draft.status,
+            ).map(({ value, label, hint, mark }) => (
+              <label key={value} className="ak-choice">
+                <input
+                  type="radio"
+                  name="status"
+                  value={value}
+                  checked={draft.status === value && answered}
+                  onChange={(event) => {
+                    setStatusChosen(true);
+                    setStatusError(false);
+                    // Au doigt ou à la souris, la liste se replie sur la réponse. Au clavier,
+                    // les flèches parcourent les réponses : elle reste ouverte.
+                    const { nativeEvent } = event;
+                    setOutcomesOpen(!(nativeEvent instanceof MouseEvent && nativeEvent.detail > 0));
+                    editDraft({ status: value });
+                  }}
+                  onClick={(event) => {
+                    if (event.detail > 0) setOutcomesOpen(false);
+                  }}
+                />
+                <StatusMark state={mark} />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{hint}</small>
+                </span>
+              </label>
+            ))}
             {allOutcomes ? null : (
               <button type="button" className="link" onClick={() => setOutcomesOpen(true)}>
                 Changer de réponse
@@ -1445,7 +1441,8 @@ function AccountSessionPage() {
               </p>
             </fieldset>
           ) : null}
-          {detailsShown && draft.status !== 'cancelled' && draft.status !== 'moved' ? (
+          {/* Toujours visible : le ressenti et la durée se donnent aussi avant « Fait comme prévu ». */}
+          {draft.status !== 'cancelled' && draft.status !== 'moved' ? (
             <>
               <h2 className="h3">Quelques repères, si vous voulez</h2>
               <div className="ak-pair">

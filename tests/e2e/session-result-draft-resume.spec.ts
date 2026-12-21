@@ -153,7 +153,6 @@ test.describe('recovering a per-session result draft', () => {
     );
 
     await page.goto('/seances/' + sessionId);
-    await page.getByLabel('Fait, avec mes repères').check();
     await page.getByLabel('Durée réelle (min)').fill('36');
     await page.getByText('Mon brouillon', { exact: true }).click();
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
