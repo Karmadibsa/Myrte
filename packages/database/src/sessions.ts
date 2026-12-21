@@ -129,6 +129,26 @@ export async function setMySessionCompany(
   return client.rpc('set_my_session_company', { p_session_id: sessionId, p_company: company });
 }
 
+export type SessionMeasures = {
+  feelingScore: number | null;
+  actualDurationMinutes: number | null;
+  actualDistanceMeters: number | null;
+};
+
+/** Complète les champs encore vides d'une séance tout juste enregistrée ; n'écrase jamais rien. */
+export async function addMySessionMeasures(
+  client: SupabaseClient,
+  sessionId: string,
+  measures: SessionMeasures,
+) {
+  return client.rpc('add_my_session_measures', {
+    p_session_id: sessionId,
+    p_feeling_score: measures.feelingScore,
+    p_actual_duration_minutes: measures.actualDurationMinutes,
+    p_actual_distance_meters: measures.actualDistanceMeters,
+  });
+}
+
 export async function getSessionDetail(client: SupabaseClient, sessionId: string) {
   return client.rpc('get_my_session_detail', { p_session_id: sessionId });
 }
