@@ -469,6 +469,12 @@
   width: 100%;
 }
 
+.ak-after-actions {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+}
+
 #main-content .ak-feeling {
   display: grid;
   gap: 4px;
