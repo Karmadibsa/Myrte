@@ -1,13 +1,21 @@
+import { useState } from 'react';
+import { Tabs, tabPanel } from '../app/Tabs';
+
+const TABS = [
+  { id: 'start', label: 'Découvrir' },
+  { id: 'offline', label: 'Hors ligne' },
+  { id: 'data', label: 'Mes données' },
+] as const;
+
 export function HelpPage() {
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('start');
   return (
-    <section className="ak-page ak-help" aria-labelledby="help-title">
+    <section className="ak-page ak-settings" aria-labelledby="help-title">
       <h1 id="help-title" className="h1">
         Aide
       </h1>
-      <section className="ak-block" aria-labelledby="help-start">
-        <h2 id="help-start" className="h3">
-          Découvrir Myrte
-        </h2>
+      <Tabs name="help" label="Thèmes de l’aide" items={TABS} value={tab} onChange={setTab} />
+      <div {...tabPanel('help', 'start', tab)}>
         <div className="ak-faq">
           <details>
             <summary>À quoi sert Myrte ?</summary>
@@ -32,11 +40,8 @@ export function HelpPage() {
             </p>
           </details>
         </div>
-      </section>
-      <section className="ak-block" aria-labelledby="help-offline">
-        <h2 id="help-offline" className="h3">
-          Hors ligne et synchronisation
-        </h2>
+      </div>
+      <div {...tabPanel('help', 'offline', tab)}>
         <div className="ak-faq">
           <details>
             <summary>Que se passe-t-il hors ligne ?</summary>
@@ -148,11 +153,8 @@ export function HelpPage() {
             </p>
           </details>
         </div>
-      </section>
-      <section className="ak-block" aria-labelledby="help-data">
-        <h2 id="help-data" className="h3">
-          Notifications et données
-        </h2>
+      </div>
+      <div {...tabPanel('help', 'data', tab)}>
         <div className="ak-faq">
           <details>
             <summary>Notifications</summary>
@@ -170,7 +172,7 @@ export function HelpPage() {
             </p>
           </details>
         </div>
-      </section>
+      </div>
     </section>
   );
 }

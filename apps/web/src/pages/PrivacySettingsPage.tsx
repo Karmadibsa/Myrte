@@ -6,6 +6,7 @@ import {
   type SharingAudience,
   type SharingPermissionKey,
 } from '@myrte/database';
+import { Tabs, tabPanel } from '../app/Tabs';
 import { useAuth } from '../auth/AuthProvider';
 import { visibleAccountState } from '../lib/account-state';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
@@ -77,6 +78,11 @@ const permissions: Array<{ key: SharingPermissionKey; label: string; description
   },
 ];
 
+const TABS = [
+  { id: 'share', label: 'Ce que je partage' },
+  { id: 'rules', label: 'Règles et blocages' },
+] as const;
+
 type PrivacyView = {
   userId: string | null;
   presets: SharingPreset[] | null;
@@ -110,6 +116,7 @@ function ScopedPrivacySettingsPage() {
   const { user, session: authSession } = useAuth();
   const userId = user?.id ?? null;
   const [stored, setStored] = useState<PrivacyView>(() => initialView(null));
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('share');
   const [reload, setReload] = useState(0);
   const lifecycleRef = useRef(0);
   const actionLockRef = useRef(false);
@@ -259,12 +266,16 @@ function ScopedPrivacySettingsPage() {
 
   return (
     <section className="ak-page ak-settings" aria-labelledby="privacy-title">
-      <header className="ak-head">
-        <h1 id="privacy-title" className="h1">
-          Confidentialité et partage
-        </h1>
-        <p>Une case vide reste privée. Vous décidez ce que vos proches voient.</p>
-      </header>
+      <h1 id="privacy-title" className="h1">
+        Confidentialité et partage
+      </h1>
+      <Tabs
+        name="privacy"
+        label="Volets de la confidentialité"
+        items={TABS}
+        value={tab}
+        onChange={setTab}
+      />
       {loading && !presets ? <LoadingState label="Chargement de vos réglages de partage…" /> : null}
       {error ? (
         <div className="ak-stack">
@@ -283,80 +294,90 @@ function ScopedPrivacySettingsPage() {
           </button>
         </div>
       ) : null}
-      <table className="ak-share" aria-busy={busyKey !== null}>
-        <caption className="sr">Partage par défaut</caption>
-        <thead>
-          <tr>
-            <th scope="col">Visible par</th>
-            <th scope="col">Amis</th>
-            <th scope="col">
-              Amis <span>proches</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {permissions.map((permission) => (
-            <tr key={permission.key}>
-              <th scope="row">{permission.label}</th>
-              {(['friend', 'close_friend'] as const).map((audience) => (
-                <td key={audience}>
-                  <label>
-                    <input
-                      aria-label={`${permission.label} — ${audience === 'friend' ? 'Amis' : 'Amis proches'}`}
-                      type="checkbox"
-                      checked={
-                        presets
-                          ? resolvedSharingPermission(presets, audience, permission.key)
-                          : false
-                      }
-                      disabled={unavailable}
-                      onChange={(event) =>
-                        void toggle(audience, permission.key, event.target.checked)
-                      }
-                    />
-                  </label>
-                </td>
-              ))}
+      <div {...tabPanel('privacy', 'share', tab)}>
+        <table className="ak-share" aria-busy={busyKey !== null}>
+          <caption className="sr">Partage par défaut</caption>
+          <thead>
+            <tr>
+              <th scope="col">Visible par</th>
+              <th scope="col">Amis</th>
+              <th scope="col">
+                Amis <span>proches</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {permissions.map((permission) => (
+              <tr key={permission.key}>
+                <th scope="row">{permission.label}</th>
+                {(['friend', 'close_friend'] as const).map((audience) => (
+                  <td key={audience}>
+                    <label>
+                      <input
+                        aria-label={`${permission.label} — ${audience === 'friend' ? 'Amis' : 'Amis proches'}`}
+                        type="checkbox"
+                        checked={
+                          presets
+                            ? resolvedSharingPermission(presets, audience, permission.key)
+                            : false
+                        }
+                        disabled={unavailable}
+                        onChange={(event) =>
+                          void toggle(audience, permission.key, event.target.checked)
+                        }
+                      />
+                    </label>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {status ? (
         <p role="status" className="ak-saved">
           {status}
         </p>
       ) : null}
-      <details className="more-details">
-        <summary>Comment lire ces règles</summary>
-        {summary ? (
-          <div className="ak-stack" role="note" aria-label="Résumé de ce qui est visible">
-            <p>
-              <b>Vos amis voient :</b> {summary.friend}.
-            </p>
-            <p>
-              <b>Vos amis proches voient :</b> {summary.closeFriend}.
-            </p>
-          </div>
-        ) : null}
-        <p>
-          Ce sont vos réglages généraux, hors exceptions individuelles : vous pouvez en définir
-          depuis le Cercle ou séance par séance. Aucun changement n’est appliqué avant la
-          confirmation du serveur.
-        </p>
-        <p>
-          Une règle « Amis proches » explicite peut être plus restrictive ou plus permissive que la
-          règle « Amis ». Sans règle spécifique, les amis proches héritent du réglage « Amis ».
-        </p>
-        <dl className="ak-defs">
-          {permissions.map((permission) => (
-            <div key={permission.key}>
-              <dt>{permission.label}</dt>
-              <dd>{permission.description}</dd>
+      <div {...tabPanel('privacy', 'rules', tab)}>
+        <BlockedPeople />
+        <section className="ak-block" aria-labelledby="rules-title">
+          <h2 id="rules-title" className="h3">
+            Comment lire ces règles
+          </h2>
+          <p>Une case vide reste privée. Vous décidez ce que vos proches voient.</p>
+          {summary ? (
+            <div className="ak-stack" role="note" aria-label="Résumé de ce qui est visible">
+              <p>
+                <b>Vos amis voient :</b> {summary.friend}.
+              </p>
+              <p>
+                <b>Vos amis proches voient :</b> {summary.closeFriend}.
+              </p>
             </div>
-          ))}
-        </dl>
-      </details>
-      <BlockedPeople />
+          ) : null}
+          <p>
+            Ce sont vos réglages généraux, hors exceptions individuelles : vous pouvez en définir
+            depuis le Cercle ou séance par séance. Aucun changement n’est appliqué avant la
+            confirmation du serveur.
+          </p>
+          <p>
+            Une règle « Amis proches » explicite peut être plus restrictive ou plus permissive que
+            la règle « Amis ». Sans règle spécifique, les amis proches héritent du réglage « Amis ».
+          </p>
+        </section>
+        <details className="more-details">
+          <summary>Ce que montre chaque case</summary>
+          <dl className="ak-defs">
+            {permissions.map((permission) => (
+              <div key={permission.key}>
+                <dt>{permission.label}</dt>
+                <dd>{permission.description}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      </div>
     </section>
   );
 }

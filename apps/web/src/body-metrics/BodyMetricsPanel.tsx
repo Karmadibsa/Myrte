@@ -72,7 +72,7 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
 
   if (!state.consent) {
     return (
-      <section aria-labelledby="bm-consent-title" className="ak-card">
+      <section aria-labelledby="bm-consent-title" className="ak-card ak-weight-notice">
         <h2 id="bm-consent-title" className="h2">
           Suivre mon poids, en privé
         </h2>

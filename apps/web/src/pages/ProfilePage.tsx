@@ -1,4 +1,5 @@
 import { LoadingState } from '@myrte/ui';
+import { Tabs, tabPanel } from '../app/Tabs';
 import { RhythmField } from '../profile/RhythmField';
 import { SITUATIONS } from '../profile/situations';
 import { changeLabel } from '../profile/change-label';
@@ -86,7 +87,6 @@ function ScopedProfilePage() {
   const actionLockRef = useRef(false);
   const authRef = useRef(authSession);
   authRef.current = authSession;
-  const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
   const state = visibleAccountState(stored, userId, initialView(userId));
   const { profile, practice, changes, reviewEnabled, formRevision, loading, busy, error, status } =
     state;
@@ -295,47 +295,14 @@ function ScopedProfilePage() {
     );
   if (!profile || !practice) return <p role="status">Profil indisponible pour le moment.</p>;
 
-  function onTabKey(event: React.KeyboardEvent, index: number) {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = TABS[(index + step + TABS.length) % TABS.length]!.id;
-    setTab(next);
-    tabRefs.current[next]?.focus();
-  }
-  const panel = (id: TabId) => ({
-    id: `profile-panel-${id}`,
-    role: 'tabpanel',
-    'aria-labelledby': `profile-tab-${id}`,
-    className: 'ak-panel',
-    hidden: tab !== id,
-  });
+  const panel = (id: TabId) => tabPanel('profile', id, tab);
 
   return (
     <section className="ak-page" aria-labelledby="profile-title">
       <h1 id="profile-title" className="h1">
         Profil et repères
       </h1>
-      <div className="ak-tabs" role="tablist" aria-label="Volets du profil">
-        {TABS.map((item, index) => (
-          <button
-            key={item.id}
-            ref={(node) => {
-              tabRefs.current[item.id] = node;
-            }}
-            type="button"
-            role="tab"
-            id={`profile-tab-${item.id}`}
-            aria-selected={tab === item.id}
-            aria-controls={`profile-panel-${item.id}`}
-            tabIndex={tab === item.id ? 0 : -1}
-            onClick={() => setTab(item.id)}
-            onKeyDown={(event) => onTabKey(event, index)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <Tabs name="profile" label="Volets du profil" items={TABS} value={tab} onChange={setTab} />
       {status ? <p role="status">{status}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       <form key={formRevision} className="ak-form" onSubmit={onSubmit} aria-busy={busy} noValidate>

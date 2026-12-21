@@ -1434,3 +1434,44 @@
 #main-content .ak-settings .ak-block {
   grid-template-columns: minmax(0, 1fr);
 }
+
+.ak-inline-ic {
+  display: inline-block;
+  vertical-align: -3px;
+  color: var(--now-line);
+}
+
+/* Réglages sur téléphone : les liens légaux sont au bas du Profil, à un geste d'ici. */
+@media (max-width: 599px) {
+  .web-shell:has(.web-nav):has(.ak-settings) .web-foot {
+    display: none;
+  }
+
+  .web-main:has(> .ak-settings) {
+    padding-bottom: 0;
+  }
+
+  #main-content > section.ak-settings {
+    gap: 12px;
+    padding-bottom: 0;
+  }
+}
+
+.ak-upright {
+  transform: rotate(90deg);
+}
+
+.ak-weight-notice p {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 599px) {
+  #main-content .ak-weight-notice {
+    gap: 8px;
+  }
+
+  #main-content .ak-weight-notice ul.ak-points {
+    gap: 6px;
+  }
+}

@@ -25,6 +25,7 @@ test.describe('Circle block privacy', () => {
   }) => {
     await login(page, 'ptest07@myrte.local');
     await page.goto('/parametres/confidentialite');
+    await page.getByRole('tab', { name: 'Règles et blocages' }).click();
 
     const blockedForPeer = page.locator('section[aria-labelledby="blocked-title"]');
     await expect(blockedForPeer).toBeVisible();
@@ -44,6 +45,7 @@ test.describe('Circle block privacy', () => {
 
     await login(page, 'ptest06@myrte.local');
     await page.goto('/parametres/confidentialite');
+    await page.getByRole('tab', { name: 'Règles et blocages' }).click();
 
     const blockedForOwner = page.locator('section[aria-labelledby="blocked-title"]');
     await expect(blockedForOwner).toContainText('Zoé Test');
@@ -54,6 +56,7 @@ test.describe('Circle block privacy', () => {
     await expect(blockedForOwner).not.toContainText('Zoé Test');
 
     await page.reload();
+    await page.getByRole('tab', { name: 'Règles et blocages' }).click();
     await expect(page.locator('section[aria-labelledby="blocked-title"]')).toContainText(
       'Vous n’avez bloqué personne.',
     );
