@@ -1,4 +1,4 @@
-import { LoadingState } from '@myrte/ui';
+import { ChevronLeftIcon, LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@myrte/database';
 import { updatePlannedSessionSchema } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
+import { formatPlanned, formatPlannedWeek } from '../lib/format-planned';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedSessionEdit } from '../session/session-edit-confirmation';
 import { useAuth } from '../auth/AuthProvider';
@@ -843,24 +844,99 @@ function ScopedSessionEditPage() {
     );
   }
 
+  // « Déplacer » ne demande que le nouveau moment ; le reste se déplie.
+  const moving = searchParams.get('move') === '1';
+  const locked =
+    busy || uncertain || conflict || localConflict || Boolean(draft?.uncertainOperation);
+  const saved = formFromSession(session);
+  const detailsEdited =
+    draft !== null &&
+    (draft.activityTypeId !== saved.activityTypeId ||
+      draft.duration !== saved.duration ||
+      draft.distance !== saved.distance ||
+      draft.intentionNote !== saved.intentionNote);
+  const activityLabel = activities.find((a) => a.id === session.activity_type_id)?.label;
+  const activityField = draft ? (
+    <label>
+      Activité
+      <select
+        required
+        value={draft.activityTypeId}
+        disabled={locked}
+        onChange={(event) => editDraft({ activityTypeId: event.target.value })}
+      >
+        {draft.activityTypeId && !activities.some((a) => a.id === draft.activityTypeId) ? (
+          <option value={draft.activityTypeId}>
+            Activité indisponible — sélectionnez une autre activité
+          </option>
+        ) : null}
+        {activities.map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  ) : null;
+  const measureFields = draft ? (
+    <>
+      <label>
+        Durée prévue (min)
+        <input
+          type="number"
+          min={1}
+          max={10080}
+          value={draft.duration}
+          disabled={locked}
+          onChange={(event) => editDraft({ duration: event.target.value })}
+        />
+      </label>
+      <label>
+        Distance prévue (m)
+        <input
+          type="number"
+          min={1}
+          max={10000000}
+          value={draft.distance}
+          disabled={locked}
+          onChange={(event) => editDraft({ distance: event.target.value })}
+        />
+      </label>
+    </>
+  ) : null;
+  const noteField = draft ? (
+    <label>
+      Note d’intention
+      <textarea
+        rows={2}
+        maxLength={500}
+        value={draft.intentionNote}
+        disabled={locked}
+        onChange={(event) => editDraft({ intentionNote: event.target.value })}
+      />
+    </label>
+  ) : null;
+
   return (
-    <section aria-labelledby="edit-session-title">
-      <h1 id="edit-session-title">
-        {searchParams.get('move') === '1' ? 'Déplacer / reporter la séance' : 'Modifier la séance'}
-      </h1>
-      <p>
-        <Link to={`/seances/${session.id}`}>Retour sans modifier</Link>
-      </p>
-      <p>
-        Le brouillon de modification reste sur cet appareil pendant au maximum sept jours. Il n’est
-        pas transmis au serveur avant un enregistrement explicite.
-      </p>
+    <section className="ak-page" aria-labelledby="edit-session-title">
+      <header className="ak-head">
+        <Link className="ak-back" to={`/seances/${session.id}`}>
+          <ChevronLeftIcon size={18} />
+          Retour sans modifier
+        </Link>
+        <h1 id="edit-session-title" className="h1">
+          {moving ? 'Déplacer / reporter la séance' : 'Modifier la séance'}
+        </h1>
+        <p className="lead">
+          {activityLabel ? <strong>{activityLabel}</strong> : null}
+          {activityLabel ? ' · ' : ''}
+          {session.planned_week_start && !session.planned_date
+            ? formatPlannedWeek(session.planned_week_start)
+            : formatPlanned(session.planned_date, session.planned_time)}
+        </p>
+      </header>
       {draftStatus === 'restored' ? (
         <p role="status">Brouillon de modification récupéré sur cet appareil.</p>
-      ) : null}
-      {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
-      {draftStatus === 'saved' ? (
-        <p role="status">Brouillon de modification enregistré sur cet appareil.</p>
       ) : null}
       {draftStatus === 'unavailable' ? (
         <p role="status">La sauvegarde du brouillon local n’a pas pu être confirmée.</p>
@@ -940,47 +1016,14 @@ function ScopedSessionEditPage() {
       {error ? <p role="alert">{error}</p> : null}
 
       {draft ? (
-        <form onSubmit={onSubmit} aria-busy={submitting}>
-          <p>
-            <label>
-              Activité{' '}
-              <select
-                required
-                value={draft.activityTypeId}
-                disabled={
-                  busy ||
-                  uncertain ||
-                  conflict ||
-                  localConflict ||
-                  Boolean(draft.uncertainOperation)
-                }
-                onChange={(event) => editDraft({ activityTypeId: event.target.value })}
-              >
-                {draft.activityTypeId && !activities.some((a) => a.id === draft.activityTypeId) ? (
-                  <option value={draft.activityTypeId}>
-                    Activité indisponible — sélectionnez une autre activité
-                  </option>
-                ) : null}
-                {activities.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </p>
-          <p>
-            <label>
-              Précision{' '}
+        <form className="ak-form" onSubmit={onSubmit} aria-busy={submitting}>
+          <div className="ak-pair">
+            {moving ? null : activityField}
+            <label className={moving ? 'ak-wide' : undefined}>
+              Précision
               <select
                 value={draft.planningPrecision}
-                disabled={
-                  busy ||
-                  uncertain ||
-                  conflict ||
-                  localConflict ||
-                  Boolean(draft.uncertainOperation)
-                }
+                disabled={locked}
                 onChange={(event) =>
                   editDraft({
                     planningPrecision: event.target.value as SessionEditDraft['planningPrecision'],
@@ -992,129 +1035,60 @@ function ScopedSessionEditPage() {
                 <option value="week">À placer dans la semaine</option>
               </select>
             </label>
-          </p>
-          {draft.planningPrecision !== 'week' ? (
-            <p>
+            {draft.planningPrecision !== 'week' ? (
               <label>
-                Date{' '}
+                Date
                 <input
                   type="date"
                   required
                   value={draft.plannedDate}
-                  disabled={
-                    busy ||
-                    uncertain ||
-                    conflict ||
-                    localConflict ||
-                    Boolean(draft.uncertainOperation)
-                  }
+                  disabled={locked}
                   onChange={(event) => editDraft({ plannedDate: event.target.value })}
                 />
               </label>
-            </p>
-          ) : null}
-          {draft.planningPrecision === 'datetime' ? (
-            <p>
+            ) : null}
+            {draft.planningPrecision === 'datetime' ? (
               <label>
-                Heure{' '}
+                Heure
                 <input
                   type="time"
                   required
                   value={draft.plannedTime}
-                  disabled={
-                    busy ||
-                    uncertain ||
-                    conflict ||
-                    localConflict ||
-                    Boolean(draft.uncertainOperation)
-                  }
+                  disabled={locked}
                   onChange={(event) => editDraft({ plannedTime: event.target.value })}
                 />
               </label>
-            </p>
-          ) : null}
-          {draft.planningPrecision === 'week' ? (
-            <p>
+            ) : null}
+            {draft.planningPrecision === 'week' ? (
               <label>
-                Lundi de la semaine{' '}
+                Lundi de la semaine
                 <input
                   type="date"
                   required
                   value={draft.plannedWeekStart}
-                  disabled={
-                    busy ||
-                    uncertain ||
-                    conflict ||
-                    localConflict ||
-                    Boolean(draft.uncertainOperation)
-                  }
+                  disabled={locked}
                   onChange={(event) => editDraft({ plannedWeekStart: event.target.value })}
                 />
               </label>
-            </p>
-          ) : null}
-          <p>
-            <label>
-              Durée prévue (min){' '}
-              <input
-                type="number"
-                min={1}
-                max={10080}
-                value={draft.duration}
-                disabled={
-                  busy ||
-                  uncertain ||
-                  conflict ||
-                  localConflict ||
-                  Boolean(draft.uncertainOperation)
-                }
-                onChange={(event) => editDraft({ duration: event.target.value })}
-              />
-            </label>
-          </p>
-          <p>
-            <label>
-              Distance prévue (m){' '}
-              <input
-                type="number"
-                min={1}
-                max={10000000}
-                value={draft.distance}
-                disabled={
-                  busy ||
-                  uncertain ||
-                  conflict ||
-                  localConflict ||
-                  Boolean(draft.uncertainOperation)
-                }
-                onChange={(event) => editDraft({ distance: event.target.value })}
-              />
-            </label>
-          </p>
-          <p>
-            <label>
-              Note d’intention{' '}
-              <textarea
-                rows={2}
-                maxLength={500}
-                value={draft.intentionNote}
-                disabled={
-                  busy ||
-                  uncertain ||
-                  conflict ||
-                  localConflict ||
-                  Boolean(draft.uncertainOperation)
-                }
-                onChange={(event) => editDraft({ intentionNote: event.target.value })}
-              />
-            </label>
-          </p>
+            ) : null}
+          </div>
+          {moving ? (
+            <details className="more-details" open={detailsEdited}>
+              <summary>Changer aussi l’activité ou la durée</summary>
+              <div className="ak-pair">
+                {activityField}
+                {measureFields}
+              </div>
+              {noteField}
+            </details>
+          ) : (
+            <>
+              <div className="ak-pair">{measureFields}</div>
+              {noteField}
+            </>
+          )}
           {changed ? (
-            <fieldset
-              disabled={
-                busy || uncertain || conflict || localConflict || Boolean(draft.uncertainOperation)
-              }
-            >
+            <fieldset className="ak-context" disabled={locked}>
               <legend>Contexte du déplacement — facultatif</legend>
               <p>
                 <label>
@@ -1140,88 +1114,103 @@ function ScopedSessionEditPage() {
                   </select>
                 </label>
               </p>
-              <fieldset>
-                <legend>Raisons secondaires — maximum 2</legend>
-                {reasons.map((r) => (
-                  <label key={r.id} style={{ display: 'block' }}>
-                    <input
-                      type="checkbox"
-                      checked={draft.secondaryReasonIds.includes(r.id)}
-                      onChange={(event) => {
-                        const next = event.target.checked
-                          ? [...draft.secondaryReasonIds, r.id]
-                          : draft.secondaryReasonIds.filter((id) => id !== r.id);
-                        if (next.length > 2) {
-                          setError('Choisissez au maximum deux raisons secondaires.');
-                          return;
-                        }
-                        editDraft({ secondaryReasonIds: next });
-                      }}
-                    />{' '}
-                    {r.label_fr}
+              <details
+                className="more-details"
+                open={draft.secondaryReasonIds.length > 0 || draft.reasonFreeText !== ''}
+              >
+                <summary>Ajouter des précisions (facultatif)</summary>
+                <fieldset className="ak-chips">
+                  <legend>Raisons secondaires — maximum 2</legend>
+                  {reasons.map((r) => (
+                    <label key={r.id}>
+                      <input
+                        type="checkbox"
+                        checked={draft.secondaryReasonIds.includes(r.id)}
+                        onChange={(event) => {
+                          const next = event.target.checked
+                            ? [...draft.secondaryReasonIds, r.id]
+                            : draft.secondaryReasonIds.filter((id) => id !== r.id);
+                          if (next.length > 2) {
+                            setError('Choisissez au maximum deux raisons secondaires.');
+                            return;
+                          }
+                          editDraft({ secondaryReasonIds: next });
+                        }}
+                      />{' '}
+                      {r.label_fr}
+                    </label>
+                  ))}
+                </fieldset>
+                <p>
+                  <label>
+                    Précision facultative{' '}
+                    <textarea
+                      rows={2}
+                      maxLength={280}
+                      value={draft.reasonFreeText}
+                      onChange={(event) => editDraft({ reasonFreeText: event.target.value })}
+                    />
                   </label>
-                ))}
-              </fieldset>
-              <p>
-                <label>
-                  Précision facultative{' '}
-                  <textarea
-                    rows={2}
-                    maxLength={280}
-                    value={draft.reasonFreeText}
-                    onChange={(event) => editDraft({ reasonFreeText: event.target.value })}
-                  />
-                </label>
-              </p>
-              <p>
-                <small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small>
-              </p>
+                </p>
+                <p>
+                  <small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small>
+                </p>
+              </details>
             </fieldset>
           ) : null}
-          <button
-            type="submit"
-            disabled={
-              busy || !ready || conflict || localConflict || uncertain || activities.length === 0
-            }
-          >
-            {submitting ? 'Enregistrement…' : 'Enregistrer'}
-          </button>{' '}
-          <button
-            type="button"
-            disabled={
-              busy ||
-              !ready ||
-              localConflict ||
-              conflict ||
-              uncertain ||
-              Boolean(draft.uncertainOperation)
-            }
-            onClick={() => void saveDraftNow()}
-          >
-            Enregistrer le brouillon maintenant
-          </button>{' '}
-          <button
-            type="button"
-            disabled={busy || !ready || localConflict}
-            onClick={() => void discardDraft()}
-          >
-            Effacer le brouillon de modification
-          </button>
+          <div className="ak-save">
+            <button
+              type="submit"
+              className="btn now big"
+              disabled={
+                busy || !ready || conflict || localConflict || uncertain || activities.length === 0
+              }
+            >
+              {submitting ? 'Enregistrement…' : 'Enregistrer'}
+            </button>
+          </div>
+          <details className="ak-draft">
+            <summary>Mon brouillon</summary>
+            <p className="ak-fine">
+              Vos modifications en cours restent sur cet appareil pendant au maximum sept jours.
+              Rien n’est envoyé avant « Enregistrer ».
+            </p>
+            <div className="ak-quiet">
+              <button
+                type="button"
+                className="link"
+                disabled={locked || !ready}
+                onClick={() => void saveDraftNow()}
+              >
+                Enregistrer le brouillon maintenant
+              </button>
+              <button
+                type="button"
+                className="link"
+                disabled={busy || !ready || localConflict}
+                onClick={() => void discardDraft()}
+              >
+                Effacer le brouillon de modification
+              </button>
+            </div>
+          </details>
         </form>
       ) : null}
 
-      <h2 className="danger-title">Supprimer la séance</h2>
-      <p>
-        La suppression concerne uniquement cette séance prévue et nécessite une confirmation
-        explicite.
-      </p>
-      <button
-        type="button"
-        disabled={busy || conflict || localConflict || uncertain}
-        onClick={() => void onDelete()}
-      >
-        {deleting ? 'Suppression…' : 'Supprimer cette séance'}
-      </button>
+      {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
+      {draftStatus === 'saved' ? (
+        <p role="status">Brouillon de modification enregistré sur cet appareil.</p>
+      ) : null}
+      {moving ? null : (
+        <button
+          type="button"
+          className="link ak-aside ak-danger"
+          disabled={busy || conflict || localConflict || uncertain}
+          onClick={() => void onDelete()}
+        >
+          {deleting ? 'Suppression…' : 'Supprimer cette séance'}
+        </button>
+      )}
     </section>
   );
 }

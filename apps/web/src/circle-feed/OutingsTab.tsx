@@ -1,57 +1,36 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ActionButton, EmptyState, InlineNotice, LoadingState } from '@myrte/ui';
-import {
-  createOuting,
-  joinOuting,
-  leaveOuting,
-  searchOutings,
-  type OutingResult,
-} from '@myrte/database';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { EmptyState, InlineNotice, LoadingState, PlusIcon } from '@myrte/ui';
+import { joinOuting, leaveOuting, searchOutings, type OutingResult } from '@myrte/database';
+import { hourLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
 import { socialErrorMessage } from '../lib/social-errors';
-import { WEEKDAYS, weekdayLabel } from './helpers';
+import { weekdayLabel } from './helpers';
 import { CommunePicker, type PickedCommune } from './CommunePicker';
+import { OutingForm } from './OutingForm';
+import { SubView } from './SubView';
 
 const NANCY: PickedCommune = { id: '54395', name: 'Nancy', department: '54' };
-type Activity = { id: string; label: string };
 const RADII = [5, 10, 15, 25, 50, 100];
+const FIRST = 5;
 
 export function OutingsTab() {
-  const [activities, setActivities] = useState<Activity[]>([]);
   const [commune, setCommune] = useState<PickedCommune>(NANCY);
   const [radius, setRadius] = useState(15);
   const [results, setResults] = useState<OutingResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    title: '',
-    commune: NANCY,
-    weekday: 3,
-    time: '18:30',
-    activity: '',
-    minutes: 45,
-    isPublic: false,
-  });
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    void supabase
-      .from('activity_types')
-      .select('id,label')
-      .is('hidden_at', null)
-      .order('label')
-      .then(({ data }) => {
-        const list = (data ?? []) as Activity[];
-        setActivities(list);
-        setForm((f) => ({ ...f, activity: f.activity || list[0]?.id || '' }));
-      });
-  }, []);
+  const [adding, setAdding] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const latest = useRef(0);
 
   const search = useCallback(async () => {
-    setResults(null);
+    // Une réponse lente d'une ancienne recherche ne remplace pas la plus récente.
+    const version = ++latest.current;
     const { data, error: err } = await searchOutings(supabase, commune.id, radius);
+    if (version !== latest.current) return;
     if (err) {
       setError(socialErrorMessage(err));
-      setResults([]);
+      setResults((current) => current ?? []);
     } else {
       setError(null);
       setResults((data ?? []) as OutingResult[]);
@@ -59,177 +38,101 @@ export function OutingsTab() {
   }, [commune, radius]);
 
   useEffect(() => {
+    setResults(null);
+    setShowAll(false);
     void search();
   }, [search]);
 
   async function toggleJoin(o: OutingResult) {
+    if (busyId) return;
+    setBusyId(o.id);
     const { error: err } = o.joined
       ? await leaveOuting(supabase, o.id)
       : await joinOuting(supabase, o.id);
+    // La liste reste en place pendant la relecture : rien ne saute sous le doigt.
     if (err) setError(socialErrorMessage(err));
     else await search();
+    setBusyId(null);
   }
 
-  async function create() {
-    if (busy || form.title.trim().length < 3 || !form.activity) return;
-    setBusy(true);
-    const { error: err } = await createOuting(supabase, {
-      title: form.title,
-      communeId: form.commune.id,
-      weekday: form.weekday,
-      startTime: form.time,
-      activityTypeId: form.activity,
-      durationMinutes: form.minutes,
-      isPublic: form.isPublic,
-    });
-    setBusy(false);
-    if (err) return setError(socialErrorMessage(err));
-    setForm((f) => ({ ...f, title: '' }));
-    await search();
-  }
+  if (adding)
+    return (
+      <SubView back="Sorties" onBack={() => setAdding(false)} title="Proposer une sortie">
+        <OutingForm
+          commune={commune}
+          onCreated={() => {
+            setAdding(false);
+            void search();
+          }}
+        />
+      </SubView>
+    );
 
+  const shown = showAll ? results : results?.slice(0, FIRST);
   return (
-    <div className="cf-stack">
-      <section className="cf-card" aria-label="Chercher une sortie">
-        <div className="cf-row">
-          <CommunePicker label="Ville" value={commune} onChange={setCommune} />
-          <label className="cf-inline-field">
-            <span>Rayon</span>
-            <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
-              {RADII.map((r) => (
-                <option key={r} value={r}>
-                  {r} km autour
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <p className="cf-muted">
-          Aucune position n’est utilisée : vous choisissez la ville vous-même.
-        </p>
+    <div className="ak-stack">
+      <section className="ak-search" aria-label="Chercher une sortie">
+        <CommunePicker label="Ville" value={commune} onChange={setCommune} />
+        <label className="cf-field">
+          <span>Rayon</span>
+          <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
+            {RADII.map((r) => (
+              <option key={r} value={r}>
+                {r} km
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="ak-fine">Vous choisissez la ville : aucune position n’est utilisée.</p>
       </section>
+      <button type="button" className="btn soft" onClick={() => setAdding(true)}>
+        <PlusIcon />
+        Proposer une sortie
+      </button>
 
       {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
       {results === null ? <LoadingState label="Recherche des sorties" lines={2} /> : null}
-      {results?.length === 0 ? (
+      {results?.length === 0 && !error ? (
         <EmptyState title="Aucune sortie dans ce rayon">
-          Élargissez le rayon ou proposez la vôtre ci-dessous.
+          Élargissez le rayon ou proposez la vôtre.
         </EmptyState>
       ) : null}
-      {results?.map((o) => (
-        <article key={o.id} className="cf-post">
-          <header className="cf-post-head">
-            <strong>{o.title}</strong>
-            <span className="cf-muted">
-              {o.commune_name}
-              {o.distance_km > 0 ? ` · ${o.distance_km} km` : ''}
-            </span>
-          </header>
-          <p>
-            {weekdayLabel(o.weekday)} à {o.start_time} · {o.activity_label} · {o.duration_minutes}{' '}
-            min
-            {o.route_km ? ` · ${o.route_km} km` : ''}
-          </p>
-          <p className="cf-muted">
-            Proposé par {o.is_mine ? 'vous' : o.organizer_display} · {o.participants_count}{' '}
-            participant
-            {o.participants_count > 1 ? 's' : ''}
-            {o.is_public ? ' · ouverte à tous' : ''}
-          </p>
-          <ActionButton
-            variant={o.joined ? 'secondary' : 'primary'}
-            size="m"
-            onClick={() => void toggleJoin(o)}
-          >
-            {o.joined ? 'Je ne participe plus' : 'Je participe'}
-          </ActionButton>
-        </article>
-      ))}
-
-      <details className="cf-card">
-        <summary>Proposer une sortie</summary>
-        <form
-          className="cf-stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void create();
-          }}
-        >
-          <label className="cf-field">
-            <span>Titre</span>
-            <input
-              value={form.title}
-              maxLength={80}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="Blablarun, EF 45 min"
-            />
-          </label>
-          <div className="cf-row">
-            <CommunePicker
-              label="Ville"
-              value={form.commune}
-              onChange={(c) => setForm({ ...form, commune: c })}
-            />
-            <label className="cf-inline-field">
-              <span>Jour</span>
-              <select
-                value={form.weekday}
-                onChange={(e) => setForm({ ...form, weekday: Number(e.target.value) })}
+      {shown && shown.length > 0 ? (
+        <ul className="ak-list">
+          {shown.map((o) => (
+            <li key={o.id} className="cf-outing">
+              <div>
+                <strong>{o.title}</strong>
+                <small>
+                  {weekdayLabel(o.weekday)}, {hourLabel(o.start_time)} · {o.duration_minutes} min
+                  {o.route_km ? ` · ${o.route_km} km` : ''}
+                </small>
+                <small>
+                  {o.activity_label} · {o.commune_name}
+                  {o.distance_km > 0 ? ` à ${o.distance_km} km` : ''} ·{' '}
+                  {o.is_mine ? 'proposée par vous' : `par ${o.organizer_display}`} ·{' '}
+                  {o.participants_count} personne{o.participants_count > 1 ? 's' : ''}
+                </small>
+              </div>
+              <button
+                type="button"
+                className="ak-pill"
+                aria-pressed={o.joined}
+                aria-label={`Je participe : ${o.title}`}
+                disabled={busyId !== null}
+                onClick={() => void toggleJoin(o)}
               >
-                {WEEKDAYS.map((d, i) => (
-                  <option key={d} value={i + 1}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="cf-inline-field">
-              <span>Heure</span>
-              <input
-                type="time"
-                value={form.time}
-                onChange={(e) => setForm({ ...form, time: e.target.value })}
-              />
-            </label>
-          </div>
-          <div className="cf-row">
-            <label className="cf-inline-field">
-              <span>Activité</span>
-              <select
-                value={form.activity}
-                onChange={(e) => setForm({ ...form, activity: e.target.value })}
-              >
-                {activities.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="cf-inline-field">
-              <span>Durée (min)</span>
-              <input
-                type="number"
-                min={5}
-                max={600}
-                value={form.minutes}
-                onChange={(e) => setForm({ ...form, minutes: Number(e.target.value) })}
-              />
-            </label>
-          </div>
-          <label className="cf-check">
-            <input
-              type="checkbox"
-              checked={form.isPublic}
-              onChange={(e) => setForm({ ...form, isPublic: e.target.checked })}
-            />
-            <span>Ouverte à tous les membres (par défaut : mes amis seulement)</span>
-          </label>
-          <ActionButton type="submit" size="m" busy={busy} disabled={form.title.trim().length < 3}>
-            Proposer la sortie
-          </ActionButton>
-        </form>
-      </details>
+                Je participe
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!showAll && results && results.length > FIRST ? (
+        <button type="button" className="link ak-aside" onClick={() => setShowAll(true)}>
+          Voir les {results.length - FIRST} autres sorties
+        </button>
+      ) : null}
     </div>
   );
 }

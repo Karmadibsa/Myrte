@@ -1,9 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
 const sessionId = '11111111-1111-4111-8111-111111111111';
 const activityId = '22222222-2222-4222-8222-222222222222';
+
+/** « Mon brouillon » est replié : ses boutons n'apparaissent qu'une fois ouvert. */
+async function openDraftTools(page: Page) {
+  const tools = page.locator('details.ak-draft');
+  if (!(await tools.evaluate((node) => (node as HTMLDetailsElement).open)))
+    await tools.locator('summary').click();
+}
 
 test.describe('cross-tab draft version safety', () => {
   test.skip(!email || !password, 'Only local synthetic accounts are supported');
@@ -68,12 +75,14 @@ test.describe('cross-tab draft version safety', () => {
     await expect(tabB.getByRole('heading', { name: 'Modifier la séance' })).toBeVisible();
 
     await page.getByLabel('Note d’intention').fill('VERSION-UN-ONGLET-A');
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(
       page.getByText('Brouillon de modification enregistré sur cet appareil.'),
     ).toBeVisible();
 
     await tabB.getByLabel('Note d’intention').fill('VERSION-DEUX-ONGLET-B');
+    await openDraftTools(tabB);
     // L'onglet B peut déjà avoir détecté la version de l'onglet A (le bouton est
     // alors désactivé) ou ne la détecter qu'à l'enregistrement : les deux sont sûrs.
     const saveB = tabB.getByRole('button', { name: 'Enregistrer le brouillon maintenant' });
@@ -92,6 +101,7 @@ test.describe('cross-tab draft version safety', () => {
     });
     await tabB.getByRole('button', { name: 'Recharger le brouillon de cet appareil' }).click();
     await expect(tabB.getByLabel('Note d’intention')).toHaveValue('VERSION-UN-ONGLET-A');
+    await openDraftTools(tabB);
     await expect(
       tabB.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }),
     ).toBeEnabled();
@@ -101,6 +111,7 @@ test.describe('cross-tab draft version safety', () => {
     page.once('dialog', async (dialog) => {
       await dialog.accept();
     });
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
     await expect(page.getByLabel('Note d’intention')).toHaveValue('Version serveur synthétique');
     await tabB.close();
