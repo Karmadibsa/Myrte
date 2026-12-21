@@ -44,6 +44,8 @@ test.describe('personal goals', () => {
     await expect(card).toBeVisible();
     const deleted = page.waitForResponse((response) => response.url().includes('delete_my_goal'));
     await card.getByRole('button', { name: 'Supprimer' }).click();
+    // Le délai est en pause tant que le pointeur survole le message : on l'écarte.
+    await page.mouse.move(0, 0);
     expect((await deleted).ok()).toBe(true);
     await expect(card).toHaveCount(0);
   });
