@@ -144,7 +144,9 @@ export function AppNavigation() {
             const active = current?.id === id;
             return (
               <li key={id}>
-                <NavLink
+                {/* Link et non NavLink : NavLink retire aria-current dès que l'adresse n'est pas la sienne
+                    (« Aujourd'hui » sur /semaine), alors que l'onglet reste celui de la rubrique. */}
+                <Link
                   to={to}
                   viewTransition
                   {...(active ? { className: 'is-active', 'aria-current': 'page' as const } : {})}
@@ -152,7 +154,7 @@ export function AppNavigation() {
                   {active ? <span className="web-nav-pill" aria-hidden="true" /> : null}
                   <Icon className="web-nav-ic" size={22} />
                   <span className="web-nav-label">{label}</span>
-                </NavLink>
+                </Link>
               </li>
             );
           })}
