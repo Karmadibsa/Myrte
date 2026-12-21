@@ -191,7 +191,7 @@ function renderTile(id: HomeTileId, d: HomeData) {
       const m = h2MechanismsWithTrace(d.h2.value);
       return (
         <>
-          <Big value={m.traced} suffix={`sur ${m.measured} mécanismes mesurés`} />
+          <Big value={m.traced} suffix={`sur ${m.measured} mécanismes ont servi`} />
           <p className="home-tile-note">
             {m.total > m.measured
               ? `L’usage des ${m.total - m.measured} autres n’est pas encore compté. `

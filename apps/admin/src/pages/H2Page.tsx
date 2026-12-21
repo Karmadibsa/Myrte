@@ -47,10 +47,18 @@ function Effect({ counts, name }: { counts: Record<string, number> | null; name:
 }
 
 function Usage({ m }: { m: AdminH2Mechanism }) {
-  if (!m.trace_available || m.exposed === null) {
+  if (!m.trace_available) {
     return <span className="fine">Usage pas encore compté</span>;
   }
   const used = m.effective ?? 0;
+  // Sans exposés connus, pas de barre : elle suggérerait une proportion qu'on ne mesure pas.
+  if (m.exposed === null) {
+    return (
+      <span className="fine">
+        {used} {used > 1 ? 'personnes' : 'personne'}, exposés non mesurés
+      </span>
+    );
+  }
   return (
     <span className="effect">
       <StackedBar
@@ -145,9 +153,12 @@ function H2Mechanisms() {
           <summary>Comment lire ce tableau</summary>
           <p>
             « Exposé » : la personne a au moins un ami accepté, elle pouvait donc utiliser le
-            mécanisme. « Usage réel » vient des traces de l’appli, la motivation et le maintien
-            viennent du questionnaire final. Les réponses « Non utilisé » ne sont pas dans les
-            barres. L’ensemble est descriptif : il ne prouve pas de lien de cause à effet.
+            mécanisme. Pour les sorties locales et le défi coopératif, il faudrait savoir qui a
+            ouvert l’onglet : l’appli ne l’enregistre pas. « Usage réel » vient des traces de
+            l’appli. Pour une sortie ou un défi, la personne l’a créé ou rejoint et ne l’a pas
+            quitté. La motivation et le maintien viennent du questionnaire final. Les réponses « Non
+            utilisé » ne sont pas dans les barres. L’ensemble est descriptif : il ne prouve pas de
+            lien de cause à effet.
           </p>
         </details>
       </section>
