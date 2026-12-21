@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -11,6 +12,14 @@ export default defineConfig(({ mode }) => {
   return {
     base,
     envDir: '../..',
+    resolve: {
+      alias: {
+        // Aucun usage du temps réel : voir src/lib/no-realtime.ts.
+        '@supabase/realtime-js': fileURLToPath(
+          new URL('./src/lib/no-realtime.ts', import.meta.url),
+        ),
+      },
+    },
     plugins: [
       react(),
       /* Site unique en local : le bouton « Un retour » (servi par la maquette, port 5175) y est aussi. */

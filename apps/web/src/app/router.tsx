@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { InstallGate } from './InstallGate';
 import { installGateNeeded, readInstallEnv } from './install-gate';
 import { useInstalledOpening } from './useInstalledOpening';
@@ -12,7 +12,6 @@ import { SignInPage } from '../pages/SignInPage';
 import { BODY_METRICS_ENABLED } from '../body-metrics/enabled';
 import { ElementPicker } from '../feedback/ElementPicker';
 import { WebBugIdeaModal } from '../feedback/WebBugIdeaModal';
-import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
 import { StudyOfferFirst } from '../study/StudyOfferFirst';
 import { StudyGate } from '../study/StudyGate';
@@ -20,6 +19,15 @@ import { AppNavigation } from './AppNavigation';
 import { pages, prefetchMainTabs } from './pages';
 import { ScreenLoadError } from './ScreenLoadError';
 import { useWebTheme } from './useWebTheme';
+
+/* La synchronisation hors ligne embarque les règles de validation : elle arrive juste après le
+   premier affichage. Si ce fichier manque, la file reste sur l'appareil et repart à la prochaine
+   ouverture. */
+const OfflineSyncStatus = lazy(() =>
+  import('../offline/OfflineSyncStatus')
+    .then((m) => ({ default: m.OfflineSyncStatus }))
+    .catch(() => ({ default: () => null })),
+);
 
 function Shell() {
   const theme = useWebTheme();
@@ -87,7 +95,9 @@ function Shell() {
         />
         <main id="main-content" className="web-main" tabIndex={-1}>
           <PwaUpdatePrompt />
-          <OfflineSyncStatus />
+          <Suspense fallback={null}>
+            <OfflineSyncStatus />
+          </Suspense>
           {installGateNeeded(readInstallEnv(location.pathname)) ? <InstallGate /> : <Outlet />}
         </main>
         {focused ? null : (
