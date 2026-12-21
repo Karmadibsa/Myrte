@@ -673,6 +673,10 @@ if (!/\[functions\.send-notifications\][\s\S]*verify_jwt\s*=\s*false/i.test(supa
   );
 }
 
+if (!/^enable_confirmations\s*=\s*true/m.test(supabaseConfig)) {
+  failures.push('supabase/config.toml: account creation must require e-mail confirmation');
+}
+
 const pushWorkerPath = join(root, 'supabase/functions/send-notifications/index.ts');
 const pushWorker = await readFile(pushWorkerPath, 'utf8');
 if (!/request\.method\s*!==\s*'POST'/.test(pushWorker)) {

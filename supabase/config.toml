@@ -21,8 +21,9 @@ refresh_token_reuse_interval = 10
 minimum_password_length = 10
 
 [auth.email]
-# Le local reste sans confirmation pour les e2e ; la production l'exige (checklist).
-enable_confirmations = false
+# Comme en production : pas de session tant que l'adresse n'est pas confirmée (décision d'Axel,
+# 21/12/2026). En local, l'e-mail arrive dans Mailpit : http://localhost:54324.
+enable_confirmations = true
 secure_password_change = true
 max_frequency = "60s"
 otp_length = 6
