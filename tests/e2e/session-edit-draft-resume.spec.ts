@@ -53,6 +53,13 @@ async function localDraft(page: Page) {
   });
 }
 
+/** « Mon brouillon » est replié : ses boutons n'apparaissent qu'une fois ouvert. */
+async function openDraftTools(page: Page) {
+  const tools = page.locator('details.ak-draft');
+  if (!(await tools.evaluate((node) => (node as HTMLDetailsElement).open)))
+    await tools.locator('summary').click();
+}
+
 test.describe('resuming a planned session edit safely', () => {
   test.skip(!email || !password, 'Synthetic local E2E credentials required');
   test.beforeEach(async ({ page }) => {
@@ -105,6 +112,7 @@ test.describe('resuming a planned session edit safely', () => {
     await expect(page.getByRole('heading', { name: 'Modifier la séance' })).toBeVisible();
     await page.getByLabel('Note d’intention').fill('Intention locale à reprendre');
     await page.getByLabel('Durée prévue (min)').fill('52');
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(
       page.getByText('Brouillon de modification enregistré sur cet appareil.'),
@@ -123,12 +131,14 @@ test.describe('resuming a planned session edit safely', () => {
       expect(dialog.message()).toContain('Effacer uniquement le brouillon');
       await dialog.dismiss();
     });
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
     expect(await localDraft(page)).not.toBeNull();
 
     page.once('dialog', async (dialog) => {
       await dialog.accept();
     });
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
     await expect.poll(localDraft.bind(null, page)).toBeNull();
     await expect(page.getByLabel('Note d’intention')).toHaveValue('Intention initiale');
@@ -174,6 +184,7 @@ test.describe('resuming a planned session edit safely', () => {
     );
     await page.goto('/seances/' + sessionId + '/modifier');
     await page.getByLabel('Note d’intention').fill('Ne pas écraser la version serveur');
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(
       page.getByText('Brouillon de modification enregistré sur cet appareil.'),
@@ -400,6 +411,7 @@ test.describe('resuming a planned session edit safely', () => {
     page.once('dialog', async (dialog) => {
       await dialog.accept();
     });
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Effacer le brouillon de modification' }).click();
   });
 
@@ -490,6 +502,7 @@ test.describe('resuming a planned session edit safely', () => {
     );
     await page.goto('/seances/' + sessionId + '/modifier');
     await page.getByLabel('Note d’intention').fill('Modification de résultat incertain');
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(
       page.getByText('Brouillon de modification enregistré sur cet appareil.'),

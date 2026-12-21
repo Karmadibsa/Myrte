@@ -89,6 +89,7 @@ test.describe('planned session lifecycle', () => {
       const targetDate = tomorrowIsoDate();
       await page.getByLabel('Précision').selectOption({ label: 'Jour' });
       await page.getByLabel('Date').fill(targetDate);
+      await page.getByText('Changer aussi l’activité ou la durée').click();
       await page.getByLabel('Durée prévue (min)').fill('40');
       await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 

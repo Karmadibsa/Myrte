@@ -147,9 +147,60 @@ input:focus-visible + .cf-file-btn,
 }
 .cf-participant {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(80px, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 1fr) 6ch;
+  gap: 12px;
   align-items: center;
+  min-height: 56px;
+  padding: 8px 16px;
+}
+.cf-participant > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.cf-participant small,
+.cf-outing small,
+.cf-field small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+.cf-participant .cf-num {
+  text-align: right;
+}
+#main-content .ak-search {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 8px 12px;
+  align-items: start;
+}
+#main-content .ak-search > p {
+  grid-column: 1 / -1;
+}
+.cf-outing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 16px;
+}
+.cf-outing > div {
+  display: grid;
+  gap: 2px;
+}
+.cf-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.cf-invite > :last-child:nth-child(3) {
+  grid-column: 1 / -1;
+}
+.ak-subtitle:focus {
+  outline: none;
 }
 .cf-bar {
   height: 8px;
@@ -160,30 +211,11 @@ input:focus-visible + .cf-file-btn,
 .cf-bar span {
   display: block;
   height: 100%;
-  background: var(--accent, #4727a8);
+  background: var(--now, #4727a8);
   transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 .cf-num {
   font-variant-numeric: tabular-nums;
-}
-.cf-bingo {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-}
-.cf-cell {
-  min-height: 56px;
-  padding: 8px;
-  border-radius: 12px;
-  border: 1px solid var(--line, #c9c5d6);
-  background: var(--card, #fff);
-  font: inherit;
-  cursor: pointer;
-}
-.cf-cell-on {
-  border-color: var(--accent, #4727a8);
-  background: color-mix(in srgb, var(--accent, #4727a8) 12%, transparent);
-  font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
   .cf-bar span {
@@ -236,4 +268,16 @@ input:focus-visible + .cf-file-btn,
 .cf-commune-list li:hover,
 .cf-commune-list li[aria-selected='true'] {
   background: var(--surface-2, #f0eefb);
+}
+
+/* Un détail ouvert prend tout l'écran : son titre remplace celui de la rubrique. */
+.cf-page:has(> .ak-subview) > :not(.ak-subview) {
+  display: none;
+}
+#main-content .cf-page label.ak-cap {
+  display: grid;
+}
+#main-content .ak-cap > input {
+  width: 100%;
+  min-height: 44px;
 }

@@ -124,7 +124,7 @@
   --k-pad: 2px;
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--k-n), 1fr);
+  grid-template-columns: repeat(var(--k-n), minmax(0, 1fr));
   padding: var(--k-pad);
   background: var(--off);
   border-radius: 10px;
@@ -166,6 +166,13 @@
 }
 .mv .k-seg--s .k-seg-opt {
   font-size: 13px;
+}
+/* Très petits écrans : les libellés longs tiennent sans déborder. */
+@media (max-width: 359px) {
+  .mv .k-seg-opt {
+    padding: 0 2px;
+    font-size: 13px;
+  }
 }
 .mv .k-seg-opt[aria-checked='true'] {
   color: var(--ink);

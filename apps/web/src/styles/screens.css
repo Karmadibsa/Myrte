@@ -36,6 +36,14 @@
   color: var(--ink);
 }
 
+#main-content button.ak-back {
+  justify-self: start;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 #main-content .ak-back {
   display: inline-flex;
   align-items: center;
@@ -212,6 +220,28 @@
 
 .ak-list li + li {
   border-top: 1px solid var(--line);
+}
+
+#main-content button.ak-row {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ak-row > b {
+  flex: none;
+}
+
+.ak-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--now-wash);
+  color: var(--now-line);
+  font-size: 0.8125rem;
 }
 
 #main-content .ak-row {
@@ -459,6 +489,10 @@
   }
 }
 
+.ak-pair > .ak-wide {
+  grid-column: 1 / -1;
+}
+
 #main-content .ak-pair :is(input, select),
 #main-content .ak-planb input[type='text'] {
   width: 100%;
@@ -467,6 +501,19 @@
 
 #main-content .ak-form .btn {
   width: 100%;
+}
+
+#main-content .ak-form .ak-context {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: none;
+}
+
+#main-content .ak-danger {
+  color: var(--st-cancelled);
 }
 
 .ak-after-actions {
@@ -720,7 +767,8 @@
 }
 
 .ak-page .sk-node:focus-visible {
-  outline: none;
+  /* Le repère visible est sur .sk-hit ; ce contour reste pour les modes à contraste forcé. */
+  outline: 2px solid transparent;
 }
 
 .ak-page .sk-node:focus-visible .sk-hit {
@@ -1100,4 +1148,9 @@
 
 .ak-aside {
   justify-self: start;
+}
+
+/* Tant que l'écran n'a pas de titre, il se charge : le pied de page attend sous l'écran. */
+#main-content:not(:has(h1)) {
+  min-height: 100dvh;
 }
