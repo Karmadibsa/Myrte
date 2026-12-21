@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/playwright-report/**',
       '**/test-results/**',
+      'apps/prototype/demo-app-plugin.mjs',
       'apps/prototype/local-feedback-plugin.mjs',
       'apps/prototype/public/sw.js',
       'apps/prototype/public/quick-feedback.js',
