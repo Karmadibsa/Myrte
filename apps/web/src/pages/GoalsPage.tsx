@@ -1,6 +1,14 @@
 import { GoalCurve } from '../goals/GoalCurve';
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { ScaleSlider } from '@myrte/ui';
+import {
+  CheckIcon,
+  Collapse,
+  LoadingState,
+  PlusIcon,
+  ScaleSlider,
+  TargetIcon,
+  useUndo,
+} from '@myrte/ui';
 import {
   createMyGoal,
   deleteMyGoal,
@@ -40,7 +48,18 @@ type Run = (
   after?: () => void,
 ) => Promise<void>;
 
-function GoalCard({ goal, busy, run }: { goal: GoalRow; busy: boolean; run: Run }) {
+function GoalCard({
+  goal,
+  busy,
+  run,
+  onDelete,
+}: {
+  goal: GoalRow;
+  busy: boolean;
+  run: Run;
+  onDelete: (goal: GoalRow) => void;
+}) {
+  const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const progress = goalProgress(goal);
@@ -67,21 +86,36 @@ function GoalCard({ goal, busy, run }: { goal: GoalRow; busy: boolean; run: Run 
       () => {
         setValue('');
         setNote(null);
+        setOpen(false);
       },
     );
   }
 
+  const active = goal.status === 'active';
   return (
-    <li className="goal-card" data-user-content>
-      <div>
-        <h3>{goal.title}</h3>
-        <p>
-          {category?.label} · {goalDeadlineLabel(goal)}
-        </p>
+    <li className="ak-card ak-goal" data-user-content>
+      <div className="ak-goal-top">
+        <div>
+          <h3 className="h3">{goal.title}</h3>
+          <p className="ak-fine">
+            {category?.label} · {goalDeadlineLabel(goal)}
+          </p>
+        </div>
+        {active ? (
+          <button
+            type="button"
+            className="btn soft"
+            aria-expanded={open}
+            aria-controls={`goal-panel-${goal.id}`}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? 'Fermer' : 'Noter'}
+          </button>
+        ) : null}
       </div>
       {goal.current_value !== null ? (
-        <p className="goal-figures">
-          <strong>
+        <p className="ak-goal-figures">
+          <strong className="num">
             {wellbeing
               ? `${formatGoalValue(goal.current_value, null)} / 10`
               : formatGoalValue(goal.current_value, goal.unit)}
@@ -97,30 +131,19 @@ function GoalCard({ goal, busy, run }: { goal: GoalRow; busy: boolean; run: Run 
           ) : null}
         </p>
       ) : (
-        <p>Pas encore de point de départ noté.</p>
+        <p className="ak-fine">Pas encore de point de départ noté.</p>
       )}
-      {goal.entries.length > 0 ? (
-        <details className="more-details">
-          <summary>Voir l’évolution</summary>
-          <GoalCurve
-            entries={goal.entries}
-            target={goal.target_value}
-            wellbeing={wellbeing}
-            label={goal.title}
-          />
-        </details>
-      ) : null}
       {progress !== null ? (
         <progress max={100} value={progress} aria-label={`Progression : ${goal.title}`}>
           {progress} %
         </progress>
       ) : null}
 
-      {goal.status === 'active' ? (
-        <>
-          <form onSubmit={onSubmit} noValidate>
-            {wellbeing ? (
-              <>
+      {active ? (
+        <Collapse open={open} id={`goal-panel-${goal.id}`}>
+          <div className="ak-goal-panel">
+            <form className="ak-form" onSubmit={onSubmit} noValidate>
+              {wellbeing ? (
                 <ScaleSlider
                   min={1}
                   max={10}
@@ -130,71 +153,75 @@ function GoalCard({ goal, busy, run }: { goal: GoalRow; busy: boolean; run: Run 
                   lowLabel="Très difficile"
                   highLabel="Très facile"
                 />
-                <button type="submit" disabled={busy}>
-                  Enregistrer ma note
-                </button>
-              </>
-            ) : (
-              <>
-                <label htmlFor={`goal-value-${goal.id}`}>Où en êtes-vous aujourd’hui ?</label>
-                <div className="planb-input-row">
+              ) : (
+                <div className="ak-field">
+                  <label htmlFor={`goal-value-${goal.id}`}>Où en êtes-vous aujourd’hui ?</label>
                   <input
                     id={`goal-value-${goal.id}`}
                     inputMode="decimal"
                     autoComplete="off"
                     maxLength={9}
+                    placeholder={goal.unit ?? ''}
                     value={value}
                     disabled={busy}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? `goal-error-${goal.id}` : undefined}
                     onChange={(event) => setValue(event.target.value)}
                   />
-                  <button type="submit" disabled={busy}>
-                    Mettre à jour
-                  </button>
                 </div>
-              </>
-            )}
-            {error ? (
-              <p id={`goal-error-${goal.id}`} role="alert">
-                {error}
-              </p>
+              )}
+              {error ? (
+                <p id={`goal-error-${goal.id}`} role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <button type="submit" className="btn now" disabled={busy}>
+                {wellbeing ? 'Enregistrer ma note' : 'Mettre à jour'}
+              </button>
+            </form>
+            {goal.entries.length > 1 ? (
+              <GoalCurve
+                entries={goal.entries}
+                target={goal.target_value}
+                wellbeing={wellbeing}
+                label={goal.title}
+              />
             ) : null}
-          </form>
-          <div className="goal-actions">
-            <button
-              type="button"
-              className="quiet"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  () => setMyGoalStatus(supabase, goal.id, 'achieved'),
-                  `« ${goal.title} » est atteint.`,
-                )
-              }
-            >
-              Objectif atteint
-            </button>
-            <button
-              type="button"
-              className="quiet"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  () => setMyGoalStatus(supabase, goal.id, 'archived'),
-                  `« ${goal.title} » est mis de côté.`,
-                )
-              }
-            >
-              Mettre de côté
-            </button>
+            <div className="ak-quiet">
+              <button
+                type="button"
+                className="link"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    () => setMyGoalStatus(supabase, goal.id, 'achieved'),
+                    `« ${goal.title} » est atteint.`,
+                  )
+                }
+              >
+                <CheckIcon size={18} /> Objectif atteint
+              </button>
+              <button
+                type="button"
+                className="link"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    () => setMyGoalStatus(supabase, goal.id, 'archived'),
+                    `« ${goal.title} » est mis de côté.`,
+                  )
+                }
+              >
+                Mettre de côté
+              </button>
+            </div>
           </div>
-        </>
+        </Collapse>
       ) : (
-        <div className="goal-actions">
+        <div className="ak-quiet">
           <button
             type="button"
-            className="quiet"
+            className="link"
             disabled={busy}
             onClick={() =>
               void run(
@@ -205,19 +232,7 @@ function GoalCard({ goal, busy, run }: { goal: GoalRow; busy: boolean; run: Run 
           >
             Reprendre
           </button>
-          <button
-            type="button"
-            className="quiet"
-            disabled={busy}
-            onClick={() => {
-              if (
-                window.confirm(
-                  `Supprimer « ${goal.title} » et toute sa progression ? C’est définitif.`,
-                )
-              )
-                void run(() => deleteMyGoal(supabase, goal.id), `« ${goal.title} » est supprimé.`);
-            }}
-          >
+          <button type="button" className="link" disabled={busy} onClick={() => onDelete(goal)}>
             Supprimer
           </button>
         </div>
@@ -233,7 +248,21 @@ const DEADLINES: readonly { id: GoalDraft['deadlineMode']; label: string }[] = [
 ];
 
 /** Three short steps instead of one long form: type, wording, then numbers. */
-function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
+function GoalForm({
+  busy,
+  run,
+  onStart,
+  onDone,
+  onCancel,
+}: {
+  busy: boolean;
+  run: Run;
+  onStart: () => void;
+  onDone: () => void;
+  /** Absent quand il n'y a encore aucun objectif : rien vers quoi revenir. */
+  onCancel?: (() => void) | undefined;
+}) {
+  const [picked, setPicked] = useState(false);
   const [draft, setDraft] = useState<GoalDraft>(emptyGoalDraft);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -246,7 +275,10 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
   function goTo(next: number) {
     setError(null);
     setStep(next);
-    requestAnimationFrame(() => titleRef.current?.focus());
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0 });
+      titleRef.current?.focus({ preventScroll: true });
+    });
   }
 
   function onSubmit(event: FormEvent) {
@@ -265,7 +297,9 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
       `« ${input.title} » est ajouté.`,
       () => {
         setDraft(emptyGoalDraft);
+        setPicked(false);
         setStep(0);
+        onDone();
       },
     );
   }
@@ -277,7 +311,12 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
   ];
 
   return (
-    <form className="goal-form" onSubmit={onSubmit} noValidate aria-labelledby="goal-form-title">
+    <form
+      className="ak-form ak-goal-form"
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="goal-form-title"
+    >
       <div className="q-progress">
         <div>
           <span>Ajouter un objectif</span>
@@ -289,7 +328,7 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
           style={{ '--q-done': (step + 1) / 3 } as CSSProperties}
         />
       </div>
-      <h2 id="goal-form-title" ref={titleRef} tabIndex={-1}>
+      <h2 id="goal-form-title" className="h1" ref={titleRef} tabIndex={-1}>
         {titles[step]}
       </h2>
 
@@ -300,10 +339,12 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
               key={item.id}
               type="button"
               role="radio"
-              aria-checked={draft.category === item.id}
+              aria-checked={picked && draft.category === item.id}
               className="q-choice"
               onClick={() => {
                 patch({ category: item.id, title: '', unit: '', current: '', target: '' });
+                setPicked(true);
+                onStart();
                 goTo(1);
               }}
             >
@@ -332,14 +373,16 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
               </button>
             ))}
           </div>
-          <label htmlFor="goal-title">Ou écrivez le vôtre</label>
-          <input
-            id="goal-title"
-            maxLength={120}
-            autoComplete="off"
-            value={draft.title}
-            onChange={(event) => patch({ title: event.target.value })}
-          />
+          <div className="ak-field">
+            <label htmlFor="goal-title">Ou écrivez le vôtre</label>
+            <input
+              id="goal-title"
+              maxLength={120}
+              autoComplete="off"
+              value={draft.title}
+              onChange={(event) => patch({ title: event.target.value })}
+            />
+          </div>
         </>
       ) : null}
 
@@ -360,7 +403,7 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
             <>
               <p>Chiffres facultatifs : ils servent à tracer votre courbe.</p>
               <div className="goal-numbers">
-                <div>
+                <div className="ak-field">
                   <label htmlFor="goal-current">Aujourd’hui</label>
                   <input
                     id="goal-current"
@@ -371,7 +414,7 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
                     onChange={(event) => patch({ current: event.target.value })}
                   />
                 </div>
-                <div>
+                <div className="ak-field">
                   <label htmlFor="goal-target">Visé</label>
                   <input
                     id="goal-target"
@@ -382,7 +425,7 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
                     onChange={(event) => patch({ target: event.target.value })}
                   />
                 </div>
-                <div>
+                <div className="ak-field">
                   <label htmlFor="goal-unit">Unité</label>
                   <input
                     id="goal-unit"
@@ -434,7 +477,7 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
             </div>
           ) : null}
           {draft.deadlineMode === 'fixed_date' ? (
-            <>
+            <div className="ak-field">
               <label htmlFor="goal-due">Date visée</label>
               <input
                 id="goal-due"
@@ -442,18 +485,23 @@ function GoalForm({ busy, run }: { busy: boolean; run: Run }) {
                 value={draft.dueOn}
                 onChange={(event) => patch({ dueOn: event.target.value })}
               />
-            </>
+            </div>
           ) : null}
         </>
       ) : null}
 
       {error ? <p role="alert">{error}</p> : null}
+      {step === 0 && onCancel ? (
+        <button type="button" className="btn soft big" onClick={onCancel}>
+          Annuler
+        </button>
+      ) : null}
       {step > 0 ? (
-        <div className="q-actions">
-          <button type="button" className="quiet" onClick={() => goTo(step - 1)}>
+        <div className="ak-setup-actions">
+          <button type="button" className="btn soft big" onClick={() => goTo(step - 1)}>
             Retour
           </button>
-          <button type="submit" disabled={busy}>
+          <button type="submit" className="btn now big" disabled={busy}>
             {busy ? 'Un instant…' : step === 2 ? 'Ajouter cet objectif' : 'Continuer'}
           </button>
         </div>
@@ -467,6 +515,9 @@ export function GoalsPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [hiddenIds, setHiddenIds] = useState<readonly string[]>([]);
+  const undo = useUndo();
   const lock = useRef(false);
 
   const run: Run = async (action, done, after) => {
@@ -489,58 +540,108 @@ export function GoalsPage() {
     }
   };
 
+  function onDelete(goal: GoalRow) {
+    // L'objectif disparaît tout de suite ; il n'est supprimé pour de bon qu'au bout de 5 secondes.
+    const show = () => setHiddenIds((ids) => ids.filter((id) => id !== goal.id));
+    setStatus(null);
+    setActionError(null);
+    setHiddenIds((ids) => [...ids, goal.id]);
+    undo({
+      message: `« ${goal.title} » est supprimé.`,
+      onUndo: show,
+      commit: async () => {
+        try {
+          const result = await deleteMyGoal(supabase, goal.id);
+          if (result.error) throw result.error;
+          retry();
+        } catch (cause) {
+          show();
+          setActionError(goalError(cause));
+        }
+      },
+    });
+  }
+
   const active = data?.filter((goal) => goal.status === 'active') ?? [];
-  const others = data?.filter((goal) => goal.status !== 'active') ?? [];
+  const others =
+    data?.filter((goal) => goal.status !== 'active' && !hiddenIds.includes(goal.id)) ?? [];
+  const full = active.length >= MAX_ACTIVE_GOALS;
+  // Sans objectif, la page s'ouvre directement sur le choix : un appui de moins.
+  const formOpen = Boolean(data) && !full && (adding || active.length === 0);
+  const showForm = formOpen || (adding && !data);
 
   return (
-    <section aria-labelledby="goals-title">
-      <h1 id="goals-title">Objectifs</h1>
-      <p>Des repères pour vous. Aucun autre utilisateur ne les voit.</p>
+    <section className="ak-page ak-goals" aria-labelledby="goals-title">
+      <header className="ak-head" hidden={adding && showForm}>
+        <h1 id="goals-title" className="h1">
+          Objectifs
+        </h1>
+        <p className="lead">Des repères pour vous. Aucun autre utilisateur ne les voit.</p>
+      </header>
       {status ? <p role="status">{status}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
-      {phase === 'loading' ? <p>Chargement de vos objectifs…</p> : null}
+      {phase === 'loading' && !data && !adding ? (
+        <LoadingState label="Chargement de vos objectifs…" />
+      ) : null}
       {error ? (
-        <div>
+        <div className="ak-stack">
           <p role="alert">{error}</p>
-          <button type="button" onClick={retry}>
+          <button type="button" className="btn soft" onClick={retry}>
             Réessayer le chargement des objectifs
           </button>
         </div>
       ) : null}
 
-      {data ? (
+      {data && !showForm ? (
         <>
-          <h2>En cours</h2>
-          {active.length === 0 ? (
-            <p>Aucun objectif en cours. Un seul suffit pour commencer.</p>
+          <ul className="ak-goal-list">
+            {active.map((goal) => (
+              <GoalCard key={goal.id} goal={goal} busy={busy} run={run} onDelete={onDelete} />
+            ))}
+          </ul>
+          {full ? (
+            <p className="ak-fine">
+              Vous avez {MAX_ACTIVE_GOALS} objectifs en cours, c’est le maximum. Terminez-en un ou
+              mettez-le de côté pour en ajouter un autre.
+            </p>
           ) : (
-            <ul className="raw-list goal-list">
-              {active.map((goal) => (
-                <GoalCard key={goal.id} goal={goal} busy={busy} run={run} />
-              ))}
-            </ul>
+            <button
+              type="button"
+              className="btn soft big"
+              onClick={() => {
+                setStatus(null);
+                setAdding(true);
+              }}
+            >
+              <PlusIcon size={18} /> Ajouter un objectif
+            </button>
           )}
-          {others.length > 0 ? (
-            <details>
-              <summary>Atteints ou mis de côté ({others.length})</summary>
-              <ul className="raw-list goal-list">
-                {others.map((goal) => (
-                  <GoalCard key={goal.id} goal={goal} busy={busy} run={run} />
-                ))}
-              </ul>
-            </details>
-          ) : null}
         </>
       ) : null}
-      {data && active.length >= MAX_ACTIVE_GOALS ? (
-        <p>
-          Vous avez {MAX_ACTIVE_GOALS} objectifs en cours, c’est le maximum. Terminez-en un ou
-          mettez-le de côté pour en ajouter un autre.
-        </p>
-      ) : (
-        // Kept mounted while the list reloads, so that a draft is never lost.
-        <GoalForm busy={busy || !data} run={run} />
-      )}
+      {showForm ? (
+        // Gardé monté pendant un rechargement : la saisie n'est jamais perdue.
+        <GoalForm
+          busy={busy || !data}
+          run={run}
+          onStart={() => setAdding(true)}
+          onDone={() => setAdding(false)}
+          onCancel={active.length > 0 ? () => setAdding(false) : undefined}
+        />
+      ) : null}
+      {data && others.length > 0 && !adding ? (
+        <details className="more-details">
+          <summary>
+            <span>
+              <TargetIcon size={18} /> Atteints ou mis de côté ({others.length})
+            </span>
+          </summary>
+          <ul className="ak-goal-list">
+            {others.map((goal) => (
+              <GoalCard key={goal.id} goal={goal} busy={busy} run={run} onDelete={onDelete} />
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </section>
   );
 }

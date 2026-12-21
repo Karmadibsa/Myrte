@@ -36,43 +36,57 @@ export function DeleteAccountSection() {
   }
 
   return (
-    <section aria-labelledby="delete-account-title">
-      <h2 id="delete-account-title">Supprimer mon compte</h2>
-      <p>
-        Votre profil, vos séances, vos objectifs, vos relations et vos réponses à l’étude sont
-        effacés immédiatement. Les sauvegardes techniques sont purgées à leur rotation, au plus tard
-        un mois après la demande.
-      </p>
-      <p>Pensez à exporter vos données avant : la suppression est définitive.</p>
+    <section className="ak-block ak-danger" aria-labelledby="delete-account-title">
+      <h2 id="delete-account-title" className="h3">
+        Supprimer mon compte
+      </h2>
       {open ? (
-        <form onSubmit={onSubmit} noValidate>
-          <label htmlFor="delete-confirmation">Pour confirmer, écrivez SUPPRIMER</label>
-          <input
-            id="delete-confirmation"
-            autoComplete="off"
-            value={confirmation}
-            onChange={(e) => setConfirmation(e.target.value)}
-          />
-          {error ? <p role="alert">{error}</p> : null}
-          <button type="submit" disabled={pending || confirmation !== 'SUPPRIMER'}>
-            {pending ? 'Suppression…' : 'Supprimer définitivement mon compte'}
-          </button>{' '}
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => {
-              setOpen(false);
-              setConfirmation('');
-              setError(null);
-            }}
-          >
-            Annuler
-          </button>
-        </form>
+        <>
+          <p>
+            Votre profil, vos séances, vos objectifs, vos relations et vos réponses à l’étude sont
+            effacés immédiatement. Les sauvegardes techniques sont purgées à leur rotation, au plus
+            tard un mois après la demande.
+          </p>
+          <form className="ak-form" onSubmit={onSubmit} noValidate>
+            <div className="ak-field">
+              <label htmlFor="delete-confirmation">Pour confirmer, écrivez SUPPRIMER</label>
+              <input
+                id="delete-confirmation"
+                autoComplete="off"
+                autoCapitalize="characters"
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+              />
+            </div>
+            {error ? <p role="alert">{error}</p> : null}
+            <button
+              type="submit"
+              className="btn ak-danger-btn"
+              disabled={pending || confirmation !== 'SUPPRIMER'}
+            >
+              {pending ? 'Suppression…' : 'Supprimer définitivement mon compte'}
+            </button>
+            <button
+              type="button"
+              className="btn line"
+              disabled={pending}
+              onClick={() => {
+                setOpen(false);
+                setConfirmation('');
+                setError(null);
+              }}
+            >
+              Annuler
+            </button>
+          </form>
+        </>
       ) : (
-        <button type="button" onClick={() => setOpen(true)}>
-          Supprimer mon compte
-        </button>
+        <>
+          <p>La suppression est définitive : pensez à exporter vos données avant.</p>
+          <button type="button" className="btn line" onClick={() => setOpen(true)}>
+            Supprimer mon compte
+          </button>
+        </>
       )}
     </section>
   );

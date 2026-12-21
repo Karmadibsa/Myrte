@@ -236,77 +236,85 @@ function ScopedDataSettingsPage() {
   }
 
   return (
-    <section aria-labelledby="data-title">
-      <h1 id="data-title">Mes données</h1>
-      <p>
-        Myrte conserve notamment votre profil, vos séances, vos bilans, vos tendances, vos réglages
-        de partage, vos interactions sociales et, si vous participez à l’expérimentation, vos
-        informations de suivi d’étude.
-      </p>
-      <h2>Exporter les données du compte</h2>
-      <p>
-        L’export JSON contient les données disponibles sur le serveur pour votre compte. Il n’inclut
-        pas les secrets techniques Push ni les saisies encore uniquement sur cet appareil.
-      </p>
-      <button
-        type="button"
-        onClick={() => void performExport('server')}
-        disabled={busy !== null || !userId}
-      >
-        {busy === 'server' ? 'Préparation…' : 'Télécharger mon export JSON'}
-      </button>
-
-      <button
-        type="button"
-        className="btn-ghost"
-        onClick={() => void performExport('readable')}
-        disabled={busy !== null || !userId}
-      >
-        {busy === 'readable' ? 'Préparation…' : 'Télécharger une version lisible (page web)'}
-      </button>
-
-      <h2>Exporter mes saisies locales</h2>
-      <p>
-        Ce fichier distinct contient vos brouillons et opérations en attente, conservés uniquement
-        sur ce navigateur. Certaines données peuvent ne pas encore être synchronisées. Il n’est ni
-        envoyé au serveur ni partagé automatiquement.
-      </p>
-      {localRisk ? (
-        <p role="status">
-          Cet appareil contient actuellement {localRisk.draftCount} brouillon
-          {localRisk.draftCount > 1 ? 's' : ''} et {localRisk.unsyncedCount} saisie
-          {localRisk.unsyncedCount > 1 ? 's' : ''} non synchronisée
-          {localRisk.unsyncedCount > 1 ? 's' : ''}.
-          {localRisk.expiringSoonCount > 0
-            ? ` Attention : ${localRisk.expiringSoonCount} saisie(s) locale(s) arrivent à expiration dans les 24 heures.`
-            : ''}
-        </p>
-      ) : null}
-      {riskError ? (
-        <p role="alert">
-          Impossible de vérifier le nombre de saisies conservées localement. Vous pouvez tenter un
-          export, mais aucune absence de données n’est confirmée.
-        </p>
-      ) : null}
-      <p>
-        <strong>Confidentialité :</strong> les deux fichiers téléchargés peuvent contenir vos
-        objectifs, commentaires et informations personnelles. Conservez-les dans un emplacement
-        privé.
-      </p>
-      <button
-        type="button"
-        onClick={() => void performExport('local')}
-        disabled={busy !== null || !userId}
-      >
-        {busy === 'local' ? 'Préparation…' : 'Télécharger mes saisies locales'}
-      </button>
-
+    <section className="ak-page ak-settings" aria-labelledby="data-title">
+      <header className="ak-head">
+        <h1 id="data-title" className="h1">
+          Mes données
+        </h1>
+        <p>Récupérez vos données quand vous voulez. Les fichiers restent chez vous.</p>
+      </header>
       {status ? <p role="status">{status}</p> : null}
       {error ? (
         <p role="alert">
           {error.message} (Code : {error.code})
         </p>
       ) : null}
+      <section className="ak-card" aria-labelledby="data-account-title">
+        <h2 id="data-account-title" className="h3">
+          Mon compte
+        </h2>
+        <button
+          type="button"
+          className="btn soft"
+          onClick={() => void performExport('readable')}
+          disabled={busy !== null || !userId}
+        >
+          {busy === 'readable' ? 'Préparation…' : 'Télécharger une version lisible (page web)'}
+        </button>
+        <button
+          type="button"
+          className="btn line"
+          onClick={() => void performExport('server')}
+          disabled={busy !== null || !userId}
+        >
+          {busy === 'server' ? 'Préparation…' : 'Télécharger mon export JSON'}
+        </button>
+      </section>
+      <section className="ak-card" aria-labelledby="data-device-title">
+        <h2 id="data-device-title" className="h3">
+          Cet appareil
+        </h2>
+        {localRisk ? (
+          <p role="status" className="ak-plain">
+            {localRisk.draftCount + localRisk.unsyncedCount === 0
+              ? 'Tout est enregistré sur votre compte.'
+              : `${localRisk.draftCount} brouillon${localRisk.draftCount > 1 ? 's' : ''} et ${localRisk.unsyncedCount} saisie${localRisk.unsyncedCount > 1 ? 's' : ''} non synchronisée${localRisk.unsyncedCount > 1 ? 's' : ''}.`}
+            {localRisk.expiringSoonCount > 0
+              ? ` Attention : ${localRisk.expiringSoonCount} saisie(s) locale(s) arrivent à expiration dans les 24 heures.`
+              : ''}
+          </p>
+        ) : null}
+        {riskError ? (
+          <p role="alert">
+            Impossible de vérifier le nombre de saisies conservées localement. Vous pouvez tenter un
+            export, mais aucune absence de données n’est confirmée.
+          </p>
+        ) : null}
+        <button
+          type="button"
+          className="btn line"
+          onClick={() => void performExport('local')}
+          disabled={busy !== null || !userId}
+        >
+          {busy === 'local' ? 'Préparation…' : 'Télécharger mes saisies locales'}
+        </button>
+      </section>
+      <details className="more-details">
+        <summary>Ce que contiennent ces fichiers</summary>
+        <p>
+          <b>Votre compte :</b> profil, séances, bilans, tendances, réglages de partage,
+          interactions sociales et, si vous participez à l’étude, vos informations de suivi. Ni les
+          secrets techniques Push, ni les saisies encore uniquement sur cet appareil.
+        </p>
+        <p>
+          <b>Cet appareil :</b> vos brouillons et opérations en attente, conservés uniquement sur ce
+          navigateur. Ce fichier n’est ni envoyé au serveur ni partagé automatiquement.
+        </p>
+        <p>
+          <b>Confidentialité :</b> ces fichiers peuvent contenir vos objectifs, commentaires et
+          informations personnelles. Conservez-les dans un emplacement privé.
+        </p>
+      </details>
       <DeleteAccountSection />
     </section>
   );

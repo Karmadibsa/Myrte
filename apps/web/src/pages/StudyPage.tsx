@@ -19,6 +19,13 @@ import {
 type StudyContext = StudyParticipantContext;
 type StudyAction = StudyActionRow;
 
+const ACTION_STATUS: Record<StudyActionRow['status'], string> = {
+  upcoming: 'À venir',
+  available: 'À faire',
+  completed: 'Terminé',
+  skipped: 'Non demandé',
+};
+
 function safeStudyExternalUrl(value: string | null) {
   if (!value) return null;
   try {
@@ -260,99 +267,133 @@ export function StudyPage() {
   if (loading) return <LoadingState label="Chargement de l’espace Étude…" />;
   if (error && !context)
     return (
-      <section aria-labelledby="study-title">
-        <h1 id="study-title">Étude</h1>
+      <section className="ak-page ak-settings" aria-labelledby="study-title">
+        <h1 id="study-title" className="h1">
+          Étude
+        </h1>
         <p role="alert">{error}</p>
-        <button type="button" onClick={() => setReloadKey((value) => value + 1)}>
+        <button
+          type="button"
+          className="btn soft"
+          onClick={() => setReloadKey((value) => value + 1)}
+        >
           Réessayer le chargement de l’étude
         </button>
       </section>
     );
   if (!context)
     return (
-      <section>
-        <h1>Étude</h1>
-        <p>Ce compte ne participe pas actuellement à l’expérimentation.</p>
+      <section className="ak-page ak-settings">
+        <header className="ak-head">
+          <h1 className="h1">Étude</h1>
+          <p>Ce compte ne participe pas actuellement à l’expérimentation.</p>
+        </header>
         <StudyEnrollment onJoined={() => setReloadKey((value) => value + 1)} />
       </section>
     );
 
   const available = actions.filter((action) => action.status === 'available');
   return (
-    <section aria-labelledby="study-title">
-      <h1 id="study-title">Étude</h1>
-      <p>Cet espace est temporaire et séparé des fonctions permanentes de Myrte.</p>
+    <section className="ak-page ak-settings" aria-labelledby="study-title">
+      <h1 id="study-title" className="h1">
+        Étude
+      </h1>
       {error ? (
-        <div>
+        <div className="ak-stack">
           <p role="alert">{error}</p>
-          <button type="button" onClick={() => setReloadKey((value) => value + 1)}>
+          <button
+            type="button"
+            className="btn soft"
+            onClick={() => setReloadKey((value) => value + 1)}
+          >
             Réessayer le chargement de l’étude
           </button>
         </div>
       ) : null}
-      <dl>
-        <dt>Code participant</dt>
-        <dd>{context.participant_code}</dd>
-        <dt>Version de l’étude</dt>
-        <dd>{context.study_version}</dd>
-        <dt>Version de Myrte à l’entrée</dt>
-        <dd>{context.app_version_at_entry}</dd>
-        <dt>Participation</dt>
-        <dd>
-          {context.withdrawn_at ? 'Retirée' : context.study_completed_at ? 'Terminée' : 'En cours'}
-        </dd>
+      {status ? <p role="status">{status}</p> : null}
+      <dl className="ak-facts">
+        <div>
+          <dt>Participation</dt>
+          <dd>
+            {context.withdrawn_at
+              ? 'Retirée'
+              : context.study_completed_at
+                ? 'Terminée'
+                : 'En cours'}
+          </dd>
+        </div>
+        <div>
+          <dt>Code participant</dt>
+          <dd>{context.participant_code}</dd>
+        </div>
       </dl>
       {context.withdrawn_at ? null : <StudyQuestionnaires />}
-      {actions.length > 0 ? (
-        <>
-          <h2>À faire</h2>
-          {available.length === 0 ? (
-            <p>Aucune action de recherche n’est demandée pour le moment.</p>
-          ) : (
-            <ul>
-              {available.map((action) => {
-                const externalUrl = safeStudyExternalUrl(action.external_url);
-                return (
-                  <li key={action.action_id}>
-                    <strong>{action.action_type}</strong>
-                    {action.due_at
-                      ? ` — échéance ${new Date(action.due_at).toLocaleString('fr-FR')}`
-                      : ''}
-                    {externalUrl ? (
-                      <>
-                        {' '}
-                        —{' '}
-                        <a href={externalUrl} target="_blank" rel="noopener noreferrer">
-                          Ouvrir le formulaire ou l’information
-                        </a>
-                      </>
+      {available.length > 0 ? (
+        <section className="ak-block" aria-labelledby="study-actions-title">
+          <h2 id="study-actions-title" className="h3">
+            À faire
+          </h2>
+          <ul className="ak-list">
+            {available.map((action) => {
+              const externalUrl = safeStudyExternalUrl(action.external_url);
+              return (
+                <li key={action.action_id} className="ak-row">
+                  <span>
+                    {action.action_type}
+                    {action.due_at ? (
+                      <small>
+                        Avant le{' '}
+                        {new Date(action.due_at).toLocaleString('fr-FR', {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}
+                      </small>
                     ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <h2>Étapes</h2>
-          <ul>
-            {actions.map((action) => (
-              <li key={action.action_id}>
-                {action.action_type} — {action.status}
-                {action.completed_at
-                  ? ` — terminé le ${new Date(action.completed_at).toLocaleDateString('fr-FR')}`
-                  : ''}
-              </li>
-            ))}
+                  </span>
+                  {externalUrl ? (
+                    <a
+                      className="btn soft"
+                      href={externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Ouvrir ${action.action_type}`}
+                    >
+                      Ouvrir
+                    </a>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
-          <p>
-            <small>
-              Une action externe n’est pas marquée terminée simplement parce que vous avez ouvert
-              son lien.
-            </small>
-          </p>
-        </>
+        </section>
       ) : null}
-      <h2>Participation à l’étude</h2>
-      {status ? <p role="status">{status}</p> : null}
+      <details className="more-details">
+        <summary>Détails de l’étude</summary>
+        <dl className="ak-defs">
+          <div>
+            <dt>Version de l’étude</dt>
+            <dd>{context.study_version}</dd>
+          </div>
+          <div>
+            <dt>Version de Myrte à l’entrée</dt>
+            <dd>{context.app_version_at_entry}</dd>
+          </div>
+          {actions.map((action) => (
+            <div key={action.action_id}>
+              <dt>{action.action_type}</dt>
+              <dd>
+                {action.completed_at
+                  ? `Terminé le ${new Date(action.completed_at).toLocaleDateString('fr-FR')}`
+                  : ACTION_STATUS[action.status]}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          Cet espace est temporaire et séparé des fonctions permanentes de Myrte. Une action externe
+          n’est pas marquée terminée simplement parce que vous avez ouvert son lien.
+        </p>
+      </details>
       {context.withdrawn_at ? (
         <>
           <p>
@@ -362,19 +403,23 @@ export function StudyPage() {
           <WithdrawalChoice />
         </>
       ) : (
-        <>
+        <section className="ak-block" aria-labelledby="study-leave-title">
+          <h2 id="study-leave-title" className="h3">
+            Quitter l’étude
+          </h2>
           <p>
-            Vous pouvez quitter l’étude sans supprimer votre compte Myrte. Les étapes de recherche
-            futures ne seront alors plus proposées.
+            Vous gardez votre compte Myrte. Vous choisirez ensuite de supprimer vos réponses déjà
+            données ou de les garder sous un code. Le retrait lui-même est définitif.
           </p>
-          <p>
-            Après votre retrait, vous choisirez de supprimer vos réponses déjà données ou de les
-            garder sous un code. Le retrait lui-même est définitif.
-          </p>
-          <button type="button" disabled={busy} onClick={() => void onWithdraw()}>
+          <button
+            type="button"
+            className="btn line"
+            disabled={busy}
+            onClick={() => void onWithdraw()}
+          >
             {busy ? 'Enregistrement…' : 'Me retirer de l’étude'}
           </button>
-        </>
+        </section>
       )}
     </section>
   );

@@ -40,7 +40,7 @@ test.describe('offline privacy across account transitions', () => {
       db.close();
     });
 
-    await page.goto('/profil');
+    await page.goto('/reglages');
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion$/);
 
@@ -113,7 +113,7 @@ test.describe('offline privacy across account transitions', () => {
       db.close();
     });
 
-    await page.goto('/profil');
+    await page.goto('/reglages');
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion$/);
 

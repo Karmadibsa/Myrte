@@ -59,8 +59,10 @@ export function WithdrawalChoice() {
   if (!status?.withdrawn) return null;
 
   return (
-    <section aria-labelledby="withdrawal-choice-title">
-      <h3 id="withdrawal-choice-title">Vos réponses déjà données</h3>
+    <section className="ak-block" aria-labelledby="withdrawal-choice-title">
+      <h2 id="withdrawal-choice-title" className="h3">
+        Vos réponses déjà données
+      </h2>
       {status.choice === 'delete' ? (
         <p role="status">Vos réponses à l’étude sont supprimées.</p>
       ) : (
@@ -83,12 +85,18 @@ export function WithdrawalChoice() {
             totalement anonymes : l’étude compte peu de participants.
           </p>
           {error ? <p role="alert">{error}</p> : null}
-          <button type="button" disabled={pending} onClick={() => void choose('delete')}>
+          <button
+            type="button"
+            className="btn soft"
+            disabled={pending}
+            onClick={() => void choose('delete')}
+          >
             Supprimer mes réponses
-          </button>{' '}
+          </button>
           {status.choice === 'keep_pseudonymised' ? null : (
             <button
               type="button"
+              className="btn soft"
               disabled={pending}
               onClick={() => void choose('keep_pseudonymised')}
             >

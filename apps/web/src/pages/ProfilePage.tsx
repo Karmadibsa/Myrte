@@ -1,17 +1,18 @@
 import { LoadingState } from '@myrte/ui';
+import { RhythmField } from '../profile/RhythmField';
+import { SITUATIONS } from '../profile/situations';
+import { changeLabel } from '../profile/change-label';
+import { profileProblem } from '../profile/profile-problem';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
 import {
   getMyPracticeProfile,
   getMyProfile,
   getPracticeProfileChanges,
-  signOut,
   updateProfileSettings,
   type ProfileSettingsInput,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
-import { getLocalDataRisk } from '../offline/local-data-risk';
 import { publicErrorMessage } from '../lib/user-errors';
 import { visibleAccountState } from '../lib/account-state';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
@@ -24,7 +25,6 @@ import {
   type MyrtePracticeProfile,
   type MyrtePracticeChange,
 } from '../profile/read-contract';
-import { detachBrowserPushForSignOut } from '../notifications/push';
 
 type Profile = MyrteProfile;
 type PracticeProfile = MyrtePracticeProfile;
@@ -59,6 +59,13 @@ function initialView(userId: string | null): ProfileView {
   };
 }
 
+const TABS = [
+  { id: 'me', label: 'Moi' },
+  { id: 'why', label: 'Mon pourquoi' },
+  { id: 'pace', label: 'Mon rythme' },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
+
 export function ProfilePage() {
   const { user, session } = useAuth();
   return (
@@ -67,17 +74,19 @@ export function ProfilePage() {
 }
 
 function ScopedProfilePage() {
-  const navigate = useNavigate();
   const { user, session: authSession } = useAuth();
   const userId = user?.id ?? null;
   const [stored, setStored] = useState<ProfileView>(() => initialView(null));
   const [reload, setReload] = useState(0);
+  const [tab, setTab] = useState<TabId>('me');
+  const [pace, setPace] = useState({ min: '', normal: '' });
   const lifecycleRef = useRef(0);
   const activeUserRef = useRef(userId);
   activeUserRef.current = userId;
   const actionLockRef = useRef(false);
   const authRef = useRef(authSession);
   authRef.current = authSession;
+  const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
   const state = visibleAccountState(stored, userId, initialView(userId));
   const { profile, practice, changes, reviewEnabled, formRevision, loading, busy, error, status } =
     state;
@@ -117,6 +126,11 @@ function ScopedProfilePage() {
       const nextProfile = requireOwnProfile(profileResult.data, owner);
       const nextPractice = requireOwnPracticeProfile(practiceResult.data, owner);
       const nextChanges = requirePracticeChanges(changesResult.data);
+      if (lifecycleRef.current === lifecycle && activeUserRef.current === owner)
+        setPace({
+          min: String(nextPractice.realistic_min_sessions_per_week),
+          normal: String(nextPractice.normal_sessions_per_week),
+        });
       commit(owner, lifecycle, (previous) => ({
         ...previous,
         profile: nextProfile,
@@ -179,15 +193,25 @@ function ScopedProfilePage() {
     event.preventDefault();
     if (!userId || !profile || !practice || loading || busy || actionLockRef.current) return;
     const form = new FormData(event.currentTarget);
-    const min = Number(form.get('realisticMin'));
-    const normal = Number(form.get('normalRhythm'));
-    if (min > normal) {
+    // Les trois volets partagent un seul envoi : on ouvre celui qui contient l'erreur.
+    const problem = profileProblem({
+      displayName: String(form.get('displayName') ?? ''),
+      socialHandle: String(form.get('socialHandle') ?? ''),
+      min: pace.min,
+      normal: pace.normal,
+      reviewTime: reviewEnabled ? String(form.get('reviewTime') ?? '') : null,
+    });
+    if (problem) {
+      setTab(problem.tab);
       commit(userId, lifecycleRef.current, (previous) => ({
         ...previous,
-        error: 'Le minimum réaliste ne peut pas dépasser le rythme normal.',
+        status: null,
+        error: problem.message,
       }));
       return;
     }
+    const min = Number(pace.min);
+    const normal = Number(pace.normal);
     const owner = userId;
     const lifecycle = lifecycleRef.current;
     const token = authSession?.access_token;
@@ -254,169 +278,148 @@ function ScopedProfilePage() {
     }
   }
 
-  async function onSignOut() {
-    if (!userId || busy || actionLockRef.current) return;
-    const owner = userId;
-    const lifecycle = lifecycleRef.current;
-    const token = authSession?.access_token;
-    if (!token) return;
-    actionLockRef.current = true;
-    commit(owner, lifecycle, (previous) => ({
-      ...previous,
-      busy: true,
-      error: null,
-      status: null,
-    }));
-
-    try {
-      // Fail closed when the local loss estimate cannot be read.
-      const risk = await getLocalDataRisk(owner);
-      if (!(await stillCurrent(owner, lifecycle, token))) return;
-      if (risk.draftCount > 0 || risk.unsyncedCount > 0) {
-        const warning = `Ce navigateur contient ${risk.draftCount} brouillon(s) et ${risk.unsyncedCount} saisie(s) non synchronisée(s). La déconnexion les effacera de cet appareil, même si elles n'ont jamais atteint le serveur. Voulez-vous vraiment vous déconnecter ? Vous pouvez d'abord télécharger vos saisies locales depuis « Mes données ».`;
-        if (!window.confirm(warning)) {
-          commit(owner, lifecycle, (previous) => ({
-            ...previous,
-            status: 'Déconnexion annulée. Vos saisies locales ont été conservées.',
-          }));
-          return;
-        }
-      }
-      if (!(await stillCurrent(owner, lifecycle, token))) return;
-      const pushCleanup = await detachBrowserPushForSignOut();
-      if (!(await stillCurrent(owner, lifecycle, token))) return;
-      const result = await signOut(supabase);
-      if (lifecycleRef.current !== lifecycle || activeUserRef.current !== owner) return;
-      if (result.error) {
-        commit(owner, lifecycle, (previous) => ({
-          ...previous,
-          error: publicErrorMessage(result.error, 'profile'),
-          status:
-            !pushCleanup.remoteRevoked || !pushCleanup.browserUnsubscribed
-              ? 'La déconnexion a échoué, mais Myrte a tenté de détacher les notifications de cet appareil.'
-              : null,
-        }));
-        return;
-      }
-      navigate('/connexion', { replace: true });
-    } catch (cause) {
-      commit(owner, lifecycle, (previous) => ({
-        ...previous,
-        error: publicErrorMessage(cause, 'profile'),
-      }));
-    } finally {
-      if (lifecycleRef.current === lifecycle) actionLockRef.current = false;
-      commit(owner, lifecycle, (previous) => ({ ...previous, busy: false }));
-    }
-  }
-
   if (loading) return <LoadingState label="Chargement du profil…" />;
   if (error && (!profile || !practice))
     return (
-      <section>
-        <h1>Profil et repères</h1>
+      <section className="ak-page">
+        <h1 className="h1">Profil et repères</h1>
         <p role="alert">{error}</p>
-        <button type="button" onClick={() => setReload((previous) => previous + 1)}>
+        <button
+          type="button"
+          className="btn soft"
+          onClick={() => setReload((previous) => previous + 1)}
+        >
           Réessayer le chargement du profil
         </button>
       </section>
     );
   if (!profile || !practice) return <p role="status">Profil indisponible pour le moment.</p>;
 
+  function onTabKey(event: React.KeyboardEvent, index: number) {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = TABS[(index + step + TABS.length) % TABS.length]!.id;
+    setTab(next);
+    tabRefs.current[next]?.focus();
+  }
+  const panel = (id: TabId) => ({
+    id: `profile-panel-${id}`,
+    role: 'tabpanel',
+    'aria-labelledby': `profile-tab-${id}`,
+    className: 'ak-panel',
+    hidden: tab !== id,
+  });
+
   return (
-    <section aria-labelledby="profile-title">
-      <h1 id="profile-title">Profil et repères</h1>
-      <p>
-        Ces valeurs restent vos propres repères. Les modifier n’est pas présenté comme une
-        progression ou une régression.
-      </p>
+    <section className="ak-page" aria-labelledby="profile-title">
+      <h1 id="profile-title" className="h1">
+        Profil et repères
+      </h1>
+      <div className="ak-tabs" role="tablist" aria-label="Volets du profil">
+        {TABS.map((item, index) => (
+          <button
+            key={item.id}
+            ref={(node) => {
+              tabRefs.current[item.id] = node;
+            }}
+            type="button"
+            role="tab"
+            id={`profile-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls={`profile-panel-${item.id}`}
+            tabIndex={tab === item.id ? 0 : -1}
+            onClick={() => setTab(item.id)}
+            onKeyDown={(event) => onTabKey(event, index)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
       {status ? <p role="status">{status}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
-      <form key={formRevision} onSubmit={onSubmit} aria-busy={busy}>
-        <h2>Profil</h2>
-        <p>
-          <label>
-            Nom ou pseudo{' '}
-            <input name="displayName" defaultValue={profile.display_name} required maxLength={80} />
-          </label>
-        </p>
-        <p>
-          <label>
-            Identifiant social{' '}
+      <form key={formRevision} className="ak-form" onSubmit={onSubmit} aria-busy={busy} noValidate>
+        <div {...panel('me')}>
+          <div className="ak-field">
+            <label htmlFor="profile-name">Nom ou pseudo</label>
             <input
+              id="profile-name"
+              name="displayName"
+              defaultValue={profile.display_name}
+              required
+              maxLength={80}
+            />
+          </div>
+          <div className="ak-field">
+            <label htmlFor="profile-handle">Identifiant social</label>
+            <input
+              id="profile-handle"
               name="socialHandle"
               defaultValue={profile.social_handle ?? ''}
-              minLength={3}
               maxLength={30}
-              pattern="[A-Za-z0-9_-]+"
+              autoCapitalize="none"
+              aria-describedby="profile-handle-hint"
             />
-          </label>
-        </p>
-        <p>
-          <label>
-            Situation actuelle{' '}
-            <select name="currentSituation" defaultValue={practice.current_situation}>
-              <option value="starting">Je commence</option>
-              <option value="restarting">Je reprends</option>
-              <option value="irregular">Ma pratique est irrégulière</option>
-              <option value="stable">Ma pratique est plutôt stable</option>
-              <option value="other">Autre</option>
+            <p className="ak-fine" id="profile-handle-hint">
+              Pour que vos proches vous retrouvent dans le Cercle.
+            </p>
+          </div>
+          <div className="ak-field">
+            <label htmlFor="profile-situation">Situation actuelle</label>
+            <select
+              id="profile-situation"
+              name="currentSituation"
+              defaultValue={practice.current_situation}
+            >
+              {SITUATIONS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
             </select>
-          </label>
-        </p>
-        <h2>Pourquoi et objectif</h2>
-        <p>
-          <label>
-            Pourquoi personnel{' '}
+          </div>
+        </div>
+        <div {...panel('why')}>
+          <div className="ak-field">
+            <label htmlFor="profile-why">Pourquoi personnel</label>
             <textarea
+              id="profile-why"
               name="whyText"
-              rows={3}
+              rows={4}
               maxLength={2000}
               defaultValue={practice.why_text ?? ''}
             />
-          </label>
-        </p>
-        <p>
-          <label>
-            Objectif actuel{' '}
+          </div>
+          <div className="ak-field">
+            <label htmlFor="profile-goal">Objectif actuel</label>
             <textarea
+              id="profile-goal"
               name="goalText"
-              rows={3}
+              rows={4}
               maxLength={2000}
               defaultValue={practice.goal_text ?? ''}
             />
-          </label>
-        </p>
-        <h2>Rythme</h2>
-        <p>
-          <label>
-            Minimum réaliste{' '}
-            <input
-              name="realisticMin"
-              type="number"
-              min={0}
-              max={21}
-              defaultValue={practice.realistic_min_sessions_per_week}
-              required
-            />
-          </label>
-        </p>
-        <p>
-          <label>
-            Rythme normal{' '}
-            <input
-              name="normalRhythm"
-              type="number"
-              min={0}
-              max={21}
-              defaultValue={practice.normal_sessions_per_week}
-              required
-            />
-          </label>
-        </p>
-        <h2>Bilan hebdomadaire</h2>
-        <p>
-          <label>
+          </div>
+        </div>
+        <div {...panel('pace')}>
+          <RhythmField
+            name="realisticMin"
+            what="minimum"
+            label="Minimum réaliste"
+            hint="Séances tenues même une semaine chargée."
+            value={pace.min}
+            onChange={(min) => setPace((previous) => ({ ...previous, min }))}
+          />
+          <RhythmField
+            name="normalRhythm"
+            what="normal"
+            label="Rythme normal"
+            hint="Séances visées une semaine ordinaire."
+            value={pace.normal}
+            onChange={(normal) => setPace((previous) => ({ ...previous, normal }))}
+          />
+          <label className="ak-switch">
+            <span>Définir un moment habituel pour mon bilan</span>
             <input
               type="checkbox"
               checked={reviewEnabled}
@@ -427,16 +430,17 @@ function ScopedProfilePage() {
                     reviewEnabled: event.target.checked,
                   }));
               }}
-            />{' '}
-            Définir un moment habituel pour mon bilan
+            />
           </label>
-        </p>
-        {reviewEnabled ? (
-          <>
-            <p>
-              <label>
-                Jour{' '}
-                <select name="reviewDay" defaultValue={profile.review_day_of_week ?? 7}>
+          {reviewEnabled ? (
+            <div className="ak-pair">
+              <div className="ak-field">
+                <label htmlFor="profile-review-day">Jour</label>
+                <select
+                  id="profile-review-day"
+                  name="reviewDay"
+                  defaultValue={profile.review_day_of_week ?? 7}
+                >
                   <option value={1}>Lundi</option>
                   <option value={2}>Mardi</option>
                   <option value={3}>Mercredi</option>
@@ -445,53 +449,43 @@ function ScopedProfilePage() {
                   <option value={6}>Samedi</option>
                   <option value={7}>Dimanche</option>
                 </select>
-              </label>
-            </p>
-            <p>
-              <label>
-                Heure{' '}
+              </div>
+              <div className="ak-field">
+                <label htmlFor="profile-review-time">Heure</label>
                 <input
+                  id="profile-review-time"
                   name="reviewTime"
                   type="time"
                   defaultValue={profile.review_time_local?.slice(0, 5) ?? '18:00'}
                   required
                 />
-              </label>
-            </p>
-          </>
-        ) : null}
-        <button type="submit" disabled={busy}>
+              </div>
+            </div>
+          ) : null}
+        </div>
+        <button type="submit" className="btn now big" disabled={busy}>
           {busy ? 'Enregistrement…' : 'Enregistrer'}
         </button>
       </form>
-      <h2>Historique léger des changements</h2>
-      {changes.length === 0 ? (
-        <p>Aucun changement important enregistré.</p>
-      ) : (
-        <ul>
-          {changes.map((change) => (
-            <li key={change.id}>
-              {new Date(change.changed_at).toLocaleString('fr-FR')} — {change.field_name} modifié
-            </li>
-          ))}
-        </ul>
-      )}
-      <section aria-labelledby="session-title">
-        <h2 id="session-title">Session</h2>
-        <p>
-          La déconnexion efface les brouillons et saisies hors ligne conservés sur cet appareil.
-          Elle retire aussi, au mieux des capacités du navigateur, l’abonnement Push de cet
-          appareil.
-        </p>
-        <p>
-          <Link to="/parametres/donnees">
-            Télécharger mes saisies locales avant de me déconnecter
-          </Link>
-        </p>
-        <button type="button" disabled={busy} onClick={() => void onSignOut()}>
-          Se déconnecter
-        </button>
-      </section>
+      {changes.length > 0 ? (
+        <details className="more-details">
+          <summary>Changements récents ({changes.length})</summary>
+          <ul className="ak-changes">
+            {changes.map((change) => (
+              <li key={change.id}>
+                <span>{changeLabel(change.field_name)}</span>
+                <time dateTime={change.changed_at}>
+                  {new Date(change.changed_at).toLocaleDateString('fr-FR', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </time>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </section>
   );
 }
