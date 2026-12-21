@@ -2,6 +2,13 @@ import type { WeekBar } from './weekly-bars';
 
 const fr = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 
+const LEGEND = [
+  ['done', 'Comme prévu'],
+  ['spontaneous', 'Spontanée'],
+  ['adapted', 'Adaptée'],
+  ['cancelled', 'Annulée'],
+] as const;
+
 /** Barres empilées (pas de camembert). Chaque barre a un libellé texte : la couleur ne porte jamais seule le sens. */
 export function WeeklyBars({ bars }: { bars: WeekBar[] }) {
   const max = Math.max(1, ...bars.map((b) => b.done + b.spontaneous + b.adapted + b.cancelled));
@@ -38,10 +45,14 @@ export function WeeklyBars({ bars }: { bars: WeekBar[] }) {
           );
         })}
       </ul>
-      <p className="muted">
-        Vert : comme prévu · Bleu : spontanée · Ambre : adaptée · Corail : annulée. Les{' '}
-        {bars.length} dernières semaines.
-      </p>
+      <ul className="wk-legend" aria-label="Légende">
+        {LEGEND.map(([tone, label]) => (
+          <li key={tone}>
+            <i className={`wk-${tone}`} aria-hidden="true" />
+            {label}
+          </li>
+        ))}
+      </ul>
     </figure>
   );
 }
