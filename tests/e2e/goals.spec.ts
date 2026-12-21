@@ -28,15 +28,25 @@ test.describe('personal goals', () => {
 
     const card = page.getByRole('listitem').filter({ hasText: title });
     await expect(card).toContainText('6,5 km sur 10 km');
+    await card.getByRole('button', { name: 'Noter', exact: true }).click();
     await card.getByLabel('Où en êtes-vous aujourd’hui ?').fill('8');
     await card.getByRole('button', { name: 'Mettre à jour' }).click();
     await expect(card).toContainText('8 km sur 10 km · départ à 6,5 km');
 
+    await card.getByRole('button', { name: 'Noter', exact: true }).click();
     await card.getByRole('button', { name: 'Mettre de côté' }).click();
     await page.getByText(/Atteints ou mis de côté/).click();
-    page.once('dialog', (dialog) => dialog.accept());
+    // Supprimer se rattrape pendant 5 secondes, sans fenêtre de confirmation.
     await card.getByRole('button', { name: 'Supprimer' }).click();
-    await expect(page.getByRole('status')).toContainText('est supprimé');
+    await expect(card).toHaveCount(0);
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await page.getByText(/Atteints ou mis de côté/).click();
+    await expect(card).toBeVisible();
+    const deleted = page.waitForResponse((response) => response.url().includes('delete_my_goal'));
+    await card.getByRole('button', { name: 'Supprimer' }).click();
+    // Le délai est en pause tant que le pointeur survole le message : on l'écarte.
+    await page.mouse.move(0, 0);
+    expect((await deleted).ok()).toBe(true);
     await expect(card).toHaveCount(0);
   });
 });

@@ -6,6 +6,8 @@ import { signInWithPassword } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 
+import { isEmailNotConfirmed, isExpiredLinkHash } from '../auth/confirmation';
+import { ResendConfirmation } from '../auth/ResendConfirmation';
 import { safePostAuthDestination } from '../auth/redirect';
 
 type LocationState = { from?: string };
@@ -18,6 +20,9 @@ export function SignInPage() {
   const [pending, setPending] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState<'unconfirmed' | 'expired' | null>(() =>
+    isExpiredLinkHash(location.hash) ? 'expired' : null,
+  );
   const [emailError, setEmailError] = useState<string | undefined>();
   const [passwordError, setPasswordError] = useState<string | undefined>();
 
@@ -43,6 +48,10 @@ export function SignInPage() {
     try {
       const result = await signInWithPassword(supabase, parsed.data);
       if (result.error) {
+        if (isEmailNotConfirmed(result.error)) {
+          setConfirm('unconfirmed');
+          return;
+        }
         setError('Connexion impossible. Vérifiez votre adresse et votre mot de passe.');
         return;
       }
@@ -58,8 +67,20 @@ export function SignInPage() {
     <div className="ak-gate">
       <header className="ak-gate-head">
         <h1 id="signin-title">Connexion</h1>
-        <p>Bon retour. Retrouvez votre semaine.</p>
+        {confirm ? null : <p>Bon retour. Retrouvez votre semaine.</p>}
       </header>
+      {confirm === 'expired' ? (
+        <InlineNotice tone="error">
+          Ce lien de confirmation a expiré ou a déjà servi. Si votre adresse est déjà confirmée,
+          connectez-vous. Sinon, saisissez votre adresse et demandez un nouvel e-mail.
+        </InlineNotice>
+      ) : null}
+      {confirm === 'unconfirmed' ? (
+        <InlineNotice tone="error">
+          Votre adresse e-mail n’est pas encore confirmée. Ouvrez le lien reçu par e-mail, ou
+          demandez-en un nouveau.
+        </InlineNotice>
+      ) : null}
       <form onSubmit={onSubmit} noValidate aria-labelledby="signin-title">
         <FormGroup>
           <TextFieldRow
@@ -87,6 +108,7 @@ export function SignInPage() {
           {pending ? 'Connexion…' : 'Se connecter'}
         </ActionButton>
       </form>
+      {confirm ? <ResendConfirmation email={email} /> : null}
       <nav className="ak-gate-links" aria-label="Autres options">
         <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
         <p className="ak-gate-or">Pas encore de compte ?</p>

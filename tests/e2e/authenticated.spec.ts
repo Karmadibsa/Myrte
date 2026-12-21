@@ -95,11 +95,15 @@ test.describe('authenticated product shell', () => {
       '/suivi/bilans',
       '/suivi/tendances',
       '/cercle',
+      '/reglages',
+      '/objectifs',
       '/profil',
       '/parametres/activites',
       '/parametres/confidentialite',
       '/parametres/notifications',
       '/parametres/donnees',
+      '/parametres/affichage',
+      '/aide',
       '/etude',
     ]) {
       await page.goto(route);
@@ -191,7 +195,7 @@ test.describe('authenticated product shell', () => {
       db.close();
     });
 
-    await page.goto('/profil');
+    await page.goto('/reglages');
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion$/);

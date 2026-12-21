@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { signUpSchema } from '@myrte/domain';
 import { signUpWithPassword } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
+import { ResendConfirmation } from '../auth/ResendConfirmation';
 import { safePostAuthDestination } from '../auth/redirect';
 import { supabase } from '../lib/supabase';
 import { appUrl } from '../lib/base-path';
@@ -78,6 +79,7 @@ export function SignUpPage() {
         <Link className="btn now big wide" to="/connexion" state={{ from: destination }}>
           Se connecter
         </Link>
+        <ResendConfirmation email={email} waitFirst />
       </div>
     );
 

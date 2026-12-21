@@ -59,7 +59,7 @@ test.describe('mixed BroadcastChannel capabilities across tabs', () => {
       db.close();
     });
 
-    await page.goto('/profil');
+    await page.goto('/reglages');
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion$/);
 

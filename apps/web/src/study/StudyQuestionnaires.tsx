@@ -29,52 +29,58 @@ export function StudyQuestionnaires() {
 
   const due = data?.due ?? null;
   return (
-    <>
-      <h2>Questionnaires</h2>
+    <section className="ak-block" aria-labelledby="study-forms-title">
+      <h2 id="study-forms-title" className="h3">
+        Questionnaires
+      </h2>
       {phase === 'loading' ? <p>Chargement des questionnaires…</p> : null}
       {error ? (
-        <div>
+        <div className="ak-stack">
           <p>{error}</p>
-          <button type="button" onClick={retry}>
+          <button type="button" className="btn soft" onClick={retry}>
             Recharger les questionnaires
           </button>
         </div>
       ) : null}
       {due ? (
-        <aside aria-labelledby="study-due-title">
-          <h3 id="study-due-title">{QUESTIONNAIRE_LABEL[due.kind].title}</h3>
+        <section className="ak-card" aria-labelledby="study-due-title">
+          <h3 id="study-due-title" className="h2">
+            {QUESTIONNAIRE_LABEL[due.kind].title}
+          </h3>
           <p>
             {QUESTIONNAIRE_LABEL[due.kind].duration} · possible jusqu’au{' '}
             {formatStudyDay(due.available_until)}
             {due.deferred ? ' · rappel prévu demain' : ''}
           </p>
           {actionError ? <p role="alert">{actionError}</p> : null}
-          <Link className="btn now" to="/etude/questionnaire">
+          <Link className="btn now big" to="/etude/questionnaire">
             Répondre au questionnaire
           </Link>
           {due.can_defer ? (
             <button
               type="button"
-              className="quiet"
+              className="btn line"
               disabled={busy}
               onClick={() => void onDefer(due.milestone)}
             >
               Me le rappeler demain
             </button>
           ) : null}
-        </aside>
+        </section>
       ) : null}
       {data && !due ? <p>Aucun questionnaire à remplir pour le moment.</p> : null}
       {data && data.completed.length > 0 ? (
-        <ul className="raw-list study-done">
+        <ul className="ak-list">
           {data.completed.map((row) => (
-            <li key={row.milestone}>
-              {QUESTIONNAIRE_LABEL[row.kind].title}, envoyé le{' '}
-              {new Date(row.submitted_at).toLocaleDateString('fr-FR')}
+            <li key={row.milestone} className="ak-row">
+              <span>
+                {QUESTIONNAIRE_LABEL[row.kind].title}
+                <small>Envoyé le {new Date(row.submitted_at).toLocaleDateString('fr-FR')}</small>
+              </span>
             </li>
           ))}
         </ul>
       ) : null}
-    </>
+    </section>
   );
 }

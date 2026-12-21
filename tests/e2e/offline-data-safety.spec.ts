@@ -82,7 +82,7 @@ test.describe('preventing silent local data loss', () => {
     await page.goto('/semaine');
     await insertSyntheticLocalRow(page, 'draft');
 
-    await page.goto('/profil');
+    await page.goto('/reglages');
     page.once('dialog', async (dialog) => {
       expect(dialog.message()).toContain('1 brouillon(s)');
       expect(dialog.message()).toContain('les effacera');
@@ -90,7 +90,7 @@ test.describe('preventing silent local data loss', () => {
     });
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page.getByRole('status')).toContainText('Déconnexion annulée');
-    await expect(page).toHaveURL(/\/profil$/);
+    await expect(page).toHaveURL(/\/reglages$/);
 
     // Explicit consent to the existing purge behavior after an opportunity
     // to export through /parametres/donnees.

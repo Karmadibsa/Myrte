@@ -1,4 +1,4 @@
-import { LoadingState } from '@myrte/ui';
+import { BookOpenIcon, LoadingState, SendIcon } from '@myrte/ui';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useBlocker } from 'react-router';
 import { submitMyQuestionnaire } from '@myrte/database';
@@ -86,33 +86,46 @@ export function StudyQuestionnairePage() {
 
   if (sent)
     return (
-      <section aria-labelledby="questionnaire-title">
-        <h1 id="questionnaire-title">Merci</h1>
-        <p role="status">Vos réponses sont bien enregistrées.</p>
-        <p>
-          <Link to="/accueil">Retourner à l’accueil</Link>
-        </p>
+      <section className="ak-gate" aria-labelledby="questionnaire-title">
+        <header className="ak-gate-head">
+          <span className="ak-gate-ic" aria-hidden="true">
+            <SendIcon size={26} />
+          </span>
+          <h1 id="questionnaire-title" className="h1">
+            Merci
+          </h1>
+          <p role="status" className="ak-plain">
+            Vos réponses sont bien enregistrées.
+          </p>
+        </header>
+        <Link className="btn now big wide" to="/accueil">
+          Retourner à l’accueil
+        </Link>
       </section>
     );
   if (phase === 'loading') return <LoadingState label="Chargement du questionnaire…" />;
   if (error || !data)
     return (
-      <section aria-labelledby="questionnaire-title">
-        <h1 id="questionnaire-title">Questionnaire</h1>
+      <section className="ak-page" aria-labelledby="questionnaire-title">
+        <h1 id="questionnaire-title" className="h1">
+          Questionnaire
+        </h1>
         <p role="alert">{error}</p>
-        <button type="button" onClick={retry}>
+        <button type="button" className="btn soft" onClick={retry}>
           Réessayer le chargement du questionnaire
         </button>
       </section>
     );
   if (!due || !data.targets)
     return (
-      <section aria-labelledby="questionnaire-title">
-        <h1 id="questionnaire-title">Questionnaire</h1>
+      <section className="ak-page" aria-labelledby="questionnaire-title">
+        <h1 id="questionnaire-title" className="h1">
+          Questionnaire
+        </h1>
         <p>Aucun questionnaire à remplir pour le moment.</p>
-        <p>
-          <Link to="/etude">Retourner à l’espace Étude</Link>
-        </p>
+        <Link className="btn soft" to="/etude">
+          Retourner à l’espace Étude
+        </Link>
       </section>
     );
 
@@ -206,24 +219,27 @@ export function StudyQuestionnairePage() {
 
   if (!page)
     return (
-      <section className="q-screen q-intro" aria-labelledby="questionnaire-title">
-        <div className="q-body">
-          <h1 id="questionnaire-title" ref={titleRef} tabIndex={-1}>
+      <section className="ak-gate ak-quiz-intro" aria-labelledby="questionnaire-title">
+        <header className="ak-gate-head">
+          <span className="ak-gate-ic" aria-hidden="true">
+            <BookOpenIcon size={26} />
+          </span>
+          <h1 id="questionnaire-title" className="h1" ref={titleRef} tabIndex={-1}>
             {label.title}
           </h1>
           <p>
             {count} questions courtes sur {pages.length} écrans · {label.duration}. Presque tout se
             fait en touchant une réponse ou en faisant glisser un curseur.
           </p>
-          <p>{NEUTRAL_NOTE}</p>
-        </div>
-        <div className="q-foot">
-          <div className="q-actions">
-            <button type="button" className="btn now" onClick={() => show({ ...draft, index: 0 })}>
-              Commencer
-            </button>
-          </div>
-        </div>
+        </header>
+        <p className="ak-gate-note">{NEUTRAL_NOTE}</p>
+        <button
+          type="button"
+          className="btn now big wide"
+          onClick={() => show({ ...draft, index: 0 })}
+        >
+          Commencer
+        </button>
       </section>
     );
 
@@ -232,7 +248,7 @@ export function StudyQuestionnairePage() {
   );
   const single = page.questions.length === 1 && !page.title;
   return (
-    <form className="q-screen" onSubmit={onSubmit} noValidate aria-labelledby="q-question">
+    <form className="q-screen ak-quiz" onSubmit={onSubmit} noValidate aria-labelledby="q-question">
       <div className="q-progress">
         <div>
           <span>{page.section}</span>
