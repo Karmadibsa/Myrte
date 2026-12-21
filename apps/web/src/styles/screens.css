@@ -767,7 +767,8 @@
 }
 
 .ak-page .sk-node:focus-visible {
-  outline: none;
+  /* Le repère visible est sur .sk-hit ; ce contour reste pour les modes à contraste forcé. */
+  outline: 2px solid transparent;
 }
 
 .ak-page .sk-node:focus-visible .sk-hit {
