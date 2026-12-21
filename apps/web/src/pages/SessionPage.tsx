@@ -31,6 +31,7 @@ function intentOf(state: unknown): Intent {
   return intent === 'done' || intent === 'planb' ? intent : null;
 }
 import {
+  addMySessionMeasures,
   getReasonCatalog,
   getSession,
   getSessionDetail,
@@ -38,6 +39,7 @@ import {
   recordSessionResult,
   setMySessionCompany,
   type SessionCompany,
+  type SessionMeasures,
 } from '@myrte/database';
 import {
   DAY_CONDITIONS,
@@ -46,6 +48,7 @@ import {
   type RecordSessionResultInput,
 } from '@myrte/domain';
 import { CompanyPills } from '../session/CompanyPills';
+import { MeasuresAfterResult } from '../session/MeasuresAfterResult';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionResultReceipt } from '../lib/session-result-receipt';
@@ -64,7 +67,11 @@ import {
   removeDraftGuarded,
   saveDraftGuarded,
 } from '../offline/drafts';
-import { isOfflineMutationIdentityCollision, queueOfflineMutation } from '../offline/mutations';
+import {
+  addMeasuresToQueuedResult,
+  isOfflineMutationIdentityCollision,
+  queueOfflineMutation,
+} from '../offline/mutations';
 import { getUnsettledSessionResultStatus } from '../offline/session-result-queue';
 import type { OfflineMutationStatus } from '../offline/drafts';
 import {
@@ -155,6 +162,10 @@ function AccountSessionPage() {
   const [session, setSession] = useState<SessionRow | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [quickSubmit, setQuickSubmit] = useState(false);
+  // « Fait comme prévu » enregistre en un geste ; le ressenti se propose juste après.
+  const [oneTap, setOneTap] = useState(false);
+  const [afterResult, setAfterResult] = useState<{ clientRequestId: string } | null>(null);
+  const [measuresAdded, setMeasuresAdded] = useState(false);
   const [detail, setDetail] = useState<SessionDetail | null>(null);
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -487,6 +498,9 @@ function AccountSessionPage() {
     setQueueStatus(null);
     setFallbackInput(null);
     setReceiptStatus(null);
+    setOneTap(false);
+    setAfterResult(null);
+    setMeasuresAdded(false);
     setSession(null);
     setDetail(null);
     setLoading(true);
@@ -778,6 +792,7 @@ function AccountSessionPage() {
           );
           return;
         }
+        if (oneTap) setAfterResult({ clientRequestId: input.clientRequestId });
         setQueueStatus('pending');
         setQueued(true);
         setSaved(false);
@@ -859,6 +874,7 @@ function AccountSessionPage() {
       setQueued(false);
       setQueueStatus(null);
       setSaved(true);
+      if (oneTap) setAfterResult({ clientRequestId: input.clientRequestId });
       await loadSession(session.id, owner);
     } catch (cause) {
       if (currentUserRef.current === owner) {
@@ -881,6 +897,38 @@ function AccountSessionPage() {
       remoteDispatchRef.current = false;
       submitLockRef.current = false;
       if (currentUserRef.current === owner) setBusy(false);
+    }
+  }
+
+  async function addMeasures(measures: SessionMeasures): Promise<string | null> {
+    const owner = user?.id;
+    const token = authSession?.access_token;
+    if (!session || !afterResult || !owner || !token) return 'Connexion requise.';
+    const targetId = session.id;
+    try {
+      if (!(await sameSession(owner, token))) return 'Connexion requise.';
+      // D'abord la file de l'appareil : un résultat pas encore parti se complète sur place.
+      const local = await addMeasuresToQueuedResult(
+        supabase,
+        { ownerId: owner, accessToken: token },
+        { sessionId: targetId, clientRequestId: afterResult.clientRequestId },
+        measures,
+      );
+      if (local === 'unavailable') {
+        // Rejouable sans risque : le serveur ne remplit que les champs vides.
+        const result = await addMySessionMeasures(supabase, targetId, measures);
+        if (!(await sameSession(owner, token))) return 'Connexion requise.';
+        if (result.error)
+          return (result.error.message ?? '').includes('measures_window_closed')
+            ? 'Le délai d’une heure pour compléter cette séance est passé. La séance reste enregistrée.'
+            : 'Ces réponses n’ont pas pu être ajoutées. La séance, elle, est bien enregistrée. Vous pouvez réessayer.';
+      }
+      setAfterResult(null);
+      setMeasuresAdded(true);
+      if (local === 'unavailable') await loadSession(targetId, owner);
+      return null;
+    } catch {
+      return 'Ces réponses n’ont pas pu être ajoutées. La séance, elle, est bien enregistrée. Vous pouvez réessayer.';
     }
   }
 
@@ -1035,6 +1083,21 @@ function AccountSessionPage() {
           />
           {detail.activity_label}
         </h1>
+        {afterResult &&
+        (detail.feeling_score === null ||
+          detail.actual_duration_minutes === null ||
+          detail.actual_distance_meters === null) ? (
+          <MeasuresAfterResult
+            missing={{
+              feeling: detail.feeling_score === null,
+              duration: detail.actual_duration_minutes === null,
+              distance: detail.actual_distance_meters === null,
+            }}
+            onSave={addMeasures}
+            onSkip={() => setAfterResult(null)}
+          />
+        ) : null}
+        {measuresAdded ? <p role="status">Vos réponses sont ajoutées à la séance.</p> : null}
         {error ? <p role="alert">{error}</p> : null}
         {hasCompletedSessionDraft ? (
           <div>
@@ -1155,6 +1218,8 @@ function AccountSessionPage() {
   const chosen = statusChosen || (draft !== null && draft.status !== 'completed_as_planned');
   // Le reste n'apparaît qu'une fois la réponse donnée, ou si des repères sont déjà saisis.
   const answered = chosen || !quickShown;
+  // En un geste, le formulaire ne se déplie pas pendant l'envoi : la suite arrive juste après.
+  const oneTapSettling = oneTap && (busy || quickSubmit || queued);
   const detailsShown =
     answered ||
     (draft !== null &&
@@ -1194,6 +1259,7 @@ function AccountSessionPage() {
             if (!draft) return;
             setStatusChosen(true);
             setStatusError(false);
+            setOneTap(true);
             editDraft({ status: 'completed_as_planned' });
             setQuickSubmit(true);
           }}
@@ -1271,6 +1337,18 @@ function AccountSessionPage() {
         </div>
       ) : null}
 
+      {queued && afterResult && draft ? (
+        <MeasuresAfterResult
+          missing={{
+            feeling: draft.feeling === '',
+            duration: draft.actualDuration === '',
+            distance: draft.actualDistance === '',
+          }}
+          onSave={addMeasures}
+          onSkip={() => setAfterResult(null)}
+        />
+      ) : null}
+      {measuresAdded ? <p role="status">Vos réponses sont ajoutées à la séance.</p> : null}
       {queued ? (
         <div>
           <p role="status">
@@ -1335,8 +1413,15 @@ function AccountSessionPage() {
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
 
-      {draft && !planBFocused ? (
-        <form ref={formRef} className="ak-form" onSubmit={onSubmit} aria-busy={busy}>
+      {oneTapSettling && busy ? <LoadingState label="Enregistrement de la séance…" /> : null}
+      {draft && !planBFocused && !(oneTap && queued) ? (
+        <form
+          ref={formRef}
+          className="ak-form"
+          onSubmit={onSubmit}
+          aria-busy={busy}
+          hidden={oneTapSettling}
+        >
           <fieldset className="ak-outcomes" disabled={locked}>
             <legend>{quickShown && !chosen ? 'Ou bien' : 'Votre réponse'}</legend>
             {statusError ? (
@@ -1360,6 +1445,7 @@ function AccountSessionPage() {
                   onChange={(event) => {
                     setStatusChosen(true);
                     setStatusError(false);
+                    setOneTap(false);
                     // Au doigt ou à la souris, la liste se replie sur la réponse. Au clavier,
                     // les flèches parcourent les réponses : elle reste ouverte.
                     const { nativeEvent } = event;
@@ -1441,8 +1527,8 @@ function AccountSessionPage() {
               </p>
             </fieldset>
           ) : null}
-          {/* Toujours visible : le ressenti et la durée se donnent aussi avant « Fait comme prévu ». */}
-          {draft.status !== 'cancelled' && draft.status !== 'moved' ? (
+          {/* Avant toute réponse, rien à remplir : après « Fait comme prévu », les repères sont proposés. */}
+          {detailsShown && draft.status !== 'cancelled' && draft.status !== 'moved' ? (
             <>
               <h2 className="h3">Quelques repères, si vous voulez</h2>
               <div className="ak-pair">

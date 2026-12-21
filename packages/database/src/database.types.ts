@@ -1930,6 +1930,15 @@ export type Database = {
           was_moved: boolean;
         }[];
       };
+      add_my_session_measures: {
+        Args: {
+          p_session_id: string;
+          p_feeling_score?: number | null;
+          p_actual_duration_minutes?: number | null;
+          p_actual_distance_meters?: number | null;
+        };
+        Returns: undefined;
+      };
       set_my_session_company: {
         Args: {
           p_session_id: string;

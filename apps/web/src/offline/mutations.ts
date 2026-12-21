@@ -4,6 +4,7 @@ import {
   createSpontaneousSession,
   recordSessionResult,
   submitWeeklyReview,
+  type SessionMeasures,
 } from '@myrte/database';
 import {
   createPlannedSessionSchema,
@@ -45,6 +46,7 @@ import {
 } from './queue-action-guard';
 import { assertNoOtherQueuedSessionResult } from './queue-preflight-integrity';
 import { notifyLocalQueueChanged } from './queue-events';
+import { withAddedMeasures } from './session-measures';
 import { interruptedReplayReviewUpdate } from './interrupted-replay';
 import {
   invalidQueuedMutationUpdate,
@@ -498,6 +500,40 @@ export async function queueOfflineMutation(
     throw new Error('offline_mutation_session_changed');
   }
   return stored;
+}
+
+/**
+ * Complète un résultat encore en attente, sans créer de seconde requête. « unavailable » : la
+ * requête est partie ou a disparu de la file, c'est alors au serveur de compléter la séance.
+ */
+export async function addMeasuresToQueuedResult(
+  client: SupabaseClient,
+  scope: ReplayAuthScope,
+  target: { sessionId: string; clientRequestId: string },
+  measures: SessionMeasures,
+): Promise<'added' | 'unavailable'> {
+  const generation = currentLocalPrivacyEpoch();
+  if (!(await hasMatchingReplaySession(client, scope, generation))) {
+    throw new Error('offline_mutation_session_changed');
+  }
+  // Lecture et écriture dans la même transaction : une synchronisation ne peut pas prendre la
+  // requête entre les deux.
+  const outcome = await localDb.transaction('rw', localDb.mutations, async () => {
+    const row = await localDb.mutations.get(`record_session_result:${target.clientRequestId}`);
+    if (generation !== currentLocalPrivacyEpoch() || !isLocalPrivacyAvailable()) {
+      throw new Error('offline_mutation_cancelled_after_account_change');
+    }
+    const payload = withAddedMeasures(row, scope.ownerId, target.sessionId, measures);
+    if (!row || !payload) return 'unavailable' as const;
+    await localDb.mutations.update(row.id, {
+      payload,
+      actionRevision: crypto.randomUUID(),
+      updatedAt: new Date().toISOString(),
+    });
+    return 'added' as const;
+  });
+  if (outcome === 'added') notifyLocalQueueChanged();
+  return outcome;
 }
 
 export async function getPendingMutationCount(userId: string) {

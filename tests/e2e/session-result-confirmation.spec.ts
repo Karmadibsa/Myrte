@@ -71,7 +71,6 @@ test.describe('confirmed result when follow-up refresh fails', () => {
     await expect(
       page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' }),
     ).toBeVisible();
-    await page.getByLabel('Durée réelle (min)').fill('34');
     await page.getByRole('button', { name: 'Fait comme prévu', exact: true }).click();
 
     await expect(
