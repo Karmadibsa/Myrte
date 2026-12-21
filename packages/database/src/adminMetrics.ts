@@ -102,6 +102,7 @@ export type AdminH2Mechanism = {
   key: 'circle' | 'support' | 'outings' | 'challenges' | 'community';
   label: string;
   trace_available: boolean;
+  /** null quand l'exposition n'est pas mesurée (sorties, défi coopératif). */
   exposed: number | null;
   effective: number | null;
   motivation: Record<string, number>;
