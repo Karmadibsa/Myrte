@@ -7,16 +7,6 @@ export type DefautConnu = { ecran: string; motif: RegExp; raison: string };
 
 export const DEFAUTS_CONNUS: DefautConnu[] = [
   {
-    ecran: '/connexion',
-    motif: /^320 px/,
-    raison: 'bouton « Afficher le mot de passe » trop large à 320 px (21/12/2026)',
-  },
-  {
-    ecran: '/inscription',
-    motif: /^320 px/,
-    raison: 'bouton « Afficher le mot de passe » trop large à 320 px (21/12/2026)',
-  },
-  {
     ecran: '/suivi/historique',
     motif: /^320 px/,
     raison: 'liste et filtres trop larges à 320 px (21/12/2026)',

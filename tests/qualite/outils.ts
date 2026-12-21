@@ -42,6 +42,8 @@ export async function pret(page: Page): Promise<void> {
   await page.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'));
   await page.evaluate(async () => {
     await document.fonts.ready;
+    // Deux images : les transitions de couleur éventuelles ont alors démarré et sont attendues ici.
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
     await Promise.all(
       document
         .getAnimations()

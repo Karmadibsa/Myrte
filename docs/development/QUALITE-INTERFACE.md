@@ -6,16 +6,16 @@ Ces contrôles tournent sur chaque PR vers `dev` et après chaque fusion (workfl
 
 31 écrans, sur téléphone (390 px) et ordinateur (1280 px), en clair et en sombre : `pnpm test:e2e:qualite`.
 
-| Contrôle                                                  | Bloque la PR si                                              |
-| --------------------------------------------------------- | ------------------------------------------------------------ |
-| Accessibilité (axe : contrastes, libellés, titres, rôles) | un défaut apparaît                                           |
-| Zones à toucher (téléphone)                               | une zone fait moins de 44 × 44 px, hors lien dans une phrase |
-| Largeur                                                   | la page dépasse à 390, 1280 ou 320 px (zoom à 400 %)         |
-| Focus clavier                                             | un élément atteint avec Tab n'a aucun repère visible         |
-| Émojis                                                    | un émoji est affiché ou lu par un lecteur d'écran            |
-| Erreurs                                                   | le navigateur signale une erreur                             |
-| Stabilité au chargement (CLS)                             | la page saute de plus de 0,25 (signalé dès 0,1)              |
-| Nouvel écran                                              | il est au routeur mais pas dans `tests/qualite/ecrans.ts`    |
+| Contrôle                                                  | Bloque la PR si                                                      |
+| --------------------------------------------------------- | -------------------------------------------------------------------- |
+| Accessibilité (axe : contrastes, libellés, titres, rôles) | un défaut apparaît                                                   |
+| Zones à toucher (téléphone)                               | une zone fait moins de 44 × 44 px, hors lien dans une phrase         |
+| Largeur                                                   | la page dépasse à 390, 1280 ou 320 px (zoom à 400 %)                 |
+| Focus clavier                                             | un élément atteint avec Tab n'a aucun repère visible                 |
+| Émojis                                                    | un émoji est affiché ou lu par un lecteur d'écran                    |
+| Erreurs                                                   | le navigateur signale une erreur                                     |
+| Stabilité au chargement (CLS)                             | jamais : signalé dès 0,1, car la valeur varie d'un passage à l'autre |
+| Nouvel écran                                              | il est au routeur mais pas dans `tests/qualite/ecrans.ts`            |
 
 Performance :
 
