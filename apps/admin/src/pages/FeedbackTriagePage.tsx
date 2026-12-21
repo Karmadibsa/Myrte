@@ -15,6 +15,7 @@ import {
   type AdminRequestScope,
 } from '../auth/admin-request-scope';
 import { useAdminRead } from '../auth/useAdminRead';
+import { Page, ReadState } from '../ui/Page';
 import { supabase } from '../lib/supabase';
 import {
   FEEDBACK_FILTER_OPTIONS,
@@ -125,133 +126,132 @@ export function FeedbackTriagePage() {
   }
 
   return (
-    <section aria-labelledby="feedback-triage-title">
-      <h1 id="feedback-triage-title">Retours testeurs</h1>
-      <p>
-        Bugs et idées envoyés depuis Myrte Web, sans identifiant personnel ni compte utilisateur
-        exposé.
-      </p>
+    <Page
+      id="feedback-triage-title"
+      title="Retours testeurs"
+      lead="Les bugs et les idées envoyés depuis l’appli, sans identifiant personnel."
+    >
+      <section aria-label="File des retours">
+        {phase === 'ready' ? (
+          <dl className="facts" aria-label="Résumé des retours affichés">
+            <div>
+              <dt>Ouverts</dt>
+              <dd>{counts.open}</dd>
+            </div>
+            <div>
+              <dt>Bugs</dt>
+              <dd>{counts.bugs}</dd>
+            </div>
+            <div>
+              <dt>Idées</dt>
+              <dd>{counts.ideas}</dd>
+            </div>
+            <div>
+              <dt>Affichés</dt>
+              <dd>{counts.total}</dd>
+            </div>
+          </dl>
+        ) : null}
 
-      {phase === 'ready' ? (
-        <dl className="admin-kpi-grid" aria-label="Résumé des retours affichés">
-          <div className="admin-kpi-card">
-            <dt>Ouverts</dt>
-            <dd>{counts.open}</dd>
-          </div>
-          <div className="admin-kpi-card">
-            <dt>Bugs</dt>
-            <dd>{counts.bugs}</dd>
-          </div>
-          <div className="admin-kpi-card">
-            <dt>Idées</dt>
-            <dd>{counts.ideas}</dd>
-          </div>
-          <div className="admin-kpi-card">
-            <dt>Affichés</dt>
-            <dd>{counts.total}</dd>
-          </div>
-        </dl>
-      ) : null}
-
-      <div className="admin-filter-row" role="group" aria-label="Filtrer par statut">
-        {FEEDBACK_FILTER_OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            className={filter === option.value ? 'btn admin-pill active' : 'btn line admin-pill'}
-            aria-pressed={filter === option.value}
-            onClick={() => setFilter(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-
-      {mutationError ? <p role="alert">{mutationError}</p> : null}
-      {statusMessage ? <p role="status">{statusMessage}</p> : null}
-      {phase === 'loading' ? <p role="status">Chargement des retours…</p> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{readError ?? 'Impossible de charger les retours testeurs.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
+        <div className="admin-filter-row" role="group" aria-label="Filtrer par statut">
+          {FEEDBACK_FILTER_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={filter === option.value ? 'btn admin-pill active' : 'btn line admin-pill'}
+              aria-pressed={filter === option.value}
+              onClick={() => setFilter(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
-      ) : null}
 
-      {phase === 'ready' && reports.length === 0 ? (
-        <p>Aucun retour dans cette file pour le moment.</p>
-      ) : null}
+        {mutationError ? <p role="alert">{mutationError}</p> : null}
+        {statusMessage ? <p role="status">{statusMessage}</p> : null}
+        <ReadState
+          phase={phase}
+          error={readError}
+          onRetry={retry}
+          loading="Chargement des retours…"
+          failed="Impossible de charger les retours testeurs."
+          lines={3}
+        />
 
-      {phase === 'ready' && reports.length > 0 ? (
-        <ul className="admin-feedback-list">
-          {reports.map((report) => {
-            const busy = busyId === report.id;
-            return (
-              <li key={report.id} className="admin-feedback-item">
-                <div className="admin-feedback-meta">
-                  <span className={`admin-badge kind-${report.kind}`}>
-                    {report.kind === 'bug' ? 'Bug' : 'Idée'}
-                  </span>
-                  <span className="admin-badge">{FEEDBACK_SEVERITY_LABELS[report.severity]}</span>
-                  <span className="admin-badge">{FEEDBACK_STATUS_LABELS[report.status]}</span>
-                  <span className="admin-feedback-route">
-                    {report.category} · <code>{report.route_path}</code>
-                  </span>
-                  <span className="admin-feedback-date">
-                    {new Date(report.created_at).toLocaleString('fr-FR')}
-                  </span>
-                </div>
+        {phase === 'ready' && reports.length === 0 ? (
+          <p>Aucun retour dans cette file pour le moment.</p>
+        ) : null}
 
-                <p className="admin-feedback-summary">{report.summary}</p>
+        {phase === 'ready' && reports.length > 0 ? (
+          <ul className="admin-feedback-list">
+            {reports.map((report) => {
+              const busy = busyId === report.id;
+              return (
+                <li key={report.id} className="admin-feedback-item">
+                  <div className="admin-feedback-meta">
+                    <span className={`admin-badge kind-${report.kind}`}>
+                      {report.kind === 'bug' ? 'Bug' : 'Idée'}
+                    </span>
+                    <span className="admin-badge">{FEEDBACK_SEVERITY_LABELS[report.severity]}</span>
+                    <span className="admin-badge">{FEEDBACK_STATUS_LABELS[report.status]}</span>
+                    <span className="admin-feedback-route">
+                      {report.category} · <code>{report.route_path}</code>
+                    </span>
+                    <span className="admin-feedback-date">
+                      {new Date(report.created_at).toLocaleString('fr-FR')}
+                    </span>
+                  </div>
 
-                <div className="admin-feedback-actions">
-                  {report.status !== 'triaged' ? (
-                    <button
-                      type="button"
-                      className="btn line admin-action-btn"
-                      disabled={busy || busyId !== null}
-                      onClick={() => void updateStatus(report.id, 'triaged')}
-                    >
-                      Passer en cours
-                    </button>
-                  ) : null}
-                  {report.status !== 'resolved' ? (
-                    <button
-                      type="button"
-                      className="btn now admin-action-btn"
-                      disabled={busy || busyId !== null}
-                      onClick={() => void updateStatus(report.id, 'resolved')}
-                    >
-                      Marquer résolu
-                    </button>
-                  ) : null}
-                  {report.status !== 'wontfix' ? (
-                    <button
-                      type="button"
-                      className="btn line admin-action-btn"
-                      disabled={busy || busyId !== null}
-                      onClick={() => void updateStatus(report.id, 'wontfix')}
-                    >
-                      Écarter
-                    </button>
-                  ) : null}
-                  {report.status !== 'new' ? (
-                    <button
-                      type="button"
-                      className="btn line admin-action-btn"
-                      disabled={busy || busyId !== null}
-                      onClick={() => void updateStatus(report.id, 'new')}
-                    >
-                      Rouvrir
-                    </button>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-    </section>
+                  <p className="admin-feedback-summary">{report.summary}</p>
+
+                  <div className="admin-feedback-actions">
+                    {report.status !== 'triaged' ? (
+                      <button
+                        type="button"
+                        className="btn line admin-action-btn"
+                        disabled={busy || busyId !== null}
+                        onClick={() => void updateStatus(report.id, 'triaged')}
+                      >
+                        Passer en cours
+                      </button>
+                    ) : null}
+                    {report.status !== 'resolved' ? (
+                      <button
+                        type="button"
+                        className="btn line admin-action-btn"
+                        disabled={busy || busyId !== null}
+                        onClick={() => void updateStatus(report.id, 'resolved')}
+                      >
+                        Marquer résolu
+                      </button>
+                    ) : null}
+                    {report.status !== 'wontfix' ? (
+                      <button
+                        type="button"
+                        className="btn line admin-action-btn"
+                        disabled={busy || busyId !== null}
+                        onClick={() => void updateStatus(report.id, 'wontfix')}
+                      >
+                        Écarter
+                      </button>
+                    ) : null}
+                    {report.status !== 'new' ? (
+                      <button
+                        type="button"
+                        className="btn line admin-action-btn"
+                        disabled={busy || busyId !== null}
+                        onClick={() => void updateStatus(report.id, 'new')}
+                      >
+                        Rouvrir
+                      </button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </section>
+    </Page>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { funnelRetention, h1ReasonFr, parseFunnel, parseH1, parseH2 } from './admin-research-view';
+import { h1Reading, h1ReasonFr, parseFunnel, parseH1, parseH2 } from './admin-research-view';
 
 describe('admin research view helpers', () => {
   it('rejects malformed payloads', () => {
@@ -8,11 +8,18 @@ describe('admin research view helpers', () => {
     expect(() => parseH2([])).toThrow('admin_h2_payload_invalid');
   });
 
-  it('computes retention between funnel steps', () => {
-    const steps = [{ count: 10 }, { count: 8 }, { count: 0 }];
-    expect(funnelRetention(steps, 0)).toBeNull();
-    expect(funnelRetention(steps, 1)).toBe(80);
-    expect(funnelRetention(steps, 2)).toBe(0);
+  it('reads the H1 verdict: majority needed, missing cases, still provisional', () => {
+    const counts = { favorable: 2, unfavorable: 1, mixed: 3, not_evaluable: 1, pending: 4 };
+    expect(h1Reading({ counts, evaluable: 6 })).toMatchObject({
+      majority: 4,
+      missingCases: 0,
+      provisional: true,
+    });
+    expect(h1Reading({ counts: { ...counts, pending: 0 }, evaluable: 3 })).toMatchObject({
+      majority: 2,
+      missingCases: 2,
+      provisional: false,
+    });
   });
 
   it('explains a divergence for a mixed case', () => {
@@ -30,7 +37,7 @@ describe('admin research view helpers', () => {
     expect(text).toContain('Divergence');
   });
 
-  it('explains a favorable case with its scores', () => {
+  it('explains a favorable case with its traces', () => {
     const text = h1ReasonFr({
       participant_code: 'P02',
       category: 'favorable',
@@ -42,7 +49,6 @@ describe('admin research view helpers', () => {
       d2: 'adjusted',
       d3: true,
     });
-    expect(text).toContain('C2a 4/5');
-    expect(text).toContain('ajustement tracé');
+    expect(text).toBe('Imprévu rencontré, ajustement tracé.');
   });
 });

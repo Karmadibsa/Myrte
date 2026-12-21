@@ -1,9 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { createBrowserRouter, Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { signOut } from '@myrte/database';
-import { MoonIcon, MyrteFlower, SunIcon } from '@myrte/ui';
+import {
+  AwardIcon,
+  CalendarCheckIcon,
+  ChevronDownIcon,
+  ClockIcon,
+  CompassIcon,
+  DownloadIcon,
+  FilterIcon,
+  HeartHandshakeIcon,
+  LogOutIcon,
+  MessageSquareIcon,
+  MonitorIcon,
+  MoonIcon,
+  MyrteFlower,
+  ShieldCheckIcon,
+  SlidersIcon,
+  SunIcon,
+  TargetIcon,
+  TrendingUpIcon,
+  UsersIcon,
+  XIcon,
+} from '@myrte/ui';
 import { IS_DEMO, supabase } from '../lib/supabase';
 import { useAdminTheme } from './useAdminTheme';
+import { Page } from '../ui/Page';
 import { AdminAal2Gate, AdminRoleGate, useAdminRoles } from '../auth/AdminAal2Gate';
 import { SignInPage } from '../pages/SignInPage';
 import { MfaPage } from '../pages/MfaPage';
@@ -30,37 +52,45 @@ function RoleAwareHome() {
 }
 
 type NavAccess = 'all' | 'researcher' | 'any' | 'technical';
-const navGroups: ReadonlyArray<{
-  title: string;
-  items: ReadonlyArray<{ to: string; label: string; access: NavAccess }>;
-}> = [
+type NavItem = {
+  to: string;
+  label: string;
+  access: NavAccess;
+  Icon: (props: { className?: string; size?: number }) => JSX.Element;
+};
+const navGroups: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }> = [
   {
-    title: 'Pilotage',
+    title: 'Suivre',
     items: [
-      { to: '/', label: 'Accueil', access: 'all' },
-      { to: '/participants', label: 'Participants', access: 'researcher' },
-      { to: '/entonnoir', label: 'Entonnoir', access: 'researcher' },
-      { to: '/liste-attente', label: 'Liste d’attente', access: 'researcher' },
+      { to: '/', label: 'Accueil', access: 'all', Icon: CompassIcon },
+      { to: '/participants', label: 'Participants', access: 'researcher', Icon: UsersIcon },
+      { to: '/entonnoir', label: 'Entonnoir', access: 'researcher', Icon: FilterIcon },
+      { to: '/etude', label: 'Entretiens', access: 'researcher', Icon: CalendarCheckIcon },
     ],
   },
   {
-    title: 'Analyse',
+    title: 'Comprendre',
     items: [
-      { to: '/parcours', label: 'Parcours', access: 'researcher' },
-      { to: '/h1', label: 'H1', access: 'researcher' },
-      { to: '/h2', label: 'H2', access: 'researcher' },
-      { to: '/defis', label: 'Défis', access: 'researcher' },
-      { to: '/exports', label: 'Exports', access: 'researcher' },
+      { to: '/h1', label: 'H1 · Imprévus', access: 'researcher', Icon: TargetIcon },
+      {
+        to: '/h2',
+        label: 'H2 · Soutien social',
+        access: 'researcher',
+        Icon: HeartHandshakeIcon,
+      },
+      { to: '/parcours', label: 'Du prévu au réel', access: 'researcher', Icon: TrendingUpIcon },
+      { to: '/exports', label: 'Exports', access: 'researcher', Icon: DownloadIcon },
     ],
   },
   {
-    title: 'Gestion',
+    title: 'Gérer',
     items: [
-      { to: '/etude', label: 'Étude', access: 'researcher' },
-      { to: '/moderation', label: 'Modération', access: 'researcher' },
-      { to: '/retours', label: 'Retours', access: 'any' },
-      { to: '/technique', label: 'Technique', access: 'technical' },
-      { to: '/parametres', label: 'Paramètres', access: 'all' },
+      { to: '/liste-attente', label: 'Liste d’attente', access: 'researcher', Icon: ClockIcon },
+      { to: '/moderation', label: 'Modération', access: 'researcher', Icon: ShieldCheckIcon },
+      { to: '/defis', label: 'Défis', access: 'researcher', Icon: AwardIcon },
+      { to: '/retours', label: 'Retours', access: 'any', Icon: MessageSquareIcon },
+      { to: '/technique', label: 'Technique', access: 'technical', Icon: MonitorIcon },
+      { to: '/parametres', label: 'Paramètres', access: 'all', Icon: SlidersIcon },
     ],
   },
 ];
@@ -72,8 +102,22 @@ function Shell() {
   const { theme, toggle } = useAdminTheme();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const researcher = roles.includes('researcher_admin');
   const technical = roles.includes('technical_admin');
+
+  useEffect(() => setMenuOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   async function onSignOut() {
     if (signingOut) return;
@@ -94,10 +138,23 @@ function Shell() {
     }
   }
 
-  const navLinkClass = (to: string): string | undefined =>
-    location.pathname === to || (to !== '/' && location.pathname.startsWith(`${to}/`))
-      ? 'is-active'
-      : undefined;
+  const isCurrent = (to: string): boolean =>
+    location.pathname === to || (to !== '/' && location.pathname.startsWith(`${to}/`));
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) =>
+          item.access === 'all' ||
+          (item.access === 'researcher' && researcher) ||
+          (item.access === 'any' && (researcher || technical)) ||
+          (item.access === 'technical' && technical),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+  const currentLabel = visibleGroups
+    .flatMap((group) => group.items)
+    .find((item) => isCurrent(item.to))?.label;
 
   return (
     <div className="mv admin-shell" data-theme={theme}>
@@ -105,89 +162,108 @@ function Shell() {
         Aller au contenu principal
       </a>
       {IS_DEMO ? (
-        <p className="demo-banner" role="note">
-          <strong>Données fictives.</strong> Aucune donnée réelle ; les actions ne sont pas
-          conservées.
-        </p>
+        <aside className="demo-banner" aria-label="Démonstration">
+          <strong>Données fictives.</strong> Rien n’est enregistré.
+        </aside>
       ) : null}
-      <header className="admin-top">
-        <Link to="/" className="admin-brand">
-          <MyrteFlower size={30} />
-          <span>
-            Myrte <small>Administration</small>
-          </span>
-        </Link>
-        <nav className="admin-nav" aria-label="Administration Myrte">
-          {navGroups
-            .map((group) => ({
-              ...group,
-              items: group.items.filter(
-                (item) =>
-                  item.access === 'all' ||
-                  (item.access === 'researcher' && researcher) ||
-                  (item.access === 'any' && (researcher || technical)) ||
-                  (item.access === 'technical' && technical),
-              ),
-            }))
-            .filter((group) => group.items.length > 0)
-            .map((group) => (
-              <div
-                key={group.title}
-                className="admin-nav-group"
-                role="group"
-                aria-label={group.title}
+      <div className="admin-frame">
+        <header className="admin-side" data-open={menuOpen}>
+          <div className="admin-side-head">
+            <Link to="/" className="admin-brand">
+              <MyrteFlower size={30} />
+              <span>
+                Myrte <small>Administration</small>
+              </span>
+            </Link>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="btn line admin-menu-btn"
+              aria-expanded={menuOpen}
+              aria-controls="admin-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span className="admin-menu-current">{currentLabel ?? 'Menu'}</span>
+              <span className="sr-only">
+                {menuOpen ? ' : fermer le menu' : ' : ouvrir le menu'}
+              </span>
+              {menuOpen ? (
+                <XIcon className="ic" size={18} />
+              ) : (
+                <ChevronDownIcon className="ic" size={18} />
+              )}
+            </button>
+          </div>
+          <div id="admin-menu" className="admin-menu">
+            <nav className="admin-nav" aria-label="Administration Myrte">
+              {visibleGroups.map((group) => (
+                <div
+                  key={group.title}
+                  className="admin-nav-group"
+                  role="group"
+                  aria-label={group.title}
+                >
+                  <span className="admin-nav-title" aria-hidden="true">
+                    {group.title}
+                  </span>
+                  {group.items.map(({ to, label, Icon }) => (
+                    <Link
+                      key={to}
+                      to={to}
+                      className={isCurrent(to) ? 'is-active' : undefined}
+                      aria-current={isCurrent(to) ? 'page' : undefined}
+                      viewTransition
+                    >
+                      <Icon className="ic" size={18} />
+                      {label}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </nav>
+            <div className="admin-side-foot">
+              <button type="button" className="admin-foot-btn" onClick={toggle}>
+                {theme === 'dark' ? (
+                  <SunIcon className="ic" size={18} />
+                ) : (
+                  <MoonIcon className="ic" size={18} />
+                )}
+                {theme === 'dark' ? 'Thème clair' : 'Thème sombre'}
+              </button>
+              <button
+                type="button"
+                className="admin-foot-btn"
+                onClick={() => void onSignOut()}
+                disabled={signingOut}
               >
-                <span className="admin-nav-title" aria-hidden="true">
-                  {group.title}
-                </span>
-                {group.items.map((item) => (
-                  <Link key={item.to} to={item.to} className={navLinkClass(item.to)} viewTransition>
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            ))}
-        </nav>
-        <div className="admin-top-actions">
-          <button
-            type="button"
-            className="iconbtn"
-            onClick={toggle}
-            aria-label={theme === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre'}
-          >
-            {theme === 'dark' ? (
-              <SunIcon className="ic" size={18} />
-            ) : (
-              <MoonIcon className="ic" size={18} />
-            )}
-          </button>
-          <button
-            type="button"
-            className="btn line"
-            onClick={() => void onSignOut()}
-            disabled={signingOut}
-          >
-            {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
-          </button>
-        </div>
-      </header>
-      <main id="main-content" className="admin-main">
-        {signOutError ? <p role="alert">{signOutError}</p> : null}
-        <div key={location.pathname} className="m-rise admin-page">
-          <Outlet />
-        </div>
-      </main>
+                <LogOutIcon className="ic" size={18} />
+                {signingOut ? 'Déconnexion…' : 'Se déconnecter'}
+              </button>
+            </div>
+          </div>
+        </header>
+        <main id="main-content" className="admin-main">
+          {signOutError ? <p role="alert">{signOutError}</p> : null}
+          <div key={location.pathname} className="m-rise admin-page">
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
 
 function NotFoundPage() {
   return (
-    <section aria-labelledby="admin-not-found-title">
-      <h1 id="admin-not-found-title">Page introuvable</h1>
-      <p>Cette adresse ne correspond à aucune page de l’administration Myrte.</p>
-      <Link to="/">Retourner à l’accueil de l’administration</Link>
-    </section>
+    <Page
+      id="admin-not-found-title"
+      title="Page introuvable"
+      lead="Cette adresse ne correspond à aucune page de l’administration Myrte."
+    >
+      <p>
+        <Link to="/">Retourner à l’accueil de l’administration</Link>
+      </p>
+    </Page>
   );
 }
 

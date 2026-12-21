@@ -11,6 +11,8 @@ import {
   type AdminPlatformActivity,
 } from '@myrte/database';
 import { publicErrorMessage } from '@myrte/domain';
+import { Page, ReadState, TableWrap } from '../ui/Page';
+import { Badge } from '../ui/StatusBits';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import { announceMutation, useMutationListener } from '../lib/mutation-bus';
@@ -102,69 +104,100 @@ export function ModerationPage() {
   }
 
   return (
-    <section aria-labelledby="moderation-title">
-      <h1 id="moderation-title">Modération et inscriptions</h1>
-      <p>
-        <strong>Décision liée :</strong> intervenir sur un problème précis (demande ou invitation à
-        annuler) ou ouvrir et fermer les inscriptions. Les identités sont des pseudonymes (P01,
-        U-xxxxxx), sans classement ni score ; chaque action est journalisée.
-      </p>
-      {phase === 'loading' ? <p role="status">Chargement…</p> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{error ?? 'Impossible de charger la modération.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
+    <Page
+      id="moderation-title"
+      title="Modération et inscriptions"
+      lead="Ouvrir ou fermer les entrées, et intervenir sur un problème précis. Pseudonymes uniquement, chaque action est journalisée."
+    >
+      <ReadState
+        phase={phase}
+        error={error}
+        onRetry={retry}
+        loading="Chargement de la modération…"
+        failed="Impossible de charger la modération."
+        lines={3}
+      />
       {actionError ? <p role="alert">{actionError}</p> : null}
       {phase === 'ready' && data ? (
         <>
-          <section aria-labelledby="enroll-title">
-            <h2 id="enroll-title">Inscriptions à l’étude</h2>
-            <p>
-              {data.activity.enrollment_open ? 'Ouvertes' : 'Fermées'} ·{' '}
-              {data.activity.participants} participants sur {data.activity.max_participants} places.
-              Fermer n’affecte ni les comptes existants ni les invitations déjà acceptées.
-            </p>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() =>
-                void run(() => setAdminEnrollmentOpen(supabase, !data.activity.enrollment_open))
-              }
-            >
-              {data.activity.enrollment_open
-                ? 'Fermer les inscriptions'
-                : 'Ouvrir les inscriptions'}
-            </button>
-          </section>
+          <div className="split">
+            <section aria-labelledby="enroll-title">
+              <div className="section-head">
+                <h2 id="enroll-title">Inscriptions à l’étude</h2>
+                <Badge tone={data.activity.enrollment_open ? 'done' : 'rest'}>
+                  {data.activity.enrollment_open ? 'Ouvertes' : 'Fermées'}
+                </Badge>
+              </div>
+              <p>
+                {data.activity.participants} participants sur {data.activity.max_participants}{' '}
+                places. Fermer ne change rien pour les comptes existants ni les invitations déjà
+                acceptées.
+              </p>
+              <button
+                className="btn line"
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void run(() => setAdminEnrollmentOpen(supabase, !data.activity.enrollment_open))
+                }
+              >
+                {data.activity.enrollment_open
+                  ? 'Fermer les inscriptions'
+                  : 'Ouvrir les inscriptions'}
+              </button>
+            </section>
 
-          <section aria-labelledby="signup-title">
-            <h2 id="signup-title">Création de compte (application)</h2>
-            <p>
-              {data.signupOpen ? 'Ouverte' : 'Fermée'}. Fermée : plus aucun nouveau compte, y
-              compris par lien d’invitation ; les comptes existants ne changent pas. Le crochet «
-              Before User Created » de Supabase doit être activé une fois dans le tableau de bord.
-            </p>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void run(() => setAdminAccountSignupOpen(supabase, !data.signupOpen))}
-            >
-              {data.signupOpen ? 'Fermer la création de compte' : 'Rouvrir la création de compte'}
-            </button>
-          </section>
+            <section aria-labelledby="signup-title">
+              <div className="section-head">
+                <h2 id="signup-title">Création de compte</h2>
+                <Badge tone={data.signupOpen ? 'done' : 'rest'}>
+                  {data.signupOpen ? 'Ouverte' : 'Fermée'}
+                </Badge>
+              </div>
+              <p>
+                Fermée, plus aucun compte ne se crée, même par lien d’invitation. Les comptes
+                existants ne changent pas.
+              </p>
+              <details>
+                <summary>Réglage Supabase nécessaire</summary>
+                <p>
+                  Le crochet « Before User Created » doit être activé une fois dans le tableau de
+                  bord Supabase, sinon ce bouton reste sans effet.
+                </p>
+              </details>
+              <button
+                className="btn line"
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void run(() => setAdminAccountSignupOpen(supabase, !data.signupOpen))
+                }
+              >
+                {data.signupOpen ? 'Fermer la création de compte' : 'Rouvrir la création de compte'}
+              </button>
+            </section>
+          </div>
 
           <section aria-labelledby="activity-title">
             <h2 id="activity-title">Activité sociale</h2>
-            <ul>
-              <li>Demandes d’ami en attente : {data.activity.friend_requests_pending}</li>
-              <li>Demandes d’ami sur 24 h : {data.activity.friend_requests_24h}</li>
-              <li>Invitations actives : {data.activity.invites_active}</li>
-              <li>Encouragements sur 24 h : {data.activity.encouragements_24h}</li>
-            </ul>
+            <dl className="facts">
+              <div>
+                <dt>Demandes d’ami en attente</dt>
+                <dd>{data.activity.friend_requests_pending}</dd>
+              </div>
+              <div>
+                <dt>Demandes d’ami sur 24 h</dt>
+                <dd>{data.activity.friend_requests_24h}</dd>
+              </div>
+              <div>
+                <dt>Invitations actives</dt>
+                <dd>{data.activity.invites_active}</dd>
+              </div>
+              <div>
+                <dt>Encouragements sur 24 h</dt>
+                <dd>{data.activity.encouragements_24h}</dd>
+              </div>
+            </dl>
             {data.activity.to_review.length === 0 ? (
               <p>Aucune activité inhabituelle sur 24 h.</p>
             ) : (
@@ -186,92 +219,104 @@ export function ModerationPage() {
             )}
           </section>
 
-          <section aria-labelledby="requests-title">
-            <h2 id="requests-title">Demandes d’ami en attente</h2>
-            {data.pending.friend_requests.length === 0 ? (
-              <p>Aucune demande en attente.</p>
-            ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>De</th>
-                    <th>Vers</th>
-                    <th>Depuis</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.pending.friend_requests
-                    .filter((r) => !removing.has(r.id))
-                    .map((r) => (
-                      <tr key={r.id}>
-                        <td>{r.from}</td>
-                        <td>{r.to}</td>
-                        <td>{new Date(r.created_at).toLocaleString('fr-FR')}</td>
-                        <td>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              removeWithUndo(r.id, 'Demande d’ami annulée', () =>
-                                cancelAdminFriendRequest(supabase, r.id),
-                              )
-                            }
-                          >
-                            Annuler la demande
-                          </button>
-                        </td>
+          <div className="split">
+            <section aria-labelledby="requests-title">
+              <h2 id="requests-title">Demandes d’ami en attente</h2>
+              {data.pending.friend_requests.length === 0 ? (
+                <p>Aucune demande en attente.</p>
+              ) : (
+                <TableWrap label="Tableau des demandes d’ami">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>De</th>
+                        <th>Vers</th>
+                        <th>Depuis</th>
+                        <th>
+                          <span className="sr-only">Action</span>
+                        </th>
                       </tr>
-                    ))}
-                </tbody>
-              </table>
-            )}
-          </section>
+                    </thead>
+                    <tbody>
+                      {data.pending.friend_requests
+                        .filter((r) => !removing.has(r.id))
+                        .map((r) => (
+                          <tr key={r.id}>
+                            <td>{r.from}</td>
+                            <td>{r.to}</td>
+                            <td>{new Date(r.created_at).toLocaleDateString('fr-FR')}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn line"
+                                onClick={() =>
+                                  removeWithUndo(r.id, 'Demande d’ami annulée', () =>
+                                    cancelAdminFriendRequest(supabase, r.id),
+                                  )
+                                }
+                              >
+                                Annuler
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              )}
+            </section>
 
-          <section aria-labelledby="invites-title">
-            <h2 id="invites-title">Invitations actives</h2>
-            {data.pending.invitations.length === 0 ? (
-              <p>Aucune invitation active.</p>
-            ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Créée par</th>
-                    <th>Utilisations</th>
-                    <th>Expire</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.pending.invitations
-                    .filter((t) => !removing.has(t.id))
-                    .map((t) => (
-                      <tr key={t.id}>
-                        <td>{t.creator}</td>
-                        <td>
-                          {t.used_count} / {t.max_uses}
-                        </td>
-                        <td>{new Date(t.expires_at).toLocaleDateString('fr-FR')}</td>
-                        <td>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              removeWithUndo(t.id, 'Invitation révoquée', () =>
-                                revokeAdminInvitation(supabase, t.id),
-                              )
-                            }
-                          >
-                            Révoquer l’invitation
-                          </button>
-                        </td>
+            <section aria-labelledby="invites-title">
+              <h2 id="invites-title">Invitations actives</h2>
+              {data.pending.invitations.length === 0 ? (
+                <p>Aucune invitation active.</p>
+              ) : (
+                <TableWrap label="Tableau des invitations">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Créée par</th>
+                        <th>Utilisations</th>
+                        <th>Expire</th>
+                        <th>
+                          <span className="sr-only">Action</span>
+                        </th>
                       </tr>
-                    ))}
-                </tbody>
-              </table>
-            )}
-          </section>
+                    </thead>
+                    <tbody>
+                      {data.pending.invitations
+                        .filter((t) => !removing.has(t.id))
+                        .map((t) => (
+                          <tr key={t.id}>
+                            <td>{t.creator}</td>
+                            <td>
+                              {t.used_count} / {t.max_uses}
+                            </td>
+                            <td>{new Date(t.expires_at).toLocaleDateString('fr-FR')}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn line"
+                                onClick={() =>
+                                  removeWithUndo(t.id, 'Invitation révoquée', () =>
+                                    revokeAdminInvitation(supabase, t.id),
+                                  )
+                                }
+                              >
+                                Révoquer
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              )}
+            </section>
+          </div>
         </>
       ) : null}
       <ContentModeration />
-    </section>
+    </Page>
   );
 }

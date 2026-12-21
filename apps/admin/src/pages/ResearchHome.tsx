@@ -5,26 +5,37 @@ import {
   getAdminAccountSignupOpen,
   getAdminH1Classification,
   getAdminH2Mechanisms,
+  getAdminParticipantFollowup,
   getAdminPlatformActivity,
   getAdminStudyFunnel,
   getAdminWaitlistOverview,
   type AdminH1Classification,
   type AdminH2Mechanisms,
+  type AdminParticipantFollowup,
   type AdminPlatformActivity,
   type AdminStudyFunnel,
   type AdminWaitlistOverview,
 } from '@myrte/database';
-import { AnimatedNumber, LoadingState, Reveal, flip } from '@myrte/ui';
+import { AnimatedNumber, ArrowRightIcon, ChevronRightIcon, Reveal, flip } from '@myrte/ui';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { useAdminRead } from '../auth/useAdminRead';
-import { parseFunnel, parseH1, parseH2, H1_VERDICT_LABEL } from './admin-research-view';
+import { Page, ReadState } from '../ui/Page';
+import { StackedBar } from '../ui/Bars';
+import {
+  H1_CATEGORY_LABEL,
+  H1_CATEGORY_TONE,
+  H1_VERDICT_LABEL,
+  h1Reading,
+  parseFunnel,
+  parseH1,
+  parseH2,
+} from './admin-research-view';
+import { biggestGap, funnelRows, openMilestones, parseFollowup } from './admin-followup-view';
 import {
   applyTileOrder,
-  biggestFunnelLoss,
   buildTodo,
   dataAgeLabel,
-  h1TileProgress,
   h2MechanismsWithTrace,
   moveTile,
   type HomeTileId,
@@ -39,6 +50,7 @@ type HomeData = {
   h2: Settled<AdminH2Mechanisms>;
   waitlist: Settled<AdminWaitlistOverview>;
   signup: Settled<boolean>;
+  followup: Settled<AdminParticipantFollowup>;
 };
 
 async function settle<T>(
@@ -83,10 +95,11 @@ type TileProps = {
 function Tile({ question, to, linkLabel, children }: Omit<TileProps, 'id'>) {
   return (
     <>
-      <h3 className="home-tile-q">{question}</h3>
+      <h2 className="home-tile-q">{question}</h2>
       <div className="home-tile-body">{children}</div>
       <Link to={to} className="home-tile-link" viewTransition>
         {linkLabel}
+        <ArrowRightIcon className="ic" size={16} />
       </Link>
     </>
   );
@@ -113,8 +126,14 @@ function renderTile(id: HomeTileId, d: HomeData) {
       return (
         <>
           <Big value={a.participants} suffix={`sur ${a.max_participants} places`} />
+          <StackedBar
+            size="sm"
+            label="Places occupées"
+            total={a.max_participants}
+            segments={[{ key: 'taken', label: 'Occupées', value: a.participants, tone: 'now' }]}
+          />
           <p className="home-tile-note">
-            Inscriptions {a.enrollment_open ? 'ouvertes' : 'fermées'}. n = {a.participants}.
+            Inscriptions {a.enrollment_open ? 'ouvertes' : 'fermées'}.
           </p>
         </>
       );
@@ -122,26 +141,47 @@ function renderTile(id: HomeTileId, d: HomeData) {
     case 'funnel': {
       if (!d.funnel.ok) return <Unavailable />;
       const f = d.funnel.value;
-      const loss = biggestFunnelLoss(f);
+      const rows = funnelRows(f, d.followup.ok ? d.followup.value : null);
+      const gap = rows ? biggestGap(rows) : null;
       return (
         <>
-          <Big value={f.enrolled} suffix="inscrits à l’étude" />
+          <Big value={f.enrolled} suffix="personnes suivies" />
           <p className="home-tile-note">
-            {loss
-              ? `Plus grosse perte : ${loss.label} (${loss.lost} de moins, ${loss.retention} % restent).`
-              : 'Aucune perte entre les étapes pour l’instant.'}
+            {rows === null
+              ? 'Le détail des pertes est indisponible pour le moment.'
+              : gap
+                ? `Étape la plus fragile\u00a0: ${gap.label}, ${gap.missing} ${
+                    gap.missing > 1 ? 'personnes manquent' : 'personne manque'
+                  } parmi celles qui l’ont atteinte.`
+                : 'Personne n’a manqué d’étape pour l’instant.'}
           </p>
         </>
       );
     }
     case 'h1': {
       if (!d.h1.ok) return <Unavailable />;
-      const p = h1TileProgress(d.h1.value);
+      const h1 = d.h1.value;
+      const reading = h1Reading(h1);
       return (
         <>
-          <Big value={p.value} suffix={`évaluables sur ${p.required} requis`} />
+          <p className="home-tile-verdict">{H1_VERDICT_LABEL[h1.verdict]}</p>
+          <StackedBar
+            size="sm"
+            label="Cas évaluables"
+            segments={(['favorable', 'mixed', 'unfavorable'] as const).map((key) => ({
+              key,
+              label: H1_CATEGORY_LABEL[key],
+              value: h1.counts[key] ?? 0,
+              tone: H1_CATEGORY_TONE[key],
+            }))}
+          />
           <p className="home-tile-note">
-            {H1_VERDICT_LABEL[d.h1.value.verdict]}. n = {d.h1.value.participants.length}.
+            {reading.missingCases > 0
+              ? `${reading.evaluable} cas évaluables sur 5 requis.`
+              : `${reading.favorable} ${reading.favorable > 1 ? 'favorables' : 'favorable'} sur ${reading.evaluable} évaluables, il en faut ${reading.majority}.`}
+            {reading.provisional
+              ? ` Provisoire\u00a0: ${reading.pending} ${reading.pending > 1 ? 'personnes' : 'personne'} en cours.`
+              : ''}
           </p>
         </>
       );
@@ -151,25 +191,37 @@ function renderTile(id: HomeTileId, d: HomeData) {
       const m = h2MechanismsWithTrace(d.h2.value);
       return (
         <>
-          <Big value={m.traced} suffix={`mécanismes utilisés sur ${m.total}`} />
+          <Big value={m.traced} suffix={`sur ${m.measured} mécanismes mesurés`} />
           <p className="home-tile-note">
-            {d.h2.value.cohort_size} participants, {d.h2.value.final_questionnaires} questionnaires
-            finaux.
+            {m.total > m.measured
+              ? `L’usage des ${m.total - m.measured} autres n’est pas encore compté. `
+              : ''}
+            {d.h2.value.final_questionnaires} bilans finaux reçus.
           </p>
         </>
       );
     }
     case 'todo': {
       if (!d.activity.ok || !d.waitlist.ok || !d.signup.ok) return <Unavailable />;
-      const items = buildTodo(d.activity.value, d.waitlist.value, d.signup.value);
+      const items = buildTodo(
+        d.activity.value,
+        d.waitlist.value,
+        d.signup.value,
+        d.followup.ok ? openMilestones(d.followup.value) : [],
+      );
       return items.length === 0 ? (
-        <p className="home-tile-note">Rien à traiter pour l’instant.</p>
+        <p className="home-tile-note">
+          {d.followup.ok
+            ? 'Rien à traiter pour l’instant.'
+            : 'Rien d’autre à traiter. Le suivi des questionnaires est indisponible.'}
+        </p>
       ) : (
         <ul className="home-todo">
           {items.map((item) => (
             <li key={item.key}>
               <Link to={item.to} viewTransition>
-                {item.label}
+                <span>{item.label}</span>
+                <ChevronRightIcon className="ic" size={16} />
               </Link>
             </li>
           ))}
@@ -180,30 +232,30 @@ function renderTile(id: HomeTileId, d: HomeData) {
 }
 
 const TILE_META: Record<HomeTileId, Omit<TileProps, 'id' | 'children'>> = {
-  places: {
-    question: 'Ouvrir ou fermer les inscriptions ?',
-    to: '/moderation',
-    linkLabel: 'Gérer les inscriptions',
+  todo: {
+    question: 'Que faut-il traiter maintenant ?',
+    to: '/participants',
+    linkLabel: 'Voir les participants à suivre',
+  },
+  h1: {
+    question: 'H1 : ajuster ses séances aide face aux imprévus ?',
+    to: '/h1',
+    linkLabel: 'Voir le classement',
+  },
+  h2: {
+    question: 'H2 : quels mécanismes sociaux servent ?',
+    to: '/h2',
+    linkLabel: 'Voir les mécanismes',
   },
   funnel: {
     question: 'Où perd-on des participants ?',
     to: '/entonnoir',
     linkLabel: 'Voir l’entonnoir',
   },
-  h1: {
-    question: 'A-t-on assez de monde pour conclure sur H1 ?',
-    to: '/h1',
-    linkLabel: 'Voir la classification',
-  },
-  h2: {
-    question: 'Quels mécanismes sociaux sont réellement utilisés ?',
-    to: '/h2',
-    linkLabel: 'Voir les mécanismes',
-  },
-  todo: {
-    question: 'Qu’est-ce qui demande une décision maintenant ?',
+  places: {
+    question: 'Ouvrir ou fermer les inscriptions ?',
     to: '/moderation',
-    linkLabel: 'Ouvrir la modération',
+    linkLabel: 'Gérer les inscriptions',
   },
 };
 
@@ -222,7 +274,7 @@ export function ResearchHome() {
   }, []);
 
   const load = useCallback(async (): Promise<HomeData> => {
-    const [activity, funnel, h1, h2, waitlist, signup] = await Promise.all([
+    const [activity, funnel, h1, h2, waitlist, signup, followup] = await Promise.all([
       settle(getAdminPlatformActivity(supabase), parseObject<AdminPlatformActivity>),
       settle(getAdminStudyFunnel(supabase), parseFunnel),
       settle(getAdminH1Classification(supabase), parseH1),
@@ -232,8 +284,9 @@ export function ResearchHome() {
         if (typeof v !== 'boolean') throw new Error('admin_payload_invalid');
         return v;
       }),
+      settle(getAdminParticipantFollowup(supabase), parseFollowup),
     ]);
-    return { loadedAt: new Date(), activity, funnel, h1, h2, waitlist, signup };
+    return { loadedAt: new Date(), activity, funnel, h1, h2, waitlist, signup, followup };
   }, []);
   const { phase, data, error, retry } = useAdminRead(load, 'research-home');
 
@@ -267,16 +320,19 @@ export function ResearchHome() {
   }
 
   return (
-    <section aria-labelledby="home-title" className="home">
-      <header className="home-head">
-        <h1 id="home-title">Accueil de l’étude</h1>
-        <div className="home-head-actions">
+    <Page
+      id="home-title"
+      title="Accueil de l’étude"
+      actions={
+        <>
           {phase === 'ready' && data ? (
-            <span className="home-fresh">Données {dataAgeLabel(data.loadedAt, now)}</span>
+            <span className="home-fresh">Données lues {dataAgeLabel(data.loadedAt, now)}</span>
           ) : null}
-          <button type="button" className="btn line" onClick={retry} disabled={phase === 'loading'}>
-            Actualiser
-          </button>
+          {editing ? (
+            <button type="button" className="btn soft" onClick={resetOrder}>
+              Ordre par défaut
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn line"
@@ -285,26 +341,24 @@ export function ResearchHome() {
           >
             {editing ? 'Terminer' : 'Réorganiser'}
           </button>
-          {editing ? (
-            <button type="button" className="btn line" onClick={resetOrder}>
-              Ordre par défaut
-            </button>
-          ) : null}
-        </div>
-      </header>
-      {phase === 'loading' ? <LoadingState label="Chargement de l’accueil…" lines={4} /> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{error ?? 'Impossible de charger l’accueil.'}</p>
-          <button type="button" className="btn line" onClick={retry}>
-            Réessayer
+          <button type="button" className="btn line" onClick={retry} disabled={phase === 'loading'}>
+            Actualiser
           </button>
-        </div>
-      ) : null}
+        </>
+      }
+    >
+      <ReadState
+        phase={phase}
+        error={error}
+        onRetry={retry}
+        loading="Chargement de l’accueil…"
+        failed="Impossible de charger l’accueil."
+        lines={4}
+      />
       {phase === 'ready' && data ? (
         <ul className="home-grid" ref={gridRef}>
           {order.map((id, index) => (
-            <li key={id} data-flip={id} className="home-tile">
+            <li key={id} data-flip={id} className={`home-tile is-${id}`}>
               <Reveal index={index} className="home-tile-inner">
                 <Tile {...TILE_META[id]}>{renderTile(id, data)}</Tile>
                 {editing ? (
@@ -334,9 +388,6 @@ export function ResearchHome() {
           ))}
         </ul>
       ) : null}
-      <p className="home-foot">
-        L’ordre des tuiles est personnel. Leurs définitions sont fixées par le protocole.
-      </p>
-    </section>
+    </Page>
   );
 }

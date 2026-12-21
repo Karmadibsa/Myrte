@@ -7,6 +7,7 @@ import {
   getMyAdminRoles,
   resolveAdminTechnicalEvent,
 } from '@myrte/database';
+import { Page, ReadState } from '../ui/Page';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
 import { useAuth } from '../auth/AuthProvider';
@@ -163,18 +164,20 @@ export function TechnicalPage() {
   }
 
   return (
-    <section>
-      <h1>Technique</h1>
+    <Page
+      id="technical-title"
+      title="Technique"
+      lead="L’appli et ses notifications fonctionnent-elles normalement ?"
+    >
       {mutationError ? <p role="alert">{mutationError}</p> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{readError ?? 'Impossible de lire l’état technique.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
-      {phase === 'loading' ? <p role="status">Chargement…</p> : null}
+      <ReadState
+        phase={phase}
+        error={readError}
+        onRetry={retry}
+        loading="Chargement de l’état technique…"
+        failed="Impossible de lire l’état technique."
+        lines={3}
+      />
 
       {phase === 'ready' && summary ? (
         <section aria-labelledby="technical-system-title">
@@ -204,13 +207,13 @@ export function TechnicalPage() {
             notification, ni endpoint Push.
           </p>
           <dl>
-            <dt>Jobs en attente</dt>
+            <dt>Envois en attente</dt>
             <dd>{notificationHealth.pending_count}</dd>
-            <dt>Jobs en cours</dt>
+            <dt>Envois en cours</dt>
             <dd>{notificationHealth.processing_count}</dd>
-            <dt>Jobs en retry</dt>
+            <dt>Nouvelles tentatives</dt>
             <dd>{notificationHealth.retrying_pending_count}</dd>
-            <dt>Claims bloqués &gt; 10 min</dt>
+            <dt>Bloqués depuis plus de 10 min</dt>
             <dd>{notificationHealth.stale_processing_count}</dd>
             <dt>Envoyés sur 24 h</dt>
             <dd>{notificationHealth.sent_last_24h_count}</dd>
@@ -222,7 +225,7 @@ export function TechnicalPage() {
             <dd>{notificationHealth.active_push_subscriptions_count}</dd>
             <dt>Abonnements Push révoqués</dt>
             <dd>{notificationHealth.revoked_push_subscriptions_count}</dd>
-            <dt>Retard du plus ancien job dû</dt>
+            <dt>Retard du plus ancien envoi</dt>
             <dd>{formatAge(notificationHealth.oldest_pending_age_seconds)}</dd>
           </dl>
         </section>
@@ -251,6 +254,7 @@ export function TechnicalPage() {
                     {' '}
                     <button
                       type="button"
+                      className="btn line"
                       disabled={resolvingId !== null || phase !== 'ready'}
                       onClick={() => void resolveEvent(event.event_id)}
                     >
@@ -263,6 +267,6 @@ export function TechnicalPage() {
           </ul>
         ) : null}
       </section>
-    </section>
+    </Page>
   );
 }

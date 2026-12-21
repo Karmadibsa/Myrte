@@ -1,9 +1,26 @@
 import { useCallback } from 'react';
 import { Link, useParams } from 'react-router';
-import { getAdminParticipantSummary } from '@myrte/database';
+import {
+  getAdminH1Classification,
+  getAdminParticipantFollowup,
+  getAdminParticipantSummary,
+  type AdminH1Classification,
+} from '@myrte/database';
+import { ChevronLeftIcon } from '@myrte/ui';
 import { supabase } from '../lib/supabase';
 import { requireMatchingParticipantSummary } from './admin-participant-lookup';
 import { useAdminRead } from '../auth/useAdminRead';
+import { Page, ReadState } from '../ui/Page';
+import { Badge, MilestoneCell } from '../ui/StatusBits';
+import {
+  MILESTONE_NAME,
+  followupSituation,
+  parseFollowup,
+  shortDay,
+  studyDayLabel,
+  type FollowupParticipant,
+} from './admin-followup-view';
+import { H1_CATEGORY_LABEL, H1_CATEGORY_TONE, h1ReasonFr, parseH1 } from './admin-research-view';
 
 type Summary = {
   participant_code: string;
@@ -13,87 +30,155 @@ type Summary = {
   withdrawn_at: string | null;
   study_completed_at: string | null;
   onboarding_completed_at: string | null;
-  last_structured_activity_at: string | null;
   weeks_since_enrollment: number;
   current_week_review_completed: boolean | null;
   app_version_at_entry: string;
   behavioral_data_visible: boolean;
 };
 
+type H1Entry = AdminH1Classification['participants'][number];
+type Data = { summary: Summary | null; followup: FollowupParticipant | null; h1: H1Entry | null };
+
+const day = (iso: string) => new Date(iso).toLocaleDateString('fr-FR');
+
 export function ParticipantPage() {
   const { participantCode } = useParams();
-  const load = useCallback(async (): Promise<Summary | null> => {
+  const load = useCallback(async (): Promise<Data> => {
     if (!participantCode) throw new Error('admin_participant_code_required');
-    const result = await getAdminParticipantSummary(supabase, participantCode);
-    if (result.error) throw result.error;
-    // Zero/one row and exact identifier. Never display A's details on B.
-    return requireMatchingParticipantSummary<Summary>(participantCode, result.data);
+    const [summary, followup, h1] = await Promise.all([
+      getAdminParticipantSummary(supabase, participantCode),
+      getAdminParticipantFollowup(supabase),
+      getAdminH1Classification(supabase),
+    ]);
+    if (summary.error) throw summary.error;
+    if (followup.error) throw followup.error;
+    if (h1.error) throw h1.error;
+    const own = (p: { participant_code: string }) => p.participant_code === participantCode;
+    return {
+      // Zero/one row and exact identifier. Never display A's details on B.
+      summary: requireMatchingParticipantSummary<Summary>(participantCode, summary.data),
+      followup: parseFollowup(followup.data).participants.find(own) ?? null,
+      h1: parseH1(h1.data).participants.find(own) ?? null,
+    };
   }, [participantCode]);
   const { phase, data, error, retry } = useAdminRead(load, `participant:${participantCode ?? ''}`);
+  const summary = phase === 'ready' ? (data?.summary ?? null) : null;
+  const followup = phase === 'ready' ? (data?.followup ?? null) : null;
+  const h1 = phase === 'ready' ? (data?.h1 ?? null) : null;
 
-  if (phase === 'loading') return <p role="status">Chargement du participant…</p>;
+  const state = !summary
+    ? null
+    : summary.withdrawn_at
+      ? 'Retiré de l’étude'
+      : followup
+        ? `${studyDayLabel(followup.study_day)} · ${followupSituation(followup).label}`
+        : summary.study_completed_at
+          ? 'Suivi terminé'
+          : 'Suivi des questionnaires indisponible pour cette personne';
 
   return (
-    <section>
-      <h1>Participant {participantCode}</h1>
-      <p>
-        <Link to="/participants">Retour aux participants</Link>
-      </p>
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{error ?? 'Impossible de consulter ce participant.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
-        </div>
+    <Page
+      id="participant-title"
+      title={`Participant ${participantCode ?? ''}`}
+      lead={state}
+      actions={
+        <Link to="/participants" className="btn line" viewTransition>
+          <ChevronLeftIcon className="ic" size={18} />
+          Tous les participants
+        </Link>
+      }
+    >
+      <ReadState
+        phase={phase}
+        error={error}
+        onRetry={retry}
+        loading="Chargement du participant…"
+        failed="Impossible de consulter ce participant."
+        lines={5}
+      />
+      {phase === 'ready' && !summary ? (
+        <p>Aucun participant ne porte ce code. Vérifiez l’adresse ou revenez à la liste.</p>
       ) : null}
-      {phase === 'ready' && !data ? <p>Participant introuvable.</p> : null}
-      {phase === 'ready' && data ? (
+      {summary ? (
         <>
-          <section aria-labelledby="participant-study-title">
-            <h2 id="participant-study-title">Suivi de l’étude</h2>
-            <dl>
-              <dt>Version étude</dt>
-              <dd>{data.study_version}</dd>
-              <dt>Version application à l’entrée</dt>
-              <dd>{data.app_version_at_entry}</dd>
-              <dt>Entrée</dt>
-              <dd>{new Date(data.enrolled_at).toLocaleDateString('fr-FR')}</dd>
-              <dt>Consentement vérifié</dt>
-              <dd>{data.consent_verified_at ? 'Oui' : 'Non'}</dd>
-              <dt>Semaines depuis l’entrée</dt>
-              <dd>{data.weeks_since_enrollment}</dd>
-              <dt>Statut étude</dt>
-              <dd>
-                {data.withdrawn_at ? 'Retiré' : data.study_completed_at ? 'Terminé' : 'En cours'}
-              </dd>
-            </dl>
-          </section>
-
-          <section aria-labelledby="participant-usage-title">
-            <h2 id="participant-usage-title">Données d’usage</h2>
-            {!data.behavioral_data_visible ? (
-              <p>
-                Les données d’usage de ce participant ne sont pas accessibles dans le périmètre
-                recherche actuel.
-              </p>
-            ) : (
+          {followup ? (
+            <section aria-labelledby="participant-milestones-title">
+              <h2 id="participant-milestones-title">Questionnaires</h2>
+              <ol className="milestones">
+                {followup.milestones.map((m) => (
+                  <li key={m.key} className={`milestone is-${m.state}`}>
+                    <strong>{MILESTONE_NAME[m.key]}</strong>
+                    <MilestoneCell milestone={m} />
+                    <span className="fine">
+                      Du {shortDay(m.opens_on)} au {shortDay(m.closes_on)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+          <div className="split">
+            <section aria-labelledby="participant-h1-title">
+              <h2 id="participant-h1-title">Classement H1</h2>
+              {h1 ? (
+                <>
+                  <p className="inline-row">
+                    <Badge tone={H1_CATEGORY_TONE[h1.category]}>
+                      {H1_CATEGORY_LABEL[h1.category]}
+                    </Badge>
+                    <span>{h1ReasonFr(h1)}</span>
+                  </p>
+                  {h1.c2a !== null || h1.c1 !== null || h1.d1 !== null ? (
+                    <dl>
+                      <dt>Utilité des adaptations (C2a)</dt>
+                      <dd>{h1.c2a !== null ? `${h1.c2a} / 5` : '—'}</dd>
+                      <dt>Charge de saisie (C1)</dt>
+                      <dd>{h1.c1 !== null ? `${h1.c1} / 5` : '—'}</dd>
+                      <dt>Note globale (D1)</dt>
+                      <dd>{h1.d1 !== null ? `${h1.d1} / 10` : '—'}</dd>
+                    </dl>
+                  ) : null}
+                </>
+              ) : (
+                <p>Cette personne n’entre pas dans le classement H1.</p>
+              )}
+            </section>
+            <section aria-labelledby="participant-study-title">
+              <h2 id="participant-study-title">Repères</h2>
               <dl>
-                <dt>Onboarding terminé</dt>
-                <dd>{data.onboarding_completed_at ? 'Oui' : 'Non'}</dd>
-                <dt>Dernière activité structurée</dt>
+                <dt>Entrée dans l’étude</dt>
+                <dd>{day(summary.enrolled_at)}</dd>
+                <dt>Consentement vérifié</dt>
+                <dd>{summary.consent_verified_at ? 'Oui' : 'Non'}</dd>
+                {summary.withdrawn_at ? (
+                  <>
+                    <dt>Retrait</dt>
+                    <dd>{day(summary.withdrawn_at)}</dd>
+                  </>
+                ) : null}
+                {summary.behavioral_data_visible ? (
+                  <>
+                    <dt>Prise en main terminée</dt>
+                    <dd>{summary.onboarding_completed_at ? 'Oui' : 'Non'}</dd>
+                    <dt>Bilan de cette semaine</dt>
+                    <dd>{summary.current_week_review_completed ? 'Fait' : 'Pas encore'}</dd>
+                  </>
+                ) : null}
+                <dt>Version de l’étude et de l’appli</dt>
                 <dd>
-                  {data.last_structured_activity_at
-                    ? new Date(data.last_structured_activity_at).toLocaleString('fr-FR')
-                    : 'Aucune'}
+                  {summary.study_version} · {summary.app_version_at_entry}
                 </dd>
-                <dt>Bilan de la semaine courante</dt>
-                <dd>{data.current_week_review_completed ? 'Terminé' : 'Non terminé'}</dd>
               </dl>
-            )}
-          </section>
+              {!summary.behavioral_data_visible ? (
+                <p className="fine">
+                  Données d’usage masquées : la personne s’est retirée ou a désactivé le partage
+                  pour la recherche.
+                </p>
+              ) : null}
+            </section>
+          </div>
         </>
       ) : null}
-    </section>
+    </Page>
   );
 }
