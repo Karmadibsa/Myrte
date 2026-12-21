@@ -107,7 +107,10 @@ export function StudyEnrollment({
       <li>
         Vos séances (prévu, fait, adapté, décalé, raisons, ressenti), vos bilans et vos tendances.
       </li>
-      <li>Le nombre de relations et d’encouragements de votre Cercle, jamais leur identité.</li>
+      <li>
+        Le nombre de vos relations, encouragements et appels « Coup de mou », et votre participation
+        à des sorties ou à des défis, jamais l’identité de vos proches.
+      </li>
       <li>Le jour de votre dernière visite, pour repérer une pause de 14 jours.</li>
     </ul>
   );

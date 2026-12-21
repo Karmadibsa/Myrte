@@ -29,9 +29,8 @@ export function LegalNoticePage() {
         </li>
         <li>
           <strong>Base de données et authentification :</strong> Supabase Pte. Ltd. — 65 Chulia
-          Street #38-02/03, OCBC Centre, Singapore 049513 (instance de production prévue en région
-          Union européenne — région exacte confirmée lors du provisionnement avant l’ouverture J0 ;
-          politique de confidentialité : https://supabase.com/privacy).
+          Street #38-02/03, OCBC Centre, Singapore 049513 (base hébergée dans l’Union européenne, à
+          Francfort ; politique de confidentialité : https://supabase.com/privacy).
         </li>
       </ul>
 

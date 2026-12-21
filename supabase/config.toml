@@ -29,6 +29,12 @@ max_frequency = "60s"
 otp_length = 6
 otp_expiry = 3600
 
+# Second facteur (TOTP) : obligatoire pour l'admin. Désactivé par défaut dans la CLI, donc à
+# déclarer ici : sans ces lignes, `supabase config push` fermerait l'admin en production.
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 # Interrupteur d'inscription piloté depuis l'admin (migration 0116).
 [auth.hook.before_user_created]
 enabled = true
@@ -59,3 +65,13 @@ verify_jwt = false
 [functions.purge-orphan-photos]
 # Worker serveur à serveur, authentifié par x-myrte-worker-secret (comme send-emails).
 verify_jwt = false
+
+# Production (Francfort, eu-central-1). Ces valeurs remplacent celles du haut quand la CLI vise ce
+# projet : les adresses localhost ne partent jamais en ligne. La référence du projet est publique
+# (elle figure dans l'adresse de l'API). Adapter les adresses si le domaine change.
+[remotes.production]
+project_id = "rsnbfcgzrzptopgfatsk"
+
+[remotes.production.auth]
+site_url = "https://myrte-app.axel-momper.fr/app"
+additional_redirect_urls = ["https://myrte-app.axel-momper.fr/app/**"]

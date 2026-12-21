@@ -85,12 +85,14 @@ export function PrivacyPolicyPage() {
         <strong>Netlify, Inc.</strong> (hébergement front-end, encadré par les Clauses
         Contractuelles Types de la Commission européenne et le Data Privacy Framework) et{' '}
         <strong>Supabase Pte. Ltd.</strong> (base de données PostgreSQL isolée par Row Level
-        Security et authentification ; instance de production prévue en région Union européenne,
-        région exacte confirmée avant l’ouverture J0, encadrée par le DPA art. 28). L’envoi des
-        e-mails de service (invitation, point d’étape de l’étude, ouverture des inscriptions,
-        retours) passe par <strong>Resend</strong>, prestataire établi aux États-Unis ; l’accord de
-        sous-traitance et les garanties de transfert sont vérifiés avant l’ouverture. Les adresses
-        et le contenu de ces e-mails sont effacés de notre file dès l’envoi.
+        Security et authentification ; base hébergée dans l’Union européenne, à Francfort, encadrée
+        par le DPA art. 28). L’envoi de tous les e-mails (confirmation d’adresse, mot de passe
+        oublié, invitation, point d’étape de l’étude, ouverture des inscriptions, retours) passe par{' '}
+        <strong>Resend</strong> (Plus Five Five, Inc.), qui conserve aux États-Unis l’adresse, le
+        contenu et la trace d’envoi pendant 30 jours, sous Clauses Contractuelles Types. Les
+        adresses et le contenu de ces e-mails sont effacés de notre propre file dès l’envoi. La base
+        Supabase reste dans la région européenne choisie ; des journaux techniques, ou un accès du
+        support à notre demande, peuvent être traités hors de cette région, sous les mêmes clauses.
       </p>
 
       <h2>4. Stockage local et traceurs</h2>
