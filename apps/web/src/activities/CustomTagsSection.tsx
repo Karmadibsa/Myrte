@@ -134,11 +134,11 @@ export function CustomTagsSection() {
   }
 
   return (
-    <section className="tags-section" aria-labelledby="custom-tags-title">
-      <h2 id="custom-tags-title">Mes tags personnels</h2>
-      <p className="muted">
-        Créez vos propres repères (ex. : en douceur, avant le travail, genou sensible) avec vos
-        propres mots. Ils restent privés sur votre compte.
+    <details className="more-details">
+      <summary>Mes tags personnels{tags.length > 0 ? ` (${tags.length})` : ''}</summary>
+      <p>
+        Vos propres repères, avec vos mots : en douceur, avant le travail, genou sensible. Ils
+        restent privés.
       </p>
 
       {loading ? <LoadingState label="Chargement de vos tags personnels…" /> : null}
@@ -146,65 +146,57 @@ export function CustomTagsSection() {
       {actionError ? <p role="alert">{actionError}</p> : null}
       {status ? <p role="status">{status}</p> : null}
 
-      {!loading && !loadError ? (
-        tags.length === 0 ? (
-          <p className="muted">Aucun tag personnel pour le moment.</p>
-        ) : (
-          <ul className="tags-list">
-            {tags.map((tag) => (
-              <li key={tag.id} className={`tag-chip tone-${tag.tone}`}>
-                <span>{tag.label}</span>
-                <button
-                  type="button"
-                  className="tag-del-btn"
-                  disabled={busy}
-                  aria-label={`Supprimer le tag ${tag.label}`}
-                  onClick={() => onDelete(tag)}
-                >
-                  Retirer
-                </button>
-              </li>
-            ))}
-          </ul>
-        )
+      {tags.length > 0 ? (
+        <ul className="tags-list">
+          {tags.map((tag) => (
+            <li key={tag.id} className={`tag-chip tone-${tag.tone}`}>
+              <span>{tag.label}</span>
+              <button
+                type="button"
+                className="tag-del-btn"
+                disabled={busy}
+                aria-label={`Supprimer le tag ${tag.label}`}
+                onClick={() => onDelete(tag)}
+              >
+                Retirer
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
-      <form className="tags-form" onSubmit={(event) => void onCreate(event)}>
-        <label htmlFor="custom-tag-label-input">Nom du tag personnel</label>
-        <input
-          id="custom-tag-label-input"
-          type="text"
-          maxLength={40}
-          value={label}
-          disabled={busy || loading || Boolean(loadError)}
-          onChange={(e) => setLabel(e.target.value)}
-          placeholder="Ex. : Séance du matin, Douceur"
-        />
-
-        <fieldset className="planb-fieldset">
-          <legend>Couleur du repère</legend>
-          <div className="tags-tone-row">
-            {CUSTOM_TAG_TONES.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                disabled={busy}
-                className={tone === item.value ? 'pill active' : 'pill'}
-                aria-pressed={tone === item.value}
-                onClick={() => setTone(item.value)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <div>
-          <button type="submit" disabled={busy || loading || Boolean(loadError)}>
-            {busy ? 'Enregistrement…' : 'Ajouter le tag'}
-          </button>
+      <form className="ak-form" onSubmit={(event) => void onCreate(event)}>
+        <div className="ak-field">
+          <label htmlFor="custom-tag-label-input">Nom du tag personnel</label>
+          <input
+            id="custom-tag-label-input"
+            type="text"
+            maxLength={40}
+            value={label}
+            disabled={busy || loading || Boolean(loadError)}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder="Ex. : Séance du matin"
+          />
         </div>
+        <fieldset className="ak-chips">
+          <legend>Couleur du repère</legend>
+          {CUSTOM_TAG_TONES.map((item) => (
+            <label key={item.value}>
+              <input
+                type="radio"
+                name="tag-tone"
+                checked={tone === item.value}
+                disabled={busy}
+                onChange={() => setTone(item.value)}
+              />
+              {item.label}
+            </label>
+          ))}
+        </fieldset>
+        <button type="submit" className="btn soft" disabled={busy || loading || Boolean(loadError)}>
+          {busy ? 'Enregistrement…' : 'Ajouter le tag'}
+        </button>
       </form>
-    </section>
+    </details>
   );
 }

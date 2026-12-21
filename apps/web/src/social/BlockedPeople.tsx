@@ -45,8 +45,10 @@ export function BlockedPeople() {
   }
 
   return (
-    <section aria-labelledby="blocked-title">
-      <h2 id="blocked-title">Personnes bloquées</h2>
+    <section className="ak-block" aria-labelledby="blocked-title">
+      <h2 id="blocked-title" className="h3">
+        Personnes bloquées
+      </h2>
       {error ? <p role="alert">{error}</p> : null}
       {status ? <p role="status">{status}</p> : null}
       {people === null ? (
@@ -56,13 +58,16 @@ export function BlockedPeople() {
       ) : people.length === 0 ? (
         <p>Vous n’avez bloqué personne.</p>
       ) : (
-        <ul>
+        <ul className="ak-list">
           {people.map((blocked) => (
-            <li key={blocked.blocked_user_id}>
-              {blocked.display_name} — bloqué le{' '}
-              {new Date(blocked.blocked_at).toLocaleDateString('fr-FR')}{' '}
+            <li key={blocked.blocked_user_id} className="ak-row">
+              <span>
+                {blocked.display_name}
+                <small>Bloqué le {new Date(blocked.blocked_at).toLocaleDateString('fr-FR')}</small>
+              </span>
               <button
                 type="button"
+                className="btn soft"
                 disabled={busy}
                 onClick={() => void unblock(blocked.blocked_user_id)}
               >

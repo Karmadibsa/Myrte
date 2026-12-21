@@ -57,14 +57,12 @@ describe('demo data invariants', () => {
     expect(h1.participants.every((p) => p.category !== 'pending' || p.c2a === null)).toBe(true);
   });
 
-  it('keeps H2 effective counts within exposed counts and no trace where none exists', () => {
+  it('counts H2 usage everywhere and exposure only where the app can know it', () => {
     for (const m of buildH2(ps).mechanisms) {
-      if (!m.trace_available) {
-        expect(m.exposed).toBeNull();
-        expect(m.effective).toBeNull();
-      } else {
-        expect(m.effective!).toBeLessThanOrEqual(m.exposed!);
-      }
+      expect(m.trace_available).toBe(true);
+      expect(m.effective).not.toBeNull();
+      if (m.key === 'outings' || m.key === 'community') expect(m.exposed).toBeNull();
+      else expect(m.effective!).toBeLessThanOrEqual(m.exposed!);
     }
   });
 

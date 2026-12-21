@@ -229,10 +229,11 @@ export function buildH2(ps: DemoParticipant[], seed = DEMO_SEED): AdminH2Mechani
   const cohort = ps.filter((p) => p.hasJ0 && !p.withdrawnAt).length;
   const finals = ps.filter((p) => p.hasFinal).length;
   // Chaque bilan final donne une réponse et une seule par mécanisme (D4a, puis D4b).
-  const answers = (used: boolean) => {
+  // Au plus une réponse d'effet par utilisateur réel, le reste répond « Non utilisé ».
+  const answers = (users: number) => {
     const n = { favorable: 0, neutral: 0, unfavorable: 0, unused: 0 };
     for (let i = 0; i < finals; i += 1) {
-      if (!used || rng.chance(0.2)) n.unused += 1;
+      if (i >= users || rng.chance(0.2)) n.unused += 1;
       else n[(['favorable', 'favorable', 'neutral', 'unfavorable'] as const)[rng.int(0, 3)]!] += 1;
     }
     return n;
@@ -240,19 +241,19 @@ export function buildH2(ps: DemoParticipant[], seed = DEMO_SEED): AdminH2Mechani
   const mech = (
     key: AdminH2Mechanisms['mechanisms'][number]['key'],
     label: string,
-    trace: boolean,
-    exposed: number,
+    reachable: number,
+    exposureKnown = true,
   ) => {
-    const effective = trace ? rng.int(Math.ceil(exposed / 3), exposed) : null;
+    const effective = rng.int(Math.ceil(reachable / 3), reachable);
     return {
       key,
       label,
-      trace_available: trace,
-      exposed: trace ? exposed : null,
+      trace_available: true,
+      exposed: exposureKnown ? reachable : null,
       effective,
-      motivation: answers(trace),
-      maintenance: answers(trace),
-      pressure_reported: trace ? rng.int(0, 1) : 0,
+      motivation: answers(effective),
+      maintenance: answers(effective),
+      pressure_reported: rng.int(0, 1),
     };
   };
   const sent = rng.int(3, 7);
@@ -260,11 +261,11 @@ export function buildH2(ps: DemoParticipant[], seed = DEMO_SEED): AdminH2Mechani
     cohort_size: cohort,
     final_questionnaires: finals,
     mechanisms: [
-      mech('circle', 'Cercle d’amis', true, Math.max(1, cohort - 2)),
-      mech('support', 'Coup de mou', true, Math.max(1, cohort - 4)),
-      mech('outings', 'Sorties locales', false, 0),
-      mech('challenges', 'Défis', false, 0),
-      mech('community', 'Défi coopératif global', false, 0),
+      mech('circle', 'Cercle d’amis', Math.max(1, cohort - 2)),
+      mech('support', 'Coup de mou', Math.max(1, cohort - 4)),
+      mech('outings', 'Sorties locales', Math.max(1, Math.floor(cohort / 2)), false),
+      mech('challenges', 'Défis', Math.max(1, cohort - 2)),
+      mech('community', 'Défi coopératif global', Math.max(1, cohort - 5), false),
     ],
     support_24h_link: {
       requests: sent,

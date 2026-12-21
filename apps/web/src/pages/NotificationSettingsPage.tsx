@@ -29,27 +29,27 @@ const categories: Array<{ key: NotificationCategory; label: string; description:
   {
     key: 'session_reminder',
     label: 'Séances avec une heure précise',
-    description: 'Rappel avant une séance planifiée avec un horaire.',
+    description: 'Un rappel avant une séance qui a un horaire.',
   },
   {
     key: 'weekly_review_reminder',
     label: 'Bilan hebdomadaire',
-    description: 'Rappel autour du moment choisi pour votre bilan.',
+    description: 'Un rappel au moment choisi pour votre bilan.',
   },
   {
     key: 'encouragement_received',
     label: 'Encouragements reçus',
-    description: 'Lorsqu’un ami vous envoie Bravo, Courage ou Bien joué.',
+    description: 'Un ami vous envoie Bravo, Courage ou Bien joué.',
   },
   {
     key: 'support_request_received',
     label: 'Demandes d’encouragement',
-    description: 'Autorise vos Amis proches à vous adresser une demande volontaire de soutien.',
+    description: 'Vos Amis proches peuvent vous demander un soutien.',
   },
   {
     key: 'friendship_action',
     label: 'Demandes d’ami',
-    description: 'Actions qui nécessitent votre réponse.',
+    description: 'Une demande attend votre réponse.',
   },
 ];
 
@@ -325,21 +325,45 @@ function ScopedNotificationSettingsPage() {
   );
   const unavailable = loading || !preferences || Boolean(error) || busy;
 
+  const quietSaved = Boolean(
+    preferences?.some((row) => row.quiet_hours_start !== null || row.quiet_hours_end !== null),
+  );
+
+  function patchQuiet(
+    change: Partial<Pick<NotificationView, 'quietStart' | 'quietEnd' | 'quietEnabled'>>,
+  ) {
+    if (userId)
+      commit(userId, lifecycleRef.current, (previous) => ({
+        ...previous,
+        ...change,
+        quietInputError: null,
+      }));
+  }
+
+  function saveQuiet(start: string | null, end: string | null) {
+    void perform(
+      () => setNotificationQuietHours(supabase, start, end),
+      start ? 'Plage de silence enregistrée.' : 'Plage de silence désactivée.',
+      (rows) => confirmedQuietHours(rows, start, end),
+    );
+  }
+
   return (
-    <section aria-labelledby="notifications-title">
-      <h1 id="notifications-title">Notifications</h1>
-      <p>
-        La permission système du navigateur n’est jamais demandée automatiquement au chargement.
-      </p>
-      <section aria-labelledby="system-notifications-title">
-        <h2 id="system-notifications-title">Notifications sur cet appareil</h2>
+    <section className="ak-page ak-settings" aria-labelledby="notifications-title">
+      <h1 id="notifications-title" className="h1">
+        Notifications
+      </h1>
+      <section className="ak-block" aria-labelledby="system-notifications-title">
+        <h2 id="system-notifications-title" className="h3">
+          Sur cet appareil
+        </h2>
         {pushPermission === 'unsupported' ? (
           <p>Ce navigateur ne prend pas en charge les notifications Push utilisables par Myrte.</p>
         ) : null}
         {pushPermission === 'denied' ? (
           <p>
-            Les notifications sont bloquées dans le navigateur. Myrte ne redemandera pas
-            automatiquement la permission.
+            Les notifications sont bloquées dans le navigateur. Autorisez Myrte dans ses réglages
+            pour les recevoir.
           </p>
         ) : null}
         {browserSubscribed === null && pushPermission !== 'unsupported' ? (
@@ -349,86 +373,103 @@ function ScopedNotificationSettingsPage() {
         pushPermission !== 'unsupported' &&
         pushPermission !== 'denied' ? (
           <>
-            <p>L’activation ci-dessous demande la permission uniquement après votre action.</p>
             <button
               type="button"
+              className="btn now wide"
               disabled={busy || loading}
               onClick={() => void performPush('enable')}
             >
               Activer les notifications sur cet appareil
             </button>
+            <p className="ak-fine">Votre navigateur vous demandera ensuite son accord.</p>
           </>
         ) : null}
         {browserSubscribed === true ? (
           <>
-            <p>
-              Un abonnement Push existe sur ce navigateur. Cela ne confirme pas à lui seul son
-              rattachement au compte actuellement connecté.
-            </p>
             <button
               type="button"
+              className="btn line wide"
               disabled={busy || loading}
               onClick={() => void performPush('disable')}
             >
               Désactiver sur cet appareil
             </button>
+            <p className="ak-fine">
+              Ce navigateur est abonné. S’il a servi à un autre compte, désactivez puis réactivez.
+            </p>
           </>
         ) : null}
       </section>
 
-      {loading ? <LoadingState label="Chargement de vos préférences…" /> : null}
-      {status ? <p role="status">{status}</p> : null}
+      {loading && !preferences ? <LoadingState label="Chargement de vos préférences…" /> : null}
+      {status ? (
+        <p role="status" className="ak-saved">
+          {status}
+        </p>
+      ) : null}
       {error ? (
-        <div>
+        <div className="ak-stack">
           <p role="alert">{error}</p>
-          <button type="button" disabled={busy} onClick={() => setReload((current) => current + 1)}>
+          <button
+            type="button"
+            className="btn soft"
+            disabled={busy}
+            onClick={() => setReload((current) => current + 1)}
+          >
             Réessayer le chargement
           </button>
         </div>
       ) : null}
-      <h2>Catégories</h2>
-      <ul>
-        {categories.map((category) => (
-          <li key={category.key}>
-            <label>
-              <input
-                type="checkbox"
-                checked={enabled.get(category.key) ?? false}
-                disabled={unavailable}
-                onChange={(event) => {
-                  // Capture the intended value synchronously, before any async reread.
-                  const desired = event.target.checked;
-                  const current = preferences?.find(
-                    (preference) => preference.category === category.key,
-                  );
-                  void perform(
-                    () =>
-                      setNotificationPreference(
-                        supabase,
-                        category.key,
-                        desired,
-                        current?.quiet_hours_start ?? null,
-                        current?.quiet_hours_end ?? null,
-                      ),
-                    'Préférence enregistrée.',
-                    (rows) =>
-                      rows.some((row) => row.category === category.key && row.enabled === desired),
-                  );
-                }}
-              />{' '}
-              <strong>{category.label}</strong>
-            </label>
-            <p>{category.description}</p>
-          </li>
-        ))}
-      </ul>
+      <section className="ak-block" aria-labelledby="categories-title">
+        <h2 id="categories-title" className="h3">
+          Me prévenir pour
+        </h2>
+        <ul className="ak-list">
+          {categories.map((category) => (
+            <li key={category.key}>
+              <label className="ak-switch">
+                <span>
+                  {category.label}
+                  <small>{category.description}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={enabled.get(category.key) ?? false}
+                  disabled={unavailable}
+                  onChange={(event) => {
+                    // Capture the intended value synchronously, before any async reread.
+                    const desired = event.target.checked;
+                    const current = preferences?.find(
+                      (preference) => preference.category === category.key,
+                    );
+                    void perform(
+                      () =>
+                        setNotificationPreference(
+                          supabase,
+                          category.key,
+                          desired,
+                          current?.quiet_hours_start ?? null,
+                          current?.quiet_hours_end ?? null,
+                        ),
+                      'Préférence enregistrée.',
+                      (rows) =>
+                        rows.some(
+                          (row) => row.category === category.key && row.enabled === desired,
+                        ),
+                    );
+                  }}
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <form
+        className="ak-form ak-quiet-hours"
         onSubmit={(event) => {
           event.preventDefault();
-          const expectedStart = quietEnabled ? quietStart || null : null;
-          const expectedEnd = quietEnabled ? quietEnd || null : null;
-          if (!validQuietHoursWindow(expectedStart, expectedEnd)) {
+          if (!validQuietHoursWindow(quietStart || null, quietEnd || null)) {
             if (userId)
               commit(userId, lifecycleRef.current, (previous) => ({
                 ...previous,
@@ -438,83 +479,65 @@ function ScopedNotificationSettingsPage() {
               }));
             return;
           }
-          if (userId)
-            commit(userId, lifecycleRef.current, (previous) => ({
-              ...previous,
-              quietInputError: null,
-            }));
-          void perform(
-            () => setNotificationQuietHours(supabase, expectedStart, expectedEnd),
-            quietEnabled ? 'Plage de silence enregistrée.' : 'Plage de silence désactivée.',
-            (rows) => confirmedQuietHours(rows, expectedStart, expectedEnd),
-          );
+          saveQuiet(quietStart, quietEnd);
         }}
       >
-        <h2>Plage de silence</h2>
-        <p>Pendant cette plage, aucune notification non essentielle n’est envoyée.</p>
+        <label className="ak-switch">
+          <span>Utiliser une plage de silence</span>
+          <input
+            type="checkbox"
+            checked={quietEnabled}
+            disabled={unavailable}
+            aria-describedby="quiet-hint"
+            onChange={(event) => {
+              const on = event.target.checked;
+              patchQuiet({ quietEnabled: on });
+              // Couper la plage est un seul geste ; la poser demande deux heures.
+              if (!on && quietSaved) saveQuiet(null, null);
+            }}
+          />
+        </label>
+        <p className="ak-fine" id="quiet-hint">
+          Pendant cette plage, aucune notification non essentielle n’est envoyée.
+        </p>
         {quietInconsistent ? (
           <p role="status">
-            Les plages de silence enregistrées ne sont pas identiques pour toutes les catégories.
-            Les heures affichées ne sont donc pas encore un réglage global confirmé. Enregistrez la
-            plage souhaitée ci-dessous pour appliquer le même horaire à toutes les catégories.
+            Vos catégories n’ont pas toutes le même horaire de silence. Enregistrez une plage pour
+            l’appliquer à toutes.
           </p>
         ) : null}
         {quietInputError ? <p role="alert">{quietInputError}</p> : null}
-        <p>
-          <label>
-            <input
-              type="checkbox"
-              checked={quietEnabled}
-              disabled={unavailable}
-              onChange={(event) => {
-                if (userId)
-                  commit(userId, lifecycleRef.current, (previous) => ({
-                    ...previous,
-                    quietEnabled: event.target.checked,
-                    quietInputError: null,
-                  }));
-              }}
-            />{' '}
-            Utiliser une plage de silence
-          </label>
-        </p>
-        <label>
-          Début{' '}
-          <input
-            type="time"
-            value={quietStart}
-            onChange={(event) => {
-              if (userId)
-                commit(userId, lifecycleRef.current, (previous) => ({
-                  ...previous,
-                  quietStart: event.target.value,
-                  quietInputError: null,
-                }));
-            }}
-            required={quietEnabled}
-            disabled={unavailable || !quietEnabled}
-          />
-        </label>{' '}
-        <label>
-          Fin{' '}
-          <input
-            type="time"
-            value={quietEnd}
-            onChange={(event) => {
-              if (userId)
-                commit(userId, lifecycleRef.current, (previous) => ({
-                  ...previous,
-                  quietEnd: event.target.value,
-                  quietInputError: null,
-                }));
-            }}
-            required={quietEnabled}
-            disabled={unavailable || !quietEnabled}
-          />
-        </label>{' '}
-        <button type="submit" disabled={unavailable}>
-          {quietEnabled ? 'Enregistrer la plage' : 'Désactiver la plage'}
-        </button>
+        {quietEnabled ? (
+          <>
+            <div className="ak-pair">
+              <div className="ak-field">
+                <label htmlFor="quiet-start">Début</label>
+                <input
+                  id="quiet-start"
+                  type="time"
+                  value={quietStart}
+                  onChange={(event) => patchQuiet({ quietStart: event.target.value })}
+                  required
+                  disabled={unavailable}
+                />
+              </div>
+              <div className="ak-field">
+                <label htmlFor="quiet-end">Fin</label>
+                <input
+                  id="quiet-end"
+                  type="time"
+                  value={quietEnd}
+                  onChange={(event) => patchQuiet({ quietEnd: event.target.value })}
+                  required
+                  disabled={unavailable}
+                />
+              </div>
+            </div>
+            <button type="submit" className="btn soft" disabled={unavailable}>
+              Enregistrer la plage
+            </button>
+          </>
+        ) : null}
       </form>
     </section>
   );
