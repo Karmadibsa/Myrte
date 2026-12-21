@@ -1,4 +1,4 @@
-import { LoadingState } from '@myrte/ui';
+import { LoadingState, useUndo } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import {
   createCustomActivity,
@@ -63,6 +63,8 @@ function ScopedActivitiesSettingsPage() {
   const userId = user?.id ?? null;
   const [stored, setStored] = useState<ActivitiesView>(() => initialView(null));
   const [reload, setReload] = useState(0);
+  const undo = useUndo();
+  const [hidden, setHidden] = useState<string[]>([]);
   const lifecycleRef = useRef(0);
   const actionLockRef = useRef(false);
   const authRef = useRef(authSession);
@@ -252,99 +254,128 @@ function ScopedActivitiesSettingsPage() {
   }
 
   function hide(activity: Activity) {
-    if (
-      !userId ||
-      busy ||
-      loading ||
-      activity.is_system ||
-      !window.confirm(`Masquer ${activity.label} ? Les anciennes séances restent conservées.`)
-    )
-      return;
-    void perform(() => hideCustomActivity(supabase, activity.id), 'Activité masquée.');
+    if (!userId || busy || loading || activity.is_system) return;
+    // L'activité disparaît tout de suite ; elle n'est masquée pour de bon qu'au bout de 5 secondes.
+    setHidden((ids) => [...ids, activity.id]);
+    const show = () => setHidden((ids) => ids.filter((id) => id !== activity.id));
+    undo({
+      message: `« ${activity.label} » masquée. Vos anciennes séances sont gardées.`,
+      onUndo: show,
+      commit: async () => {
+        await perform(() => hideCustomActivity(supabase, activity.id), 'Activité masquée.');
+        show();
+      },
+    });
   }
 
+  const shown = !loading || activities ? (error ? null : activities) : null;
+  const system = shown?.filter((activity) => activity.is_system) ?? [];
+  const custom =
+    shown?.filter((activity) => !activity.is_system && !hidden.includes(activity.id)) ?? [];
+
   return (
-    <section aria-labelledby="activities-title">
-      <h1 id="activities-title">Mes activités</h1>
-      <p>
-        Les activités fréquentes sont proposées en priorité lors de la création d’une séance.
-        Retirer ou masquer une activité ne supprime jamais l’historique des séances.
-      </p>
-      {loading ? <LoadingState label="Chargement de vos activités…" /> : null}
-      {status ? <p role="status">{status}</p> : null}
+    <section className="ak-page ak-settings" aria-labelledby="activities-title">
+      <header className="ak-head">
+        <h1 id="activities-title" className="h1">
+          Mes activités
+        </h1>
+        <p>Touchez celles que vous pratiquez : elles sont proposées en premier.</p>
+      </header>
+      {loading && !activities ? <LoadingState label="Chargement de vos activités…" /> : null}
+      {status ? (
+        <p role="status" className="ak-saved">
+          {status}
+        </p>
+      ) : null}
       {error ? (
-        <div>
+        <div className="ak-stack">
           <p role="alert">{error}</p>
           <p>
             La liste des activités n’a pas pu être vérifiée. Aucune absence d’activité n’est déduite
             de cet échec.
           </p>
-          <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>
+          <button
+            type="button"
+            className="btn soft"
+            disabled={busy}
+            onClick={() => setReload((value) => value + 1)}
+          >
             Réessayer le chargement
           </button>
         </div>
       ) : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
-      {!loading && !error && activities?.length === 0 ? (
-        <p>Aucune activité disponible pour le moment.</p>
-      ) : null}
-      <h2>Activités disponibles</h2>
-      {!loading && !error && activities ? (
-        <ul>
-          {activities.map((activity) => (
-            <li key={activity.id}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={preferredIds.has(activity.id)}
-                  disabled={busy}
-                  onChange={(event) => toggle(activity, event.target.checked)}
-                />{' '}
-                {activity.label}
-              </label>
-              {activity.supports_duration || activity.supports_distance ? (
-                <span className="activity-measures">
-                  {[
-                    activity.supports_duration ? 'durée' : null,
-                    activity.supports_distance ? 'distance' : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              ) : null}
-              {!activity.is_system ? (
-                <>
-                  {' '}
-                  <button type="button" disabled={busy} onClick={() => hide(activity)}>
-                    Masquer
-                  </button>
-                </>
-              ) : null}
-            </li>
+      {shown?.length === 0 ? <p>Aucune activité disponible pour le moment.</p> : null}
+      {system.length > 0 ? (
+        <fieldset className="ak-chips">
+          <legend className="sr">Activités disponibles</legend>
+          {system.map((activity) => (
+            <label key={activity.id}>
+              <input
+                type="checkbox"
+                checked={preferredIds.has(activity.id)}
+                disabled={busy || loading}
+                onChange={(event) => toggle(activity, event.target.checked)}
+              />
+              {activity.label}
+            </label>
           ))}
-        </ul>
+        </fieldset>
       ) : null}
-      <form onSubmit={(event) => void create(event)}>
-        <h2>Ajouter une activité personnalisée</h2>
-        <p>
-          <label>
-            Nom <input name="label" required minLength={1} maxLength={80} />
-          </label>
-        </p>
-        <p>
-          <label>
-            <input type="checkbox" name="supportsDuration" defaultChecked /> La durée est pertinente
-          </label>
-        </p>
-        <p>
-          <label>
-            <input type="checkbox" name="supportsDistance" /> La distance est pertinente
-          </label>
-        </p>
-        <button type="submit" disabled={busy || loading || Boolean(error)}>
-          Ajouter
-        </button>
-      </form>
+      {custom.length > 0 ? (
+        <section className="ak-block" aria-labelledby="custom-activities-title">
+          <h2 id="custom-activities-title" className="h3">
+            Ajoutées par vous
+          </h2>
+          <ul className="ak-list">
+            {custom.map((activity) => (
+              <li key={activity.id} className="ak-own">
+                <label className="ak-switch">
+                  <span>{activity.label}</span>
+                  <input
+                    type="checkbox"
+                    checked={preferredIds.has(activity.id)}
+                    disabled={busy || loading}
+                    onChange={(event) => toggle(activity, event.target.checked)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="btn line"
+                  aria-label={`Masquer ${activity.label}`}
+                  disabled={busy || loading}
+                  onClick={() => hide(activity)}
+                >
+                  Masquer
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <details className="more-details">
+        <summary>Ajouter une activité</summary>
+        <form className="ak-form" onSubmit={(event) => void create(event)}>
+          <div className="ak-field">
+            <label htmlFor="activity-name">Nom</label>
+            <input id="activity-name" name="label" required minLength={1} maxLength={80} />
+          </div>
+          <fieldset className="ak-chips">
+            <legend>Ce que vous notez</legend>
+            <label>
+              <input type="checkbox" name="supportsDuration" defaultChecked />
+              La durée
+            </label>
+            <label>
+              <input type="checkbox" name="supportsDistance" />
+              La distance
+            </label>
+          </fieldset>
+          <button type="submit" className="btn now" disabled={busy || loading || Boolean(error)}>
+            Ajouter
+          </button>
+        </form>
+      </details>
       <CustomTagsSection />
     </section>
   );

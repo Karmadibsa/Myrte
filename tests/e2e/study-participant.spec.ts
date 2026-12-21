@@ -95,10 +95,7 @@ test.describe('study participant space', () => {
     await expect(page.getByText('PTEST03', { exact: true })).toBeVisible();
     await expect(page.getByText('En cours', { exact: true })).toBeVisible();
     await expect(
-      page.getByText(
-        'Vous pouvez quitter l’étude sans supprimer votre compte Myrte. Les étapes de recherche futures ne seront alors plus proposées.',
-        { exact: true },
-      ),
+      page.getByText(/Vous gardez votre compte Myrte\..*Le retrait lui-même est définitif\./),
     ).toBeVisible();
 
     let dialogMessage = '';

@@ -22,7 +22,6 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [kg, setKg] = useState('');
-  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
 
   const apply = useCallback(
     (data: unknown): boolean => {
@@ -73,10 +72,12 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
 
   if (!state.consent) {
     return (
-      <section aria-labelledby="bm-consent-title" className="myrte-card myrte-card--pad-md">
-        <h2 id="bm-consent-title">Suivre mon poids, en privé</h2>
+      <section aria-labelledby="bm-consent-title" className="ak-card ak-weight-notice">
+        <h2 id="bm-consent-title" className="h2">
+          Suivre mon poids, en privé
+        </h2>
         <p>C’est facultatif. Vous pouvez utiliser Myrte et participer à l’étude sans cela.</p>
-        <ul>
+        <ul className="ak-points">
           <li>
             <b>Ce que nous gardons :</b> le poids que vous saisissez (en kg) et la date. Rien
             d’autre : pas de tour de taille, pas de mensurations.
@@ -124,73 +125,81 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
     if (await run(() => recordMyWeight(supabase, value))) setKg('');
   }
 
+  const day = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   return (
-    <section aria-labelledby="bm-title" className="myrte-card myrte-card--pad-md">
-      <h2 id="bm-title">Mon poids (privé)</h2>
-      <p>Visible par vous seul·e. Jamais partagé, jamais dans l’export de recherche.</p>
-      <form onSubmit={(e) => void onSubmit(e)}>
-        <label>
-          Poids du jour (kg){' '}
-          <input
-            inputMode="decimal"
-            autoComplete="off"
-            value={kg}
-            onChange={(e) => setKg(e.target.value)}
-          />
-        </label>{' '}
-        <button type="submit" disabled={busy}>
-          Enregistrer
-        </button>
-      </form>
-      {error ? <p role="alert">{error}</p> : null}
-      {latest ? (
-        <p>
-          Dernière mesure :{' '}
-          <span style={{ fontVariantNumeric: 'tabular-nums' }}>{latest.value}</span> kg le{' '}
-          {latest.recorded_on}.
-        </p>
-      ) : (
-        <p>Aucune mesure pour l’instant.</p>
-      )}
-      <ul>
-        {[...state.entries].reverse().map((e) => (
-          <li key={e.recorded_on}>
-            {e.recorded_on} · {e.value} kg{' '}
-            <button
-              type="button"
-              disabled={busy}
-              aria-label={`Supprimer la mesure du ${e.recorded_on}`}
-              onClick={() => void run(() => deleteMyWeight(supabase, e.recorded_on))}
-            >
-              Supprimer
-            </button>
-          </li>
-        ))}
-      </ul>
-      <h3>Retirer mon consentement</h3>
-      {confirmWithdraw ? (
-        <p>
-          Toutes vos mesures seront supprimées, sans retour possible.{' '}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              void run(() => withdrawMyBodyMetricsConsent(supabase)).then(() =>
-                setConfirmWithdraw(false),
-              )
-            }
-          >
-            Retirer et tout supprimer
-          </button>{' '}
-          <button type="button" onClick={() => setConfirmWithdraw(false)}>
-            Annuler
+    <>
+      <section aria-labelledby="bm-title" className="ak-card">
+        <h2 id="bm-title" className="h3">
+          Mon poids (privé)
+        </h2>
+        {latest ? (
+          <p className="ak-goal-figures">
+            <strong>{latest.value.toLocaleString('fr-FR')}</strong> kg, le {day(latest.recorded_on)}
+          </p>
+        ) : (
+          <p>Aucune mesure pour l’instant.</p>
+        )}
+        <form className="ak-form" onSubmit={(e) => void onSubmit(e)}>
+          <div className="ak-field">
+            <label htmlFor="bm-kg">Poids du jour (kg)</label>
+            <input
+              id="bm-kg"
+              inputMode="decimal"
+              autoComplete="off"
+              value={kg}
+              onChange={(e) => setKg(e.target.value)}
+            />
+          </div>
+          {error ? <p role="alert">{error}</p> : null}
+          <button type="submit" className="btn now" disabled={busy}>
+            Enregistrer
           </button>
+        </form>
+        <p className="ak-fine">
+          Visible par vous seul·e. Jamais partagé, jamais dans l’export de recherche.
         </p>
-      ) : (
-        <button type="button" onClick={() => setConfirmWithdraw(true)}>
-          Retirer mon consentement
+      </section>
+      {state.entries.length > 0 ? (
+        <details className="more-details">
+          <summary>Mes mesures ({state.entries.length})</summary>
+          <ul className="ak-list">
+            {[...state.entries].reverse().map((e) => (
+              <li key={e.recorded_on} className="ak-row">
+                <span>
+                  {e.value.toLocaleString('fr-FR')} kg
+                  <small>{day(e.recorded_on)}</small>
+                </span>
+                <button
+                  type="button"
+                  className="btn line"
+                  disabled={busy}
+                  aria-label={`Supprimer la mesure du ${day(e.recorded_on)}`}
+                  onClick={() => void run(() => deleteMyWeight(supabase, e.recorded_on))}
+                >
+                  Supprimer
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      <details className="more-details">
+        <summary>Retirer mon consentement</summary>
+        <p>Toutes vos mesures seront supprimées, sans retour possible.</p>
+        <button
+          type="button"
+          className="btn ak-danger-btn"
+          disabled={busy}
+          onClick={() => void run(() => withdrawMyBodyMetricsConsent(supabase))}
+        >
+          Retirer et tout supprimer
         </button>
-      )}
-    </section>
+      </details>
+    </>
   );
 }

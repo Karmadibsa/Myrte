@@ -87,6 +87,7 @@ test.describe('private activity catalog recovery', () => {
     await page.getByRole('button', { name: 'Réessayer le chargement' }).click();
     await expect(page.getByText('Marche synthétique')).toBeVisible();
 
+    await page.getByText('Ajouter une activité', { exact: true }).click();
     await page
       .getByRole('textbox', { name: 'Nom', exact: true })
       .fill('Activité personnalisée synthétique');
