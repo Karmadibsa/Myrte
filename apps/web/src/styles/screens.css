@@ -1170,3 +1170,21 @@
 #main-content:not(:has(h1)) {
   min-height: 100dvh;
 }
+
+/* ---------- Séance passée : le prévu sous le nom de chaque repère ---------- */
+#main-content .ak-facts > div {
+  align-content: start;
+}
+
+.ak-facts dt small {
+  display: block;
+}
+
+/* ---------- Rappel des notifications ---------- */
+#main-content .ak-nudge {
+  gap: 4px;
+}
+
+#main-content .ak-nudge > :is(p, details) {
+  margin: 0;
+}

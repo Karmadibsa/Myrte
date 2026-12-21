@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { localDatabaseReady } from './settle';
+import { openDraftTools } from './draft-tools';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -54,12 +55,6 @@ async function localDraft(page: Page) {
 }
 
 /** « Mon brouillon » est replié : ses boutons n'apparaissent qu'une fois ouvert. */
-async function openDraftTools(page: Page) {
-  const tools = page.locator('details.ak-draft');
-  if (!(await tools.evaluate((node) => (node as HTMLDetailsElement).open)))
-    await tools.locator('summary').click();
-}
-
 test.describe('resuming a planned session edit safely', () => {
   test.skip(!email || !password, 'Synthetic local E2E credentials required');
   test.beforeEach(async ({ page }) => {

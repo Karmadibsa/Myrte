@@ -27,17 +27,17 @@ export function NotificationNudgeCard() {
   });
   if (!kind || hidden) return null;
   return (
-    <section className="ak-card" aria-labelledby="nudge-title">
+    <section className="ak-card ak-nudge" aria-labelledby="nudge-title">
       <h2 id="nudge-title" className="h3">
         Recevoir votre Plan B au bon moment
       </h2>
-      <p className="muted">
-        Sans notification, il ne peut pas vous parvenir quand un imprévu arrive. Trois au plus,
-        jamais la nuit. Vous pouvez refuser : Myrte fonctionne aussi sans.
+      <p className="ak-fine">
+        Trois notifications au plus, jamais la nuit. Vous pouvez refuser : Myrte fonctionne aussi
+        sans.
       </p>
       {kind === 'blocked' ? (
         <details className="more-details">
-          <summary>Elles sont bloquées : comment les réactiver</summary>
+          <summary>Bloquées : les réactiver</summary>
           <p>{unblockSteps()}</p>
         </details>
       ) : null}

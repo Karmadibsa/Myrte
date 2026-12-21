@@ -229,6 +229,11 @@
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
 
+  /* Le pied de page dégage déjà la barre du bas : pas de vide en double au-dessus de lui. */
+  .web-shell:has(.web-nav) .web-main:has(+ .web-foot) {
+    padding-bottom: 16px;
+  }
+
   /* Clavier ouvert : la barre se retire sans déplacer le contenu. */
   .web-shell:has(
       .web-main

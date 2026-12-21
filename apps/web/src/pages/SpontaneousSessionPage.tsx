@@ -1,4 +1,4 @@
-import { LoadingState } from '@myrte/ui';
+import { ChevronLeftIcon, LoadingState, ScaleSlider } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -769,25 +769,23 @@ function AccountSpontaneousSessionPage() {
   }
 
   return (
-    <section aria-labelledby="spontaneous-title">
-      <h1 id="spontaneous-title">Ajouter une activité spontanée</h1>
-      <p>
-        Cette activité n’avait pas besoin d’être prévue à l’avance pour compter dans votre suivi.
-      </p>
-      <p>
-        Avant envoi, votre brouillon reste uniquement sur cet appareil, est nettoyé après sept jours
-        et est supprimé après enregistrement ou déconnexion.
-      </p>
+    <section className="ak-page" aria-labelledby="spontaneous-title">
+      <header className="ak-head">
+        <Link className="ak-back" to="/semaine">
+          <ChevronLeftIcon size={18} />
+          Ma semaine
+        </Link>
+        <h1 id="spontaneous-title" className="h1">
+          Ajouter une activité spontanée
+        </h1>
+        <p className="lead">Elle compte dans votre suivi, même sans avoir été prévue.</p>
+      </header>
       {!navigator.onLine && activities.length > 0 ? (
         <p>
           Liste des activités retrouvée sur cet appareil ; l’enregistrement reste local tant que la
           connexion est absente.
         </p>
       ) : null}
-      <p>
-        <Link to="/semaine">Retour à ma semaine</Link>
-      </p>
-
       {loading ? <LoadingState label="Chargement des activités…" /> : null}
       {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : null}
       {!loading && activities.length === 0 ? (
@@ -799,10 +797,6 @@ function AccountSpontaneousSessionPage() {
       {error ? <p role="alert">{error}</p> : null}
       {draftStatus === 'restored' ? (
         <p role="status">Votre brouillon d’activité a été récupéré sur cet appareil.</p>
-      ) : null}
-      {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
-      {draftStatus === 'saved' ? (
-        <p role="status">Brouillon d’activité enregistré sur cet appareil.</p>
       ) : null}
       {draftStatus === 'unavailable' ? (
         <p role="status">
@@ -906,9 +900,9 @@ function AccountSpontaneousSessionPage() {
       ) : null}
 
       {!loading ? (
-        <form onSubmit={onSubmit} aria-busy={busy}>
-          <p>
-            <label>
+        <form className="ak-form" onSubmit={onSubmit} aria-busy={busy}>
+          <div className="ak-pair">
+            <label className="ak-wide">
               Activité{' '}
               <select
                 name="activityTypeId"
@@ -936,9 +930,7 @@ function AccountSpontaneousSessionPage() {
                 ))}
               </select>
             </label>
-          </p>
-          <p>
-            <label>
+            <label className="ak-wide">
               Début de l’activité{' '}
               <input
                 type="datetime-local"
@@ -952,12 +944,11 @@ function AccountSpontaneousSessionPage() {
                 }
               />
             </label>
-          </p>
-          <p>
             <label>
               Durée réelle (min){' '}
               <input
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={10080}
                 name="duration"
@@ -968,12 +959,11 @@ function AccountSpontaneousSessionPage() {
                 }
               />
             </label>
-          </p>
-          <p>
             <label>
               Distance réelle (m){' '}
               <input
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={10000000}
                 name="distance"
@@ -983,80 +973,105 @@ function AccountSpontaneousSessionPage() {
                   busy || queued || Boolean(fallbackInput) || Boolean(formDraft.potentiallySent)
                 }
               />
+              {Number(formDraft.distance) >= 1000 ? (
+                <small>soit {(Number(formDraft.distance) / 1000).toLocaleString('fr-FR')} km</small>
+              ) : null}
             </label>
-            {Number(formDraft.distance) >= 1000 ? (
-              <small> soit {(Number(formDraft.distance) / 1000).toLocaleString('fr-FR')} km</small>
-            ) : null}
-          </p>
-          <p>
-            <label>
-              Ressenti après la séance (-5 à +5){' '}
-              <input
-                type="number"
-                min={-5}
-                max={5}
-                name="feeling"
-                value={formDraft.feeling}
-                onChange={(event) => changeDraft({ feeling: event.target.value })}
+          </div>
+          <fieldset
+            className="ak-feeling"
+            disabled={
+              busy || queued || Boolean(fallbackInput) || Boolean(formDraft.potentiallySent)
+            }
+          >
+            <legend>Ressenti après la séance</legend>
+            <ScaleSlider
+              min={-5}
+              max={5}
+              compact
+              value={formDraft.feeling === '' ? null : Number(formDraft.feeling)}
+              onChange={(value) => changeDraft({ feeling: String(value) })}
+              label="Ressenti après la séance (-5 à +5)"
+              lowLabel="−5 : très pénible"
+              highLabel="+5 : très agréable"
+              format={(value) => (value > 0 ? `+${value}` : String(value))}
+            />
+            {formDraft.feeling !== '' ? (
+              <button type="button" className="link" onClick={() => changeDraft({ feeling: '' })}>
+                Effacer le ressenti
+              </button>
+            ) : (
+              <p className="ak-fine">Facultatif. Pas encore de réponse : touchez un chiffre.</p>
+            )}
+          </fieldset>
+          <div className="ak-save">
+            <button
+              type="submit"
+              className="btn now big"
+              disabled={
+                !draftReady ||
+                busy ||
+                queued ||
+                Boolean(fallbackInput) ||
+                Boolean(formDraft.potentiallySent) ||
+                localConflict ||
+                activities.length === 0 ||
+                !activities.some((activity) => activity.id === formDraft.activityTypeId)
+              }
+            >
+              {queued
+                ? needsServerVerification
+                  ? 'Activité à vérifier sur le serveur'
+                  : 'Activité en attente de synchronisation'
+                : busy
+                  ? 'Enregistrement…'
+                  : 'Enregistrer l’activité'}
+            </button>
+          </div>
+          <details className="ak-draft">
+            <summary>Mon brouillon</summary>
+            <p className="ak-fine">
+              Avant envoi, votre brouillon reste uniquement sur cet appareil, est nettoyé après sept
+              jours et est supprimé après enregistrement ou déconnexion.
+            </p>
+            <div className="ak-quiet">
+              <button
+                type="button"
+                className="link"
                 disabled={
-                  busy || queued || Boolean(fallbackInput) || Boolean(formDraft.potentiallySent)
+                  busy ||
+                  queued ||
+                  !draftReady ||
+                  localConflict ||
+                  Boolean(fallbackInput) ||
+                  Boolean(formDraft.potentiallySent)
                 }
-              />
-            </label>
-          </p>
-          <p>
-            <small>−5 : très pénible · 0 : neutre · +5 : très agréable.</small>
-          </p>
-          <button
-            type="submit"
-            disabled={
-              !draftReady ||
-              busy ||
-              queued ||
-              Boolean(fallbackInput) ||
-              Boolean(formDraft.potentiallySent) ||
-              localConflict ||
-              activities.length === 0 ||
-              !activities.some((activity) => activity.id === formDraft.activityTypeId)
-            }
-          >
-            {queued
-              ? needsServerVerification
-                ? 'Activité à vérifier sur le serveur'
-                : 'Activité en attente de synchronisation'
-              : busy
-                ? 'Enregistrement…'
-                : 'Enregistrer l’activité'}
-          </button>{' '}
-          <button
-            type="button"
-            disabled={
-              busy ||
-              queued ||
-              !draftReady ||
-              localConflict ||
-              Boolean(fallbackInput) ||
-              Boolean(formDraft.potentiallySent)
-            }
-            onClick={() => void saveDraftNow()}
-          >
-            Enregistrer le brouillon maintenant
-          </button>{' '}
-          <button
-            type="button"
-            disabled={
-              busy ||
-              queued ||
-              !draftReady ||
-              localConflict ||
-              Boolean(fallbackInput) ||
-              Boolean(formDraft.potentiallySent)
-            }
-            onClick={() => void discardUnfinishedDraft()}
-          >
-            Effacer le brouillon d’activité
-          </button>
+                onClick={() => void saveDraftNow()}
+              >
+                Enregistrer le brouillon maintenant
+              </button>
+              <button
+                type="button"
+                className="link"
+                disabled={
+                  busy ||
+                  queued ||
+                  !draftReady ||
+                  localConflict ||
+                  Boolean(fallbackInput) ||
+                  Boolean(formDraft.potentiallySent)
+                }
+                onClick={() => void discardUnfinishedDraft()}
+              >
+                Effacer le brouillon d’activité
+              </button>
+            </div>
+          </details>
         </form>
+      ) : null}
+      {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
+      {draftStatus === 'saved' ? (
+        <p role="status">Brouillon d’activité enregistré sur cet appareil.</p>
       ) : null}
     </section>
   );
