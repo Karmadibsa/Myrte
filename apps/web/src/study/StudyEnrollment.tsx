@@ -100,9 +100,10 @@ export function StudyEnrollment({ onJoined }: { onJoined: () => void }) {
       </ul>
       <p className="prose">
         Dans l’étude, un code remplace votre nom et votre e-mail. Vous pouvez arrêter à tout moment
-        depuis cette page : vos réponses aux questionnaires sont alors effacées et votre compte
-        reste ouvert. Destinataires, durées de conservation et droits :{' '}
-        <Link to="/confidentialite">politique de confidentialité</Link>.
+        depuis cette page, et votre compte reste ouvert. Vous choisissez alors de supprimer vos
+        réponses ou de les laisser à l’étude sous un code, sans vos phrases libres ; sans choix de
+        votre part, elles sont supprimées au bout de 30 jours. Destinataires, durées de conservation
+        et droits : <Link to="/confidentialite">politique de confidentialité</Link>.
       </p>
       <label className="q-check">
         <input

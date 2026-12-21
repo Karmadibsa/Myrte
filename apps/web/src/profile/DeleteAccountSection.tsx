@@ -39,9 +39,9 @@ export function DeleteAccountSection() {
     <section aria-labelledby="delete-account-title">
       <h2 id="delete-account-title">Supprimer mon compte</h2>
       <p>
-        Votre profil, vos séances, vos objectifs, vos relations et vos réponses à l’étude sont
-        effacés immédiatement. Les sauvegardes techniques sont purgées à leur rotation, au plus tard
-        un mois après la demande.
+        Votre profil, vos séances, vos objectifs, votre poids, vos publications, vos photos, vos
+        relations et vos réponses à l’étude sont effacés immédiatement. Les sauvegardes techniques
+        sont purgées à leur rotation, au plus tard un mois après la demande.
       </p>
       <p>Pensez à exporter vos données avant : la suppression est définitive.</p>
       {open ? (

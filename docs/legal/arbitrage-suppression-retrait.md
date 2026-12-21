@@ -1,6 +1,6 @@
 # Arbitrage : suppression du compte, retrait de l'étude, conservation recherche
 
-Issue #8. **Le point A est arrêté par Axel ; le reste reste à valider, puis le tout par le référent ou DPO.** Ce document n'est pas un avis juridique. Rien ici n'est implémenté ni décidé. Les durées viennent du CDC V2 (§ RGPD, « Durées de conservation dissociées »).
+Issue #8. **Le point A est arrêté par Axel ; le reste reste à valider, puis le tout par le référent ou DPO.** Ce document n'est pas un avis juridique. **État au 21/12/2026 :** les points A, B, C (côté application) et F sont en place (migrations 0111 et 0137) ; le point D (inactivité) n'est pas automatisé. Le tableau ci-dessous décrit la situation d'avant ces migrations. Les durées viennent du CDC V2 (§ RGPD, « Durées de conservation dissociées »).
 
 ## 1. Deux actions distinctes
 

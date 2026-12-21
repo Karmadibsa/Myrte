@@ -64,9 +64,31 @@ export async function signOutOtherSessions(client: SupabaseClient) {
   return client.auth.signOut({ scope: 'others' });
 }
 
-/** Suppression immédiate et définitive du compte (droit à l'effacement). */
+/**
+ * Suppression immédiate et définitive du compte (droit à l'effacement).
+ *
+ * La base ne peut pas effacer les fichiers du stockage : la liste des photos est lue avant,
+ * et les fichiers ne partent qu'une fois le compte supprimé, pour ne rien perdre en cas
+ * d'échec. Si cet effacement échoue, `purge-orphan-photos` s'en charge (migration 0137).
+ */
 export async function deleteMyAccount(client: SupabaseClient, confirmation: string) {
-  return client.rpc('delete_my_account', { p_confirmation: confirmation });
+  const photos = await listMyStoredPhotos(client).catch(() => []);
+  const result = await client.rpc('delete_my_account', { p_confirmation: confirmation });
+  if (!result.error && photos.length > 0) {
+    await client.storage
+      .from('post-photos')
+      .remove(photos)
+      .catch(() => undefined);
+  }
+  return result;
+}
+
+async function listMyStoredPhotos(client: SupabaseClient): Promise<string[]> {
+  const { data } = await client.auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) return [];
+  const { data: files } = await client.storage.from('post-photos').list(userId, { limit: 1000 });
+  return (files ?? []).map((file) => `${userId}/${file.name}`);
 }
 
 /** Met en file l'envoi de l'invitation au Cercle par e-mail (à la demande de la personne). */

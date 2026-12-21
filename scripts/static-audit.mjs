@@ -65,6 +65,15 @@ for (const file of files) {
   }
 }
 
+// Les photos du Cercle sont servies par Supabase Storage (URL signées) : sans cette source, la
+// politique de sécurité du site les bloque en ligne alors que tout marche en local.
+for (const name of ['netlify.toml', 'netlify.site.toml']) {
+  const source = await readFile(join(root, name), 'utf8');
+  if (!/img-src [^;]*https:\/\/\*\.supabase\.co/.test(source)) {
+    failures.push(name + ': img-src must allow https://*.supabase.co (Circle photos)');
+  }
+}
+
 const sqlFiles = files
   .filter((f) => portablePath(f).includes('/supabase/migrations/') && f.endsWith('.sql'))
   .sort();

@@ -24,7 +24,7 @@ Audit du 18 décembre 2026. Les réglages marqués « Dashboard » ne sont pas v
 
 ## À compléter plus tard
 
-- Suppression de compte en libre-service (droit à l'effacement) : aujourd'hui possible uniquement sur demande par l'équipe. Elle nécessite une fonction serveur utilisant la clé `service_role`, jamais le navigateur.
+- Suppression de compte en libre-service : faite (migration 0111, écran « Mes données »).
 - Les 4 e-mails transactionnels sobres du cahier des charges.
 
 ## E-mails transactionnels du CDC (§16.1) : état
