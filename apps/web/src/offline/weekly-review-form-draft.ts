@@ -6,7 +6,8 @@ export const weeklyReviewFormDraftSchema = z.object({
   clientRequestId: z.string().uuid(),
   expectedUpdatedAt: z.string().datetime({ offset: true }).nullable(),
   reflection: z.string().max(2000),
-  wantsChange: z.enum(['yes', 'no', 'unsure']),
+  // null : la question n'a pas encore de réponse (rien n'est coché d'avance).
+  wantsChange: z.enum(['yes', 'no', 'unsure']).nullable(),
   // Write-ahead marker: the RPC may have reached the server even if a tab
   // closes before the response arrives.
   potentiallySent: z.boolean().optional(),
@@ -26,7 +27,11 @@ export function readWeeklyReviewFormDraft(value: unknown): WeeklyReviewFormDraft
   return result.success ? result.data : null;
 }
 
-export function weeklyReviewDraftToInput(draft: WeeklyReviewFormDraft): SubmitWeeklyReviewInput {
+/** Un brouillon sans réponse ne peut pas devenir un envoi : null, à compléter par la personne. */
+export function weeklyReviewDraftToInput(
+  draft: WeeklyReviewFormDraft,
+): SubmitWeeklyReviewInput | null {
+  if (draft.wantsChange === null) return null;
   return {
     weekStart: draft.weekStart,
     helpedOrComplicatedText: draft.reflection,

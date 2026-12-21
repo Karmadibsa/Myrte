@@ -4,6 +4,7 @@ import {
   notifyAdminWaitlistOpen,
   type AdminWaitlistOverview,
 } from '@myrte/database';
+import { Page, ReadState, TableWrap } from '../ui/Page';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 
@@ -36,8 +37,8 @@ export function WaitlistPage() {
     if (result.error) {
       setNotice(
         result.error.message === 'signup_closed'
-          ? 'La création de compte est fermée : rouvre-la dans Modération avant de prévenir.'
-          : 'Impossible de mettre les messages en file. Réessaie.',
+          ? 'La création de compte est fermée : rouvrez-la dans Modération avant de prévenir.'
+          : 'Impossible de mettre les messages en file. Réessayez.',
       );
       return;
     }
@@ -46,81 +47,103 @@ export function WaitlistPage() {
   }
 
   return (
-    <section aria-labelledby="waitlist-title">
-      <h1 id="waitlist-title">Liste d’attente</h1>
-      <p>
-        <strong>Décision liée :</strong> combien de personnes prévenir à l’ouverture, et combien
-        veulent participer à l’étude. Les adresses sont masquées ; chaque personne a donné un
-        consentement explicite et peut se désinscrire.
-      </p>
-      {phase === 'loading' ? <p role="status">Chargement…</p> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{error ?? 'Impossible de charger la liste d’attente.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
-      {phase === 'ready' && data ? (
-        data.total === 0 ? (
-          <p>Personne sur la liste d’attente pour l’instant.</p>
-        ) : (
-          <>
-            <ul>
-              <li>Inscrits : {data.total}</li>
-              <li>Intéressés par l’étude : {data.study_interested}</li>
-              <li>Pas encore prévenus : {data.not_notified}</li>
-              {Object.entries(data.by_source).map(([source, n]) => (
-                <li key={source}>
-                  {SOURCE_LABEL[source] ?? source} : {n}
-                </li>
-              ))}
-            </ul>
-            {data.not_notified > 0 ? (
-              confirming ? (
-                <p>
-                  Envoyer le message d’ouverture à {data.not_notified} personne(s) ?{' '}
-                  <button type="button" disabled={busy} onClick={() => void notify()}>
-                    Confirmer l’envoi
-                  </button>{' '}
-                  <button type="button" onClick={() => setConfirming(false)}>
-                    Annuler
-                  </button>
-                </p>
-              ) : (
-                <p>
-                  <button type="button" onClick={() => setConfirming(true)}>
-                    Prévenir l’ouverture
-                  </button>{' '}
-                  Possible seulement quand la création de compte est ouverte.
-                </p>
-              )
-            ) : null}
-            {notice ? <p role="status">{notice}</p> : null}
-            <table>
-              <thead>
-                <tr>
-                  <th>Adresse</th>
-                  <th>Origine</th>
-                  <th>Depuis</th>
-                  <th>Prévenu</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.entries.map((e) => (
-                  <tr key={e.id}>
-                    <td>{e.email}</td>
-                    <td>{SOURCE_LABEL[e.source] ?? e.source}</td>
-                    <td>{new Date(e.created_at).toLocaleDateString('fr-FR')}</td>
-                    <td>{e.notified ? 'Oui' : 'Non'}</td>
-                  </tr>
+    <Page
+      id="waitlist-title"
+      title="Liste d’attente"
+      lead="Combien de personnes prévenir à l’ouverture ? Adresses masquées, chaque personne a donné son accord et peut se désinscrire."
+    >
+      <section aria-label="Inscrits sur la liste d’attente">
+        <ReadState
+          phase={phase}
+          error={error}
+          onRetry={retry}
+          loading="Chargement de la liste d’attente…"
+          failed="Impossible de charger la liste d’attente."
+          lines={3}
+        />
+        {phase === 'ready' && data ? (
+          data.total === 0 ? (
+            <p>Personne sur la liste d’attente pour l’instant.</p>
+          ) : (
+            <>
+              <dl className="facts">
+                <div>
+                  <dt>À prévenir</dt>
+                  <dd>{data.not_notified}</dd>
+                </div>
+                <div>
+                  <dt>Intéressés par l’étude</dt>
+                  <dd>{data.study_interested}</dd>
+                </div>
+                <div>
+                  <dt>Inscrits au total</dt>
+                  <dd>{data.total}</dd>
+                </div>
+                {Object.entries(data.by_source).map(([source, n]) => (
+                  <div key={source}>
+                    <dt>{SOURCE_LABEL[source] ?? source}</dt>
+                    <dd>{n}</dd>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </>
-        )
-      ) : null}
-    </section>
+              </dl>
+              {data.not_notified > 0 ? (
+                confirming ? (
+                  <div className="inline-row">
+                    <p>
+                      Envoyer l’e-mail d’ouverture à {data.not_notified}{' '}
+                      {data.not_notified > 1 ? 'personnes' : 'personne'} ? L’envoi ne peut pas être
+                      annulé.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn now"
+                      disabled={busy}
+                      onClick={() => void notify()}
+                    >
+                      Confirmer l’envoi
+                    </button>
+                    <button type="button" className="btn line" onClick={() => setConfirming(false)}>
+                      Ne pas envoyer
+                    </button>
+                  </div>
+                ) : (
+                  <div className="inline-row">
+                    <button type="button" className="btn now" onClick={() => setConfirming(true)}>
+                      Prévenir de l’ouverture
+                    </button>
+                    <p className="fine">
+                      Possible seulement quand la création de compte est ouverte.
+                    </p>
+                  </div>
+                )
+              ) : null}
+              {notice ? <p role="status">{notice}</p> : null}
+              <TableWrap label="Personnes en attente">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Adresse</th>
+                      <th>Origine</th>
+                      <th>Depuis</th>
+                      <th>Prévenu</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.entries.map((e) => (
+                      <tr key={e.id}>
+                        <td>{e.email}</td>
+                        <td>{SOURCE_LABEL[e.source] ?? e.source}</td>
+                        <td>{new Date(e.created_at).toLocaleDateString('fr-FR')}</td>
+                        <td>{e.notified ? 'Oui' : 'Non'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableWrap>
+            </>
+          )
+        ) : null}
+      </section>
+    </Page>
   );
 }

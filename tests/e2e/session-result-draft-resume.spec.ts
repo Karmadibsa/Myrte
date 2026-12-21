@@ -88,6 +88,7 @@ test.describe('recovering a per-session result draft', () => {
     await page.getByLabel('Réalisée avec adaptation').check();
     await page.getByLabel('Durée', { exact: true }).check();
     await page.getByLabel('Durée réelle (min)').fill('27');
+    await page.getByText('Mon brouillon', { exact: true }).click();
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(
       page.getByText('Brouillon de résultat enregistré sur cet appareil.'),
@@ -105,6 +106,7 @@ test.describe('recovering a per-session result draft', () => {
     await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('27');
     expect((await readDraft(page))?.payload.clientRequestId).toBe(before?.payload.clientRequestId);
 
+    await page.getByText('Mon brouillon', { exact: true }).click();
     page.once('dialog', async (dialog) => {
       expect(dialog.message()).toContain('Effacer le brouillon');
       await dialog.dismiss();
@@ -154,6 +156,7 @@ test.describe('recovering a per-session result draft', () => {
 
     await page.goto('/seances/' + sessionId);
     await page.getByLabel('Durée réelle (min)').fill('36');
+    await page.getByText('Mon brouillon', { exact: true }).click();
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(
       page.getByText('Brouillon de résultat enregistré sur cet appareil.'),
@@ -167,6 +170,7 @@ test.describe('recovering a per-session result draft', () => {
     expect(writes).toBe(0);
     expect((await readDraft(page))?.payload.expectedUpdatedAt).toBe(firstVersion);
 
+    await page.getByText('Mon brouillon', { exact: true }).click();
     page.once('dialog', async (dialog) => {
       await dialog.accept();
     });
@@ -207,7 +211,7 @@ test.describe('recovering a per-session result draft', () => {
     );
 
     await page.goto('/seances/' + sessionId);
-    await expect(page.getByLabel('Durée réelle (min)')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Fait comme prévu' })).toBeEnabled();
     await page.waitForFunction(async () => {
       const db = await new Promise<IDBDatabase | null>((resolve) => {
         const request = indexedDB.open('myrte-local');

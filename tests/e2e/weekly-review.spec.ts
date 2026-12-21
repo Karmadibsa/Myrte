@@ -51,6 +51,15 @@ test.describe('weekly review lifecycle', () => {
     await page
       .getByLabel('Qu’est-ce qui vous a aidé ou compliqué la semaine ?')
       .fill('E2E — première version du bilan synthétique.');
+
+    // Rien n'est coché d'avance : sans réponse, le bilan n'est pas envoyé.
+    if (await page.getByRole('button', { name: 'Enregistrer le bilan' }).isVisible()) {
+      for (const answer of ['Oui', 'Non', 'Je ne sais pas encore']) {
+        await expect(page.getByLabel(answer)).not.toBeChecked();
+      }
+      await page.getByRole('button', { name: 'Enregistrer le bilan' }).click();
+      await expect(page.getByRole('alert')).toContainText('pour enregistrer');
+    }
     await page.getByLabel('Oui').check();
 
     await page.getByRole('button', { name: /Enregistrer le bilan|Mettre à jour le bilan/ }).click();
@@ -71,8 +80,6 @@ test.describe('weekly review lifecycle', () => {
       page.getByLabel('Qu’est-ce qui vous a aidé ou compliqué la semaine ?'),
     ).toHaveValue('E2E — deuxième version du bilan synthétique.');
     await expect(page.getByLabel('Non')).toBeChecked();
-    await expect(
-      page.getByRole('button', { name: new RegExp(`^${weekStart} — no$`) }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Semaine du .+ — Non$/ })).toBeVisible();
   });
 });

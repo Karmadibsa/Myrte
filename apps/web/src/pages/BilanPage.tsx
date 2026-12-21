@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { LoadingState } from '@myrte/ui';
+import { LoadingState, SegmentedControl } from '@myrte/ui';
 import { getSessionHistory } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { useNarrow } from '../lib/useNarrow';
 import { usePrivateRead } from '../lib/usePrivateRead';
 import { requireHistoryRows, type HistoryRow } from '../history/read-contract';
 import { SessionFlowSankey, type SankeyFilter } from '../trends/SessionFlowSankey';
@@ -11,6 +12,8 @@ import { CompanyCompare } from '../trends/CompanyCompare';
 import { buildCompanyComparison } from '../trends/company-compare';
 import { WeeklyBars } from '../trends/WeeklyBars';
 import { buildWeeklyBars, todayInZone } from '../trends/weekly-bars';
+
+type View = 'flow' | 'weeks' | 'company';
 
 async function loadRows(): Promise<HistoryRow[]> {
   const result = await getSessionHistory(supabase, 100);
@@ -31,41 +34,59 @@ export function BilanPage() {
   const { data, phase, error, retry } = usePrivateRead(loadRows, rowsError);
   const today = todayInZone();
   const [filter, setFilter] = useState<SankeyFilter>({ selectedId: null, days: 28 });
+  // Téléphone : une vue par écran. Ordinateur : tout côte à côte.
+  const narrow = useNarrow();
+  const [view, setView] = useState<View>('flow');
+  const shows = (id: View) => !narrow || view === id;
   const matching =
     data && filter.selectedId
       ? sessionsForFlowNode(data, filter.selectedId, filter.days, today)
       : undefined;
   return (
-    <section className="ak-page" aria-labelledby="bilan-title">
+    <section className="ak-page ak-bilan" aria-labelledby="bilan-title">
       <h1 id="bilan-title" className="h1">
         Bilan
       </h1>
-      <SessionFlowSankey onFilter={setFilter} />
-      {filter.selectedId && data ? (
-        <section
-          className="bilan-filtered"
-          aria-live="polite"
-          aria-label="Séances de l’étape choisie"
-        >
-          {matching === null ? (
-            <p className="muted">
-              Cette étape ne se lit pas dans l’historique : elle concerne des séances encore à venir
-              ou en cours.
-            </p>
-          ) : matching && matching.length === 0 ? (
-            <p className="muted">Aucune séance de l’historique pour cette étape.</p>
-          ) : (
-            <ul className="raw-list bilan-sessions">
-              {matching?.map((row) => (
-                <li key={row.session_id}>
-                  <span>{formatDay(row.display_date)}</span>
-                  <strong>{row.activity_label}</strong>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {narrow ? (
+        <SegmentedControl<View>
+          label="Vue du bilan"
+          value={view}
+          onChange={setView}
+          options={[
+            { id: 'flow', label: 'Flux' },
+            { id: 'weeks', label: 'Semaines' },
+            { id: 'company', label: 'Avec qui' },
+          ]}
+        />
       ) : null}
+      <div className="ak-bilan-flow" hidden={!shows('flow')}>
+        <SessionFlowSankey onFilter={setFilter} />
+        {filter.selectedId && data ? (
+          <section
+            className="bilan-filtered"
+            aria-live="polite"
+            aria-label="Séances de l’étape choisie"
+          >
+            {matching === null ? (
+              <p className="muted">
+                Cette étape ne se lit pas dans l’historique : elle concerne des séances encore à
+                venir ou en cours.
+              </p>
+            ) : matching && matching.length === 0 ? (
+              <p className="muted">Aucune séance de l’historique pour cette étape.</p>
+            ) : (
+              <ul className="raw-list bilan-sessions">
+                {matching?.map((row) => (
+                  <li key={row.session_id}>
+                    <span>{formatDay(row.display_date)}</span>
+                    <strong>{row.activity_label}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
+      </div>
       {phase === 'loading' ? <LoadingState label="Chargement des semaines…" /> : null}
       {error ? (
         <div>
@@ -81,10 +102,12 @@ export function BilanPage() {
           séance pour le voir s’étoffer.
         </p>
       ) : null}
-      {data && data.length > 0 ? (
+      {data && data.length > 0 && !(narrow && view === 'flow') ? (
         <div className="ak-bilan-pair">
-          <WeeklyBars bars={buildWeeklyBars(data, today)} />
-          <CompanyCompare comparison={buildCompanyComparison(data, 28, today)} />
+          {shows('weeks') ? <WeeklyBars bars={buildWeeklyBars(data, today)} /> : null}
+          {shows('company') ? (
+            <CompanyCompare comparison={buildCompanyComparison(data, 28, today)} />
+          ) : null}
         </div>
       ) : null}
     </section>

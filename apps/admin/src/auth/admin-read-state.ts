@@ -1,3 +1,5 @@
+export type AdminReadPhase = 'loading' | 'ready' | 'error';
+
 export type AdminReadState<T> = {
   userId: string | null;
   authSession: object | null;
@@ -5,7 +7,7 @@ export type AdminReadState<T> = {
   requestKey: string;
   /** Monotonic reload generation; retries must not flash the old result. */
   requestRevision: number;
-  phase: 'loading' | 'ready' | 'error';
+  phase: AdminReadPhase;
   data: T | null;
   error: string | null;
 };

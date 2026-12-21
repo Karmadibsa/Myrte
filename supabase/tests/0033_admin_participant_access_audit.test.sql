@@ -95,10 +95,10 @@ set local request.jwt.claims =
   '{"sub":"90000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
 
 select is(
-  (select last_structured_activity_at
+  (select behavioral_data_visible
    from public.admin_participant_summary('PAUD02')),
-  null,
-  'opt-out participant still exposes no activity summary'
+  false,
+  'opt-out participant still exposes no behavioral summary'
 );
 
 select is(

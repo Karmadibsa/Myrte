@@ -119,6 +119,7 @@ test.describe('weekly review write-ahead recovery', () => {
       page.getByLabel('Qu’est-ce qui vous a aidé ou compliqué la semaine ?'),
     ).toBeEnabled();
     await page.getByLabel('Qu’est-ce qui vous a aidé ou compliqué la semaine ?').fill(marker);
+    await page.getByLabel('Je ne sais pas encore').check();
     await page.getByRole('button', { name: 'Enregistrer le bilan' }).click();
 
     await expect(

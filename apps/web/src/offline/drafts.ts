@@ -14,6 +14,7 @@ import {
 import { isPrivacyCleanupLocked, persistPrivacyCleanupLock } from './privacy-cleanup-lock';
 import { notifyLocalQueueChanged } from './queue-events';
 import { announcePrivacyPurge, isRemotePrivacyPurgePulse } from './privacy-purge-signal';
+import { clearFeedbackDraft } from '../feedback/draft-storage';
 import { createRemotePurgeCoordinator } from './remote-purge-coordinator';
 import {
   quarantineUncertainReplay,
@@ -361,6 +362,7 @@ export async function clearExpiredLocalData(now = new Date()) {
 export async function clearAllLocalData(announceToOtherTabs = true) {
   // Synchronously invalidate all draft writes and replay callbacks.
   privacyEpoch += 1;
+  clearFeedbackDraft();
   if (announceToOtherTabs) {
     let storage: Storage | null = null;
     if (typeof window !== 'undefined') {
