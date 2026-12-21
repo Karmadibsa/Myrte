@@ -95,9 +95,11 @@ function Shell() {
         />
         <main id="main-content" className="web-main" tabIndex={-1}>
           <PwaUpdatePrompt />
-          <Suspense fallback={null}>
-            <OfflineSyncStatus />
-          </Suspense>
+          {user ? (
+            <Suspense fallback={null}>
+              <OfflineSyncStatus />
+            </Suspense>
+          ) : null}
           {installGateNeeded(readInstallEnv(location.pathname)) ? <InstallGate /> : <Outlet />}
         </main>
         {focused ? null : (
