@@ -4,8 +4,6 @@ import {
   buildAnonymizedResearchExport,
   classifyH1Participant,
   computeSankeyFlows,
-  computeSocialContextRetention,
-  computeWeeklySeries,
   evaluateH1CohortVerdict,
   type AdminParticipantRow,
 } from './bilan-metrics';
@@ -55,17 +53,6 @@ describe('bilan-metrics (Sankey & Research H1/H2)', () => {
     expect(nonCf.counterfactualCount).toBe(0);
     expect(nonCf.summarySentence).toContain('réalisés lors de séances adaptées');
     expect(nonCf.summarySentence).not.toContain('maintenus grâce à l’adaptation');
-  });
-
-  it('computes S1..S4 weekly series and solo/duo/group retention', () => {
-    const axelSessions = createInitialSessions().filter((s) => s.personaId === 'axel');
-    const series = computeWeeklySeries(axelSessions, 4);
-    expect(series.map((s) => s.weekLabel)).toEqual(['S1', 'S2', 'S3', 'S4']);
-
-    const retention = computeSocialContextRetention(axelSessions);
-    expect(retention.map((r) => r.context)).toEqual(['group', 'duo', 'solo']);
-    const groupRow = retention.find((r) => r.context === 'group')!;
-    expect(groupRow.retentionPct).toBe(100);
   });
 
   it('classifies participants into the 4 mutually exclusive H1 categories and evaluates cohort verdict', () => {

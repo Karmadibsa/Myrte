@@ -17,7 +17,7 @@ import { fictionalize } from '../fiction';
 import { saveWaitlistEntry } from '../research-inbox';
 import { joinWaitlistRemote } from '../waitlist-remote';
 import { WaitlistNotice } from './WaitlistNotice';
-import { SankeySvg } from '../screens/Bilan';
+import { SankeySvg } from '../SankeySvg';
 import { sankeyStory, type SkNodeId } from '../sankey-model';
 
 type RoadmapStep = { when: string; title: string; text: string; state: 'now' | 'next' };
@@ -63,10 +63,9 @@ export function Vitrine(): JSX.Element {
       const ev = new CustomEvent('myrte:open-missions', { cancelable: true });
       if (!window.dispatchEvent(ev)) return;
     }
-    withViewTransition(() => setUi({ screen: 'onboarding', persona: 'new_user' }));
+    withViewTransition(() => setUi({ screen: 'app', persona: 'new_user' }));
   };
-  const demo = (): void =>
-    withViewTransition(() => setUi({ screen: 'app', persona: 'axel', tab: 'today' }));
+  const demo = (): void => withViewTransition(() => setUi({ screen: 'app', persona: 'axel' }));
 
   return (
     <div className="site" data-feedback-screen="Vitrine">
@@ -314,7 +313,7 @@ function HeroCard(): JSX.Element {
               <i>
                 <CheckIcon />
               </i>
-              <span>J’ai bougé</span>
+              <span>C’est fait</span>
             </button>
             <button type="button" className="later glass" onClick={() => setSt('planb')}>
               <BerryIcon size={18} />
@@ -328,7 +327,7 @@ function HeroCard(): JSX.Element {
           </button>
         )}
       </div>
-      <p className="hint">Essaie : c’est la vraie carte de l’application.</p>
+      <p className="hint">Essaie : touche un des deux boutons.</p>
     </div>
   );
 }

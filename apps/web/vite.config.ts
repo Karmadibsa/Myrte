@@ -1,14 +1,42 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const source = (file: string) => fileURLToPath(new URL(`./src/${file}`, import.meta.url));
+
+/* Démo (`--mode demo`) : les mêmes écrans, avec un faux client de données à la place de Supabase.
+   Le remplacement se fait ici, à la construction : l'application publiée ne contient ni les
+   données fictives ni le moindre test « suis-je une démo ? ». Voir src/demo/. */
+const demoPlugin: Plugin = {
+  name: 'myrte-demo',
+  enforce: 'pre',
+  async resolveId(id, importer, options) {
+    if (!id.endsWith('/supabase')) return null;
+    const found = await this.resolve(id, importer, { ...options, skipSelf: true });
+    return found?.id === source('lib/supabase.ts') ? source('demo/supabase.ts') : found;
+  },
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html) => html.replace('/src/main.tsx', '/src/demo/main.tsx'),
+  },
+};
 
 /* Chemin de service : « / » seul (app autonome), « /app/ » quand l'app est assemblée dans le site
    unique (vitrine /, maquette /demo, app /app). Voir scripts/build-site.mjs. */
 export default defineConfig(({ mode }) => {
-  const rawBase = loadEnv(mode, '.', '').MYRTE_BASE ?? '/';
-  const quickFeedback = loadEnv(mode, '.', 'MYRTE_').MYRTE_QUICK_FEEDBACK === 'true';
+  const demo = mode === 'demo';
+  const rawBase = demo ? '/demo-app/' : (loadEnv(mode, '.', '').MYRTE_BASE ?? '/');
+  const quickFeedback = !demo && loadEnv(mode, '.', 'MYRTE_').MYRTE_QUICK_FEEDBACK === 'true';
   const base = `/${rawBase.replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
+  if (demo)
+    return {
+      base,
+      envDir: '../..',
+      /* L'app et sa démo peuvent tourner en même temps (pnpm dev:site) : pas de cache commun. */
+      cacheDir: 'node_modules/.vite-demo',
+      plugins: [react(), demoPlugin],
+    };
   return {
     base,
     envDir: '../..',

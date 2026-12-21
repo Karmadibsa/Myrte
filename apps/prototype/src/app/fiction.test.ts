@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialPrototypeStore } from '../state/prototype-store';
+import { createInitialSessions } from '../data/cercle-axel-seed';
 import { FICTION_ENABLED, FICTION_NAMES, fictionText, fictionalize, replaceNames } from './fiction';
 
 describe('version test : prénoms', () => {
   it('garde les vrais prénoms tant que le remplacement est désactivé (décision d’Axel)', () => {
     expect(FICTION_ENABLED).toBe(false);
     expect(fictionText('Prisca et Axel au Blablarun')).toBe('Prisca et Axel au Blablarun');
-    const s = createInitialPrototypeStore();
+    const s = createInitialSessions();
     expect(fictionalize(s)).toBe(s);
   });
 
@@ -18,17 +18,17 @@ describe('version test : prénoms', () => {
   });
 
   it("ne laisse aucun prénom réel dans le jeu de données de l'application", () => {
-    const json = replaceNames(JSON.stringify(createInitialPrototypeStore()));
+    const json = replaceNames(JSON.stringify(createInitialSessions()));
     for (const real of Object.keys(FICTION_NAMES)) {
       expect(json).not.toMatch(new RegExp(`(?<![\\p{L}])${real}(?![\\p{L}])`, 'u'));
     }
   });
 
   it('garde les identifiants internes intacts', () => {
-    const s = JSON.parse(replaceNames(JSON.stringify(createInitialPrototypeStore()))) as ReturnType<
-      typeof createInitialPrototypeStore
-    >;
-    expect(s.sessions.some((x) => x.personaId === 'axel')).toBe(true);
-    expect(Object.keys(s.profileOverrides)).toContain('prisca');
+    const sessions = JSON.parse(
+      replaceNames(JSON.stringify(createInitialSessions())),
+    ) as ReturnType<typeof createInitialSessions>;
+    expect(sessions.some((x) => x.personaId === 'axel')).toBe(true);
+    expect(sessions.some((x) => x.personaId === 'prisca')).toBe(true);
   });
 });

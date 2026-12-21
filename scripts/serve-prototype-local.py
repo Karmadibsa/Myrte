@@ -146,7 +146,8 @@ class PrototypeHandler(SimpleHTTPRequestHandler):
         clean_path = self.path.split("?", 1)[0].lstrip("/")
         candidate = DIST_DIR / clean_path
         if clean_path and not candidate.exists():
-            self.path = "/index.html"
+            in_demo_app = clean_path.startswith("demo-app/")
+            self.path = "/demo-app/index.html" if in_demo_app else "/index.html"
         super().do_GET()
 
 

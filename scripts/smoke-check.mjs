@@ -18,10 +18,11 @@ const h = (name) => home.headers.get(name) ?? '';
 check('GET / répond 200', home.status === 200, String(home.status));
 check('CSP définie', /default-src 'self'/.test(h('content-security-policy')));
 check('CSP sans script inline', !/script-src[^;]*unsafe-inline/.test(h('content-security-policy')));
-check('frame-ancestors none', /frame-ancestors 'none'/.test(h('content-security-policy')));
+// La maquette affiche sa propre démo dans un cadre : « self » suffit, jamais un autre site.
+check('frame-ancestors fermé', /frame-ancestors '(none|self)'/.test(h('content-security-policy')));
 check('HSTS', /max-age=\d{7,}/.test(h('strict-transport-security')));
 check('nosniff', h('x-content-type-options') === 'nosniff');
-check('X-Frame-Options DENY', h('x-frame-options') === 'DENY');
+check('X-Frame-Options fermé', /^(DENY|SAMEORIGIN)$/.test(h('x-frame-options')));
 check('Referrer-Policy no-referrer', h('referrer-policy') === 'no-referrer');
 check('noindex', /noindex/.test(h('x-robots-tag')));
 check('index.html non mis en cache', /no-cache|no-store/.test(h('cache-control')));
