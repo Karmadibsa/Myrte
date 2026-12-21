@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { findOwnWeeklyReviewReceipt, getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
 import type { SubmitWeeklyReviewInput } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
+import { formatDayLabel } from '../lib/format-planned';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnWeeklyReviewReceipt } from '../lib/read-only-receipt';
 import { useAuth } from '../auth/AuthProvider';
@@ -34,6 +35,12 @@ import type { OfflineMutationStatus } from '../offline/drafts';
 import { requireOwnWeeklyReviews, type WeeklyReviewReadRow } from '../week/weekly-reviews-read';
 
 type WeeklyReviewRow = WeeklyReviewReadRow;
+
+const changeLabels: Record<WeeklyReviewRow['wants_change'], string> = {
+  yes: 'Oui',
+  no: 'Non',
+  unsure: 'Je ne sais pas encore',
+};
 
 function localIsoDate(date: Date) {
   const year = date.getFullYear();
@@ -71,7 +78,7 @@ function AccountWeeklyReviewsPage() {
   const [reviewsError, setReviewsError] = useState<string | null>(null);
   const [selectedWeek, setSelectedWeek] = useState(maxWeek);
   const [reflection, setReflection] = useState('');
-  const [wantsChange, setWantsChange] = useState<'yes' | 'no' | 'unsure'>('unsure');
+  const [wantsChange, setWantsChange] = useState<WeeklyReviewFormDraft['wantsChange']>(null);
   const [error, setError] = useState<string | null>(null);
   const [queuedMessage, setQueuedMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -281,7 +288,7 @@ function AccountWeeklyReviewsPage() {
       setPotentiallySent(false);
       setFallbackInput(null);
       setReflection(existing?.helped_or_complicated_text ?? '');
-      setWantsChange(existing?.wants_change ?? 'unsure');
+      setWantsChange(existing?.wants_change ?? null);
       setClientRequestId(crypto.randomUUID());
       setBaselineUpdatedAt(existing?.updated_at ?? null);
       setDraftConflict(false);
@@ -522,7 +529,13 @@ function AccountWeeklyReviewsPage() {
       return;
     }
     const snapshot = draftSnapshot();
-    const input: SubmitWeeklyReviewInput = weeklyReviewDraftToInput(snapshot);
+    const input = weeklyReviewDraftToInput(snapshot);
+    if (!input) {
+      setError(
+        'Répondez à « Souhaitez-vous essayer de changer quelque chose ? » pour enregistrer.',
+      );
+      return;
+    }
     const owner = user?.id;
     const token = authSession?.access_token;
     const revision = editRevisionRef.current;
@@ -871,7 +884,7 @@ function AccountWeeklyReviewsPage() {
       weekTokenRef.current.delete(week);
       const row = reviews.find((review) => review.week_start === week);
       setReflection(row?.helped_or_complicated_text ?? '');
-      setWantsChange(row?.wants_change ?? 'unsure');
+      setWantsChange(row?.wants_change ?? null);
       setBaselineUpdatedAt(row?.updated_at ?? null);
       setClientRequestId(crypto.randomUUID());
       setDraftStatus(null);
@@ -889,12 +902,11 @@ function AccountWeeklyReviewsPage() {
   }
 
   return (
-    <section>
-      <h1>Bilans</h1>
-      <p>
-        Votre brouillon de bilan reste sur cet appareil pendant au maximum sept jours. Un brouillon
-        de chaque semaine peut être repris sans écraser les autres.
-      </p>
+    <section className="ak-page">
+      <header className="ak-head">
+        <h1 className="h1">Bilans</h1>
+        <p className="lead">Deux questions pour faire le point sur la semaine.</p>
+      </header>
       {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : null}
       {draftStatus === 'restored' ? (
         <p role="status">Brouillon de bilan récupéré pour cette semaine.</p>
@@ -973,7 +985,7 @@ function AccountWeeklyReviewsPage() {
           votre brouillon local, ou l’abandonner pour reprendre la version du serveur.
         </p>
       ) : null}
-      <form onSubmit={onSubmit} aria-busy={saving}>
+      <form className="ak-form" onSubmit={onSubmit} aria-busy={saving}>
         <p>
           <label>
             Semaine du{' '}
@@ -1010,9 +1022,9 @@ function AccountWeeklyReviewsPage() {
             />
           </label>
         </p>
-        <fieldset>
+        <fieldset className="ak-outcomes">
           <legend>Souhaitez-vous essayer de changer quelque chose ?</legend>
-          <label>
+          <label className="ak-choice">
             <input
               type="radio"
               name="wantsChange"
@@ -1023,10 +1035,10 @@ function AccountWeeklyReviewsPage() {
                 markEdited();
                 setWantsChange('yes');
               }}
-            />{' '}
-            Oui
-          </label>{' '}
-          <label>
+            />
+            <strong>Oui</strong>
+          </label>
+          <label className="ak-choice">
             <input
               type="radio"
               name="wantsChange"
@@ -1037,10 +1049,10 @@ function AccountWeeklyReviewsPage() {
                 markEdited();
                 setWantsChange('no');
               }}
-            />{' '}
-            Non
-          </label>{' '}
-          <label>
+            />
+            <strong>Non</strong>
+          </label>
+          <label className="ak-choice">
             <input
               type="radio"
               name="wantsChange"
@@ -1051,8 +1063,8 @@ function AccountWeeklyReviewsPage() {
                 markEdited();
                 setWantsChange('unsure');
               }}
-            />{' '}
-            Je ne sais pas encore
+            />
+            <strong>Je ne sais pas encore</strong>
           </label>
         </fieldset>
         {queuedMessage ? <p role="status">{queuedMessage}</p> : null}
@@ -1078,6 +1090,7 @@ function AccountWeeklyReviewsPage() {
         {error ? <p role="alert">{error}</p> : null}
         <button
           type="submit"
+          className="btn now big"
           disabled={
             !draftReady ||
             saving ||
@@ -1096,24 +1109,32 @@ function AccountWeeklyReviewsPage() {
                 ? 'Mettre à jour le bilan'
                 : 'Enregistrer le bilan'}
         </button>{' '}
-        <button
-          type="button"
-          disabled={
-            !draftReady || saving || localConflict || potentiallySent || Boolean(fallbackInput)
-          }
-          onClick={() => void saveDraftNow()}
-        >
-          Enregistrer le brouillon maintenant
-        </button>{' '}
-        <button
-          type="button"
-          disabled={
-            !draftReady || saving || localConflict || potentiallySent || Boolean(fallbackInput)
-          }
-          onClick={() => void discardCurrentWeekDraft()}
-        >
-          Effacer le brouillon du bilan
-        </button>
+        <div className="ak-quiet">
+          <button
+            type="button"
+            className="link"
+            disabled={
+              !draftReady || saving || localConflict || potentiallySent || Boolean(fallbackInput)
+            }
+            onClick={() => void saveDraftNow()}
+          >
+            Enregistrer le brouillon maintenant
+          </button>{' '}
+          <button
+            type="button"
+            className="link"
+            disabled={
+              !draftReady || saving || localConflict || potentiallySent || Boolean(fallbackInput)
+            }
+            onClick={() => void discardCurrentWeekDraft()}
+          >
+            Effacer le brouillon du bilan
+          </button>
+        </div>
+        <p className="ak-fine">
+          Votre brouillon de bilan reste sur cet appareil pendant au maximum sept jours. Un
+          brouillon de chaque semaine peut être repris sans écraser les autres.
+        </p>
       </form>
       <h2>Bilans enregistrés</h2>
       {reviewsLoading ? <LoadingState label="Chargement des bilans enregistrés…" /> : null}
@@ -1137,7 +1158,7 @@ function AccountWeeklyReviewsPage() {
           {reviews.map((review) => (
             <li key={review.id}>
               <button type="button" disabled={saving} onClick={() => selectWeek(review.week_start)}>
-                {review.week_start} — {review.wants_change}
+                Semaine du {formatDayLabel(review.week_start)} — {changeLabels[review.wants_change]}
               </button>
             </li>
           ))}
