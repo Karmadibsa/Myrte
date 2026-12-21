@@ -96,7 +96,7 @@ test.describe('first onboarding', () => {
     await page.getByRole('button', { name: 'Continuer' }).click();
 
     await expect(page).toHaveURL(/\/accueil$/);
-    await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
 
     // First-time use must offer an actual, optional next step rather than
     // redirecting a beginner into a mandatory coaching program.

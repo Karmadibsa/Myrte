@@ -1,0 +1,641 @@
+/* Écrans du quotidien : Aujourd'hui, Ma semaine, fiche de séance.
+   Une seule action dominante par écran ; le reste est une ligne ou une pastille.
+   Les noms contiennent « k- » : les règles automatiques de polish.css les laissent tranquilles. */
+
+/* ---------- Page : les cartes se posent sur le fond, plus de carte dans la carte ---------- */
+#main-content > section.ak-page {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#main-content .ak-page > *,
+#main-content .ak-form > * {
+  min-width: 0;
+}
+
+.ak-head {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.ak-head .lead::first-letter {
+  text-transform: uppercase;
+}
+
+.ak-head strong {
+  color: var(--ink);
+}
+
+#main-content .ak-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-left: -4px;
+  color: var(--now-line);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#main-content .ak-card,
+#main-content form.ak-form.ak-card {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: none;
+}
+
+.ak-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.ak-card > .link {
+  justify-self: start;
+}
+
+.ak-empty {
+  gap: 8px;
+}
+
+.ak-empty .ak-actions {
+  margin-top: 8px;
+}
+
+.ak-block {
+  display: grid;
+  gap: 8px;
+}
+
+.ak-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+/* ---------- Actions ---------- */
+.ak-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.ak-actions .btn {
+  width: 100%;
+}
+
+.ak-actions .link {
+  justify-self: center;
+}
+
+@media (min-width: 480px) {
+  .ak-actions-pair {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+
+/* Vert : réservé à « fait ». */
+#main-content .btn.ak-done {
+  background: #1f7a52;
+  color: #fff;
+}
+
+@media (hover: hover) {
+  #main-content .btn.ak-done:hover:not(:disabled) {
+    background: #196343;
+  }
+}
+
+.ak-done .ic {
+  stroke-width: 2.6;
+}
+
+/* ---------- La semaine en sept pastilles (accueil) ---------- */
+#main-content .ak-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  color: var(--soft);
+  text-decoration: none;
+  border-radius: 14px;
+}
+
+.ak-strip-day {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  align-content: start;
+  min-height: 64px;
+  padding: 8px 0;
+  border-radius: 14px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ak-strip-day > span:first-child::first-letter {
+  text-transform: uppercase;
+}
+
+.ak-strip-day[data-today='true'] {
+  background: var(--now-wash);
+  color: var(--now-line);
+}
+
+/* ---------- La prochaine séance ---------- */
+.ak-next {
+  display: grid;
+  gap: 12px;
+}
+
+.ak-hero {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.ak-hero .poster {
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  letter-spacing: 0.005em;
+  overflow-wrap: anywhere;
+}
+
+.ak-hero-planb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.ak-hero-planb svg {
+  flex: none;
+}
+
+.ak-hero[data-today='true'] {
+  border-color: transparent;
+  background: #5a3ce0;
+  color: #fff;
+}
+
+.ak-hero[data-today='true'] .kick,
+.ak-hero[data-today='true'] .ak-hero-planb {
+  color: #fff;
+}
+
+/* ---------- Listes de liens ---------- */
+#main-content .ak-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.ak-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+#main-content .ak-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  #main-content .ak-row:hover,
+  #main-content .ak-week-session:hover {
+    background: var(--dim);
+  }
+}
+
+.ak-row > span,
+.ak-week-session > span:not(.mark),
+.ak-choice > span:not(.mark) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ak-page strong {
+  font-weight: 700;
+}
+
+.ak-row small,
+.ak-week-session small,
+.ak-choice small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ak-row > svg,
+.ak-week-session > svg,
+.ak-choice > svg {
+  flex: none;
+  color: var(--soft);
+}
+
+@media (min-width: 600px) {
+  .ak-study {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}
+
+/* ---------- Ma semaine : sept jours, sept lignes ---------- */
+#main-content .ak-week {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.ak-week-day {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.ak-week-day:not(:has(> .ak-week-date)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ak-week-day + .ak-week-day {
+  border-top: 1px solid var(--line);
+}
+
+#main-content .ak-week-date {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 52px;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.ak-week-date b {
+  color: var(--ink);
+  font: 800 1.375rem/1 var(--f-sport);
+  font-variant-numeric: tabular-nums;
+}
+
+.ak-week-day[data-today='true'] .ak-week-date {
+  background: var(--now-wash);
+  color: var(--now-line);
+}
+
+.ak-week-day[data-today='true'] .ak-week-date b {
+  color: var(--now-line);
+}
+
+.ak-week-sessions {
+  display: grid;
+}
+
+#main-content .ak-week-session {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.ak-week-session + .ak-week-session {
+  border-top: 1px solid var(--line);
+}
+
+.ak-week-none,
+#main-content .ak-week-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 0 12px;
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+#main-content .ak-week-add {
+  color: var(--now-line);
+}
+
+@media (hover: hover) {
+  #main-content .ak-week-add:hover:not(:disabled) {
+    background: var(--dim);
+  }
+}
+
+#main-content .ak-page .week-nav {
+  margin-block: 0;
+}
+
+/* ---------- Réponses : une ligne par issue, rien de coché d'avance ---------- */
+#main-content .ak-outcomes {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#main-content .ak-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  #main-content .ak-choice:hover {
+    box-shadow: inset 0 0 0 1.5px var(--soft);
+  }
+}
+
+#main-content .ak-choice > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#main-content .ak-choice:has(> input:checked) {
+  background: var(--now-wash);
+  box-shadow: inset 0 0 0 2px var(--now);
+}
+
+#main-content .ak-choice:has(> input:focus-visible),
+#main-content .ak-chips label:has(> input:focus-visible) {
+  outline: 3px solid var(--now-line);
+  outline-offset: 2px;
+}
+
+#main-content .ak-choice:has(> input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+#main-content .ak-choice-planb {
+  box-shadow: inset 0 0 0 1.5px var(--now);
+}
+
+.ak-planb-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------- Formulaires ---------- */
+#main-content form.ak-form {
+  display: grid;
+  gap: 20px;
+  max-width: none;
+}
+
+#main-content form.ak-form[hidden] {
+  display: none;
+}
+
+.ak-form h2:focus {
+  outline: none;
+}
+
+.ak-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 359px) {
+  .ak-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#main-content .ak-pair :is(input, select),
+#main-content .ak-planb input[type='text'] {
+  width: 100%;
+  min-width: 0;
+}
+
+#main-content .ak-form .btn {
+  width: 100%;
+}
+
+#main-content .ak-feeling {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.ak-feeling > .link {
+  justify-self: start;
+}
+
+/* Cases à cocher en pastilles : la case garde sa sémantique, la pastille porte le toucher. */
+#main-content .ak-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#main-content .ak-chips > :is(legend, p) {
+  flex: 1 0 100%;
+}
+
+#main-content .ak-chips > label:has(> input[type='checkbox']) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--off);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#main-content .ak-chips > label > input[type='checkbox'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#main-content .ak-chips > label:has(> input:checked) {
+  background: var(--now-wash);
+  color: var(--now-line);
+  box-shadow: inset 0 0 0 1.5px var(--now);
+}
+
+.ak-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.ak-fine {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+
+.ak-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 599px) {
+  #main-content > section.ak-page {
+    padding: 16px 16px 0;
+    gap: 16px;
+  }
+
+  #main-content .ak-card {
+    padding: 16px;
+  }
+}
+
+/* Remise à zéro : un bloc ou une ligne n'est ni une carte, ni un bouton plein. */
+#main-content .ak-page :is(.ak-block, .ak-next) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#main-content .ak-page button:is(.link, .ak-week-add) {
+  background: none;
+  color: var(--now-line);
+}
+
+#main-content .ak-page button.link {
+  padding: 0;
+}
+
+#main-content .ak-page :is(.ak-list, .ak-week) {
+  padding: 0;
+  gap: 0;
+}
+
+#main-content .ak-page legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+#main-content .ak-outcomes > legend {
+  margin-bottom: 0;
+}
+
+/* Activité et précision ont des libellés longs : une ligne chacune. */
+.ak-week-page .ak-pair > label:has(> select) {
+  grid-column: 1 / -1;
+}
+
+.ak-cols,
+.ak-col {
+  display: grid;
+  gap: inherit;
+  align-content: start;
+  min-width: 0;
+}
+
+/* ---------- Ordinateur : deux colonnes, l'action à gauche ---------- */
+@media (min-width: 900px) {
+  #main-content > section.ak-page:has(> .ak-cols),
+  #main-content > section.ak-week-page[data-form='true'] {
+    max-width: none;
+  }
+
+  .ak-cols {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .ak-cols > .ak-col {
+    gap: 24px;
+  }
+
+  #main-content > section.ak-week-page[data-form='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+
+  .ak-week-page > h1 {
+    grid-column: 1 / -1;
+  }
+}
+
+.ak-actions-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#main-content .ak-planb fieldset {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#main-content .ak-page legend {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
