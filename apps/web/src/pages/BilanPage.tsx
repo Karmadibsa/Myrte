@@ -6,6 +6,7 @@ import { publicErrorMessage } from '../lib/user-errors';
 import { useNarrow } from '../lib/useNarrow';
 import { usePrivateRead } from '../lib/usePrivateRead';
 import { requireHistoryRows, type HistoryRow } from '../history/read-contract';
+import { ShareButton } from '../share/ShareButton';
 import { SessionFlowSankey, type SankeyFilter } from '../trends/SessionFlowSankey';
 import { sessionsForFlowNode } from '../trends/flow-filter';
 import { CompanyCompare } from '../trends/CompanyCompare';
@@ -44,9 +45,12 @@ export function BilanPage() {
       : undefined;
   return (
     <section className="ak-page ak-bilan" aria-labelledby="bilan-title">
-      <h1 id="bilan-title" className="h1">
-        Bilan
-      </h1>
+      <div className="ak-title-row">
+        <h1 id="bilan-title" className="h1">
+          Bilan
+        </h1>
+        {data && data.length > 0 ? <ShareButton rows={data} today={today} /> : null}
+      </div>
       {narrow ? (
         <SegmentedControl<View>
           label="Vue du bilan"

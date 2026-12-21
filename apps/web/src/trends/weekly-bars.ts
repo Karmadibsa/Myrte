@@ -11,14 +11,14 @@ export type WeekBar = {
   cancelled: number;
 };
 
-function mondayOf(isoDay: string): string {
+export function mondayOf(isoDay: string): string {
   const d = new Date(`${isoDay}T12:00:00Z`);
   const offset = (d.getUTCDay() + 6) % 7;
   d.setUTCDate(d.getUTCDate() - offset);
   return d.toISOString().slice(0, 10);
 }
 
-function addDays(isoDay: string, days: number): string {
+export function addDays(isoDay: string, days: number): string {
   const d = new Date(`${isoDay}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);

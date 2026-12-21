@@ -1,0 +1,95 @@
+/* Tiroirs de l'application : fixés à l'écran, au-dessus de la barre d'onglets. */
+.web-shell .scrim {
+  position: fixed;
+  z-index: 50;
+}
+
+.web-shell .sheet {
+  position: fixed;
+  z-index: 51;
+  max-height: 88dvh;
+}
+
+.web-shell .sheet .sh-body {
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 720px) {
+  .web-shell .sheet {
+    left: 50%;
+    right: auto;
+    width: min(560px, 100vw - 48px);
+    margin-left: calc(min(560px, 100vw - 48px) / -2);
+  }
+}
+
+html:has(.web-shell .sheet[data-state='enter'], .web-shell .sheet[data-state='idle']) {
+  overflow: hidden;
+}
+
+.sheet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sheet-guide {
+  display: grid;
+  gap: 12px;
+}
+
+.sheet-goal {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.sheet-guide dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.sheet-guide dt {
+  font-weight: 700;
+}
+
+.sheet-guide dd {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+
+.share-preview {
+  display: grid;
+  justify-items: center;
+}
+
+.share-preview canvas {
+  width: auto;
+  max-width: 100%;
+  height: min(30dvh, 340px);
+  border-radius: 16px;
+}
+
+.share-name {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.share-name input {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+}
+
+.share-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
