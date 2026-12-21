@@ -17,9 +17,7 @@ import {
   detectFeedbackPiiWarnings,
   validateFeedbackDraft,
 } from './web-feedback';
-
-const DRAFT_KEY = 'myrte.feedback-draft';
-const TITLE_KEY = 'myrte.feedback-title';
+import { FEEDBACK_DRAFT_KEY as DRAFT_KEY, FEEDBACK_TITLE_KEY as TITLE_KEY } from './draft-storage';
 
 function readStored(key: string): string {
   try {

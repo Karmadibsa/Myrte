@@ -33,13 +33,16 @@ La CSP n'autorise que `https://*.supabase.co` en connexion. Si un domaine Supaba
 ## 3. Supabase (projet de production, plan gratuit)
 
 1. Créer le projet **en région UE** (décision d'Axel du 20/12/2026 : la région ne se change pas après coup, donc à choisir à la création ; Francfort `eu-central-1` ou Paris `eu-west-3`), noter l'URL et la clé publishable. Vérifier ensuite la ligne _Region_ dans Project Settings, puis reporter le code exact dans `docs/legal/aipd.md`.
-2. `supabase link --project-ref <ref>` puis `supabase db push` : applique les migrations `0001` à `0105` dans l'ordre. Lancer d'abord `pnpm test:db` en local.
+2. `supabase link --project-ref <ref>` puis `supabase db push` : applique toutes les migrations de `supabase/migrations` dans l'ordre. Lancer d'abord `pnpm test:db` en local.
 3. **Ne pas** charger `supabase/seed.sql` en production (données de test).
 4. Authentication → URL Configuration : mettre `Site URL` sur l'adresse Netlify de l'appli, et dans `Redirect URLs` les adresses `web` et `admin` (pas de joker `**` large). `supabase/config.toml` ne règle que le local.
-5. Authentication : confirmation d'e-mail activée, MFA obligatoire pour le compte chercheur, inscriptions ouvertes seulement pendant la fenêtre d'étude.
+5. Authentication : confirmation d'e-mail **obligatoire** (décision d'Axel du 21/12/2026 ; la liste d'attente, elle, reste en inscription directe), MFA obligatoire pour le compte chercheur, inscriptions ouvertes seulement pendant la fenêtre d'étude.
    6 bis. Compteurs d'installation (migration 0135) : `supabase functions deploy install-event`, puis `supabase secrets set INSTALL_EVENT_ALLOWED_ORIGINS=https://<site-web>` (à défaut, les origines de `WAITLIST_ALLOWED_ORIGINS` sont reprises). Sans ce secret, rien n'est compté, sans erreur visible.
-6. Liste d'attente de la vitrine (PR #63) : `supabase functions deploy waitlist`, puis `supabase secrets set WAITLIST_ALLOWED_ORIGINS=https://<site-maquette>` (les origines de la vitrine **et celle de l'app web**, car la page `/liste-attente/quitter` appelle la même fonction depuis l'app ; séparées par des virgules, sans joker). La CSP de la maquette (`connect-src https://*.supabase.co`, sans chemin) couvre déjà l'appel vers `/functions/v1/...`. Tester un envoi réel depuis la vitrine déployée.
+6. Liste d'attente de la vitrine (PR #63) : `supabase functions deploy waitlist`, puis `supabase secrets set WAITLIST_ALLOWED_ORIGINS=https://<site-maquette>` (les origines de la vitrine **et celle de l'app web**, car la page `/liste-attente/quitter` appelle la même fonction depuis l'app ; séparées par des virgules, sans joker). La CSP de la maquette (`connect-src https://*.supabase.co`, sans chemin) couvre déjà l'appel vers `/functions/v1/...`. Tester depuis le site déployé un envoi réel **et une désinscription par le lien** : si la fonction ne répond pas, l'inscription bascule sans bruit sur Netlify Forms (États-Unis) et la désinscription échoue.
 7. Fonction `send-notifications` : `supabase functions deploy send-notifications --no-verify-jwt`, puis secrets : `supabase secrets set VAPID_SUBJECT=… VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… NOTIFICATION_WORKER_SECRET=…` (voir `docs/operations/NOTIFICATION-WORKER.md`). `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont fournis par Supabase.
+   7 bis. Fonction `send-emails` : `supabase functions deploy send-emails --no-verify-jwt`, secrets dans `docs/operations/AUTH-EMAIL-SECURITY.md`. Sur le site unique, `APP_BASE_URL` se termine par `/app` (`https://<site>/app`), sinon les liens d'invitation et de désinscription mènent à la vitrine.
+   7 ter. Fonction `purge-orphan-photos` : `supabase functions deploy purge-orphan-photos --no-verify-jwt`, à appeler une fois par jour en POST avec l'en-tête `x-myrte-worker-secret`. Elle efface les fichiers photo abandonnés et, en rattrapage, ceux des comptes supprimés.
+   7 quater. Purges en base : `select jobname, schedule from cron.job` doit montrer `myrte-purge-waitlist`, `myrte-purge-study-withdrawals` et `myrte-purge-email-outbox`. Sinon, activer l'extension `pg_cron` puis relancer les blocs de planification des migrations 0124 et 0137.
 8. Sauvegardes : suivre `docs/operations/BACKUP-RESTORE.md`. Le plan gratuit n'a pas de sauvegarde automatique conservée : programmer un export régulier.
 9. RLS : vérifier dans le tableau de bord que toutes les tables du schéma `public` ont RLS activé (les tests pgTAP le couvrent déjà).
 
@@ -48,6 +51,7 @@ La CSP n'autorise que `https://*.supabase.co` en connexion. Si un domaine Supaba
 - [ ] **Projet Supabase de production créé en région UE**, code de région noté dans `docs/legal/aipd.md` et dans la notice de la liste d'attente (Axel : le projet de production n'existe pas encore).
 - [ ] PR #57 et #58 fusionnées dans `dev`, puis `dev → main` par PR, CI verte.
 - [ ] `pnpm check`, `pnpm test:db`, `pnpm test:e2e`, `pnpm test:e2e:admin` passent.
+- [ ] **Confirmation d'e-mail active en production** : `curl -s https://<ref>.supabase.co/auth/v1/settings -H "apikey: <clé publishable>"` doit contenir `"mailer_autoconfirm":false`. Puis créer un compte de test : la connexion doit être refusée avant le clic sur le lien reçu, et acceptée après.
 - [ ] En-têtes vérifiés sur le site déployé : `curl -I https://<site>` (CSP, HSTS, `X-Frame-Options`, `noindex`).
 - [ ] `/sw.js` en `no-cache` (sinon une ancienne version reste chez les testeurs).
 - [ ] Un envoi réel du formulaire « Bug ou idée ? » apparaît dans Netlify Forms.

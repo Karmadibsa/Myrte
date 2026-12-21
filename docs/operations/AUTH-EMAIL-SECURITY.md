@@ -16,15 +16,17 @@ Audit du 18 décembre 2026. Les réglages marqués « Dashboard » ne sont pas v
 1. **SMTP personnalisé obligatoire.** Le SMTP par défaut de Supabase est limité à quelques e-mails par heure et réservé aux membres de l'équipe : les testeurs ne recevraient rien.
 2. Domaine d'envoi avec **SPF, DKIM et DMARC** valides ; expéditeur sobre (`no-reply@` du domaine du projet).
 3. Auth > URL Configuration : `Site URL` = domaine de production ; `Redirect URLs` limitées aux domaines exacts web et admin (pas de `**` ni de localhost en production).
-4. Auth > Providers > Email : confirmation d'e-mail activée, `Secure password change` activé, longueur minimale 10, protection contre les mots de passe compromis activée (offre Pro).
+4. Auth > Providers > Email : confirmation d'e-mail activée (obligatoire : sans elle, un compte s'ouvre avec l'adresse d'un tiers), `Secure password change` activé, longueur minimale 10, protection contre les mots de passe compromis activée (offre Pro).
 5. Auth > Rate Limits : conserver les plafonds d'e-mails par heure, activer un CAPTCHA (Turnstile ou hCaptcha) sur inscription et réinitialisation avant l'ouverture publique.
 6. Modèles d'e-mails en français, sans donnée de santé ni détail de séance ; durée de validité du lien de réinitialisation : 1 heure.
 7. Rotation du secret du worker de notifications et des clés VAPID si l'un a pu être exposé.
 8. Admin : désactiver les inscriptions sur le projet admin ou n'y créer les comptes que par invitation.
 
+En local, `supabase/config.toml` applique la même règle : l'e-mail de confirmation arrive dans Mailpit (http://localhost:54324). L'audit statique refuse un retour en arrière.
+
 ## À compléter plus tard
 
-- Suppression de compte en libre-service (droit à l'effacement) : aujourd'hui possible uniquement sur demande par l'équipe. Elle nécessite une fonction serveur utilisant la clé `service_role`, jamais le navigateur.
+- Suppression de compte en libre-service : faite (migration 0111, écran « Mes données »).
 - Les 4 e-mails transactionnels sobres du cahier des charges.
 
 ## E-mails transactionnels du CDC (§16.1) : état

@@ -4,7 +4,7 @@ export function PrivacyPolicyPage() {
   return (
     <section aria-labelledby="privacy-policy-title">
       <h1 id="privacy-policy-title">Politique de confidentialité</h1>
-      <p>Dernière mise à jour : 2026-12-18</p>
+      <p>Dernière mise à jour : 2026-12-21</p>
 
       <h2>1. Responsable du traitement</h2>
       <p>
@@ -28,9 +28,36 @@ export function PrivacyPolicyPage() {
           automatiquement au bout de 7 jours et sont effacés à la déconnexion.
         </li>
         <li>
-          <strong>Cercle choisi :</strong> relations acceptées mutuellement et réglages granulaires
-          de partage. Base légale : exécution du service (RGPD art. 6.1.b). Aucune géolocalisation
-          GPS n’est collectée.
+          <strong>Cercle choisi :</strong> relations acceptées mutuellement, réglages de partage,
+          encouragements, publications, photos, commentaires, sorties (commune choisie dans une
+          liste) et défis. Base légale : exécution du service (RGPD art. 6.1.b). Aucune
+          géolocalisation GPS n’est collectée. Pour la modération, l’éditeur peut lire le texte des
+          publications et des commentaires partagés, sous un code à la place du nom ; il ne voit ni
+          les contenus que vous gardez pour vous, ni les commentaires réservés à l’auteur d’une
+          publication, ni les photos. Une sortie que vous rendez publique est visible de tous les
+          membres. Conservation : jusqu’à ce que vous supprimiez le contenu ou votre compte.
+        </li>
+        <li>
+          <strong>Poids (facultatif) :</strong> poids en kg et date de saisie. C’est une donnée de
+          santé : elle n’est traitée qu’avec votre consentement explicite et séparé (RGPD art.
+          9.2.a). Vous seul·e la voyez ; elle n’est ni partagée, ni visible de l’espace chercheur,
+          ni reprise dans l’export de recherche. Retirer votre consentement supprime aussitôt toutes
+          vos mesures.
+        </li>
+        <li>
+          <strong>Liste d’attente :</strong> adresse e-mail, page d’origine, intérêt éventuel pour
+          l’étude, version de la notice et date d’accord. Base légale : consentement (RGPD art.
+          6.1.a). Conservation : jusqu’à votre désinscription, au plus tard 30 jours après le
+          message d’ouverture.
+        </li>
+        <li>
+          <strong>Retours « Bug ou idée ? » :</strong> votre texte, la page et l’élément concernés.
+          Base légale : intérêt légitime à corriger le service (RGPD art. 6.1.f). Conservation :
+          durée de vie du compte.
+        </li>
+        <li>
+          <strong>Installation sur téléphone :</strong> un total par jour, sans identifiant ni
+          adresse IP enregistrée. Ce n’est pas une donnée personnelle.
         </li>
         <li>
           <strong>Notifications Web Push (facultatives) :</strong> abonnement technique du
@@ -42,10 +69,12 @@ export function PrivacyPolicyPage() {
           d’usage, réponses aux questionnaires, intitulé des objectifs concernés et jour de la
           dernière visite, sous un code qui remplace votre nom. Base légale : consentement explicite
           distinct (RGPD art. 6.1.a et 9.2.a). Le retrait de l’étude est possible à tout moment sans
-          perdre votre compte et efface aussitôt vos réponses aux questionnaires. Conservation :
-          suppression des données pseudonymisées de l’étude au plus tard à la première des deux
-          échéances suivantes — 6 mois après la soutenance prévue en septembre 2027, ou 12 mois
-          après la fin de la collecte.
+          perdre votre compte et arrête aussitôt l’utilisation de vos données pour l’étude. Vous
+          choisissez alors de supprimer vos réponses aux questionnaires ou de les laisser sous un
+          code, sans vos phrases libres ni l’intitulé de vos objectifs ; sans choix de votre part,
+          elles sont supprimées au bout de 30 jours. Conservation : suppression des données
+          pseudonymisées de l’étude au plus tard à la première des deux échéances suivantes — 6 mois
+          après la soutenance prévue en septembre 2027, ou 12 mois après la fin de la collecte.
         </li>
       </ul>
 
@@ -58,9 +87,10 @@ export function PrivacyPolicyPage() {
         <strong>Supabase Pte. Ltd.</strong> (base de données PostgreSQL isolée par Row Level
         Security et authentification ; instance de production prévue en région Union européenne,
         région exacte confirmée avant l’ouverture J0, encadrée par le DPA art. 28). L’envoi des
-        e-mails de service (invitation, point d’étape de l’étude, retours) passe par un prestataire
-        d’envoi dont l’identité et les garanties de transfert seront précisées ici avant l’ouverture
-        : [À COMPLÉTER].
+        e-mails de service (invitation, point d’étape de l’étude, ouverture des inscriptions,
+        retours) passe par <strong>Resend</strong>, prestataire établi aux États-Unis ; l’accord de
+        sous-traitance et les garanties de transfert sont vérifiés avant l’ouverture. Les adresses
+        et le contenu de ces e-mails sont effacés de notre file dès l’envoi.
       </p>
 
       <h2>4. Stockage local et traceurs</h2>

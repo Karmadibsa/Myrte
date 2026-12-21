@@ -1401,7 +1401,6 @@ export type Database = {
           consent_verified_at: string;
           current_week_review_completed: boolean;
           enrolled_at: string;
-          last_structured_activity_at: string;
           onboarding_completed_at: string;
           participant_code: string;
           study_completed_at: string;

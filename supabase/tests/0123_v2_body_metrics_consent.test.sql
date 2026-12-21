@@ -32,9 +32,10 @@ select is(
      and p.prosrc ilike '%body_metric%'
      and p.proname not in (
        'get_my_body_metrics','grant_my_body_metrics_consent','withdraw_my_body_metrics_consent',
-       'record_my_body_metric','delete_my_body_metric','body_metrics_state')),
+       'record_my_body_metric','delete_my_body_metric','body_metrics_state',
+       'export_my_data')),  -- export personnel : droit d'accès de la personne (0137)
   0,
-  'no admin, export or sharing function reads body metrics'
+  'no admin, research export or sharing function reads body metrics'
 );
 
 set local role authenticated;
