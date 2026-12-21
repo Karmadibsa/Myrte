@@ -10,6 +10,8 @@ export const DEMO_PREFIX = 'myrte-demo:';
 const own = (name: string) => (name.startsWith(DEMO_PREFIX) ? name : DEMO_PREFIX + name);
 
 function isolateWebStorage() {
+  // Les méthodes d'origine sont toujours rappelées avec leur objet (`call`).
+  // eslint-disable-next-line @typescript-eslint/unbound-method
   const { getItem, setItem, removeItem, key } = Storage.prototype;
   Storage.prototype.getItem = function (name: string) {
     return getItem.call(this, own(name));
@@ -28,6 +30,8 @@ function isolateWebStorage() {
 
 function isolateDatabases() {
   if (typeof IDBFactory === 'undefined') return;
+  // Les méthodes d'origine sont toujours rappelées avec leur objet (`call`).
+  // eslint-disable-next-line @typescript-eslint/unbound-method
   const { open, deleteDatabase } = IDBFactory.prototype;
   IDBFactory.prototype.open = function (name: string, version?: number) {
     return version === undefined ? open.call(this, own(name)) : open.call(this, own(name), version);

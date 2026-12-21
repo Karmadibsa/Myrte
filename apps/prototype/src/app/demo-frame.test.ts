@@ -19,7 +19,9 @@ describe('messages de l’application', () => {
     const actions: Record<string, DemoMessage> = {
       account: message('complete_onboarding'),
       planb: message('activate_session_plan_b'),
-      done: message('record_session_result_idempotent', { p_status: 'completed_as_planned' }),
+      done: message('record_session_result_idempotent', {
+        p_result_status: 'completed_as_planned',
+      }),
       sos: message('create_support_request_idempotent'),
       sankey: message('sankey', { label: 'Plan B activé : 2' }),
       encourage: message('respond_support_request'),
@@ -35,7 +37,7 @@ describe('messages de l’application', () => {
     const sankey = MISSIONS.find(({ id }) => id === 'sankey')!;
     const other = eventOf(message('sankey', { label: 'Adaptées : 2' }))!;
     expect(sankey.done(other.event, other.detail)).toBe(false);
-    const cancelled = message('record_session_result_idempotent', { p_status: 'cancelled' });
+    const cancelled = message('record_session_result_idempotent', { p_result_status: 'cancelled' });
     expect(eventOf(cancelled)?.event).toBe('session.cancelled');
     expect(eventOf(message('get_week_sessions'))).toBeNull();
   });

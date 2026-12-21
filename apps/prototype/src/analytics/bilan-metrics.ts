@@ -1,4 +1,4 @@
-import type { ObstacleKind, SessionRecord, SocialContextMode } from '../data/cercle-axel-seed';
+import type { ObstacleKind, SessionRecord } from '../data/cercle-axel-seed';
 
 export type SankeyOutcomeId =
   'maintained' | 'plan_b_rescheduled' | 'adapted' | 'rest' | 'cancelled';

@@ -54,7 +54,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'sos',
-    title: 'Coup de mou : demande un encouragement à tes amis proches.',
+    title: 'Coup de mou : demande un mot à un ami proche.',
     hint: 'Descends dans l’onglet « Cercle », jusqu’à « J’aurais bien besoin d’un encouragement ».',
     done: (e) => e === 'sos.sent',
   },

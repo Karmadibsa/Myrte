@@ -60,7 +60,7 @@ const RESULT_EVENTS: Readonly<Record<string, AppEvent>> = {
 /** Traduit une action faite dans l'application en événement suivi par les missions. */
 export function eventOf({ name, args }: DemoMessage): { event: AppEvent; detail?: string } | null {
   if (name === 'record_session_result_idempotent') {
-    const event = RESULT_EVENTS[String(args.p_status)];
+    const event = RESULT_EVENTS[String(args.p_result_status)];
     return event ? { event } : null;
   }
   if (name === 'sankey') {

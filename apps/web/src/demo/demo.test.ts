@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   requireActivityPreferenceRows,
   requireActivitySettingsRows,
@@ -161,6 +161,28 @@ it('raconte les quatre semaines d’Axel avec tous les cas, quel que soit le jou
   );
   expect(world.trends).toHaveLength(1);
   expect(new Set(world.challenges.map((row) => row.format)).size).toBe(6);
+});
+
+describe('chaque jour de la semaine', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([0, 1, 2, 3, 4, 5, 6])(
+    'les missions des testeurs restent faisables (lundi + %i jours)',
+    async (offset) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 4 + offset, 17) });
+      const { call } = open(seedWorld('axel'));
+      const home = requireHomeSummary(await call('get_home_summary'));
+      expect(home.planned_next[0]?.planned_date).toBe(today());
+      expect(home.planned_next[0]?.plan_b_description).toBeTruthy();
+      expect(home.pending_results).toHaveLength(1);
+      expect(await call('get_support_request_inbox')).toHaveLength(1);
+      expect(await call('get_my_session_flow_summary', { p_days: 28 })).toMatchObject({
+        plan_b: expect.any(Number) as number,
+      });
+    },
+  );
 });
 
 describe('parcours', () => {

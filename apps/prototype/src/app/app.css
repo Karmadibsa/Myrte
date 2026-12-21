@@ -113,6 +113,19 @@ body {
   flex: none;
 }
 
+@media (max-width: 1340px) {
+  .mv .demobar {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .mv .demobar .seg {
+    width: 256px;
+  }
+  .mv .db-select select {
+    max-width: 150px;
+  }
+}
+
 .mv .desk {
   position: relative;
   min-height: 0;
@@ -140,6 +153,8 @@ body {
     0 0 0 11px #3a3550,
     0 40px 80px -30px #000a;
   transform: scale(var(--phone-scale, 1));
+  /* La réduction ne change pas la place occupée : on la rend, sinon le bas du téléphone sort de l'écran. */
+  margin-block: calc(844px * (var(--phone-scale, 1) - 1) / 2);
   transform-origin: center;
   background: var(--bg);
 }
@@ -1401,7 +1416,7 @@ body {
 }
 /* Sur téléphone, le panneau de missions a sa place réservée en haut : il ne cache jamais l'écran ni la barre du haut. */
 .mv.is-phone.has-missions > :is(.mv-app, .site, .gate, .demo-app) {
-  padding-top: calc(96px + env(safe-area-inset-top));
+  padding-top: calc(76px + env(safe-area-inset-top));
 }
 .mv .sk-hit {
   outline: none;
