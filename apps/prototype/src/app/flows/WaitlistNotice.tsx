@@ -47,14 +47,14 @@ export function WaitlistNotice(): JSX.Element {
           </p>
           <p>
             <b>Qui les reçoit ?</b> Axel Momper. Supabase (hébergement de la base), Resend (envoi du
-            message d’ouverture), Netlify (formulaire de secours si la base ne répond pas, avec
-            transfert hors Union européenne encadré par des clauses contractuelles types). Aucune
-            revente, aucun traceur publicitaire.
+            message d’ouverture, trace conservée 30 jours aux États-Unis), Netlify (formulaire de
+            secours si la base ne répond pas, avec transfert hors Union européenne encadré par des
+            clauses contractuelles types). Aucune revente, aucun traceur publicitaire.
           </p>
           <p>
             <b>Combien de temps ?</b> Jusqu’à votre désinscription (via le lien présent dans chaque
-            message, l’adresse est alors supprimée immédiatement), ou au plus tard 30 jours après le
-            message d’ouverture.
+            message, l’adresse est alors supprimée immédiatement de notre base), ou au plus tard 30
+            jours après le message d’ouverture.
           </p>
           <p>
             <b>Vos droits.</b> Accès, rectification, effacement, retrait du consentement à tout

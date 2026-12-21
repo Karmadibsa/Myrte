@@ -7,7 +7,7 @@ Ce document complète `docs/operations/BACKUP-RESTORE.md` et définit la conduit
 ## 1. Contacts & responsabilités
 
 - **Responsable du traitement / Maintenance :** Axel Momper (`mail@axel-momper.fr` — téléphone d’astreinte conservé hors dépôt Git, communiqué à la CNIL en cas de notification)
-- **Hébergeurs / Sous-traitants concernés :** Supabase (BDD/Auth) · Netlify (Frontends)
+- **Hébergeurs / Sous-traitants concernés :** Supabase (BDD/Auth) · Netlify (Frontends) · Resend (e-mails)
 
 ## 2. Triage SRE immédiat (0–2 heures)
 
