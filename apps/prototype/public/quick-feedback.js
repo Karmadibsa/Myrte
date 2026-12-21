@@ -29,7 +29,7 @@
     ROOT_ID +
     ' *{box-sizing:border-box;font-family:inherit}' +
     '.qf-fab{position:fixed;right:16px;bottom:16px;z-index:2147483000;min-height:48px;padding:0 18px;border-radius:24px;border:0;background:#4727a8;color:#fff;font:600 15px/1 system-ui,sans-serif;display:flex;gap:8px;align-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(20,10,60,.35)}' +
-    'body:has(.navbar) .qf-fab{bottom:calc(96px + env(safe-area-inset-bottom))}' +
+    'body:has(.demo-app) .qf-fab{bottom:calc(96px + env(safe-area-inset-bottom))}' +
     '.qf-fab:focus-visible,.qf-btn:focus-visible,.qf-x:focus-visible{outline:3px solid #f08a24;outline-offset:2px}' +
     '.qf-panel{position:fixed;right:16px;bottom:76px;z-index:2147483001;width:min(360px,calc(100vw - 32px));background:#fff;color:#1c1530;border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(20,10,60,.4);display:none;flex-direction:column;gap:12px;font-size:15px}' +
     '.qf-panel.open{display:flex}' +
@@ -105,7 +105,7 @@
   }
   function cssPath(node) {
     var parts = [];
-    while (node && node.nodeType === 1 && node !== document.body && parts.length < 6) {
+    while (node && node.nodeType === 1 && node !== node.ownerDocument.body && parts.length < 6) {
       var seg = node.tagName.toLowerCase();
       var testid = node.getAttribute('data-testid');
       if (testid) {
@@ -148,7 +148,8 @@
     );
   }
   function screenName() {
-    var h = document.querySelector('main h1, h1');
+    var frame = demoFrame();
+    var h = ((frame && frame.contentDocument) || document).querySelector('main h1, h1');
     return clip((h && h.textContent) || document.title, 60);
   }
   function describe(node) {
@@ -182,7 +183,11 @@
   }
   function pageInfo() {
     return {
-      url: location.pathname + location.search + location.hash,
+      url:
+        location.pathname +
+        location.search +
+        location.hash +
+        (demoFrame() ? ' › ' + demoFrame().contentWindow.location.pathname : ''),
       screen: screenName(),
       zone:
         location.pathname.indexOf('/app') === 0
@@ -215,6 +220,29 @@
   }
 
   /* ---------- Sélection ---------- */
+  /* La maquette affiche l'application dans un cadre de la même adresse : on y désigne aussi. */
+  function demoFrame() {
+    return document.querySelector('iframe[name^="myrte-demo:"]');
+  }
+  function eachDocument(run) {
+    run(document);
+    var frame = demoFrame();
+    if (frame && frame.contentDocument) run(frame.contentDocument);
+  }
+  /* Position dans la page, même si le téléphone dessiné est réduit. */
+  function pageRect(n) {
+    var r = n.getBoundingClientRect();
+    if (n.ownerDocument === document) return r;
+    var frame = demoFrame();
+    var box = frame.getBoundingClientRect();
+    var k = box.width / frame.offsetWidth;
+    return {
+      left: box.left + r.left * k,
+      top: box.top + r.top * k,
+      width: r.width * k,
+      height: r.height * k,
+    };
+  }
   function inOwnUi(n) {
     return n && n.closest && n.closest('#' + ROOT_ID);
   }
@@ -222,7 +250,7 @@
     var n = e.target;
     if (inOwnUi(n)) return;
     state.hover = n;
-    var r = n.getBoundingClientRect();
+    var r = pageRect(n);
     hl.style.display = 'block';
     hl.style.left = r.left + 'px';
     hl.style.top = r.top + 'px';
@@ -252,23 +280,27 @@
     state.picking = true;
     panel.classList.remove('open');
     banner.classList.add('open');
-    document.addEventListener('mousemove', onMove, true);
-    document.addEventListener('click', onPick, true);
-    ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchend'].forEach(function (t) {
-      document.addEventListener(t, swallow, true);
+    eachDocument(function (d) {
+      d.addEventListener('mousemove', onMove, true);
+      d.addEventListener('click', onPick, true);
+      ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchend'].forEach(function (t) {
+        d.addEventListener(t, swallow, true);
+      });
+      d.addEventListener('keydown', onKey, true);
     });
-    document.addEventListener('keydown', onKey, true);
   }
   function stopPicking() {
     state.picking = false;
     banner.classList.remove('open');
     hl.style.display = 'none';
-    document.removeEventListener('mousemove', onMove, true);
-    document.removeEventListener('click', onPick, true);
-    ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchend'].forEach(function (t) {
-      document.removeEventListener(t, swallow, true);
+    eachDocument(function (d) {
+      d.removeEventListener('mousemove', onMove, true);
+      d.removeEventListener('click', onPick, true);
+      ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchend'].forEach(function (t) {
+        d.removeEventListener(t, swallow, true);
+      });
+      d.removeEventListener('keydown', onKey, true);
     });
-    document.removeEventListener('keydown', onKey, true);
   }
 
   /* ---------- Panneau ---------- */

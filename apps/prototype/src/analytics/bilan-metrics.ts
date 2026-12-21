@@ -1,4 +1,4 @@
-import type { ObstacleKind, SessionRecord, SocialContextMode } from '../data/cercle-axel-seed';
+import type { ObstacleKind, SessionRecord } from '../data/cercle-axel-seed';
 
 export type SankeyOutcomeId =
   'maintained' | 'plan_b_rescheduled' | 'adapted' | 'rest' | 'cancelled';
@@ -25,25 +25,6 @@ export interface SankeyFlowSummary {
   counterfactualMinutes: number;
   counterfactualKm: number;
   summarySentence: string;
-}
-
-export interface WeeklyBarPoint {
-  weekLabel: string;
-  done: number;
-  planB: number;
-  adapted: number;
-  bonus: number;
-  rest: number;
-  cancelled: number;
-  target: number;
-}
-
-export interface SocialContextRetentionPoint {
-  context: SocialContextMode;
-  label: string;
-  total: number;
-  completed: number;
-  retentionPct: number;
 }
 
 export type H1Classification = 'favorable' | 'defavorable' | 'mixte' | 'non_evaluable';
@@ -211,78 +192,6 @@ export function computeSankeyFlows(sessions: readonly SessionRecord[]): SankeyFl
     counterfactualKm,
     summarySentence,
   };
-}
-
-export function computeWeeklySeries(
-  sessions: readonly SessionRecord[],
-  weeklyTarget: number,
-): WeeklyBarPoint[] {
-  const weeks: (1 | 2 | 3 | 4)[] = [1, 2, 3, 4];
-  return weeks.map((w) => {
-    const inWeek = sessions.filter((s) => s.weekIndex === w);
-    let done = 0;
-    let planB = 0;
-    let adapted = 0;
-    let bonus = 0;
-    let rest = 0;
-    let cancelled = 0;
-
-    for (const s of inWeek) {
-      if (s.isSpontaneousBonus) {
-        bonus += 1;
-        continue;
-      }
-      const outcome = classifySessionOutcome(s);
-      if (outcome === 'maintained') done += 1;
-      else if (outcome === 'plan_b_rescheduled') planB += 1;
-      else if (outcome === 'adapted') adapted += 1;
-      else if (outcome === 'rest') rest += 1;
-      else if (outcome === 'cancelled') cancelled += 1;
-    }
-
-    return {
-      weekLabel: `S${w}`,
-      done,
-      planB,
-      adapted,
-      bonus,
-      rest,
-      cancelled,
-      target: weeklyTarget,
-    };
-  });
-}
-
-export function computeSocialContextRetention(
-  sessions: readonly SessionRecord[],
-): SocialContextRetentionPoint[] {
-  const specs: { context: SocialContextMode; label: string }[] = [
-    { context: 'group', label: 'En groupe (Blablarun / Club)' },
-    { context: 'duo', label: 'À deux (Binôme / Proche)' },
-    { context: 'solo', label: 'En solo' },
-  ];
-
-  const resolved = sessions.filter(
-    (s) => s.inInitialContract && s.status !== 'planned' && s.status !== 'rest_decision',
-  );
-
-  return specs.map(({ context, label }) => {
-    const subset = resolved.filter((s) => s.socialContext === context);
-    const completed = subset.filter(
-      (s) =>
-        s.status === 'completed_as_planned' ||
-        s.status === 'completed_plus' ||
-        s.status === 'completed_adapted',
-    ).length;
-    const total = subset.length;
-    return {
-      context,
-      label,
-      total,
-      completed,
-      retentionPct: total > 0 ? Math.round((completed / total) * 100) : 0,
-    };
-  });
 }
 
 /**

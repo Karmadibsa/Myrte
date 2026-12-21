@@ -2,7 +2,8 @@
    Décision d'Axel (18 décembre 2026) : les vrais prénoms de ses proches restent affichés, y compris
    dans la version destinée aux testeurs extérieurs (`FICTION_ENABLED = false`).
    Le remplacement par des prénoms fictifs reste disponible : passer `FICTION_ENABLED` à `true`
-   suffit à le réactiver partout (modèle, vitrine, retours). Le responsable de traitement nommé
+   suffit à le réactiver sur la vitrine et dans les missions. Les prénoms des écrans de l'application
+   viennent de son mode démo (apps/web/src/demo/), qui ne passe pas par ici. Le responsable de traitement nommé
    dans les mentions RGPD reste réel dans tous les cas (obligation légale). */
 
 export const FICTION_ENABLED = false;

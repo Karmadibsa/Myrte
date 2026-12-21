@@ -12,7 +12,7 @@ import {
 import { createInitialSessions } from '../../data/cercle-axel-seed';
 import { buildAdminCohortCsv } from '../../analytics/admin-export';
 import { useMyrte, withViewTransition } from '../model';
-import { SankeySvg } from '../screens/Bilan';
+import { SankeySvg } from '../SankeySvg';
 import { TestsResults } from './TestsResults';
 import { type SkNodeId } from '../sankey-model';
 
@@ -32,7 +32,7 @@ const H1_LABEL: Record<H1Classification, { t: string; d: string; cls: string }> 
 };
 
 export function AdminDashboard(): JSX.Element {
-  const { setUi, store } = useMyrte();
+  const { setUi } = useMyrte();
   const [view, setView] = useState<'overview' | 'h1' | 'h2' | 'tests'>(() =>
     new URLSearchParams(location.search).has('tests') ? 'tests' : 'overview',
   );
@@ -61,7 +61,7 @@ export function AdminDashboard(): JSX.Element {
   const exportJson = (): void =>
     download(
       'myrte-export-recherche-pseudonymise.json',
-      buildAnonymizedResearchExport(rows, ADMIN_H2_MECHANISMS_SEED, store.customTags),
+      buildAnonymizedResearchExport(rows, ADMIN_H2_MECHANISMS_SEED, []),
       'application/json',
     );
   const exportCsv = (): void =>

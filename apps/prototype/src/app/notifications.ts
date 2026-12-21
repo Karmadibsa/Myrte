@@ -1,35 +1,4 @@
-/* Notifications et installation PWA. Sur iPhone, les notifications web ne marchent
-   que dans l'application installée sur l'écran d'accueil (iOS 16.4 et plus). */
-
-export type NotifState = 'granted' | 'denied' | 'default' | 'unsupported';
-
-export function notificationState(): NotifState {
-  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
-  return Notification.permission as NotifState;
-}
-
-export async function askNotificationPermission(): Promise<NotifState> {
-  if (!('Notification' in window)) return 'unsupported';
-  try {
-    return (await Notification.requestPermission()) as NotifState;
-  } catch {
-    return notificationState();
-  }
-}
-
-export async function showDemoNotification(title: string, body: string): Promise<void> {
-  if (notificationState() !== 'granted') return;
-  const reg = await navigator.serviceWorker?.getRegistration();
-  if (reg)
-    await reg.showNotification(title, {
-      body,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: 'myrte-demo',
-    });
-  else new Notification(title, { body, icon: '/icon-192.png' });
-}
-
+/* Installation sur l'écran d'accueil et repérage du téléphone. */
 export function isStandalone(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean };
   return window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true;

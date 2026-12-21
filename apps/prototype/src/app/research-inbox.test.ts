@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  FEEDBACK_APP_VERSION,
-  detectSensitivePii,
-  type FeedbackStorageLike,
-} from '../feedback/feedback-types';
+import { FEEDBACK_APP_VERSION, type FeedbackStorageLike } from '../feedback/feedback-types';
 import {
   feedbackFromNetlifyCsv,
   feedbackToCsv,
@@ -105,20 +101,5 @@ describe('research-inbox', () => {
 
     expect(feedbackToCsv(merged)).toContain('Bouton trop petit');
     expect(feedbackToMarkdown(merged)).toContain('### [BUG] Bouton trop petit');
-  });
-
-  it('détecte les e-mails et numéros potentiels sans altérer le texte saisi', () => {
-    expect(detectSensitivePii('Texte normal avec 45 min')).toEqual({
-      hasEmail: false,
-      hasPhone: false,
-    });
-    expect(detectSensitivePii('Contacte-moi sur test@domaine.fr')).toEqual({
-      hasEmail: true,
-      hasPhone: false,
-    });
-    expect(detectSensitivePii('Appelle le 06 12 34 56 78')).toEqual({
-      hasEmail: false,
-      hasPhone: true,
-    });
   });
 });

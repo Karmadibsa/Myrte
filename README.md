@@ -101,7 +101,7 @@ pnpm dev
 
 - **Application Utilisateur (`apps/web`) :** `http://localhost:5173`
 - **Interface Admin & Chercheur (`apps/admin`) :** `http://localhost:5174`
-- **Prototype interactif & Site Vitrine (`pnpm dev:prototype`) :** `http://localhost:5175` (vue chercheur isolée : `http://localhost:5175/?admin=1`)
+- **Prototype interactif & Site Vitrine (`pnpm dev:prototype`) :** `http://localhost:5175` (vue chercheur isolée : `http://localhost:5175/?admin=1`). Elle affiche les vrais écrans de `apps/web` avec des données fictives : [`docs/development/MAQUETTE.md`](docs/development/MAQUETTE.md)
 - **Site unique (`pnpm dev:site`, ou `scripts\launch-site.bat`) :** `http://localhost:5175/` (vitrine + version testeurs), `/demo` (maquette complète), `/app` (vraie app, relayée depuis 5173). `pnpm build:site` produit `dist-site/` (config Netlify prête : `netlify.site.toml`, non déployée). Bouton « Connexion » de la vitrine : `VITE_SHOW_LOGIN=true`. L'admin chercheur reste à part (5174).
 - **Supabase Studio local :** `http://localhost:54323`
 

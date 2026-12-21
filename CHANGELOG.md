@@ -14,6 +14,7 @@ Toutes les évolutions notables de **Myrte** sont consignées ici selon le forma
 
 ### Changed
 
+- **Maquette = vraie application (`apps/prototype`, `apps/web`) :** la maquette affiche désormais les vrais écrans de `apps/web`, construits en mode démo avec des données fictives (`/demo-app/`). Les anciens écrans copiés sont supprimés : une amélioration de l'application arrive toute seule dans la maquette. Voir `docs/development/MAQUETTE.md`.
 - **Accessibilité & Design System (`apps/web`, `apps/admin`) :** séparation `<header><nav>` / `<main id="main-content">`, lien d'évitement clavier, support `prefers-reduced-motion` et branchement des tokens/primitives `@myrte/ui`.
 - **Performance (`apps/prototype`) :** découpage par `React.lazy` des onglets secondaires, du dashboard admin et des modales feedback/avis (`index.js` initial ramené de `549 kB` à `390 kB` / `113,6 kB` gzip).
 - **Direction artistique Anti-Slop (`@myrte/ui`, `apps/prototype`) :** suppression des halos violets ambiants, cibles icônes portées à `44×44 px`, déduplication `Semaine S4`, harmonisation des durées (`2h10`) et nettoyage du jargon interne.
