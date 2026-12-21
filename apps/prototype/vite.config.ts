@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       myrteLocalFeedbackPlugin(),
-      myrteDemoAppPlugin(),
+      /* Les tests lisent aussi cette configuration : ils n'ont pas besoin de l'application. */
+      ...(process.env.VITEST ? [] : [myrteDemoAppPlugin()]),
       ...(unified
         ? [
             {

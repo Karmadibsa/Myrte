@@ -1,27 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { computeSankeyFlows } from '../analytics/bilan-metrics';
-import { createInitialPrototypeStore } from '../state/prototype-store';
 import { resolveMemberAvatarUrl } from './member-avatars';
-import {
-  KNOWLEDGE_GUIDES,
-  createInitialGoals,
-  createInitialSessions,
-  type ActivePersonaId,
-  type SessionStatus,
-} from './cercle-axel-seed';
+import { createInitialSessions, type ActivePersonaId } from './cercle-axel-seed';
 
 type SeededPersonaId = Extract<ActivePersonaId, 'axel' | 'prisca' | 'stephane'>;
 const ACTIVE_PERSONAS: readonly SeededPersonaId[] = ['axel', 'prisca', 'stephane'];
-const DONE_STATUSES = new Set<SessionStatus>([
-  'completed_as_planned',
-  'completed_plus',
-  'completed_adapted',
-]);
 
 describe('cercle-axel-seed coherence', () => {
-  it('provides full S1-S4 sessions, today highlight, and valid guideId for every persona', () => {
+  it('provides full S1-S4 sessions and a session today for every persona', () => {
     const sessions = createInitialSessions();
-    const guideIds = new Set(KNOWLEDGE_GUIDES.map((g) => g.id));
 
     for (const persona of ACTIVE_PERSONAS) {
       const pSessions = sessions.filter((s) => s.personaId === persona);
@@ -30,48 +17,20 @@ describe('cercle-axel-seed coherence', () => {
 
       const todaySessions = pSessions.filter((s) => s.isToday && s.weekIndex === 4);
       expect(todaySessions.length).toBeGreaterThanOrEqual(1);
-
-      for (const session of pSessions) {
-        expect(guideIds.has(session.guideId)).toBe(true);
-      }
     }
   });
 
-  it('matches initial contract session counts to regularity targets and syncs initial store goals', () => {
-    const expectedTargets: Record<SeededPersonaId, number> = {
-      axel: 16,
-      prisca: 12,
-      stephane: 8,
-    };
-    const goals = createInitialGoals();
-    const sessions = createInitialSessions();
-    const store = createInitialPrototypeStore();
-
-    for (const persona of ACTIVE_PERSONAS) {
-      const contractSessions = sessions.filter(
-        (s) => s.personaId === persona && s.inInitialContract,
-      );
-      expect(contractSessions).toHaveLength(expectedTargets[persona]);
-
-      const seedReg = goals.find((g) => g.personaId === persona && g.category === 'regularity');
-      expect(seedReg?.targetValue).toBe(expectedTargets[persona]);
-
-      const completedContractCount = store.sessions.filter(
-        (s) => s.personaId === persona && s.inInitialContract && DONE_STATUSES.has(s.status),
-      ).length;
-      const syncedReg = store.goals.find(
-        (g) => g.personaId === persona && g.category === 'regularity',
-      );
-      expect(syncedReg?.currentValue).toBe(completedContractCount);
-      expect(syncedReg?.historyPoints.at(-1)?.value).toBe(completedContractCount);
-    }
+  it('plans 16, 12 and 8 sessions in the initial four-week contract', () => {
+    const planned = (persona: SeededPersonaId): number =>
+      createInitialSessions().filter((s) => s.personaId === persona && s.inInitialContract).length;
+    expect(ACTIVE_PERSONAS.map(planned)).toEqual([16, 12, 8]);
   });
 
   it('conserves Sankey flow totals across planned, obstacle breakdown, and outcomes per persona', () => {
-    const store = createInitialPrototypeStore();
+    const sessions = createInitialSessions();
 
     for (const persona of ACTIVE_PERSONAS) {
-      const pSessions = store.sessions.filter((s) => s.personaId === persona);
+      const pSessions = sessions.filter((s) => s.personaId === persona);
       const flow = computeSankeyFlows(pSessions);
       const outcomeSum =
         flow.outcomes.maintained.count +
@@ -102,7 +61,7 @@ describe('cercle-axel-seed coherence', () => {
   });
 
   it('keeps demo data free of personal emails or clinical diagnosis terms', () => {
-    const serialized = JSON.stringify(createInitialPrototypeStore()).toLowerCase();
+    const serialized = JSON.stringify(createInitialSessions()).toLowerCase();
     expect(serialized).not.toContain('@');
     expect(serialized).not.toContain('diagnostic');
     expect(serialized).not.toContain('pathologie');

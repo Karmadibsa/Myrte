@@ -18,9 +18,9 @@ import {
   withViewTransition,
   type PersonaChoice,
 } from './model';
-import { Shell } from './Shell';
+import { DemoApp } from './DemoApp';
+import { DEMO_QUESTIONNAIRES, demoWindow, type DemoQuestionnaire } from './demo-frame';
 import { Vitrine } from './flows/Vitrine';
-import { Onboarding } from './flows/Onboarding';
 import { AdminDashboard } from './flows/Admin';
 import { MissionsPanel } from './flows/Missions';
 import { InstallGate } from './flows/InstallGate';
@@ -82,6 +82,7 @@ function Root(): JSX.Element {
     </>
   );
 
+  const inPhone = ui.viewport === 'phone';
   if (phone) {
     return (
       <div
@@ -90,45 +91,57 @@ function Root(): JSX.Element {
       >
         {screen}
         {ui.edition === 'public' ? null : <MissionsPanel />}
+        <Toasts />
       </div>
     );
   }
   return (
     <div className={`mv mv-root is-desk view-${ui.viewport}`} data-theme={ui.theme}>
       <DemoBar />
-      {ui.viewport === 'phone' ? (
-        <div className="stage">
-          <div className="phone" aria-label="Aperçu téléphone 390 × 844">
-            <span className="notch" aria-hidden="true" />
-            {screen}
-          </div>
+      {/* Même structure dans les deux vues : l'application garde son écran quand on en change. */}
+      <div className={inPhone ? 'stage' : 'desk'}>
+        <div
+          className={inPhone ? 'phone' : 'wide'}
+          aria-label={inPhone ? 'Aperçu téléphone 390 × 844' : undefined}
+          role={inPhone ? 'group' : undefined}
+        >
+          {inPhone ? <span className="notch" aria-hidden="true" /> : null}
+          {screen}
         </div>
-      ) : (
-        <div className="desk">{screen}</div>
-      )}
+      </div>
       {ui.edition === 'public' ? null : <MissionsPanel />}
+      <Toasts />
     </div>
   );
 }
 
 function ScreenSwitch(): JSX.Element {
-  const { ui } = useMyrte();
+  const { ui, demoRun } = useMyrte();
   if (ui.screen === 'vitrine') return <Vitrine />;
-  if (ui.screen === 'onboarding') return <Onboarding />;
   if (ui.screen === 'admin' && ui.edition === 'complete') return <AdminDashboard />;
-  return <Shell />;
+  if (demoRun === null) return <div className="demo-app" aria-busy="true" />;
+  const persona = ui.persona === 'admin' ? 'axel' : ui.persona;
+  return <DemoApp key={`${persona}-${demoRun}`} persona={persona} />;
+}
+
+function Toasts(): JSX.Element {
+  const { toasts } = useMyrte();
+  return (
+    <div className="toasts" role="status" aria-live="polite">
+      {toasts.map((t) => (
+        <div className="toast" key={t.id}>
+          <span>{t.text}</span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function DemoBar(): JSX.Element {
-  const { ui, setUi, resetDemo, store } = useMyrte();
+  const { ui, setUi, resetDemo } = useMyrte();
   const pub = ui.edition === 'public';
   const pickPersona = (p: PersonaChoice): void =>
-    withViewTransition(() => {
-      if (p === 'admin') setUi({ persona: p, screen: 'admin' });
-      else if (p === 'new_user' && !store.onboardingDemo.completed)
-        setUi({ persona: p, screen: 'onboarding' });
-      else setUi({ persona: p, screen: 'app' });
-    });
+    withViewTransition(() => setUi({ persona: p, screen: p === 'admin' ? 'admin' : 'app' }));
   return (
     <header className="demobar" data-feedback-ignore="true" aria-label="Barre de démonstration">
       <span className="db-title">
@@ -166,6 +179,24 @@ function DemoBar(): JSX.Element {
           </select>
         </label>
       )}
+      {!pub && ui.screen === 'app' && ui.persona !== 'new_user' ? (
+        <label className="db-select">
+          <span>Questionnaire</span>
+          <select
+            value=""
+            onChange={(e) =>
+              demoWindow()?.myrteDemo?.questionnaire(e.target.value as DemoQuestionnaire)
+            }
+          >
+            <option value="">Ouvrir…</option>
+            {DEMO_QUESTIONNAIRES.map((q) => (
+              <option key={q.id} value={q.id}>
+                {q.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <span className="grow" />
       <button
         type="button"
@@ -233,7 +264,7 @@ function DemoBar(): JSX.Element {
       <button
         type="button"
         className="iconbtn"
-        onClick={resetDemo}
+        onClick={() => resetDemo()}
         aria-label="Remettre la démo à zéro"
         title="Remettre la démo à zéro"
       >

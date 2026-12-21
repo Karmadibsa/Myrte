@@ -39,8 +39,7 @@ export function myrteDemoAppPlugin() {
       });
     },
     async closeBundle() {
-      // Les tests chargent aussi cette configuration, sans rien construire.
-      if (process.env.VITEST || this.meta.watchMode) return;
+      if (this.meta.watchMode) return;
       await build({ ...shared, build: { outDir, emptyOutDir: true } });
     },
   };

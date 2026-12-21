@@ -6,7 +6,9 @@
    des indices, des abandons et des erreurs. Le module de calcul est `../tracking.ts`. */
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { CheckIcon, ChevronDownIcon, FlagTaskIcon, ScalePicker } from '@myrte/ui';
-import { TABS, useMyrte, type AppEvent } from '../model';
+import { demoWindow, onFrameLoaded, screenNameOf } from '../demo-frame';
+import { describe } from '../describe';
+import { useMyrte, type AppEvent } from '../model';
 import {
   addEntry,
   clarityRate,
@@ -20,7 +22,6 @@ import {
   type Tester,
   type TrackEntry,
 } from '../tracking';
-import { describe } from './BugIdea';
 import { saveWaitlistEntry } from '../research-inbox';
 import { joinWaitlistRemote } from '../waitlist-remote';
 import { WaitlistNotice } from './WaitlistNotice';
@@ -42,37 +43,37 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'planb',
     title: 'Ce soir, le travail déborde : prends ton Plan B.',
-    hint: 'Regarde sous la séance du jour.',
+    hint: 'Touche « Adapter », sous la séance du jour.',
     done: (e) => e === 'session.planb',
   },
   {
     id: 'done',
-    title: 'Tu as fait ton Plan B : note-le.',
-    hint: 'Un seul geste suffit.',
+    title: 'Une séance passée n’est pas notée : dis que tu l’as faite.',
+    hint: 'Sur l’écran « Aujourd’hui », regarde la liste « À faire ».',
     done: (e) => e === 'session.done',
   },
   {
     id: 'sos',
-    title: 'Coup de mou : préviens tes amis proches.',
-    hint: 'C’est accessible depuis tous les écrans.',
+    title: 'Coup de mou : demande un encouragement à tes amis proches.',
+    hint: 'Descends dans l’onglet « Cercle », jusqu’à « J’aurais bien besoin d’un encouragement ».',
     done: (e) => e === 'sos.sent',
   },
   {
     id: 'sankey',
-    title: 'Dans ton bilan, affiche les séances sauvées par le Plan B.',
-    hint: 'Sur téléphone, ouvre « Flux », puis touche « Plan B » sur le schéma « Du prévu au réel ».',
+    title: 'Dans ton bilan, retrouve les séances sauvées par le Plan B.',
+    hint: 'Onglet « Bilan », vue « Flux » : touche « Plan B » sur le schéma « Du prévu au réel ».',
     done: (e, d) => e === 'sankey.filter' && d === 'plan_b_rescheduled',
   },
   {
     id: 'encourage',
-    title: 'Un proche a un coup de mou : envoie-lui un mot.',
-    hint: 'Sur l’écran du jour ou dans le Cercle.',
+    title: 'Un proche demande un encouragement : réponds-lui.',
+    hint: 'Regarde les demandes reçues, dans l’onglet « Cercle ».',
     done: (e) => e === 'sos.reply',
   },
   {
     id: 'logout',
     title: 'Déconnecte-toi, puis reconnecte-toi.',
-    hint: 'Tout se passe dans ton profil.',
+    hint: 'En bas de l’onglet « Profil ». Pour revenir, invente une adresse et un mot de passe.',
     done: (e) => e === 'auth.signin',
   },
   {
@@ -189,12 +190,11 @@ const INTERACTIVE =
 
 const SCREEN_NAMES: Record<string, string> = {
   vitrine: 'Accueil du site',
-  onboarding: 'Inscription',
   admin: 'Vue chercheur',
 };
 
 export function MissionsPanel(): JSX.Element | null {
-  const { ui, onEvent, setUi, nm, toast } = useMyrte();
+  const { ui, path, onEvent, setUi, nm, toast, resetDemo } = useMyrte();
   const [st, setSt] = useState<MissionState>(() => loadState(ui.edition));
   const [open, setOpen] = useState(
     () => !(ui.screen === 'vitrine' && loadState(ui.edition).phase === 'welcome'),
@@ -255,6 +255,7 @@ export function MissionsPanel(): JSX.Element | null {
   const logRef = useRef(log);
   logRef.current = log;
   const screenRef = useRef('');
+  const typedRef = useRef(new Set<string>());
 
   useEffect(() => {
     try {
@@ -266,9 +267,7 @@ export function MissionsPanel(): JSX.Element | null {
 
   /* Écran courant. */
   const screenName =
-    ui.screen === 'app'
-      ? (TABS.find((t) => t.id === ui.tab)?.label ?? ui.tab)
-      : (SCREEN_NAMES[ui.screen] ?? ui.screen);
+    ui.screen === 'app' ? screenNameOf(path) : (SCREEN_NAMES[ui.screen] ?? ui.screen);
   screenRef.current = screenName;
   useEffect(() => {
     if (tracking) logRef.current({ kind: 'screen', what: screenName });
@@ -287,7 +286,6 @@ export function MissionsPanel(): JSX.Element | null {
       onEvent((e, d) => {
         const cur = stRef.current;
         if (!cur.session || !['doing', 'rate', 'free'].includes(cur.phase)) return;
-        if (e === 'tab.change') return;
         logRef.current({ kind: 'event', what: d ? `${e} (${d})` : e });
         const m = MISSIONS[cur.index];
         if (cur.phase !== 'doing' || !m || !m.done(e, d)) return;
@@ -316,17 +314,28 @@ export function MissionsPanel(): JSX.Element | null {
      une zone qui ne réagit pas (« zone inerte ») révèle une affordance trompeuse. */
   useEffect(() => {
     if (!tracking) return undefined;
+    const typed = typedRef.current;
     const onClick = (ev: MouseEvent): void => {
-      const el = ev.target instanceof Element ? ev.target : null;
-      if (!el || el.closest('.missions, .demobar')) return;
+      /* Pas de « instanceof » : l'élément peut venir du cadre de l'application. */
+      const node = ev.target as Node | null;
+      if (node?.nodeType !== Node.ELEMENT_NODE) return;
+      const el = node as Element;
+      if (el.closest('.missions, .demobar')) return;
+      const inApp = el.ownerDocument !== document;
       const hit = el.closest(INTERACTIVE);
-      const target = describe(hit ?? el, document.body);
-      const selecting = document.documentElement.dataset.fbSelect === '1';
+      const target = describe(hit ?? el, inApp ? { screen: screenRef.current, typed } : {});
+      const selecting = inApp && el.ownerDocument.querySelector('.fb-pick-bar') !== null;
       logRef.current({
         kind: hit || selecting ? 'click' : 'dead-click',
         what: selecting ? `Bug ou idée, élément choisi : ${target.element}` : target.element,
         where: `${target.screen} › ${target.zone}`,
       });
+    };
+    /* Gardé en mémoire le temps de la visite, uniquement pour ne jamais noter un texte tapé. */
+    const onTyped = (ev: Event): void => {
+      const value = (ev.target as HTMLInputElement).value;
+      if (typeof value === 'string' && value.trim().length > 1)
+        typed.add(value.trim().toLowerCase());
     };
     const onError = (ev: ErrorEvent): void =>
       logRef.current({ kind: 'error', what: String(ev.message).slice(0, 160) });
@@ -343,10 +352,33 @@ export function MissionsPanel(): JSX.Element | null {
         void submit(s, true);
       }
     };
+    /* L'application vit dans un cadre : on suit aussi sa page, à chaque chargement. */
+    let app: Window | null = null;
+    const leaveApp = (): void => {
+      try {
+        app?.document.removeEventListener('click', onClick, true);
+        app?.document.removeEventListener('change', onTyped, true);
+        app?.removeEventListener('error', onError);
+      } catch {
+        /* cadre déjà retiré */
+      }
+      app = null;
+    };
+    const followApp = (): void => {
+      leaveApp();
+      app = demoWindow();
+      app?.document.addEventListener('click', onClick, true);
+      app?.document.addEventListener('change', onTyped, true);
+      app?.addEventListener('error', onError);
+    };
+    followApp();
+    const stopFollowing = onFrameLoaded(followApp);
     document.addEventListener('click', onClick, true);
     window.addEventListener('error', onError);
     document.addEventListener('visibilitychange', onVis);
     return () => {
+      stopFollowing();
+      leaveApp();
       document.removeEventListener('click', onClick, true);
       window.removeEventListener('error', onError);
       document.removeEventListener('visibilitychange', onVis);
@@ -357,6 +389,8 @@ export function MissionsPanel(): JSX.Element | null {
   const m = MISSIONS[st.index];
 
   const begin = (tester: Tester, mode: TestMode): void => {
+    /* Chaque test part de la même situation : sinon une mission pourrait être déjà faite. */
+    resetDemo(true);
     const s = createSession({
       tester,
       mode,
@@ -387,10 +421,12 @@ export function MissionsPanel(): JSX.Element | null {
   };
   /* Depuis l'exploration libre : on passe aux missions (sans refaire l'inscription si elle est faite). */
   const toGuided = (): void => {
+    const signedUp = stRef.current.session?.log.some((e) => e.what === 'onboarding.done');
+    const index = signedUp ? 1 : 0;
+    resetDemo(true);
+    if (signedUp) setUi({ screen: 'app', persona: 'axel' });
     setSt((s) => {
       if (!s.session) return s;
-      const signedUp = s.session.log.some((e) => e.what === 'onboarding.done');
-      const index = signedUp ? 1 : 0;
       return {
         phase: 'doing',
         index,
@@ -420,6 +456,7 @@ export function MissionsPanel(): JSX.Element | null {
       };
     });
     if (prevIdx === 0) {
+      setUi({ screen: 'app', persona: 'axel' });
       toast(`Mission 2 : tu es maintenant dans le compte de ${nm('Axel')} (3 semaines d’usage).`);
     }
     setOpen(last);
