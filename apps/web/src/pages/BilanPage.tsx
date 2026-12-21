@@ -36,8 +36,10 @@ export function BilanPage() {
       ? sessionsForFlowNode(data, filter.selectedId, filter.days, today)
       : undefined;
   return (
-    <section aria-labelledby="bilan-title">
-      <h1 id="bilan-title">Bilan</h1>
+    <section className="ak-page" aria-labelledby="bilan-title">
+      <h1 id="bilan-title" className="h1">
+        Bilan
+      </h1>
       <SessionFlowSankey onFilter={setFilter} />
       {filter.selectedId && data ? (
         <section
@@ -79,9 +81,11 @@ export function BilanPage() {
           séance pour le voir s’étoffer.
         </p>
       ) : null}
-      {data && data.length > 0 ? <WeeklyBars bars={buildWeeklyBars(data, today)} /> : null}
       {data && data.length > 0 ? (
-        <CompanyCompare comparison={buildCompanyComparison(data, 28, today)} />
+        <div className="ak-bilan-pair">
+          <WeeklyBars bars={buildWeeklyBars(data, today)} />
+          <CompanyCompare comparison={buildCompanyComparison(data, 28, today)} />
+        </div>
       ) : null}
     </section>
   );

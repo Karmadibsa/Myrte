@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -290,16 +291,13 @@ function AccountTrendsPage() {
   }
 
   return (
-    <section>
-      <h1>Tendances</h1>
-      <p>Les constats ci-dessous reposent sur des règles explicites, pas sur un modèle opaque.</p>
-      <button
-        type="button"
-        disabled={busy || loading || !trends || Boolean(error)}
-        onClick={evaluate}
-      >
-        {busy ? 'Recalcul en cours…' : 'Recalculer les tendances'}
-      </button>
+    <section className="ak-page" aria-labelledby="trends-title">
+      <header className="ak-head">
+        <h1 id="trends-title" className="h1">
+          Tendances
+        </h1>
+        <p className="lead">Des constats tirés de vos séances, avec leurs preuves.</p>
+      </header>
       {loading ? <LoadingState label="Chargement des tendances…" /> : null}
       {error ? (
         <div>
@@ -310,18 +308,28 @@ function AccountTrendsPage() {
         </div>
       ) : null}
       {!loading && !error && trends?.length === 0 ? (
-        <p>Aucune tendance suffisamment étayée pour le moment.</p>
+        <div className="ak-card ak-empty">
+          <h2 className="h2">Rien à signaler, et c’est normal</h2>
+          <p>Aucune tendance suffisamment étayée pour le moment.</p>
+          <p className="muted">
+            Un constat apparaît quand la même chose se répète sur plusieurs séances, par exemple un
+            jour souvent déplacé.
+          </p>
+          <Link className="btn now big" to="/seances/spontanee">
+            Noter une activité déjà réalisée
+          </Link>
+        </div>
       ) : null}
       {!loading && !error && trends && trends.length > 0 ? (
-        <ul>
+        <ul className="ak-trends">
           {trends.map((trend) => {
             const evidence = evidenceByTrend[trend.id];
             const open = openTrendId === trend.id;
             const evidenceLoading = evidenceBusyId === trend.id;
             const evidenceFailed = evidenceErrorId === trend.id;
             return (
-              <li key={trend.id}>
-                <strong>{trend.title}</strong>
+              <li key={trend.id} className="ak-card">
+                <strong className="h3">{trend.title}</strong>
                 <p>{trend.statement}</p>
                 <p>
                   Base du constat : {trend.numerator ?? '—'}
@@ -410,6 +418,14 @@ function AccountTrendsPage() {
           })}
         </ul>
       ) : null}
+      <button
+        type="button"
+        className="btn soft"
+        disabled={busy || loading || !trends || Boolean(error)}
+        onClick={evaluate}
+      >
+        {busy ? 'Recalcul en cours…' : 'Recalculer les tendances'}
+      </button>
     </section>
   );
 }

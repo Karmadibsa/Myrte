@@ -45,6 +45,31 @@ describe('buildSessionFlowSankey', () => {
     expect(layout.links.some((l) => l.id === 'src_planned->mid_plan_b' && l.count === 2)).toBe(
       true,
     );
-    expect(layout.links.every((l) => l.d.startsWith('M ') && l.strokeWidth >= 4)).toBe(true);
+    expect(layout.links.every((l) => l.d.startsWith('M ') && l.thickness > 0)).toBe(true);
+  });
+
+  it('garde une seule échelle et reste dans le cadre, même avec toutes les étapes', () => {
+    const full: SessionFlowSummary = {
+      window_days: 28,
+      planned_total: 26,
+      spontaneous_total: 1,
+      as_planned: 20,
+      plan_b: 1,
+      adapted: 1,
+      rescheduled: 1,
+      pending: 1,
+      cancelled: 2,
+      completed_total: 23,
+      saved_counterfactual: 0,
+    };
+    for (const narrow of [false, true]) {
+      const layout = buildSessionFlowSankey(full, narrow);
+      const scales = layout.nodes.map((n) => n.height / n.count);
+      expect(Math.max(...scales) - Math.min(...scales)).toBeLessThan(1e-9);
+      for (const n of layout.nodes) {
+        expect(n.y).toBeGreaterThanOrEqual(0);
+        expect(n.y + n.height).toBeLessThanOrEqual(layout.height);
+      }
+    }
   });
 });
