@@ -26,23 +26,41 @@ export function StudyWelcomePage() {
     return <Navigate to={destination} replace />;
 
   return (
-    <section className="auth" aria-labelledby="study-welcome-title">
-      <p className="auth-fine" aria-label="Progression">
-        Étape 1 sur 2 · L’étude (facultative), puis votre profil
-      </p>
-      <h1 id="study-welcome-title">Avant de commencer</h1>
-      <p>
-        Myrte accompagne une étude de recherche. Elle est facultative : sans elle, vous gardez
-        exactement le même accès à l’application.
-      </p>
-      <p>
-        Si vous participez, un premier questionnaire (J0) vous est proposé juste après votre profil.
-        Il garde le reste de l’application fermé tant qu’il n’est pas envoyé. Vous pouvez y renoncer
-        à tout moment : l’étude s’arrête, vous gardez Myrte, et vous choisissez de supprimer vos
-        données ou de les garder sous un code, sans votre nom (elles ne sont alors pas totalement
-        anonymes).
-      </p>
+    <section className="ak-gate ak-study-offer" aria-labelledby="study-welcome-title">
       <StudyEnrollment
+        intro={
+          <>
+            {' '}
+            <header className="ak-head">
+              <h1 id="study-welcome-title" className="h1" data-screen-title tabIndex={-1}>
+                Avant de commencer
+              </h1>
+            </header>
+            <p className="ak-gate-lead">
+              Myrte accompagne une étude de recherche. Elle est facultative : sans elle, vous gardez
+              exactement le même accès à l’application.
+            </p>
+            <p>
+              Si vous participez, un premier questionnaire (J0) vous est proposé juste après votre
+              profil. Il garde le reste de l’application fermé tant qu’il n’est pas envoyé. Vous
+              pouvez y renoncer à tout moment : l’étude s’arrête, vous gardez Myrte, et vous
+              choisissez de supprimer vos données ou de les garder sous un code, sans votre nom
+              (elles ne sont alors pas totalement anonymes).
+            </p>
+          </>
+        }
+        decline={
+          <button
+            type="button"
+            className="btn line big wide"
+            onClick={() => {
+              if (user?.id) markStudyOfferDeclined(user.id);
+              navigate('/onboarding', { replace: true, state: { returnTo, studyOffered: true } });
+            }}
+          >
+            Continuer sans participer à l’étude
+          </button>
+        }
         onJoined={() =>
           navigate('/onboarding', {
             replace: true,
@@ -50,18 +68,6 @@ export function StudyWelcomePage() {
           })
         }
       />
-      <p className="study-decline">
-        <button
-          type="button"
-          className="quiet"
-          onClick={() => {
-            if (user?.id) markStudyOfferDeclined(user.id);
-            navigate('/onboarding', { replace: true, state: { returnTo, studyOffered: true } });
-          }}
-        >
-          Continuer sans participer à l’étude
-        </button>
-      </p>
     </section>
   );
 }

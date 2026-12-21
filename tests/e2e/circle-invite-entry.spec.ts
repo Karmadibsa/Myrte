@@ -76,10 +76,13 @@ test.describe('Circle invite deep links and first login', () => {
 
     await expect(page).toHaveURL(/\/onboarding$/);
     await page.getByLabel('Nom ou pseudo').fill('Test invitation');
-    await page.getByLabel('Situation actuelle').selectOption('irregular');
+    await page.getByRole('radio', { name: 'Ma pratique est irrégulière' }).check();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await page.getByRole('button', { name: 'Continuer' }).click();
     await page.getByLabel('Minimum réaliste de séances/semaine').fill('1');
     await page.getByLabel('Rythme normal souhaité').fill('2');
     await page.getByRole('button', { name: 'Continuer' }).click();
+    await page.getByRole('button', { name: 'Terminer' }).click();
 
     await expect(page).toHaveURL(/\/cercle$/);
     await expect(page.getByLabel('Code d’invitation')).toHaveValue(invite);

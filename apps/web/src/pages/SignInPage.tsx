@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ActionButton, FormGroup, InlineNotice, MyrteFlower, TextFieldRow } from '@myrte/ui';
+import { ActionButton, FormGroup, InlineNotice, TextFieldRow } from '@myrte/ui';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { signInSchema } from '@myrte/domain';
 import { signInWithPassword } from '@myrte/database';
@@ -55,9 +55,8 @@ export function SignInPage() {
   }
 
   return (
-    <div className="auth">
-      <header className="auth-head">
-        <MyrteFlower size={48} />
+    <div className="ak-gate">
+      <header className="ak-gate-head">
         <h1 id="signin-title">Connexion</h1>
         <p>Bon retour. Retrouvez votre semaine.</p>
       </header>
@@ -88,14 +87,12 @@ export function SignInPage() {
           {pending ? 'Connexion…' : 'Se connecter'}
         </ActionButton>
       </form>
-      <nav className="auth-links" aria-label="Autres options">
+      <nav className="ak-gate-links" aria-label="Autres options">
         <Link to="/mot-de-passe-oublie">Mot de passe oublié ?</Link>
-        <p>
-          Pas encore de compte ?{' '}
-          <Link to="/bienvenue" state={{ from: destination }}>
-            Créer un compte
-          </Link>
-        </p>
+        <p className="ak-gate-or">Pas encore de compte ?</p>
+        <Link className="btn soft big wide" to="/bienvenue" state={{ from: destination }}>
+          Créer un compte
+        </Link>
       </nav>
     </div>
   );
