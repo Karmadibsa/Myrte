@@ -63,6 +63,12 @@ type PlannedSocialSession = {
   planned_time: string | null;
   planned_week_start: string | null;
 };
+const RESULT_LABEL: Record<string, string> = {
+  completed_as_planned: 'réalisée comme prévu',
+  completed_adapted: 'réalisée avec adaptation',
+  completed_spontaneous: 'spontanée',
+  cancelled: 'annulée',
+};
 type Reaction = { key: 'bravo' | 'courage' | 'bien_joue'; label_fr: string };
 type SupportInbox = {
   support_request_id: string;
@@ -502,14 +508,24 @@ function AccountCircle({ userId }: { userId: string }) {
       </section>
     );
 
+  const reactionLabel = (key: string) =>
+    reactions.find((reaction) => reaction.key === key)?.label_fr ?? key;
+  const quiet =
+    sentSupportRequests.length +
+      supportInbox.length +
+      encouragements.length +
+      plannedSessions.length +
+      activity.length ===
+    0;
+
   return (
-    <section aria-labelledby="circle-title">
-      <h1 id="circle-title">Cercle</h1>
-      <p>
-        Le Cercle est facultatif. Sans classement ni comparaison publique : chacun partage à son
-        rythme. La recherche fonctionne uniquement avec un identifiant exact : aucun annuaire
-        public.
-      </p>
+    <section className="ak-page ak-circle" aria-labelledby="circle-title">
+      <header className="ak-head">
+        <h1 id="circle-title" className="h1">
+          Cercle
+        </h1>
+        <p className="lead">Facultatif et sans classement. On s’y encourage entre proches.</p>
+      </header>
       {needsHandle ? (
         <aside className="circle-card" aria-labelledby="handle-title">
           <h2 id="handle-title">Choisissez votre identifiant</h2>
@@ -529,41 +545,62 @@ function AccountCircle({ userId }: { userId: string }) {
         <section className="circle-card" aria-labelledby="friends-title">
           <h2 id="friends-title">Amis</h2>
           {accepted.length === 0 ? (
-            <p>Vous n’avez encore aucun ami dans Myrte.</p>
+            <>
+              <p>Vous n’avez encore aucun ami dans Myrte.</p>
+              <p className="muted">
+                Un proche peut vous encourager, ou bouger avec vous. Il ne voit que ce que vous
+                partagez.
+              </p>
+              {addOpen ? null : (
+                <button type="button" className="btn now big" onClick={() => setAddOpen(true)}>
+                  Inviter un proche
+                </button>
+              )}
+            </>
           ) : (
-            <ul>
+            <ul className="ak-friends">
               {accepted.map((relationship) => (
                 <li key={relationship.friendship_id}>
-                  <Link to={`/cercle/${relationship.friendship_id}`}>
-                    {relationship.display_name}
-                  </Link>
-                  {relationship.is_close_friend ? ' — Ami proche' : ''}{' '}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void runAction(
-                        () =>
-                          setCloseFriend(
-                            supabase,
-                            relationship.other_user_id,
-                            !relationship.is_close_friend,
-                          ),
-                        relationship.is_close_friend
-                          ? 'Retiré des Amis proches.'
-                          : 'Ajouté aux Amis proches.',
-                      )
-                    }
+                  <div className="ak-friend">
+                    <Link to={`/cercle/${relationship.friendship_id}`}>
+                      <span className="ak-initial" aria-hidden="true">
+                        {relationship.display_name.trim().charAt(0).toUpperCase()}
+                      </span>
+                      {relationship.display_name}
+                    </Link>
+                    <button
+                      type="button"
+                      className="ak-pill"
+                      aria-pressed={relationship.is_close_friend}
+                      aria-label={`Ami proche : ${relationship.display_name}`}
+                      disabled={busy}
+                      onClick={() =>
+                        void runAction(
+                          () =>
+                            setCloseFriend(
+                              supabase,
+                              relationship.other_user_id,
+                              !relationship.is_close_friend,
+                            ),
+                          relationship.is_close_friend
+                            ? 'Retiré des Amis proches.'
+                            : 'Ajouté aux Amis proches.',
+                        )
+                      }
+                    >
+                      Ami proche
+                    </button>
+                  </div>
+                  <div
+                    className="ak-pills"
+                    role="group"
+                    aria-label={`Encourager ${relationship.display_name}`}
                   >
-                    {relationship.is_close_friend
-                      ? 'Retirer des Amis proches'
-                      : 'Classer Ami proche'}
-                  </button>
-                  <div aria-label={`Encourager ${relationship.display_name}`}>
                     {reactions.map((reaction) => (
                       <button
                         key={reaction.key}
                         type="button"
+                        className="ak-pill"
                         disabled={busy}
                         onClick={() =>
                           void onEncouragement(relationship.other_user_id, reaction.key)
@@ -580,21 +617,23 @@ function AccountCircle({ userId }: { userId: string }) {
         </section>
 
         <details
-          className="circle-card circle-add"
+          className="more-details circle-add"
           open={addOpen}
           onToggle={(event) => setAddOpen(event.currentTarget.open)}
         >
           <summary>Ajouter un ami</summary>
           <section className="circle-card" aria-labelledby="private-invite-title">
             <h2 id="private-invite-title">Invitation privée</h2>
-            <p>
-              Le lien/code est privé, à usage unique et expire après 7 jours. Il n’ajoute aucun
-              annuaire public.
-            </p>
+            <p>Le lien est privé, sert une seule fois et expire après 7 jours.</p>
             <button type="button" disabled={busy} onClick={() => void onCreateInvite()}>
               Créer une invitation privée
             </button>{' '}
-            <button type="button" disabled={busy} onClick={() => void onRefreshInvites()}>
+            <button
+              type="button"
+              className="ak-pill"
+              disabled={busy}
+              onClick={() => void onRefreshInvites()}
+            >
               Actualiser les invitations
             </button>
             {newInviteToken ? (
@@ -619,6 +658,7 @@ function AccountCircle({ userId }: { userId: string }) {
                       expire le {new Date(invite.expires_at).toLocaleString('fr-FR')}{' '}
                       <button
                         type="button"
+                        className="ak-pill"
                         disabled={busy}
                         onClick={() => {
                           // Droit à l'erreur : l'invitation disparaît, la révocation n'est validée qu'après 5 s.
@@ -712,6 +752,7 @@ function AccountCircle({ userId }: { userId: string }) {
                     </button>{' '}
                     <button
                       type="button"
+                      className="ak-pill"
                       disabled={busy}
                       onClick={() => {
                         // Droit à l'erreur : la demande disparaît, le refus n'est envoyé qu'après 5 s.
@@ -761,52 +802,45 @@ function AccountCircle({ userId }: { userId: string }) {
           </section>
         ) : null}
 
-        <p className="prose circle-card">
-          Vous gérez les personnes bloquées dans{' '}
-          <Link to="/parametres/confidentialite">Confidentialité</Link>.
-        </p>
+        {accepted.length > 0 ? (
+          <section aria-labelledby="support-title">
+            <h2 id="support-title">J’aurais bien besoin d’un encouragement</h2>
+            {supportEligible.length === 0 ? (
+              <p className="muted">
+                Possible avec un Ami proche qui accepte ces demandes. Aucun pour l’instant.
+              </p>
+            ) : (
+              <>
+                <fieldset>
+                  <legend>Destinataires</legend>
+                  {supportEligible.map((relationship) => (
+                    <label key={relationship.other_user_id} style={{ display: 'block' }}>
+                      <input
+                        type="checkbox"
+                        checked={selectedSupportRecipients.includes(relationship.other_user_id)}
+                        onChange={(event) =>
+                          toggleSupportRecipient(relationship.other_user_id, event.target.checked)
+                        }
+                      />{' '}
+                      {relationship.display_name}
+                    </label>
+                  ))}
+                </fieldset>
+                <button
+                  type="button"
+                  disabled={busy || selectedSupportRecipients.length === 0}
+                  onClick={() => void onSupportRequest()}
+                >
+                  Envoyer la demande
+                </button>
+              </>
+            )}
+          </section>
+        ) : null}
 
-        <section aria-labelledby="support-title">
-          <h2 id="support-title">J’aurais bien besoin d’un encouragement</h2>
-          <p>
-            Cette demande ne contient aucun message libre et peut uniquement être adressée à des
-            Amis proches qui ont accepté ce type de notification.
-          </p>
-          {supportEligible.length === 0 ? (
-            <p>Aucun Ami proche n’est actuellement disponible pour ce type de demande.</p>
-          ) : (
-            <>
-              <fieldset>
-                <legend>Destinataires</legend>
-                {supportEligible.map((relationship) => (
-                  <label key={relationship.other_user_id} style={{ display: 'block' }}>
-                    <input
-                      type="checkbox"
-                      checked={selectedSupportRecipients.includes(relationship.other_user_id)}
-                      onChange={(event) =>
-                        toggleSupportRecipient(relationship.other_user_id, event.target.checked)
-                      }
-                    />{' '}
-                    {relationship.display_name}
-                  </label>
-                ))}
-              </fieldset>
-              <button
-                type="button"
-                disabled={busy || selectedSupportRecipients.length === 0}
-                onClick={() => void onSupportRequest()}
-              >
-                Envoyer la demande
-              </button>
-            </>
-          )}
-        </section>
-
-        <section aria-labelledby="sent-support-title">
-          <h2 id="sent-support-title">Mes demandes d’encouragement</h2>
-          {sentSupportRequests.length === 0 ? (
-            <p>Vous n’avez encore envoyé aucune demande.</p>
-          ) : (
+        {sentSupportRequests.length > 0 ? (
+          <section aria-labelledby="sent-support-title">
+            <h2 id="sent-support-title">Mes demandes d’encouragement</h2>
             <ul>
               {sentSupportRequests.map((request) => (
                 <li key={request.support_request_id}>
@@ -819,6 +853,7 @@ function AccountCircle({ userId }: { userId: string }) {
                       {' '}
                       <button
                         type="button"
+                        className="ak-pill"
                         disabled={busy}
                         onClick={() =>
                           void runAction(
@@ -834,28 +869,27 @@ function AccountCircle({ userId }: { userId: string }) {
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        ) : null}
 
-        <section className="circle-card" aria-labelledby="support-inbox-title">
-          <h2 id="support-inbox-title">Demandes reçues</h2>
-          {supportInbox.length === 0 ? (
-            <p>Aucune demande reçue.</p>
-          ) : (
+        {supportInbox.length > 0 ? (
+          <section className="circle-card" aria-labelledby="support-inbox-title">
+            <h2 id="support-inbox-title">Demandes reçues</h2>
             <ul>
               {supportInbox.map((request) => (
                 <li key={request.support_request_id}>
                   {request.requester_display_name} a demandé un encouragement.
                   {request.response_reaction_key ? (
-                    ` Réponse : ${request.response_reaction_key}.`
+                    ` Réponse : ${reactionLabel(request.response_reaction_key).toLowerCase()}.`
                   ) : request.closed_at ? (
                     ' Demande fermée.'
                   ) : (
-                    <div className="circle-badges">
+                    <div className="ak-pills">
                       {reactions.map((reaction) => (
                         <button
                           key={reaction.key}
                           type="button"
+                          className="ak-pill"
                           disabled={busy}
                           onClick={() =>
                             void runAction(
@@ -877,29 +911,25 @@ function AccountCircle({ userId }: { userId: string }) {
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        ) : null}
 
-        <section className="circle-card" aria-labelledby="encouragement-inbox-title">
-          <h2 id="encouragement-inbox-title">Encouragements reçus</h2>
-          {encouragements.length === 0 ? (
-            <p>Aucun encouragement reçu.</p>
-          ) : (
+        {encouragements.length > 0 ? (
+          <section className="circle-card" aria-labelledby="encouragement-inbox-title">
+            <h2 id="encouragement-inbox-title">Encouragements reçus</h2>
             <ul>
               {encouragements.map((item) => (
                 <li key={item.encouragement_id}>
-                  {item.sender_display_name} — {item.reaction_key}
+                  {item.sender_display_name} : {reactionLabel(item.reaction_key)}
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        ) : null}
 
-        <section className="circle-card" aria-labelledby="planned-circle-title">
-          <h2 id="planned-circle-title">Activités prévues partagées</h2>
-          {plannedSessions.length === 0 ? (
-            <p>Aucune activité prévue n’est partagée avec vous.</p>
-          ) : (
+        {plannedSessions.length > 0 ? (
+          <section className="circle-card" aria-labelledby="planned-circle-title">
+            <h2 id="planned-circle-title">Activités prévues partagées</h2>
             <ul>
               {plannedSessions.map((session) => (
                 <li key={session.session_id}>
@@ -912,19 +942,19 @@ function AccountCircle({ userId }: { userId: string }) {
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        ) : null}
 
-        <section className="circle-card" aria-labelledby="activity-title">
-          <h2 id="activity-title">Activité partagée récente</h2>
-          {activity.length === 0 ? (
-            <p>Aucune activité partagée.</p>
-          ) : (
+        {activity.length > 0 ? (
+          <section className="circle-card" aria-labelledby="activity-title">
+            <h2 id="activity-title">Activité partagée récente</h2>
             <ul>
               {activity.map((item) => (
                 <li key={item.session_id}>
                   {item.owner_display_name} — {item.activity_label ?? 'activité'} —{' '}
-                  {item.result_status ?? 'résultat non partagé'}
+                  {item.result_status
+                    ? (RESULT_LABEL[item.result_status] ?? 'résultat enregistré')
+                    : 'résultat non partagé'}
                   {item.duration_minutes !== null ? ` — ${item.duration_minutes} min` : ''}
                   {item.distance_meters !== null
                     ? ` — ${(item.distance_meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`
@@ -937,11 +967,12 @@ function AccountCircle({ userId }: { userId: string }) {
                   {item.reason_labels.length > 0
                     ? ` — raisons : ${item.reason_labels.join(', ')}`
                     : ''}
-                  <div className="circle-badges">
+                  <div className="ak-pills">
                     {reactions.map((reaction) => (
                       <button
                         key={reaction.key}
                         type="button"
+                        className="ak-pill"
                         disabled={busy}
                         onClick={() =>
                           void onEncouragement(item.owner_user_id, reaction.key, item.session_id)
@@ -954,9 +985,16 @@ function AccountCircle({ userId }: { userId: string }) {
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        ) : null}
       </div>
+      {quiet && accepted.length > 0 ? (
+        <p className="muted">Rien de nouveau pour l’instant. Les encouragements arriveront ici.</p>
+      ) : null}
+      <p className="ak-fine">
+        On vous retrouve seulement avec votre identifiant exact. Personnes bloquées : dans{' '}
+        <Link to="/parametres/confidentialite">Confidentialité</Link>.
+      </p>
     </section>
   );
 }

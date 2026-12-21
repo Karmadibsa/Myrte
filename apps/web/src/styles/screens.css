@@ -639,3 +639,381 @@
   font-size: 0.9375rem;
   font-weight: 700;
 }
+
+/* ---------- Bilan ---------- */
+#main-content .ak-page .sk-card,
+#main-content .ak-page .cc-card,
+.ak-page .wk-bars {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.ak-page .wk-bars figcaption {
+  font-size: 1.1875rem;
+  font-weight: 750;
+}
+
+.ak-page .wk-bars ul {
+  margin: 0;
+}
+
+.ak-page .wk-bars li {
+  padding: 0;
+}
+
+.ak-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.ak-figure b {
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.ak-page .sk-svg {
+  min-width: 0;
+}
+
+.ak-page .sk-link {
+  opacity: 0.32;
+}
+
+.ak-page .sk-link.is-dim {
+  opacity: 0.1;
+}
+
+.ak-page .sk-node .sk-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.ak-page .sk-label {
+  display: block;
+  fill: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  /* Un halo de la couleur de la carte : l'étiquette reste lisible sur un ruban. */
+  paint-order: stroke;
+  stroke: var(--card);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.ak-page .sk-count {
+  font-family: var(--f-sport);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.ak-page .sk-node:focus-visible {
+  outline: none;
+}
+
+.ak-page .sk-node:focus-visible .sk-hit {
+  stroke: var(--now-line);
+  stroke-width: 2px;
+}
+
+#main-content .ak-page .sk-legend {
+  display: flex;
+  margin: 0;
+}
+
+/* Une couleur par issue, la même dans le diagramme, les pastilles et les barres. */
+.ak-page {
+  --flow-mint: #0e9f6e;
+  --flow-plum: #6f4ee8;
+  --flow-sky: #4f6fd8;
+  --flow-indigo: #8a94e8;
+  --flow-amber: #d98a0b;
+  --flow-coral: #e0594d;
+  --flow-neutral: #8b8ba3;
+}
+
+.ak-page .tone-mint {
+  --flow: var(--flow-mint);
+}
+.ak-page .tone-plum {
+  --flow: var(--flow-plum);
+}
+.ak-page .tone-sky {
+  --flow: var(--flow-sky);
+}
+.ak-page .tone-indigo {
+  --flow: var(--flow-indigo);
+}
+.ak-page .tone-amber {
+  --flow: var(--flow-amber);
+}
+.ak-page .tone-coral {
+  --flow: var(--flow-coral);
+}
+.ak-page .tone-neutral {
+  --flow: var(--flow-neutral);
+}
+
+.ak-page path.sk-link {
+  fill: var(--flow);
+  stroke: none;
+}
+
+.ak-page .sk-node rect:not(.sk-hit) {
+  fill: var(--flow);
+}
+
+.ak-page .sk-legend .sk-legend-item i {
+  background: var(--flow);
+}
+
+#main-content .ak-page .wk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+#main-content .ak-page .wk-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wk-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.ak-bilan-pair {
+  display: grid;
+  gap: inherit;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  #main-content > section.ak-page:has(> .ak-bilan-pair) {
+    max-width: none;
+  }
+
+  .ak-bilan-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  #main-content .ak-page .sk-card,
+  #main-content .ak-page .cc-card,
+  .ak-page .wk-bars {
+    padding: 16px;
+  }
+}
+
+/* ---------- Tendances ---------- */
+#main-content .ak-page .ak-trends {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Cercle ---------- */
+#main-content .ak-circle .circle-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+}
+
+#main-content .ak-circle .circle-grid > section,
+#main-content .ak-circle .circle-add > :is(section, form) {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: none;
+}
+
+#main-content .ak-circle .circle-add {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+#main-content .ak-circle .circle-add > form {
+  margin-top: 12px;
+}
+
+#main-content .ak-circle .circle-grid ul {
+  padding: 0;
+  list-style: none;
+  gap: 16px;
+}
+
+/* Pastille d'action légère : une réaction, un réglage, une action secondaire. */
+#main-content .ak-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#main-content .ak-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#main-content .ak-pill[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--now-wash);
+  color: var(--now-line);
+}
+
+#main-content .ak-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  #main-content .ak-pill:not(:disabled):hover {
+    background: var(--dim);
+  }
+}
+
+#main-content .ak-friends > li {
+  display: grid;
+  gap: 10px;
+}
+
+#main-content .ak-friends > li + li {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ak-friend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#main-content .ak-friend > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ak-initial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--now-wash);
+  color: var(--now-line);
+}
+
+/* Téléphone : les quatre pages du Bilan tiennent sans défilement latéral. */
+@media (max-width: 480px) {
+  .web-subnav ul {
+    gap: 2px;
+    padding-inline: 12px;
+  }
+
+  .web-subnav a {
+    padding-inline: 11px;
+    font-size: 0.875rem;
+  }
+}
+
+/* L'état d'un réglage ne tient pas qu'à la couleur. */
+.ak-pill[aria-pressed='false']::before {
+  content: '+' / '';
+  margin-right: 6px;
+}
+
+.ak-pill[aria-pressed='true']::before {
+  content: '✓' / '';
+  margin-right: 6px;
+}
+
+#main-content .ak-page .wk-bars :is(ul, li) {
+  margin: 0;
+  padding: 0;
+}
+
+/* ---------- Historique : une séance par ligne, « Avec qui ? » replié ---------- */
+#main-content .ak-history .ak-list > li {
+  position: relative;
+  padding: 0;
+}
+
+#main-content .ak-history .ak-row {
+  justify-content: flex-start;
+  padding-block: 12px;
+}
+
+#main-content .ak-company {
+  margin: 0;
+  padding: 0 16px 8px 56px;
+  border: 0;
+  background: none;
+}
+
+#main-content .ak-company > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-height: 44px;
+  margin-block: -8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--now-line);
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#main-content .ak-company .company-pills {
+  margin: 0;
+}
+
+#main-content .ak-company .company-pills > span {
+  display: none;
+}
