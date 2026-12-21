@@ -12,6 +12,7 @@ import './styles/global.css';
 import './styles/shell.css';
 import './styles/polish.css';
 import './styles/screens.css';
+import './styles/account.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>

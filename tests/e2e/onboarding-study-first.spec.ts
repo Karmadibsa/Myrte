@@ -46,6 +46,21 @@ test.describe('étude proposée avant le profil', () => {
     await expect(page.getByRole('heading', { name: 'Avant de commencer' })).toBeVisible();
     await expect(page.getByText('Étape 1 sur 2')).toBeVisible();
 
+    // La notice se lit écran par écran, sans défiler ; refuser reste possible partout.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const decline = page.getByRole('button', { name: 'Continuer sans participer à l’étude' });
+    for (const title of ['Participer à l’étude', 'Ce qui est utilisé', 'Votre accord']) {
+      await page.getByRole('button', { name: 'Lire la suite' }).click();
+      await expect(page.getByRole('heading', { name: title, exact: true })).toBeFocused();
+      await expect(decline).toBeInViewport({ ratio: 1 });
+    }
+    const boxes = page.getByRole('checkbox');
+    await expect(boxes).toHaveCount(2);
+    await expect(boxes.nth(0)).not.toBeChecked();
+    await expect(boxes.nth(1)).not.toBeChecked();
+    await page.getByRole('button', { name: 'Participer à l’étude', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('les deux cases');
+
     await page.getByRole('button', { name: 'Continuer sans participer à l’étude' }).click();
     await expect(page).toHaveURL(/\/onboarding$/);
     await expect(page.getByRole('heading', { name: 'Configurer Myrte' })).toBeVisible();

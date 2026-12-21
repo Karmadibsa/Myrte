@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ActionButton, FormGroup, InlineNotice, MyrteFlower, TextFieldRow } from '@myrte/ui';
+import { ActionButton, FormGroup, InlineNotice, TextFieldRow } from '@myrte/ui';
 import { Link } from 'react-router';
 import { emailSchema } from '@myrte/domain';
 import { requestPasswordReset } from '@myrte/database';
@@ -31,7 +31,7 @@ export function ForgotPasswordPage() {
       // Réponse identique que le compte existe ou non (pas d'énumération de comptes).
       // Seule une erreur de limitation ou de transport est signalée.
       if (result.error && (result.error.status === 429 || result.error.status === undefined)) {
-        setError('Trop de demandes ou service indisponible. Réessaie dans quelques minutes.');
+        setError('Trop de demandes ou service indisponible. Réessayez dans quelques minutes.');
         return;
       }
       setSent(true);
@@ -43,18 +43,18 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="auth">
-      <header className="auth-head">
-        <MyrteFlower size={48} />
+    <div className="ak-gate">
+      <header className="ak-gate-head">
         <h1 id="forgot-title">Mot de passe oublié</h1>
         <p>
-          Saisis ton adresse e-mail : si un compte existe, tu recevras un lien valable une heure.
+          Saisissez votre adresse e-mail : si un compte existe, vous recevrez un lien valable une
+          heure.
         </p>
       </header>
       {sent ? (
         <InlineNotice tone="success">
           Si un compte correspond à cette adresse, un lien de réinitialisation vient d’être envoyé.
-          Pense à vérifier tes courriers indésirables.
+          Pensez à vérifier vos courriers indésirables.
         </InlineNotice>
       ) : (
         <form onSubmit={onSubmit} noValidate aria-labelledby="forgot-title">
@@ -75,7 +75,7 @@ export function ForgotPasswordPage() {
           </ActionButton>
         </form>
       )}
-      <nav className="auth-links" aria-label="Autres options">
+      <nav className="ak-gate-links" aria-label="Autres options">
         <Link to="/connexion">Retour à la connexion</Link>
       </nav>
     </div>

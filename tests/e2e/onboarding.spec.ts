@@ -45,7 +45,8 @@ test.describe('first onboarding', () => {
     expect(axe.violations).toEqual([]);
 
     await page.getByLabel('Nom ou pseudo').fill('Sam E2E');
-    await page.getByLabel('Situation actuelle').selectOption('irregular');
+    await page.getByRole('radio', { name: 'Ma pratique est irrégulière' }).check();
+    await page.getByRole('button', { name: 'Continuer' }).click();
     await page
       .getByLabel('Pourquoi souhaitez-vous bouger davantage ?')
       .fill('Trouver une pratique qui reste réaliste même quand la semaine change.');
@@ -57,7 +58,8 @@ test.describe('first onboarding', () => {
     await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Nom ou pseudo')).toHaveValue('Sam E2E');
-    await expect(page.getByLabel('Situation actuelle')).toHaveValue('irregular');
+    await expect(page.getByRole('radio', { name: 'Ma pratique est irrégulière' })).toBeChecked();
+    await page.getByRole('button', { name: 'Continuer' }).click();
     await expect(page.getByLabel('Pourquoi souhaitez-vous bouger davantage ?')).toHaveValue(
       'Trouver une pratique qui reste réaliste même quand la semaine change.',
     );
@@ -65,6 +67,9 @@ test.describe('first onboarding', () => {
       'Bouger régulièrement sans transformer Myrte en programme imposé.',
     );
 
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    // Nothing is suggested: both numbers start empty.
+    await expect(page.getByLabel('Rythme normal souhaité')).toHaveValue('');
     await page.getByLabel('Minimum réaliste de séances/semaine').fill('3');
     await page.getByLabel('Rythme normal souhaité').fill('2');
     await page.getByRole('button', { name: 'Continuer' }).click();
@@ -75,7 +80,10 @@ test.describe('first onboarding', () => {
     await expect(page).toHaveURL(/\/onboarding$/);
 
     await page.getByLabel('Minimum réaliste de séances/semaine').fill('1');
-    await page.getByLabel('Rythme normal souhaité').fill('2');
+    await page.getByRole('button', { name: 'Une séance de plus (normal)' }).click();
+    await page.getByRole('button', { name: 'Une séance de moins (normal)' }).click();
+    await expect(page.getByLabel('Rythme normal souhaité')).toHaveValue('2');
+    await page.getByRole('button', { name: 'Continuer' }).click();
 
     const activities = page.getByRole('group', { name: 'Activités pratiquées ou envisagées' });
     const firstActivity = activities.getByRole('checkbox').first();
@@ -86,6 +94,8 @@ test.describe('first onboarding', () => {
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(page.getByText('Brouillon enregistré sur cet appareil.')).toBeVisible();
     await page.reload();
+    for (let step = 0; step < 3; step += 1)
+      await page.getByRole('button', { name: 'Continuer' }).click();
     await expect(
       page
         .getByRole('group', { name: 'Activités pratiquées ou envisagées' })
@@ -93,7 +103,7 @@ test.describe('first onboarding', () => {
         .first(),
     ).toBeChecked();
 
-    await page.getByRole('button', { name: 'Continuer' }).click();
+    await page.getByRole('button', { name: 'Terminer' }).click();
 
     await expect(page).toHaveURL(/\/accueil$/);
     await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
