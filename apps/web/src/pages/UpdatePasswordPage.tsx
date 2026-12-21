@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ActionButton, FormGroup, InlineNotice, MyrteFlower, TextFieldRow } from '@myrte/ui';
+import { ActionButton, FormGroup, InlineNotice, TextFieldRow } from '@myrte/ui';
 import { Link } from 'react-router';
 import { passwordSchema } from '@myrte/domain';
 import { signOutOtherSessions, updatePassword } from '@myrte/database';
@@ -70,19 +70,18 @@ export function UpdatePasswordPage() {
   }
 
   return (
-    <div className="auth">
-      <header className="auth-head">
-        <MyrteFlower size={48} />
+    <div className="ak-gate">
+      <header className="ak-gate-head">
         <h1 id="update-password-title">Nouveau mot de passe</h1>
-        <p>Choisis un mot de passe d’au moins 10 caractères.</p>
+        <p>Choisissez un mot de passe d’au moins 10 caractères.</p>
       </header>
       {phase === 'checking' ? <p role="status">Vérification du lien…</p> : null}
       {phase === 'no-session' ? (
         <>
           <InlineNotice tone="error">
-            Ce lien a expiré ou a déjà été utilisé. Demande un nouveau lien.
+            Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien.
           </InlineNotice>
-          <nav className="auth-links" aria-label="Autres options">
+          <nav className="ak-gate-links" aria-label="Autres options">
             <Link to="/mot-de-passe-oublie">Recevoir un nouveau lien</Link>
           </nav>
         </>
@@ -90,9 +89,9 @@ export function UpdatePasswordPage() {
       {phase === 'done' ? (
         <>
           <InlineNotice tone="success">
-            Mot de passe modifié. Tes autres appareils devront se reconnecter.
+            Mot de passe modifié. Vos autres appareils devront se reconnecter.
           </InlineNotice>
-          <nav className="auth-links" aria-label="Suite">
+          <nav className="ak-gate-links" aria-label="Suite">
             <Link to="/accueil">Retourner à l’accueil</Link>
           </nav>
         </>
