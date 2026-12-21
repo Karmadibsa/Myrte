@@ -52,7 +52,7 @@ select ok((select (m->>'effective')::int >= 1 from jsonb_array_elements(public.a
 select ok((select (m->'motivation'->>'favorable')::int >= 1 from jsonb_array_elements(public.admin_h2_mechanisms()->'mechanisms') m where m->>'key'='circle'),
   'declared motivation D4a is counted');
 select is((select (m->>'trace_available')::boolean from jsonb_array_elements(public.admin_h2_mechanisms()->'mechanisms') m where m->>'key'='outings'),
-  false, 'outings are flagged without traces until the social V2 tables exist');
+  true, 'outings are counted since the social V2 tables exist (0139)');
 select ok((public.admin_h2_mechanisms()->'support_24h_link'->>'requests')::int >= 1, 'support requests are linked');
 
 select * from finish();

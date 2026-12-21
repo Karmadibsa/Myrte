@@ -877,15 +877,6 @@ main#main-content:not(.web-main) {
 }
 
 /* --- V2 Web: Tags personnels --- */
-.tags-section {
-  margin-top: 1.5rem;
-  padding: 1.15rem;
-  border-radius: 16px;
-  border: 1px solid var(--web-border, #d4d4d8);
-  background: var(--web-card, #ffffff);
-  display: grid;
-  gap: 0.85rem;
-}
 
 .tags-list {
   list-style: none;
@@ -970,17 +961,6 @@ main#main-content:not(.web-main) {
   cursor: pointer;
 }
 
-.tags-form {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.tags-tone-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
 /* --- V2 Web : objectifs et questionnaires --- */
 #main-content button.quiet {
   min-height: 44px;
@@ -990,38 +970,6 @@ main#main-content:not(.web-main) {
   color: var(--now-line, var(--web-now-line));
   box-shadow: inset 0 0 0 1.5px var(--line, var(--web-line));
   font-weight: 750;
-}
-
-#main-content .goal-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-
-.goal-card {
-  display: grid;
-  gap: 12px;
-  padding: 18px 0;
-  border-top: 1px solid var(--line, var(--web-line));
-}
-
-.goal-card progress {
-  width: 100%;
-  max-width: 520px;
-  height: 10px;
-  accent-color: var(--now, var(--web-now));
-}
-
-.goal-figures strong {
-  font-size: 1.375rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.goal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 #main-content summary {
@@ -1254,11 +1202,6 @@ main#main-content:not(.web-main) {
 }
 
 /* --- Ajout d'objectif en trois étapes --- */
-#main-content .goal-form {
-  max-width: 560px;
-  gap: 16px;
-}
-
 .q-choices.is-three {
   grid-template-columns: repeat(3, 1fr);
 }

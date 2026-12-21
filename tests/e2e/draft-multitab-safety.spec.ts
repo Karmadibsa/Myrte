@@ -130,8 +130,8 @@ test.describe('cross-tab draft version safety', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
 
     const tabB = await context.newPage();
-    await tabB.goto('/profil');
-    await page.goto('/profil');
+    await tabB.goto('/reglages');
+    await page.goto('/reglages');
     await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/connexion$/);
