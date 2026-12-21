@@ -9,22 +9,32 @@ export function StudyHomeCard() {
   if (data?.due && !data.due.deferred) {
     const label = QUESTIONNAIRE_LABEL[data.due.kind];
     return (
-      <aside aria-labelledby="study-home-title">
-        <h2 id="study-home-title">{label.title}</h2>
-        <p>Étude Myrte · {label.duration}</p>
-        <Link className="btn now" to="/etude/questionnaire">
+      <section className="ak-card ak-study" aria-labelledby="study-home-title">
+        <div>
+          <h2 id="study-home-title" className="h3">
+            {label.title}
+          </h2>
+          <p className="muted">Étude Myrte · {label.duration}</p>
+        </div>
+        <Link className="btn soft" to="/etude/questionnaire">
           Répondre au questionnaire
         </Link>
-      </aside>
+      </section>
     );
   }
   if (data?.enrollment === 'open') {
     return (
-      <aside aria-labelledby="study-home-title">
-        <h2 id="study-home-title">Participer à l’étude Myrte</h2>
-        <p>Quatre semaines d’usage normal et trois questionnaires courts. C’est facultatif.</p>
-        <Link to="/etude">Voir en quoi cela consiste</Link>
-      </aside>
+      <section className="ak-card" aria-labelledby="study-home-title">
+        <h2 id="study-home-title" className="h3">
+          Participer à l’étude Myrte
+        </h2>
+        <p className="muted">
+          Quatre semaines d’usage normal et trois questionnaires courts. C’est facultatif.
+        </p>
+        <Link className="link" to="/etude">
+          Voir en quoi cela consiste
+        </Link>
+      </section>
     );
   }
   return null;

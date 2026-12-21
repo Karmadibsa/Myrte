@@ -1,4 +1,4 @@
-import { ChevronLeftIcon, ChevronRightIcon, LoadingState } from '@myrte/ui';
+import { ChevronLeftIcon, ChevronRightIcon, LoadingState, PlusIcon, StatusMark } from '@myrte/ui';
 import { hourLabel } from '../lib/format-planned';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -46,6 +46,7 @@ import {
   type WeekReadState,
   type WeekSessionRow,
 } from '../week/week-read-state';
+import { sessionMark } from '../week/session-mark';
 import { spontaneousSessionDate } from '../week/week-date';
 import { inspectLocalDraft } from '../offline/draft-restore-validation';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
@@ -82,20 +83,10 @@ function formatDay(isoDate: string) {
   }).format(new Date(`${isoDate}T12:00:00`));
 }
 
-function sessionStatus(session: SessionRow) {
-  if (session.result_status === 'completed_as_planned') return 'Réalisée comme prévu';
-  if (session.result_status === 'completed_adapted') return 'Réalisée avec adaptation';
-  if (session.result_status === 'completed_spontaneous') return 'Spontanée';
-  if (session.result_status === 'cancelled') return 'Annulée';
-  if (session.planning_precision === 'week') return 'À placer';
-
-  const now = new Date();
-  if (session.planned_date) {
-    const endOfPlannedDay = new Date(`${session.planned_date}T23:59:59`);
-    if (endOfPlannedDay < now) return 'À renseigner';
-  }
-  return 'Prévue';
-}
+const FROM_WEEK = { from: { to: '/semaine', label: 'Ma semaine' } };
+const dayName = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
+const dayMonth = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+const at = (isoDate: string) => new Date(`${isoDate}T12:00:00`);
 
 export function WeekPage() {
   const { user, session } = useAuth();
@@ -157,6 +148,8 @@ function AccountWeekPage() {
   const [receiptStatus, setReceiptStatus] = useState<string | null>(null);
   const [verifiedSessionId, setVerifiedSessionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(() => searchParams.get('mode') === 'souple');
+  const formTitleRef = useRef<HTMLHeadingElement>(null);
 
   async function persistDraft(snapshot: PlannedFormDraft, userId: string) {
     const outcome = await saveDraftGuarded(
@@ -779,6 +772,8 @@ function AccountWeekPage() {
       if (!(await sameSession(owner, token))) return;
       setQueuedMessage(null);
       resetAfterAcceptance();
+      // La séance apparaît dans la semaine : le formulaire se referme pour la laisser voir.
+      setFormOpen(false);
       await refresh(draft.weekStart);
     } catch (cause) {
       if (activeUserRef.current === owner) {
@@ -908,132 +903,218 @@ function AccountWeekPage() {
     changeDraft({ weekStart: currentWeek, plannedDate: suggestedPlannedDate(currentWeek) });
   }
 
+  /** Ouvre le formulaire ; depuis un jour vide, la date est déjà la bonne. */
+  function openForm(day?: string) {
+    if (day)
+      changeDraft({
+        plannedDate: day,
+        ...(draft.precision === 'week' ? { precision: 'date' as const } : {}),
+      });
+    setFormOpen(true);
+    // Après l'affichage : le focus amène l'écran sur le formulaire.
+    requestAnimationFrame(() => {
+      formTitleRef.current?.focus({ preventScroll: true });
+      formTitleRef.current?.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  const today = toIsoDate(new Date());
+  const formLocked = submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent);
+  // Un brouillon récupéré, un conflit, une erreur ou un envoi à vérifier ne se cachent jamais.
+  const showForm =
+    formOpen ||
+    formLocked ||
+    localConflict ||
+    draftStatus === 'restored' ||
+    draftStatus === 'unavailable' ||
+    Boolean(error || queuedMessage || verifiedSessionId);
+
   const toPlace = sessions.filter(
     (session) => session.origin === 'planned' && session.planning_precision === 'week',
   );
 
   return (
-    <section aria-labelledby="week-title">
-      <h1 id="week-title">Ma semaine</h1>
-      <p>
-        <Link to="/seances/spontanee">Ajouter une activité spontanée</Link>
-      </p>
+    <section className="ak-page ak-week-page" data-form={showForm} aria-labelledby="week-title">
+      <h1 id="week-title" className="h1">
+        Ma semaine
+      </h1>
 
-      <nav aria-label="Changer de semaine" className="week-nav">
-        <button
-          type="button"
-          className="week-nav-arrow"
-          aria-label="Semaine précédente"
-          disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
-          onClick={() => moveWeek(-7)}
-        >
-          <ChevronLeftIcon size={20} />
-        </button>
-        <strong className="week-nav-range">
-          {formatDay(weekStart)} → {formatDay(addDays(weekStart, 6))}
-        </strong>
-        <button
-          type="button"
-          className="week-nav-arrow"
-          aria-label="Semaine suivante"
-          disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
-          onClick={() => moveWeek(7)}
-        >
-          <ChevronRightIcon size={20} />
-        </button>
-        {weekStart !== toIsoDate(mondayOf(new Date())) ? (
+      <div className="ak-col">
+        <nav aria-label="Changer de semaine" className="week-nav">
           <button
             type="button"
-            className="quiet"
-            disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
-            onClick={chooseCurrentWeek}
+            className="week-nav-arrow"
+            aria-label="Semaine précédente"
+            disabled={formLocked}
+            onClick={() => moveWeek(-7)}
           >
-            Cette semaine
+            <ChevronLeftIcon size={20} />
           </button>
+          <strong className="week-nav-range">
+            {dayMonth.format(at(weekStart))} → {dayMonth.format(at(addDays(weekStart, 6)))}
+          </strong>
+          <button
+            type="button"
+            className="week-nav-arrow"
+            aria-label="Semaine suivante"
+            disabled={formLocked}
+            onClick={() => moveWeek(7)}
+          >
+            <ChevronRightIcon size={20} />
+          </button>
+          {weekStart !== toIsoDate(mondayOf(new Date())) ? (
+            <button
+              type="button"
+              className="quiet"
+              disabled={formLocked}
+              onClick={chooseCurrentWeek}
+            >
+              Cette semaine
+            </button>
+          ) : null}
+        </nav>
+
+        <h2 className="sr">Semaine</h2>
+        {loading ? <LoadingState label="Chargement de la semaine…" /> : null}
+        {!loading && weekLoadError ? (
+          <div>
+            <p role="alert">{weekLoadError}</p>
+            <p>
+              Impossible de vérifier les séances de cette semaine. Cela ne signifie pas qu'il n'y en
+              a aucune.
+            </p>
+            <button type="button" onClick={() => void refresh(weekStart)}>
+              Réessayer le chargement de la semaine
+            </button>
+          </div>
         ) : null}
-      </nav>
+        {!loading && sessionsVerified && sessions.length === 0 ? (
+          <p className="lead">Aucune séance prévue ou réalisée cette semaine.</p>
+        ) : null}
 
-      <h2>Semaine</h2>
-      {loading ? <LoadingState label="Chargement de la semaine…" /> : null}
-      {!loading && weekLoadError ? (
-        <div>
-          <p role="alert">{weekLoadError}</p>
-          <p>
-            Impossible de vérifier les séances de cette semaine. Cela ne signifie pas qu'il n'y en a
-            aucune.
-          </p>
-          <button type="button" onClick={() => void refresh(weekStart)}>
-            Réessayer le chargement de la semaine
-          </button>
-        </div>
-      ) : null}
-      {!loading && sessionsVerified && sessions.length === 0 ? (
-        <p>Aucune séance prévue ou réalisée cette semaine.</p>
-      ) : null}
-
-      {!loading && sessionsVerified && toPlace.length > 0 ? (
-        <section aria-labelledby="to-place-title">
-          <h3 id="to-place-title">À placer</h3>
-          <ul>
-            {toPlace.map((session) => (
-              <li key={session.id}>
-                <Link
-                  to={`/seances/${session.id}`}
-                  state={{ from: { to: '/semaine', label: 'Ma semaine' } }}
-                >
-                  {activityLabels.get(session.activity_type_id) ?? 'Activité'} —{' '}
-                  {sessionStatus(session)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {!loading && sessionsVerified
-        ? days.map((day) => {
-            const daySessions = sessions.filter((session) => {
-              if (session.planning_precision === 'week') return false;
-              if (session.origin === 'planned') return session.planned_date === day;
-              return (
-                session.actual_started_at !== null &&
-                currentWeek.timezone !== null &&
-                spontaneousSessionDate(session.actual_started_at, currentWeek.timezone) === day
-              );
-            });
-            return (
-              <section key={day} aria-labelledby={`day-${day}`}>
-                <h3 id={`day-${day}`}>{formatDay(day)}</h3>
-                {daySessions.length === 0 ? (
-                  <p>Aucune séance.</p>
-                ) : (
-                  <ul>
-                    {daySessions.map((session) => (
-                      <li key={session.id}>
-                        <Link
-                          to={`/seances/${session.id}`}
-                          state={{ from: { to: '/semaine', label: 'Ma semaine' } }}
-                        >
+        {!loading && sessionsVerified && toPlace.length > 0 ? (
+          <section className="ak-block" aria-labelledby="to-place-title">
+            <h3 id="to-place-title" className="h3">
+              À placer
+            </h3>
+            <ul className="ak-week">
+              {toPlace.map((session) => (
+                <li key={session.id} className="ak-week-day">
+                  <span className="ak-week-sessions">
+                    <Link
+                      className="ak-week-session"
+                      to={`/seances/${session.id}`}
+                      state={FROM_WEEK}
+                    >
+                      <StatusMark state={sessionMark(session, today).state} />
+                      <span>
+                        <strong>
                           {activityLabels.get(session.activity_type_id) ?? 'Activité'}
-                          {session.planned_time ? ` à ${hourLabel(session.planned_time)}` : ''}
-                          {' — '}
-                          {sessionStatus(session)}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            );
-          })
-        : null}
+                        </strong>
+                        <small>{sessionMark(session, today).label}</small>
+                      </span>
+                      <ChevronRightIcon size={18} />
+                    </Link>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
-      <form onSubmit={onSubmit} aria-busy={submitting}>
-        <h2>Prévoir une séance</h2>
-        <p>
-          Votre formulaire est conservé localement sur cet appareil pendant au maximum sept jours,
-          jusqu'à enregistrement ou déconnexion.
-        </p>
+        {!loading && sessionsVerified ? (
+          <ul className="ak-week" aria-label="Jours de la semaine">
+            {days.map((day) => {
+              const daySessions = sessions.filter((session) => {
+                if (session.planning_precision === 'week') return false;
+                if (session.origin === 'planned') return session.planned_date === day;
+                return (
+                  session.actual_started_at !== null &&
+                  currentWeek.timezone !== null &&
+                  spontaneousSessionDate(session.actual_started_at, currentWeek.timezone) === day
+                );
+              });
+              return (
+                <li key={day} className="ak-week-day" data-today={day === today}>
+                  <h3 className="ak-week-date">
+                    <span aria-hidden="true">{dayName.format(at(day)).replace('.', '')}</span>
+                    <b aria-hidden="true">{at(day).getDate()}</b>
+                    <span className="sr">
+                      {formatDay(day)}
+                      {day === today ? ', aujourd’hui' : ''}
+                    </span>
+                  </h3>
+                  {daySessions.length === 0 ? (
+                    day < today ? (
+                      <p className="ak-week-none">Aucune séance</p>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ak-week-add"
+                        disabled={formLocked || localConflict}
+                        onClick={() => openForm(day)}
+                      >
+                        <PlusIcon size={16} />
+                        Prévoir<span className="sr"> une séance {formatDay(day)}</span>
+                      </button>
+                    )
+                  ) : (
+                    <span className="ak-week-sessions">
+                      {daySessions.map((session) => {
+                        const mark = sessionMark(session, today);
+                        return (
+                          <Link
+                            key={session.id}
+                            className="ak-week-session"
+                            to={`/seances/${session.id}`}
+                            state={FROM_WEEK}
+                          >
+                            <StatusMark state={mark.state} />
+                            <span>
+                              <strong>
+                                {activityLabels.get(session.activity_type_id) ?? 'Activité'}
+                              </strong>
+                              <small>
+                                {session.planned_time
+                                  ? `${hourLabel(session.planned_time)} · `
+                                  : ''}
+                                {mark.label}
+                              </small>
+                            </span>
+                            <ChevronRightIcon size={18} />
+                          </Link>
+                        );
+                      })}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+
+        <div className="ak-actions ak-actions-pair">
+          {showForm ? null : (
+            <button type="button" className="btn now big" onClick={() => openForm()}>
+              <PlusIcon size={18} />
+              Prévoir une séance
+            </button>
+          )}
+          <Link className="btn soft big" to="/seances/spontanee">
+            Ajouter une activité spontanée
+          </Link>
+        </div>
+      </div>
+
+      <form
+        className="ak-form ak-card"
+        hidden={!showForm}
+        onSubmit={onSubmit}
+        aria-busy={submitting}
+      >
+        <h2 ref={formTitleRef} tabIndex={-1} className="h2">
+          Prévoir une séance
+        </h2>
         {!draftReady ? <p role="status">Recherche d’un brouillon local…</p> : null}
         {localConflict ? (
           <div>
@@ -1052,7 +1133,7 @@ function AccountWeekPage() {
             </p>
             <button
               type="button"
-              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+              disabled={formLocked}
               onClick={() => {
                 if (
                   !user?.id ||
@@ -1096,10 +1177,6 @@ function AccountWeekPage() {
         {draftStatus === 'restored' ? (
           <p role="status">Brouillon de séance récupéré sur cet appareil.</p>
         ) : null}
-        {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
-        {draftStatus === 'saved' ? (
-          <p role="status">Brouillon de séance enregistré sur cet appareil.</p>
-        ) : null}
         {draftStatus === 'unavailable' ? (
           <p role="status">
             Le brouillon local n’a pas pu être enregistré. Évitez de quitter cette page avant
@@ -1124,9 +1201,9 @@ function AccountWeekPage() {
             si vous le souhaitez.
           </p>
         ) : null}
-        <p>
+        <div className="ak-pair">
           <label>
-            Activité{' '}
+            Activité
             <select
               name="activityTypeId"
               required
@@ -1152,13 +1229,11 @@ function AccountWeekPage() {
               ))}
             </select>
           </label>
-        </p>
-        <p>
           <label>
-            Précision{' '}
+            Précision
             <select
               value={precision}
-              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+              disabled={formLocked}
               onChange={(event) =>
                 changeDraft({ precision: event.target.value as PlannedFormDraft['precision'] })
               }
@@ -1168,42 +1243,34 @@ function AccountWeekPage() {
               <option value="week">À placer dans la semaine</option>
             </select>
           </label>
-        </p>
-        {precision !== 'week' ? (
-          <p>
+          {precision !== 'week' ? (
             <label>
-              Date{' '}
+              Date
               <input
                 name="plannedDate"
                 type="date"
                 value={draft.plannedDate}
                 onChange={(event) => changeDraft({ plannedDate: event.target.value })}
-                disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+                disabled={formLocked}
                 required
               />
             </label>
-          </p>
-        ) : (
-          <p>Cette séance restera à placer dans la semaine affichée.</p>
-        )}
-        {precision === 'datetime' ? (
-          <p>
+          ) : null}
+          {precision === 'datetime' ? (
             <label>
-              Heure{' '}
+              Heure
               <input
                 name="plannedTime"
                 type="time"
                 value={draft.plannedTime}
                 onChange={(event) => changeDraft({ plannedTime: event.target.value })}
-                disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+                disabled={formLocked}
                 required
               />
             </label>
-          </p>
-        ) : null}
-        <p>
+          ) : null}
           <label>
-            Durée prévue (min){' '}
+            Durée prévue (min)
             <input
               name="duration"
               type="number"
@@ -1211,13 +1278,11 @@ function AccountWeekPage() {
               max={10080}
               value={draft.duration}
               onChange={(event) => changeDraft({ duration: event.target.value })}
-              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+              disabled={formLocked}
             />
           </label>
-        </p>
-        <p>
           <label>
-            Distance prévue (m){' '}
+            Distance prévue (m)
             <input
               name="distance"
               type="number"
@@ -1225,23 +1290,21 @@ function AccountWeekPage() {
               max={10000000}
               value={draft.distance}
               onChange={(event) => changeDraft({ distance: event.target.value })}
-              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
+              disabled={formLocked}
             />
           </label>
-        </p>
-        <p>
-          <label>
-            Note d’intention{' '}
-            <textarea
-              name="intentionNote"
-              rows={2}
-              maxLength={500}
-              value={draft.intentionNote}
-              onChange={(event) => changeDraft({ intentionNote: event.target.value })}
-              disabled={submitting || Boolean(fallbackInput) || Boolean(draft.potentiallySent)}
-            />
-          </label>
-        </p>
+        </div>
+        <label>
+          Note d’intention
+          <textarea
+            name="intentionNote"
+            rows={2}
+            maxLength={500}
+            value={draft.intentionNote}
+            onChange={(event) => changeDraft({ intentionNote: event.target.value })}
+            disabled={formLocked}
+          />
+        </label>
         {queuedMessage ? <p role="status">{queuedMessage}</p> : null}
         {verifiedSessionId ? (
           <p>
@@ -1279,6 +1342,7 @@ function AccountWeekPage() {
         {error ? <p role="alert">{error}</p> : null}
         <button
           type="submit"
+          className="btn now big"
           disabled={
             !draftReady ||
             submitting ||
@@ -1289,33 +1353,45 @@ function AccountWeekPage() {
           }
         >
           {submitting ? 'Ajout…' : 'Ajouter'}
-        </button>{' '}
-        <button
-          type="button"
-          disabled={
-            !draftReady ||
-            submitting ||
-            localConflict ||
-            Boolean(fallbackInput) ||
-            Boolean(draft.potentiallySent)
-          }
-          onClick={() => void saveDraftNow()}
-        >
-          Enregistrer le brouillon maintenant
-        </button>{' '}
-        <button
-          type="button"
-          disabled={
-            !draftReady ||
-            submitting ||
-            localConflict ||
-            Boolean(fallbackInput) ||
-            Boolean(draft.potentiallySent)
-          }
-          onClick={() => void discardUnfinishedDraft()}
-        >
-          Effacer le brouillon de séance
         </button>
+        <div className="ak-quiet">
+          <button
+            type="button"
+            className="link"
+            disabled={
+              !draftReady ||
+              submitting ||
+              localConflict ||
+              Boolean(fallbackInput) ||
+              Boolean(draft.potentiallySent)
+            }
+            onClick={() => void saveDraftNow()}
+          >
+            Enregistrer le brouillon maintenant
+          </button>
+          <button
+            type="button"
+            className="link"
+            disabled={
+              !draftReady ||
+              submitting ||
+              localConflict ||
+              Boolean(fallbackInput) ||
+              Boolean(draft.potentiallySent)
+            }
+            onClick={() => void discardUnfinishedDraft()}
+          >
+            Effacer le brouillon de séance
+          </button>
+        </div>
+        {draftStatus === 'saving' ? <p role="status">Enregistrement du brouillon local…</p> : null}
+        {draftStatus === 'saved' ? (
+          <p role="status">Brouillon de séance enregistré sur cet appareil.</p>
+        ) : null}
+        <p className="ak-fine">
+          Le brouillon reste sur cet appareil sept jours au plus, jusqu’à enregistrement ou
+          déconnexion.
+        </p>
       </form>
     </section>
   );

@@ -1,8 +1,15 @@
-import { formatPlanned, formatPlannedWeek } from '../lib/format-planned';
+import { formatPlanned, formatPlannedWeek, hourLabel } from '../lib/format-planned';
 import { Link } from 'react-router';
-import { AnimatedNumber, LoadingState } from '@myrte/ui';
-import { HomePlanBCard } from '../home/HomePlanBCard';
+import {
+  BerryIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  LoadingState,
+  PlusIcon,
+  SlidersIcon,
+} from '@myrte/ui';
 import { NotificationNudgeCard } from '../home/NotificationNudgeCard';
+import { HomeWeekStrip } from '../home/HomeWeekStrip';
 import { getHomeSummary } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -19,31 +26,80 @@ async function loadHome(): Promise<HomeSummary> {
 
 const homeError = (cause: unknown) => publicErrorMessage(cause, 'home');
 
+const FROM_HOME = { from: { to: '/accueil', label: 'Aujourd’hui' } };
+const PENDING_SHOWN = 2;
+
+const STUDY_ACTION_LABEL: Record<string, string> = {
+  initial_form: 'Questionnaire de départ',
+  interview_initial: 'Entretien de départ',
+  interview_mid: 'Entretien de mi-parcours',
+  interview_final: 'Entretien de fin',
+};
+
+type Planned = HomeSummary['planned_next'][number];
+
+function whenLabel(session: Planned, today: string): string {
+  if (session.planned_date) return formatPlanned(session.planned_date, session.planned_time, today);
+  return session.planned_week_start ? formatPlannedWeek(session.planned_week_start) : 'Jour libre';
+}
+
 function FlexibleStartLinks() {
   return (
-    <section aria-labelledby="flexible-start-title">
-      <h2 id="flexible-start-title">Commencer ou reprendre votre pratique</h2>
-      <p>
-        Pas besoin de suivre un programme. Vous pouvez simplement garder une trace de ce que vous
-        avez fait, ou poser une intention pour la semaine, sans choisir de jour ni d’heure.
-      </p>
-      <p>
-        <Link className="btn now" to="/seances/spontanee">
-          Noter une activité déjà réalisée
+    <div className="ak-actions">
+      <Link className="btn now big" to="/semaine?mode=souple">
+        Prévoir une activité sans fixer de date
+      </Link>
+      <Link className="btn soft big" to="/seances/spontanee">
+        Noter une activité déjà réalisée
+      </Link>
+    </div>
+  );
+}
+
+/** La prochaine séance, en grand : quoi, quand, et deux gestes. */
+function NextSession({ session, today }: { session: Planned; today: string }) {
+  const isToday = session.planned_date === today;
+  const to = `/seances/${session.id}`;
+  return (
+    <section className="ak-next" aria-labelledby="next-title">
+      <div className="ak-hero" data-today={isToday}>
+        <p className="kick">
+          {isToday
+            ? `Aujourd’hui${session.planned_time ? ` · ${hourLabel(session.planned_time)}` : ''}`
+            : `Prochaine séance · ${whenLabel(session, today)}`}
+        </p>
+        <h2 id="next-title" className="poster">
+          {session.activity_label ?? 'Votre séance'}
+        </h2>
+        {session.plan_b_description ? (
+          <p className="ak-hero-planb">
+            <BerryIcon size={18} />
+            <span>Plan B prêt : {session.plan_b_description}</span>
+          </p>
+        ) : null}
+      </div>
+      <div className="ak-actions ak-actions-two">
+        {isToday ? (
+          <Link className="btn big ak-done" to={to} state={{ ...FROM_HOME, intent: 'done' }}>
+            <CheckIcon />
+            C’est fait
+          </Link>
+        ) : (
+          <Link className="btn now big" to={to} state={FROM_HOME}>
+            Voir la séance
+          </Link>
+        )}
+        <Link className="btn soft big" to={to} state={{ ...FROM_HOME, intent: 'planb' }}>
+          <SlidersIcon size={18} />
+          Adapter
         </Link>
-      </p>
-      <p>
-        <Link className="btn soft" to="/semaine?mode=souple">
-          Prévoir une activité sans fixer de date
-        </Link>
-      </p>
+      </div>
     </section>
   );
 }
 
 export function HomePage() {
   const { data, error, phase, retry } = usePrivateRead(loadHome, homeError);
-  // Compte neuf : ni séance prévue, ni résultat à saisir, ni constat — pas de compteurs ni de bilan à proposer.
   const { user } = useAuth();
   // Compte de moins de 7 jours : pas de bilan de la semaine à proposer tant qu'aucune séance n'existe.
   const isNewAccount =
@@ -55,146 +111,182 @@ export function HomePage() {
     data && (data.planned_next.length + data.pending_results.length > 0 || data.latest_new_trend),
   );
   const loading = phase === 'loading';
+  // Une séance du jour passe avant une séance « à placer dans la semaine ».
+  const next = data
+    ? (data.planned_next.find((session) => session.planned_date === data.today) ??
+      data.planned_next[0])
+    : undefined;
+  const later = data?.planned_next.filter((session) => session !== next) ?? [];
+  const reviewDue = Boolean(
+    data && !data.weekly_review_completed && !(isNewAccount && !hasActivity),
+  );
+  const todoCount = data
+    ? data.pending_results.length + data.study_actions.length + (reviewDue ? 1 : 0)
+    : 0;
+
+  const pendingRow = (session: HomeSummary['pending_results'][number]) => (
+    <li key={session.id}>
+      <Link className="ak-row" to={`/seances/${session.id}`} state={FROM_HOME}>
+        <span>
+          <strong>Noter : {session.activity_label ?? 'séance'}</strong>
+          <small>{formatPlanned(session.planned_date, session.planned_time, data?.today)}</small>
+        </span>
+        <ChevronRightIcon size={18} />
+      </Link>
+    </li>
+  );
 
   return (
-    <section aria-labelledby="home-title">
-      <h1 id="home-title">Accueil</h1>
-      <StudyHomeCard />
+    <section className="ak-page" aria-labelledby="home-title">
+      <header className="ak-head">
+        <p className="lead">
+          {new Intl.DateTimeFormat('fr-FR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          }).format(data ? new Date(`${data.today}T12:00:00`) : new Date())}
+        </p>
+        <h1 id="home-title" className="h1">
+          Aujourd’hui
+        </h1>
+      </header>
       {loading ? <LoadingState label="Chargement de l’accueil…" /> : null}
       {error ? (
-        <div>
+        <div className="ak-stack">
           <p role="alert">{error}</p>
-          <button type="button" onClick={retry}>
+          <button type="button" className="btn soft" onClick={retry}>
             Réessayer le chargement
           </button>
         </div>
       ) : null}
 
       {!loading && !data ? (
-        <>
+        <div className="ak-stack">
           <p>
-            Le résumé n’est pas disponible pour le moment. Les autres rubriques restent accessibles
-            depuis la navigation.
-          </p>
-          <p>
-            Vous pouvez toujours commencer par une action libre. Les informations de suivi n’ont pas
-            été chargées ; ces raccourcis ne prétendent pas qu’une activité est absente ou terminée.
+            Le résumé n’est pas disponible pour le moment. Vos séances ne sont pas perdues, et vous
+            pouvez déjà commencer par l’une de ces actions.
           </p>
           <FlexibleStartLinks />
-        </>
+        </div>
       ) : null}
 
       {data ? (
-        <>
-          {hasActivity ? <NotificationNudgeCard /> : null}
-          {hasActivity ? (
-            <div className="home-kpi-strip" aria-label="Vue rapide">
-              <div className="home-kpi-card">
-                <span className="home-kpi-label">Prochainement</span>
-                <strong className="home-kpi-value">
-                  <AnimatedNumber value={data.planned_next.length} />
-                </strong>
-              </div>
-              <div className="home-kpi-card">
-                <span className="home-kpi-label">À compléter</span>
-                <strong className="home-kpi-value">
-                  <AnimatedNumber value={data.pending_results.length} />
-                </strong>
-              </div>
-              <div className="home-kpi-card">
-                <span className="home-kpi-label">Constats</span>
-                <strong className="home-kpi-value">
-                  <AnimatedNumber value={data.latest_new_trend ? 1 : 0} />
-                </strong>
-              </div>
-            </div>
-          ) : null}
+        <div className="ak-cols">
+          <div className="ak-col">
+            <HomeWeekStrip today={data.today} />
 
-          <h2>À faire</h2>
-          {data.pending_results.length === 0 &&
-          (data.weekly_review_completed || (isNewAccount && !hasActivity)) &&
-          data.study_actions.length === 0 ? (
-            <p>Rien de particulier à renseigner pour le moment.</p>
-          ) : (
-            <ul>
-              {data.pending_results.map((session) => (
-                <li key={session.id}>
-                  <Link
-                    to={`/seances/${session.id}`}
-                    state={{ from: { to: '/accueil', label: 'Aujourd’hui' } }}
-                  >
-                    Renseigner la séance
-                    {session.activity_label
-                      ? ` de ${session.activity_label.toLowerCase()}`
-                      : ''} du {formatPlanned(session.planned_date, null, data.today)}
-                  </Link>
-                </li>
-              ))}
-              {!data.weekly_review_completed && !(isNewAccount && !hasActivity) ? (
-                <li>
-                  <Link to="/suivi/bilans">Faire le bilan de la semaine</Link>
-                </li>
-              ) : null}
-              {data.study_actions.map((action) => (
-                <li key={action.id}>
-                  <Link to="/etude">
-                    Action Étude : {action.action_type}
-                    {action.due_at
-                      ? ` — ${new Date(action.due_at).toLocaleDateString('fr-FR')}`
-                      : ''}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+            {next ? (
+              <NextSession session={next} today={data.today} />
+            ) : (
+              <section className="ak-next" aria-labelledby="next-title">
+                <div className="ak-card ak-empty">
+                  <h2 id="next-title" className="h2">
+                    Pas de séance prévue
+                  </h2>
+                  <p className="muted">Une intention pour la semaine suffit, sans jour ni heure.</p>
+                  <FlexibleStartLinks />
+                </div>
+              </section>
+            )}
 
-          <h2>Prévu prochainement</h2>
-          {data.planned_next.length === 0 ? (
-            <p>Aucune séance prévue dans les prochains jours.</p>
-          ) : (
-            <>
-              <ul>
-                {data.planned_next.map((session) => (
-                  <li key={session.id}>
-                    <Link
-                      to={`/seances/${session.id}`}
-                      state={{ from: { to: '/accueil', label: 'Aujourd’hui' } }}
-                    >
-                      {session.activity_label ? `${session.activity_label} · ` : ''}
-                      {session.planned_date
-                        ? formatPlanned(session.planned_date, session.planned_time, data.today)
-                        : session.planned_week_start
-                          ? formatPlannedWeek(session.planned_week_start)
-                          : 'Jour libre'}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {data.planned_next[0] ? (
-                <p>
-                  <Link className="btn now" to={`/seances/${data.planned_next[0].id}`}>
-                    Renseigner ma prochaine séance
-                  </Link>
-                </p>
-              ) : null}
-              {data.planned_next[0] ? (
-                <HomePlanBCard session={data.planned_next[0]} onUpdated={retry} />
-              ) : null}
-            </>
-          )}
+            <StudyHomeCard />
+          </div>
+          <div className="ak-col">
+            {todoCount > 0 ? (
+              <section className="ak-block" aria-labelledby="todo-title">
+                <h2 id="todo-title" className="h3">
+                  À faire
+                </h2>
+                <ul className="ak-list">
+                  {data.pending_results.slice(0, PENDING_SHOWN).map(pendingRow)}
+                  {data.study_actions.map((action) => (
+                    <li key={action.id}>
+                      <Link className="ak-row" to="/etude">
+                        <span>
+                          <strong>
+                            Étude : {STUDY_ACTION_LABEL[action.action_type] ?? 'une étape à faire'}
+                          </strong>
+                          {action.due_at ? (
+                            <small>
+                              avant le {new Date(action.due_at).toLocaleDateString('fr-FR')}
+                            </small>
+                          ) : null}
+                        </span>
+                        <ChevronRightIcon size={18} />
+                      </Link>
+                    </li>
+                  ))}
+                  {reviewDue ? (
+                    <li>
+                      <Link className="ak-row" to="/suivi/bilans">
+                        <span>
+                          <strong>Faire le bilan de la semaine</strong>
+                        </span>
+                        <ChevronRightIcon size={18} />
+                      </Link>
+                    </li>
+                  ) : null}
+                </ul>
+                {data.pending_results.length > PENDING_SHOWN ? (
+                  <details className="more-details">
+                    <summary>
+                      Voir {data.pending_results.length - PENDING_SHOWN} autre
+                      {data.pending_results.length - PENDING_SHOWN > 1 ? 's' : ''} séance
+                      {data.pending_results.length - PENDING_SHOWN > 1 ? 's' : ''} à noter
+                    </summary>
+                    <ul className="ak-list">
+                      {data.pending_results.slice(PENDING_SHOWN).map(pendingRow)}
+                    </ul>
+                  </details>
+                ) : null}
+              </section>
+            ) : null}
 
-          {data.planned_next.length === 0 && data.pending_results.length === 0 ? (
-            <FlexibleStartLinks />
-          ) : null}
+            {later.length > 0 ? (
+              <section className="ak-block" aria-labelledby="later-title">
+                <h2 id="later-title" className="h3">
+                  Ensuite
+                </h2>
+                <ul className="ak-list">
+                  {later.map((session) => (
+                    <li key={session.id}>
+                      <Link className="ak-row" to={`/seances/${session.id}`} state={FROM_HOME}>
+                        <span>
+                          <strong>{session.activity_label ?? 'Séance'}</strong>
+                          <small>{whenLabel(session, data.today)}</small>
+                        </span>
+                        <ChevronRightIcon size={18} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
 
-          {data.latest_new_trend ? (
-            <section aria-labelledby="trend-home">
-              <h2 id="trend-home">Un constat à regarder</h2>
-              <p>{data.latest_new_trend.statement}</p>
-              <Link to="/suivi/tendances">Voir sur quoi cela repose</Link>
-            </section>
-          ) : null}
-        </>
+            {next ? (
+              <p className="ak-inline">
+                <Link className="link" to="/seances/spontanee">
+                  <PlusIcon size={16} />
+                  Noter une activité non prévue
+                </Link>
+              </p>
+            ) : null}
+
+            {data.latest_new_trend ? (
+              <section className="ak-card" aria-labelledby="trend-home">
+                <h2 id="trend-home" className="h3">
+                  Un constat à regarder
+                </h2>
+                <p>{data.latest_new_trend.statement}</p>
+                <Link className="link" to="/suivi/tendances">
+                  Voir sur quoi cela repose
+                </Link>
+              </section>
+            ) : null}
+
+            {hasActivity ? <NotificationNudgeCard /> : null}
+          </div>
+        </div>
       ) : null}
     </section>
   );
