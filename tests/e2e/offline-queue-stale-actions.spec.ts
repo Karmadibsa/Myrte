@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -18,6 +19,7 @@ test.describe('offline queue actions must target the shown revision', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/semaine');
 
+    await localDatabaseReady(page);
     await page.evaluate(async (id) => {
       let userId: string | null = null;
       for (let i = 0; i < localStorage.length; i++) {
@@ -70,6 +72,7 @@ test.describe('offline queue actions must target the shown revision', () => {
       const otherTab = await context.newPage();
       await otherTab.goto('/connexion');
       page.once('dialog', async (dialog) => {
+        await localDatabaseReady(otherTab);
         await otherTab.evaluate(async (id) => {
           const db = await new Promise<IDBDatabase>((resolve, reject) => {
             const request = indexedDB.open('myrte-local');
@@ -97,6 +100,7 @@ test.describe('offline queue actions must target the shown revision', () => {
       await panel.getByRole('button', { name: 'Retirer la saisie locale' }).click();
       await otherTab.close();
 
+      await localDatabaseReady(page);
       const stillThere = await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');
@@ -119,6 +123,7 @@ test.describe('offline queue actions must target the shown revision', () => {
         panel.getByText('Cette saisie a changé dans un autre onglet', { exact: false }),
       ).toBeVisible();
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');

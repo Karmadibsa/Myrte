@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -12,6 +13,7 @@ async function login(page: Page) {
 }
 
 async function insertSyntheticLocalRow(page: Page, kind: 'draft' | 'conflict') {
+  await localDatabaseReady(page);
   await page.evaluate(
     async ({ kind }) => {
       let userId: string | null = null;

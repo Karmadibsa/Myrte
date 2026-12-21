@@ -20,7 +20,7 @@ test.describe('désinscription de la liste d’attente', () => {
     );
     await page.goto(`/liste-attente/quitter#token=${TOKEN}`);
     await expect(page.getByRole('heading', { name: 'Quitter la liste d’attente' })).toBeVisible();
-    expect(page.url()).not.toContain('token');
+    await expect(page).not.toHaveURL(/token/);
     expect(bodies).toHaveLength(0);
 
     await settle(page);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -27,6 +28,7 @@ test.describe('transport error after offline RPC dispatch', () => {
     await page.goto('/semaine');
 
     const firstExpiry = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+    await localDatabaseReady(page);
     await page.evaluate(
       async ({ mutationId, requestId, activityId, expiry }) => {
         let userId: string | null = null;
@@ -93,6 +95,7 @@ test.describe('transport error after offline RPC dispatch', () => {
       await expect(panel.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
       expect(writes).toBe(1);
 
+      await localDatabaseReady(page);
       const stored = await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');
@@ -133,6 +136,7 @@ test.describe('transport error after offline RPC dispatch', () => {
       ).toBeVisible();
       expect(writes).toBe(1);
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');

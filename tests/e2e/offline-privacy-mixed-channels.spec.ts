@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -35,6 +36,7 @@ test.describe('mixed BroadcastChannel capabilities across tabs', () => {
     });
 
     // The synthetic row must not be read or written by a server RPC.
+    await localDatabaseReady(receiver);
     await receiver.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const open = indexedDB.open('myrte-local');

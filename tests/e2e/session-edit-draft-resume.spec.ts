@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -16,6 +17,7 @@ async function login(page: Page) {
 }
 
 async function localDraft(page: Page) {
+  await localDatabaseReady(page);
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('myrte-local');

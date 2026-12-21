@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -25,6 +26,7 @@ test.describe('legacy network failure quarantines without a second request', () 
     await page.goto('/semaine');
 
     const expiry = new Date(Date.now() + 36 * 60 * 60 * 1000).toISOString();
+    await localDatabaseReady(page);
     await page.evaluate(
       async ({ id, requestId, expiry }) => {
         let account: string | null = null;
@@ -87,6 +89,7 @@ test.describe('legacy network failure quarantines without a second request', () 
       ).toBeVisible();
       await expect(panel.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
       expect(replayCount).toBe(0);
+      await localDatabaseReady(page);
       const row = await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');
@@ -120,6 +123,7 @@ test.describe('legacy network failure quarantines without a second request', () 
       await page.evaluate(() => window.dispatchEvent(new Event('online')));
       expect(replayCount).toBe(0);
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');

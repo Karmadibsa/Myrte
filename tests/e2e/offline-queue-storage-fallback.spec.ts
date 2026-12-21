@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -31,6 +32,7 @@ test.describe('offline queue changes reach a tab without BroadcastChannel', () =
     await expect(receiver.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
 
     const sender = async (mode: 'create' | 'remove') => {
+      await localDatabaseReady(page);
       await page.evaluate(
         async ({ id, mode }) => {
           let userId: string | null = null;

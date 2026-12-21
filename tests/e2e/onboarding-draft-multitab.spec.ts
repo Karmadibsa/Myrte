@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -98,6 +99,7 @@ test.describe('onboarding draft multi-tab safety', () => {
       expect(completed).toBe(0);
     } finally {
       await otherTab.close();
+      await localDatabaseReady(page);
       await page.evaluate(async () => {
         const request = indexedDB.open('myrte-local');
         const db = await new Promise<IDBDatabase>((resolve, reject) => {

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { settle } from './settle';
+import { localDatabaseReady, settle } from './settle';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 const email = 'ptest08@myrte.local';
@@ -125,6 +125,7 @@ test.describe('first onboarding', () => {
     await page.goto('/accueil');
 
     // Completion must clear any personal onboarding draft on this device.
+    await localDatabaseReady(page);
     const storedOnboardingDrafts = await page.evaluate(
       () =>
         new Promise<number>((resolve, reject) => {

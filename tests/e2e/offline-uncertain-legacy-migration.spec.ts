@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -28,6 +29,7 @@ test.describe('legacy uncertain offline attempts must not replay', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/semaine');
 
+    await localDatabaseReady(page);
     await page.evaluate(
       async ({ mutationId, requestId, activityId }) => {
         let userId: string | null = null;
@@ -94,6 +96,7 @@ test.describe('legacy uncertain offline attempts must not replay', () => {
       await expect(status.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
       expect(writes).toBe(0);
 
+      await localDatabaseReady(page);
       const row = await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');
@@ -123,6 +126,7 @@ test.describe('legacy uncertain offline attempts must not replay', () => {
       expect(row.actionRevision).not.toBe('historical-version');
       expect(new Date(row.expiresAt).getTime()).toBeGreaterThan(Date.now());
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');
