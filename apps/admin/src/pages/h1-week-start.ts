@@ -12,3 +12,10 @@ export function mondayForH1Date(value: string): string | null {
   day.setUTCDate(day.getUTCDate() - isoDay + 1);
   return day.toISOString().slice(0, 10);
 }
+
+/** Lundi `weeks` semaines plus tard (ou plus tôt), calculé en UTC pour ignorer l'heure d'été. */
+export function shiftH1Week(monday: string, weeks: number): string {
+  const date = new Date(`${monday}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + weeks * 7);
+  return date.toISOString().slice(0, 10);
+}

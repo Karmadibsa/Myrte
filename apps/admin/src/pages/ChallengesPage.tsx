@@ -6,7 +6,8 @@ import {
   type AdminCommunityChallenge,
 } from '@myrte/database';
 import { publicErrorMessage } from '@myrte/domain';
-import { LoadingState, Reveal, useUndo } from '@myrte/ui';
+import { Reveal, useUndo } from '@myrte/ui';
+import { Page, ReadState } from '../ui/Page';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import { announceMutation, useMutationListener } from '../lib/mutation-bus';
@@ -89,112 +90,117 @@ export function ChallengesPage() {
   }
 
   return (
-    <section aria-labelledby="challenges-title">
-      <h1 id="challenges-title">Défis communautaires</h1>
-      <p>
-        <strong>Décision liée :</strong> lancer un défi collectif (Pierre à l’édifice) et voir s’il
-        mobilise. Seule l’administration en crée ; chaque membre peut le rejoindre. Le suivi est
-        collectif : séances cumulées et jauge, jamais de nom ni de classement.
-      </p>
-
-      <form onSubmit={(e) => void onSubmit(e)} noValidate aria-labelledby="challenge-form-title">
-        <h2 id="challenge-form-title">Créer un défi</h2>
-        <label>
-          Titre
-          <input
-            value={form.title}
-            maxLength={80}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            autoComplete="off"
+    <Page
+      id="challenges-title"
+      title="Défis communautaires"
+      lead="Lancer un défi collectif et voir s’il mobilise. Le suivi reste collectif : jamais de nom ni de classement."
+    >
+      <div className="split is-form">
+        <section aria-labelledby="challenge-form-title">
+          <h2 id="challenge-form-title">Créer un défi</h2>
+          <form
+            onSubmit={(e) => void onSubmit(e)}
+            noValidate
+            aria-labelledby="challenge-form-title"
+          >
+            <label>
+              Titre
+              <input
+                value={form.title}
+                maxLength={80}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                autoComplete="off"
+              />
+            </label>
+            <label>
+              Début
+              <input
+                type="date"
+                value={form.startsOn}
+                onChange={(e) => setForm({ ...form, startsOn: e.target.value })}
+              />
+            </label>
+            <label>
+              Fin (92 jours maximum)
+              <input
+                type="date"
+                value={form.endsOn}
+                onChange={(e) => setForm({ ...form, endsOn: e.target.value })}
+              />
+            </label>
+            <label>
+              Cible collective (séances)
+              <input
+                inputMode="numeric"
+                value={form.target}
+                onChange={(e) => setForm({ ...form, target: e.target.value })}
+              />
+            </label>
+            {formError ? <p role="alert">{formError}</p> : null}
+            <button type="submit" className="btn now" disabled={busy}>
+              Créer le défi
+            </button>
+          </form>
+          {notice ? <p role="status">{notice}</p> : null}
+        </section>
+        <section aria-labelledby="challenge-list-title">
+          <h2 id="challenge-list-title">Suivi</h2>
+          <ReadState
+            phase={phase}
+            error={error}
+            onRetry={retry}
+            loading="Chargement des défis…"
+            failed="Impossible de charger les défis."
+            lines={3}
           />
-        </label>
-        <label>
-          Début
-          <input
-            type="date"
-            value={form.startsOn}
-            onChange={(e) => setForm({ ...form, startsOn: e.target.value })}
-          />
-        </label>
-        <label>
-          Fin (92 jours maximum)
-          <input
-            type="date"
-            value={form.endsOn}
-            onChange={(e) => setForm({ ...form, endsOn: e.target.value })}
-          />
-        </label>
-        <label>
-          Cible collective (séances)
-          <input
-            inputMode="numeric"
-            value={form.target}
-            onChange={(e) => setForm({ ...form, target: e.target.value })}
-          />
-        </label>
-        {formError ? <p role="alert">{formError}</p> : null}
-        <button type="submit" disabled={busy}>
-          Créer le défi
-        </button>
-      </form>
-      {notice ? <p role="status">{notice}</p> : null}
-
-      <h2>Suivi</h2>
-      {phase === 'loading' ? <LoadingState label="Chargement des défis…" lines={3} /> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{error ?? 'Impossible de charger les défis.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
-      {phase === 'ready' && data ? (
-        data.length === 0 ? (
-          <p>Aucun défi communautaire pour l’instant.</p>
-        ) : (
-          <ul className="challenge-list">
-            {data
-              .filter((c) => !cancelling.has(c.id))
-              .map((c, index) => (
-                <li key={c.id}>
-                  <Reveal index={index} className="challenge-card">
-                    <div className="challenge-head">
-                      <h3>{c.title}</h3>
-                      <span className={`challenge-status is-${c.status}`}>
-                        {CHALLENGE_STATUS_LABEL[c.status]}
-                      </span>
-                    </div>
-                    <p className="challenge-dates">
-                      Du {new Date(c.starts_on).toLocaleDateString('fr-FR')} au{' '}
-                      {new Date(c.ends_on).toLocaleDateString('fr-FR')} · {c.participants_count}{' '}
-                      {c.participants_count > 1 ? 'participants' : 'participant'}
-                    </p>
-                    <div
-                      className="challenge-gauge"
-                      role="meter"
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={gaugeWidth(c.collective_pct)}
-                      aria-label={`Avancement collectif de ${c.title}`}
-                    >
-                      <span style={{ width: `${gaugeWidth(c.collective_pct)}%` }} />
-                    </div>
-                    <p className="challenge-dates">
-                      {c.total_sessions} séances sur {c.target_sessions} visées ({c.collective_pct}{' '}
-                      %)
-                    </p>
-                    {!c.cancelled && c.status !== 'ended' && !cancelling.has(c.id) ? (
-                      <button type="button" onClick={() => cancel(c)}>
-                        Annuler le défi
-                      </button>
-                    ) : null}
-                  </Reveal>
-                </li>
-              ))}
-          </ul>
-        )
-      ) : null}
-    </section>
+          {phase === 'ready' && data ? (
+            data.length === 0 ? (
+              <p>Aucun défi communautaire pour l’instant.</p>
+            ) : (
+              <ul className="challenge-list">
+                {data
+                  .filter((c) => !cancelling.has(c.id))
+                  .map((c, index) => (
+                    <li key={c.id}>
+                      <Reveal index={index} className="challenge-card">
+                        <div className="challenge-head">
+                          <h3>{c.title}</h3>
+                          <span className={`challenge-status is-${c.status}`}>
+                            {CHALLENGE_STATUS_LABEL[c.status]}
+                          </span>
+                        </div>
+                        <p className="challenge-dates">
+                          Du {new Date(c.starts_on).toLocaleDateString('fr-FR')} au{' '}
+                          {new Date(c.ends_on).toLocaleDateString('fr-FR')} · {c.participants_count}{' '}
+                          {c.participants_count > 1 ? 'participants' : 'participant'}
+                        </p>
+                        <div
+                          className="challenge-gauge"
+                          role="meter"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={gaugeWidth(c.collective_pct)}
+                          aria-label={`Avancement collectif de ${c.title}`}
+                        >
+                          <span style={{ width: `${gaugeWidth(c.collective_pct)}%` }} />
+                        </div>
+                        <p className="challenge-dates">
+                          {c.total_sessions} séances sur {c.target_sessions} visées (
+                          {c.collective_pct} %)
+                        </p>
+                        {!c.cancelled && c.status !== 'ended' && !cancelling.has(c.id) ? (
+                          <button type="button" className="btn line" onClick={() => cancel(c)}>
+                            Annuler le défi
+                          </button>
+                        ) : null}
+                      </Reveal>
+                    </li>
+                  ))}
+              </ul>
+            )
+          ) : null}
+        </section>
+      </div>
+    </Page>
   );
 }

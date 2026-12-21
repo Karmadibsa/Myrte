@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAdminRoles } from '../auth/AdminAal2Gate';
 import { useAdminRead } from '../auth/useAdminRead';
 import { requireAdminSummary } from '../auth/admin-read-payload';
+import { Page, ReadState } from '../ui/Page';
 import { ResearchHome } from './ResearchHome';
 
 type CohortOverview = {
@@ -52,102 +53,98 @@ export function OverviewPage() {
   const cohort = phase === 'ready' ? data?.cohort : null;
   const technical = phase === 'ready' ? data?.technical : null;
 
-  return (
+  const details = (
     <>
-      {researcher ? <ResearchHome /> : null}
-      <section aria-labelledby="overview-title">
-        {researcher ? (
-          <h2 id="overview-title">Détail de l’activité</h2>
-        ) : (
-          <h1 id="overview-title">Vue d’ensemble</h1>
-        )}
-        {phase === 'loading' ? <p role="status">Chargement de l’administration…</p> : null}
-        {phase === 'error' ? (
-          <div>
-            <p role="alert">{error ?? 'Impossible de charger la vue d’ensemble.'}</p>
-            <button type="button" onClick={retry}>
-              Réessayer
-            </button>
-          </div>
-        ) : null}
-        {phase === 'ready' ? <p>Rôles actifs avec AAL2 : {roles.join(', ') || 'aucun'}.</p> : null}
-        {phase === 'ready' && !cohort && !technical ? (
-          <p>Aucune donnée récapitulative disponible.</p>
-        ) : null}
-        {cohort ? (
-          <details className="home-detail">
-            <summary>Indicateurs d’activité de la cohorte</summary>
-            <h3 id="cohort-title">Recherche</h3>
-            <dl className="admin-kpi-grid">
-              <div className="admin-kpi-card">
-                <dt>Participants</dt>
-                <dd>{cohort.participants_count}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Onboarding terminé</dt>
-                <dd>{cohort.onboarding_completed_count}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Actifs sur 7 jours</dt>
-                <dd>{cohort.active_last_7_days_count}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Bilans hebdomadaires sur 7 jours</dt>
-                <dd>{cohort.weekly_reviews_last_7_days_count}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Séances sur 7 jours</dt>
-                <dd>{cohort.sessions_last_7_days_count}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Tendances sur 42 jours</dt>
-                <dd>{cohort.trends_last_42_days_count}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Encouragements sur 42 jours</dt>
-                <dd>{cohort.encouragements_last_42_days_count}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Demandes de soutien sur 42 jours</dt>
-                <dd>{cohort.support_requests_last_42_days_count}</dd>
-              </div>
-            </dl>
-            <p>
-              <Link to="/participants">Voir les participants pseudonymisés</Link>
-            </p>
-          </details>
-        ) : null}
-        {technical ? (
-          <section aria-labelledby="technical-summary-title">
-            <h2 id="technical-summary-title">Technique</h2>
-            <dl className="admin-kpi-grid">
-              <div className="admin-kpi-card">
-                <dt>Erreurs non résolues</dt>
-                <dd>{technical.unresolved_error_count}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Critiques sur 24 h</dt>
-                <dd>{technical.critical_last_24h_count}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Dernière version</dt>
-                <dd>{technical.latest_release_version ?? 'Aucune'}</dd>
-              </div>
-              <div className="admin-kpi-card">
-                <dt>Déployée le</dt>
-                <dd>
-                  {technical.latest_release_deployed_at
-                    ? new Date(technical.latest_release_deployed_at).toLocaleString('fr-FR')
-                    : '—'}
-                </dd>
-              </div>
-            </dl>
-            <p>
-              <Link to="/technique">Voir la vue technique</Link>
-            </p>
-          </section>
-        ) : null}
-      </section>
+      <ReadState
+        phase={phase}
+        error={error}
+        onRetry={retry}
+        loading="Chargement du détail…"
+        failed="Impossible de charger la vue d’ensemble."
+        lines={2}
+      />
+      {phase === 'ready' && !cohort && !technical ? (
+        <p>Aucune donnée récapitulative disponible.</p>
+      ) : null}
+      {cohort ? (
+        <details className="card home-detail">
+          <summary>Activité de la cohorte en chiffres</summary>
+          <dl className="admin-kpi-grid">
+            <div className="admin-kpi-card">
+              <dt>Participants</dt>
+              <dd>{cohort.participants_count}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Prise en main terminée</dt>
+              <dd>{cohort.onboarding_completed_count}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Actifs sur 7 jours</dt>
+              <dd>{cohort.active_last_7_days_count}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Bilans hebdomadaires sur 7 jours</dt>
+              <dd>{cohort.weekly_reviews_last_7_days_count}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Séances sur 7 jours</dt>
+              <dd>{cohort.sessions_last_7_days_count}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Tendances sur 42 jours</dt>
+              <dd>{cohort.trends_last_42_days_count}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Encouragements sur 42 jours</dt>
+              <dd>{cohort.encouragements_last_42_days_count}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Demandes de soutien sur 42 jours</dt>
+              <dd>{cohort.support_requests_last_42_days_count}</dd>
+            </div>
+          </dl>
+        </details>
+      ) : null}
+      {technical ? (
+        <section aria-labelledby="technical-summary-title">
+          <h2 id="technical-summary-title">Technique</h2>
+          <dl className="admin-kpi-grid">
+            <div className="admin-kpi-card">
+              <dt>Erreurs non résolues</dt>
+              <dd>{technical.unresolved_error_count}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Critiques sur 24 h</dt>
+              <dd>{technical.critical_last_24h_count}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Dernière version</dt>
+              <dd>{technical.latest_release_version ?? 'Aucune'}</dd>
+            </div>
+            <div className="admin-kpi-card">
+              <dt>Déployée le</dt>
+              <dd>
+                {technical.latest_release_deployed_at
+                  ? new Date(technical.latest_release_deployed_at).toLocaleString('fr-FR')
+                  : '—'}
+              </dd>
+            </div>
+          </dl>
+          <p>
+            <Link to="/technique">Voir la vue technique</Link>
+          </p>
+        </section>
+      ) : null}
     </>
+  );
+  return researcher ? (
+    <>
+      <ResearchHome />
+      {details}
+    </>
+  ) : (
+    <Page id="overview-title" title="Vue d’ensemble">
+      {details}
+    </Page>
   );
 }

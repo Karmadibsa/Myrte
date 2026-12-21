@@ -44,7 +44,7 @@ export const CONTEXT_LABEL: Record<string, string> = {
 };
 export const OUTCOME_LABEL: Record<string, string> = {
   maintained: 'Maintenues',
-  saved: 'Sauvées (plan de secours ou décalées)',
+  saved: 'Sauvées (Plan B, décalées)',
   adapted: 'Adaptées',
   rest: 'Repos choisi',
   cancelled: 'Annulées',

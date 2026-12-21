@@ -5,11 +5,13 @@ import {
   type AdminGoalTrajectories,
   type AdminGroupSankey,
 } from '@myrte/database';
-import { LoadingState } from '@myrte/ui';
+import { Page, ReadState } from '../ui/Page';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import {
+  CONTEXT_LABEL,
   OUTCOME_LABEL,
+  SOURCE_LABEL,
   CURVE_LAST_DAY,
   buildFlowLayout,
   linkPath,
@@ -29,13 +31,16 @@ function parse(sankey: unknown, goals: unknown): Data {
   return { sankey: s, goals: g };
 }
 
+/** Place réservée à droite du schéma : les libellés des issues ne passent plus sur les flux. */
+const LABEL_ROOM = 170;
+
 function Sankey({ layout, sankey }: { layout: FlowLayout; sankey: AdminGroupSankey }) {
   const [selected, setSelected] = useState<string | null>(null);
   const node = layout.nodes.find((n) => n.id === selected) ?? null;
   return (
     <>
       <svg
-        viewBox={`-4 -4 ${layout.width + 8} ${layout.height + 8}`}
+        viewBox={`-4 -4 ${layout.width + LABEL_ROOM + 8} ${layout.height + 8}`}
         className="flow-svg flow-wide"
         role="group"
         aria-label="Du prévu au réel, en trois colonnes : séances, contexte du jour, issue"
@@ -76,10 +81,9 @@ function Sankey({ layout, sankey }: { layout: FlowLayout; sankey: AdminGroupSank
               }}
             />
             <text
-              x={n.column === 2 ? n.x - 6 : n.x + 20}
+              x={n.x + 20}
               y={n.y + n.height / 2}
               dominantBaseline="middle"
-              textAnchor={n.column === 2 ? 'end' : 'start'}
               className="flow-label"
             >
               {n.label} · {n.value}
@@ -107,12 +111,12 @@ function Sankey({ layout, sankey }: { layout: FlowLayout; sankey: AdminGroupSank
         <p role="status" className="flow-detail">
           <strong>{node.label}</strong> : {node.value} séances sur {layout.total} (
           {sharePct(node.value, layout.total)} %).{' '}
-          <button type="button" onClick={() => setSelected(null)}>
+          <button type="button" className="btn line" onClick={() => setSelected(null)}>
             Tout afficher
           </button>
         </p>
       ) : (
-        <p className="flow-detail">Choisissez un nœud pour isoler ses flux.</p>
+        <p className="flow-detail flow-hint">Touchez une barre du schéma pour isoler ses flux.</p>
       )}
       <details>
         <summary>Voir les chiffres (tableau)</summary>
@@ -129,15 +133,15 @@ function Sankey({ layout, sankey }: { layout: FlowLayout; sankey: AdminGroupSank
             {sankey.source_to_context.map((f) => (
               <tr key={`a${f.source}${f.context}`}>
                 <td>Prévu vers contexte</td>
-                <td>{f.source}</td>
-                <td>{f.context}</td>
+                <td>{SOURCE_LABEL[f.source] ?? f.source}</td>
+                <td>{CONTEXT_LABEL[f.context] ?? f.context}</td>
                 <td>{f.count}</td>
               </tr>
             ))}
             {sankey.context_to_outcome.map((f) => (
               <tr key={`b${f.context}${f.outcome}`}>
                 <td>Contexte vers issue</td>
-                <td>{f.context}</td>
+                <td>{CONTEXT_LABEL[f.context] ?? f.context}</td>
                 <td>{OUTCOME_LABEL[f.outcome] ?? f.outcome}</td>
                 <td>{f.count}</td>
               </tr>
@@ -151,6 +155,7 @@ function Sankey({ layout, sankey }: { layout: FlowLayout; sankey: AdminGroupSank
 
 function Curves({ goals }: { goals: AdminGoalTrajectories }) {
   const mean = meanCurve(goals, 'wellbeing');
+  const counts = new Map(mean.map((m) => [m.day, m.n]));
   const lines = goals.series.filter((s) => s.category === 'wellbeing');
   const W = 560,
     H = 220,
@@ -163,7 +168,7 @@ function Curves({ goals }: { goals: AdminGoalTrajectories }) {
     <>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="flow-svg"
+        className="flow-svg is-curve"
         role="img"
         aria-label="Évolution du repère sur 10 de J0 à J28, moyenne et courbes individuelles pseudonymisées"
       >
@@ -184,6 +189,7 @@ function Curves({ goals }: { goals: AdminGoalTrajectories }) {
         {[0, 14, 28].map((d) => (
           <text key={d} x={x(d)} y={H - 10} textAnchor="middle" className="flow-label">
             J{d}
+            {counts.has(d) ? ` (n = ${counts.get(d)})` : ''}
           </text>
         ))}
         {lines.map((s) => (
@@ -205,9 +211,24 @@ function Curves({ goals }: { goals: AdminGoalTrajectories }) {
           />
         ) : null}
         {mean.map((m) => (
-          <circle key={m.day} cx={x(m.day)} cy={y(m.mean)} r={4} fill="var(--st-planb)" />
+          <g key={m.day}>
+            <circle cx={x(m.day)} cy={y(m.mean)} r={4} fill="var(--st-planb)" />
+            <text
+              // Le premier point touche l'axe : son étiquette part vers la droite.
+              x={x(m.day) + (m.day === 0 ? 8 : 0)}
+              y={y(m.mean) - 12}
+              textAnchor={m.day === 0 ? 'start' : 'middle'}
+              className="flow-label is-strong"
+            >
+              {m.mean.toLocaleString('fr-FR')}
+            </text>
+          </g>
         ))}
       </svg>
+      <p className="fine">
+        Trait épais : la moyenne. Traits fins : chaque personne. Le nombre de réponses change d’une
+        échéance à l’autre, la moyenne ne porte donc pas toujours sur les mêmes personnes.
+      </p>
       <details>
         <summary>Voir les chiffres (tableau)</summary>
         <table>
@@ -247,38 +268,39 @@ export function ParcoursPage() {
   const layout = useMemo(() => (data ? buildFlowLayout(data.sankey) : null), [data]);
 
   return (
-    <section aria-labelledby="parcours-title">
-      <h1 id="parcours-title">Du prévu au réel</h1>
-      <p>
-        <strong>Décision liée :</strong> comprendre ce qui fait perdre ou sauver des séances avant
-        d’ajuster le protocole ou les rappels. Données groupées et pseudonymisées ; seuls le repère
-        sur 10 et les caps sportifs sont suivis, jamais le poids ni les mensurations.
-      </p>
-      {phase === 'loading' ? <LoadingState label="Chargement du parcours…" lines={4} /> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{error ?? 'Impossible de charger le parcours.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
+    <Page
+      id="parcours-title"
+      title="Du prévu au réel"
+      lead="Qu’est-ce qui fait perdre ou sauver des séances ? Données groupées, jamais le poids."
+    >
+      <ReadState
+        phase={phase}
+        error={error}
+        onRetry={retry}
+        loading="Chargement du parcours…"
+        failed="Impossible de charger le parcours."
+        lines={3}
+      />
       {phase === 'ready' && data && layout ? (
         <>
-          <h2>Flux des séances ({data.sankey.sessions} séances)</h2>
-          {layout.nodes.length === 0 ? (
-            <p>Aucune séance sur la période pour l’instant.</p>
-          ) : (
-            <Sankey layout={layout} sankey={data.sankey} />
-          )}
-          <h2>Repère sur 10, de J0 à J28</h2>
-          {data.goals.series.length === 0 ? (
-            <p>Aucune trajectoire pour l’instant.</p>
-          ) : (
-            <Curves goals={data.goals} />
-          )}
+          <section aria-labelledby="flow-title">
+            <h2 id="flow-title">Le chemin des {data.sankey.sessions} séances</h2>
+            {layout.nodes.length === 0 ? (
+              <p>Aucune séance sur la période pour l’instant.</p>
+            ) : (
+              <Sankey layout={layout} sankey={data.sankey} />
+            )}
+          </section>
+          <section aria-labelledby="curve-title">
+            <h2 id="curve-title">Repère personnel sur 10, de J0 à J28</h2>
+            {data.goals.series.length === 0 ? (
+              <p>Aucune trajectoire pour l’instant.</p>
+            ) : (
+              <Curves goals={data.goals} />
+            )}
+          </section>
         </>
       ) : null}
-    </section>
+    </Page>
   );
 }

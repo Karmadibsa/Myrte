@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mondayForH1Date } from './h1-week-start';
+import { mondayForH1Date, shiftH1Week } from './h1-week-start';
 
 describe('research H1 ISO-week boundary', () => {
   it('keeps Mondays unchanged', () => {
@@ -18,4 +18,9 @@ describe('research H1 ISO-week boundary', () => {
       expect(mondayForH1Date(value)).toBeNull();
     }
   });
+});
+
+it('moves by whole weeks across a year and a clock change', () => {
+  expect(shiftH1Week('2026-12-28', 1)).toBe('2027-01-04');
+  expect(shiftH1Week('2027-03-29', -1)).toBe('2027-03-22');
 });

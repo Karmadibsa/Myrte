@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
 import { getAdminAssuranceLevel, getMyAdminRoles } from '@myrte/database';
+import { LoadingState } from '@myrte/ui';
+import { Page } from '../ui/Page';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { currentAdminSettings, type AdminSettingsResolution } from './admin-settings-state';
+
+const ROLE_LABEL: Record<string, string> = {
+  researcher_admin: 'Chercheur',
+  technical_admin: 'Technique',
+};
 
 export function AdminSettingsPage() {
   const { user, session } = useAuth();
@@ -81,31 +88,47 @@ export function AdminSettingsPage() {
 
   const current = currentAdminSettings(user?.id ?? null, session, resolution);
   return (
-    <section aria-labelledby="admin-settings-title">
-      <h1 id="admin-settings-title">Paramètres administrateur</h1>
-      {current.phase === 'loading' ? (
-        <p role="status">Vérification des paramètres…</p>
-      ) : current.phase === 'error' ? (
-        <div>
-          <p role="alert">{current.error ?? 'Vérification indisponible.'}</p>
-          <button type="button" onClick={() => setRetryVersion((value) => value + 1)}>
-            Réessayer
-          </button>
-        </div>
-      ) : (
-        <dl>
-          <dt>Compte</dt>
-          <dd>{user?.email ?? '—'}</dd>
-          <dt>Niveau d’authentification</dt>
-          <dd>{current.aal ?? '—'}</dd>
-          <dt>Rôles serveur</dt>
-          <dd>{current.roles.length ? current.roles.join(', ') : 'Aucun'}</dd>
-        </dl>
-      )}
-      <p>
-        Les rôles ne sont pas modifiables depuis le navigateur. Toute élévation de privilège reste
-        une opération serveur explicite et auditée.
-      </p>
-    </section>
+    <Page
+      id="admin-settings-title"
+      title="Paramètres"
+      lead="Votre compte et vos droits sur l’administration."
+    >
+      <section aria-label="Compte administrateur">
+        {current.phase === 'loading' ? (
+          <LoadingState label="Vérification des paramètres…" />
+        ) : current.phase === 'error' ? (
+          <div>
+            <p role="alert">{current.error ?? 'Vérification indisponible.'}</p>
+            <button
+              type="button"
+              className="btn line"
+              onClick={() => setRetryVersion((value) => value + 1)}
+            >
+              Réessayer
+            </button>
+          </div>
+        ) : (
+          <dl>
+            <dt>Compte</dt>
+            <dd>{user?.email ?? '—'}</dd>
+            <dt>Niveau d’authentification</dt>
+            <dd>
+              {current.aal === 'aal2'
+                ? 'Double authentification active (AAL2)'
+                : (current.aal ?? '—')}
+            </dd>
+            <dt>Rôles</dt>
+            <dd>
+              {current.roles.length
+                ? current.roles.map((role) => ROLE_LABEL[role] ?? role).join(', ')
+                : 'Aucun'}
+            </dd>
+          </dl>
+        )}
+        <p className="fine">
+          Les rôles se changent uniquement côté serveur, par une opération journalisée.
+        </p>
+      </section>
+    </Page>
   );
 }

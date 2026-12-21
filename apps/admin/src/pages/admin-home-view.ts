@@ -1,17 +1,13 @@
 import type {
-  AdminH1Classification,
   AdminH2Mechanisms,
   AdminPlatformActivity,
-  AdminStudyFunnel,
   AdminWaitlistOverview,
 } from '@myrte/database';
+import { MILESTONE_NAME, joinFr, shortDay, type OpenGroup } from './admin-followup-view';
 
 /** Les 5 tuiles d'accueil, dans l'ordre par défaut. Les définitions ne se personnalisent pas. */
-export const HOME_TILE_IDS = ['places', 'funnel', 'h1', 'h2', 'todo'] as const;
+export const HOME_TILE_IDS = ['todo', 'h1', 'h2', 'funnel', 'places'] as const;
 export type HomeTileId = (typeof HOME_TILE_IDS)[number];
-
-/** Seuil de H1 : au moins 5 personnes évaluables pour conclure (CDC §7.2). */
-export const H1_REQUIRED = 5;
 
 /** Ordre choisi par la personne, sans jamais perdre ni dupliquer une tuile. */
 export function applyTileOrder(stored: unknown): HomeTileId[] {
@@ -38,31 +34,14 @@ export function moveTile(order: HomeTileId[], id: HomeTileId, delta: -1 | 1): Ho
   return next;
 }
 
-export type FunnelLoss = { label: string; lost: number; from: number; retention: number };
-
-/** Étape où l'on perd le plus de monde en valeur absolue (null s'il n'y a aucune perte). */
-export function biggestFunnelLoss(funnel: Pick<AdminStudyFunnel, 'steps'>): FunnelLoss | null {
-  let best: FunnelLoss | null = null;
-  funnel.steps.forEach((step, index) => {
-    if (index === 0) return;
-    const previous = funnel.steps[index - 1]!;
-    const lost = previous.count - step.count;
-    if (previous.count > 0 && lost > 0 && (!best || lost > best.lost)) {
-      best = {
-        label: step.label,
-        lost,
-        from: previous.count,
-        retention: Math.round((step.count / previous.count) * 100),
-      };
-    }
-  });
-  return best;
-}
-
+/** Mécanismes utilisés, parmi ceux dont l'usage est compté. */
 export function h2MechanismsWithTrace(h2: Pick<AdminH2Mechanisms, 'mechanisms'>) {
-  const total = h2.mechanisms.length;
-  const traced = h2.mechanisms.filter((m) => m.trace_available && (m.effective ?? 0) > 0).length;
-  return { traced, total };
+  const measured = h2.mechanisms.filter((m) => m.trace_available);
+  return {
+    traced: measured.filter((m) => (m.effective ?? 0) > 0).length,
+    measured: measured.length,
+    total: h2.mechanisms.length,
+  };
 }
 
 export type TodoItem = { key: string; label: string; to: string };
@@ -72,8 +51,15 @@ export function buildTodo(
   activity: Pick<AdminPlatformActivity, 'to_review'>,
   waitlist: Pick<AdminWaitlistOverview, 'not_notified'>,
   accountSignupOpen: boolean,
+  openQuestionnaires: readonly OpenGroup[] = [],
 ): TodoItem[] {
-  const items: TodoItem[] = [];
+  const items: TodoItem[] = openQuestionnaires.map((group) => ({
+    key: `open-${group.key}`,
+    label: `${MILESTONE_NAME[group.key]} à rendre : ${
+      group.codes.length > 3 ? `${group.codes.length} personnes` : joinFr(group.codes)
+    } (${group.firstClose !== group.lastClose ? 'premier délai le' : 'jusqu’au'} ${shortDay(group.firstClose)})`,
+    to: '/participants',
+  }));
   const review = activity.to_review.length;
   if (review > 0) {
     items.push({
@@ -99,8 +85,4 @@ export function dataAgeLabel(loadedAt: Date, now: Date): string {
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `il y a ${minutes} min`;
   return `il y a ${Math.round(minutes / 60)} h`;
-}
-
-export function h1TileProgress(h1: Pick<AdminH1Classification, 'evaluable'>) {
-  return { value: h1.evaluable, required: H1_REQUIRED, reached: h1.evaluable >= H1_REQUIRED };
 }

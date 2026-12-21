@@ -3,6 +3,8 @@ import {
   buildAdherence,
   buildChallenges,
   buildCohortOverview,
+  buildFeedback,
+  buildFollowup,
   buildFunnel,
   buildH1WeeklyMetrics,
   buildH2Metrics,
@@ -12,6 +14,7 @@ import {
   buildH2,
   buildPending,
   buildParticipantList,
+  buildParticipantSummary,
   buildPlatform,
   buildSankey,
   buildSocialContent,
@@ -51,6 +54,7 @@ export function createDemoClient(): SupabaseClient {
   const waitlist = buildWaitlist();
   const challenges = buildChallenges();
   const content = buildSocialContent();
+  const feedback = buildFeedback();
 
   const handlers: Record<string, (args: Record<string, unknown>) => Rpc> = {
     get_my_admin_roles: () => ok(['researcher_admin']),
@@ -58,6 +62,16 @@ export function createDemoClient(): SupabaseClient {
     admin_participant_list: () => ok(buildParticipantList(ps)),
     admin_h1_weekly_metrics: () => ok(buildH1WeeklyMetrics(ps)),
     admin_h2_metrics: () => ok(buildH2Metrics(ps)),
+    admin_participant_followup: () => ok(buildFollowup(ps)),
+    admin_participant_summary: (a) => ok(buildParticipantSummary(ps, String(a.p_participant_code))),
+    admin_list_feedback_reports: (a) =>
+      ok(feedback.filter((f) => !a.p_status || f.status === a.p_status)),
+    admin_update_feedback_report_status: (a) => {
+      const report = feedback.find((f) => f.id === a.p_report_id);
+      if (!report) return fail('feedback_report_not_found', 'P0002');
+      report.status = a.p_status as typeof report.status;
+      return ok(report);
+    },
     admin_study_status: () => ok(buildStudyStatus(ps)),
     admin_study_funnel: () => ok(buildFunnel(ps)),
     admin_h1_classification: () => ok(buildH1(ps)),

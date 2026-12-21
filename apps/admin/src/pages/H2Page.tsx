@@ -1,8 +1,12 @@
 import { useCallback } from 'react';
-import { getAdminH2Mechanisms, getAdminH2Metrics } from '@myrte/database';
+import { Link } from 'react-router';
+import { getAdminH2Mechanisms, getAdminH2Metrics, type AdminH2Mechanism } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import { requireAdminRows } from '../auth/admin-read-payload';
+import { Page, ReadState, TableWrap } from '../ui/Page';
+import { StackedBar, type BarSegment } from '../ui/Bars';
+import { SESSION_STATE_LABEL, parseH2 } from './admin-research-view';
 
 type Row = {
   participant_code: string;
@@ -15,14 +19,52 @@ type Row = {
   support_requests_responded_count: number;
 };
 
-import { parseH2 } from './admin-research-view';
+const EFFECTS = [
+  { key: 'favorable', label: 'Favorable', tone: 'done' },
+  { key: 'neutral', label: 'Neutre', tone: 'rest' },
+  { key: 'unfavorable', label: 'Défavorable', tone: 'cancelled' },
+] as const;
 
-const EFFECT_LABEL: Record<string, string> = {
-  favorable: 'Favorable',
-  neutral: 'Neutre',
-  unfavorable: 'Défavorable',
-  unused: 'Non utilisé',
-};
+function effectSegments(counts: Record<string, number> | null): BarSegment[] {
+  return EFFECTS.map((e) => ({ ...e, value: counts?.[e.key] ?? 0 }));
+}
+
+function Effect({ counts, name }: { counts: Record<string, number> | null; name: string }) {
+  const segments = effectSegments(counts);
+  const answers = segments.reduce((n, s) => n + s.value, 0);
+  if (answers === 0) return <span className="fine">Aucune réponse</span>;
+  return (
+    <span className="effect">
+      <StackedBar size="sm" segments={segments} label={name} />
+      <span className="fine" aria-hidden="true">
+        {segments
+          .filter((s) => s.value > 0)
+          .map((s) => `${s.value} ${s.label.toLowerCase()}${s.value > 1 ? 's' : ''}`)
+          .join(', ')}
+      </span>
+    </span>
+  );
+}
+
+function Usage({ m }: { m: AdminH2Mechanism }) {
+  if (!m.trace_available || m.exposed === null) {
+    return <span className="fine">Usage pas encore compté</span>;
+  }
+  const used = m.effective ?? 0;
+  return (
+    <span className="effect">
+      <StackedBar
+        size="sm"
+        total={m.exposed}
+        label="Usage"
+        segments={[{ key: 'used', label: 'Utilisateurs', value: used, tone: 'now' }]}
+      />
+      <span className="fine">
+        {used} sur {m.exposed} {m.exposed > 1 ? 'exposés' : 'exposé'}
+      </span>
+    </span>
+  );
+}
 
 function H2Mechanisms() {
   const load = useCallback(async () => {
@@ -31,127 +73,212 @@ function H2Mechanisms() {
     return parseH2(result.data);
   }, []);
   const { phase, data, error, retry } = useAdminRead(load, 'h2-mechanisms');
+  if (phase !== 'ready' || !data) {
+    return (
+      <section aria-label="Mécanismes sociaux">
+        <ReadState
+          phase={phase}
+          error={error}
+          onRetry={retry}
+          loading="Chargement des mécanismes…"
+          failed="Impossible de charger les mécanismes."
+          lines={5}
+        />
+      </section>
+    );
+  }
+  const link = data.support_24h_link;
+  const states = Object.entries(link.by_final_state);
   return (
-    <section aria-labelledby="h2-mech-title">
-      <h2 id="h2-mech-title">Par mécanisme social</h2>
-      {phase === 'loading' ? <p role="status">Chargement…</p> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{error ?? 'Impossible de charger les mécanismes.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
+    <>
+      <section aria-labelledby="h2-mech-title">
+        <div className="section-head">
+          <h2 id="h2-mech-title">Mécanisme par mécanisme</h2>
+          <ul className="legend">
+            {EFFECTS.map((e) => (
+              <li key={e.key}>
+                <span className={`dot tone-${e.tone}`} aria-hidden="true" /> {e.label}
+              </li>
+            ))}
+          </ul>
         </div>
-      ) : null}
-      {phase === 'ready' && data ? (
-        <>
-          <p>
-            {data.cohort_size} participants, {data.final_questionnaires} bilans finaux. Les effets
-            déclarés (D4) viennent du questionnaire ; exposés et effectifs viennent des traces.
-          </p>
-          <table>
+        <p>
+          {data.final_questionnaires === 0
+            ? 'Aucun bilan final reçu : les effets déclarés arriveront avec les premiers bilans J28.'
+            : `Effets déclarés dans ${data.final_questionnaires} bilans finaux, sur ${data.cohort_size} participants. À si petit effectif, lire les nombres, pas les proportions.`}
+        </p>
+        <TableWrap label="Usage et effets déclarés par mécanisme social">
+          <table className="stack-phone">
             <thead>
               <tr>
-                <th>Mécanisme</th>
-                <th>Exposés</th>
-                <th>Effectifs</th>
-                <th>Motivation (D4a)</th>
-                <th>Maintien (D4b)</th>
-                <th>Pression signalée</th>
+                <th scope="col">Mécanisme</th>
+                <th scope="col">Usage réel</th>
+                <th scope="col">Motivation (D4a)</th>
+                <th scope="col">Maintien des séances (D4b)</th>
+                <th scope="col" className="num">
+                  Pression signalée
+                </th>
               </tr>
             </thead>
             <tbody>
               {data.mechanisms.map((m) => (
                 <tr key={m.key}>
-                  <td>{m.label}</td>
-                  <td>{m.trace_available ? m.exposed : 'Traces à venir'}</td>
-                  <td>{m.trace_available ? m.effective : 'Traces à venir'}</td>
-                  <td>
-                    {Object.entries(m.motivation ?? {})
-                      .map(([k, v]) => `${EFFECT_LABEL[k] ?? k} ${v}`)
-                      .join(' · ')}
+                  <th scope="row">{m.label}</th>
+                  <td data-label="Usage réel">
+                    <Usage m={m} />
                   </td>
-                  <td>
-                    {Object.entries(m.maintenance ?? {})
-                      .map(([k, v]) => `${EFFECT_LABEL[k] ?? k} ${v}`)
-                      .join(' · ')}
+                  <td data-label="Motivation (D4a)">
+                    <Effect counts={m.motivation} name="Motivation" />
                   </td>
-                  <td>{m.pressure_reported}</td>
+                  <td data-label="Maintien (D4b)">
+                    <Effect counts={m.maintenance} name="Maintien" />
+                  </td>
+                  <td className="num" data-label="Pression signalée">
+                    {m.pressure_reported}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </TableWrap>
+        <details>
+          <summary>Comment lire ce tableau</summary>
           <p>
-            Coups de mou : {data.support_24h_link.requests} demande(s), dont{' '}
-            {data.support_24h_link.no_session_in_window} sans séance prévue dans les 24 h. État
-            final des autres :{' '}
-            {Object.entries(data.support_24h_link.by_final_state)
-              .map(([k, v]) => `${k} ${v}`)
-              .join(' · ') || 'aucun'}
-            .
+            « Exposé » : la personne a au moins un ami accepté, elle pouvait donc utiliser le
+            mécanisme. « Usage réel » vient des traces de l’appli, la motivation et le maintien
+            viennent du questionnaire final. Les réponses « Non utilisé » ne sont pas dans les
+            barres. L’ensemble est descriptif : il ne prouve pas de lien de cause à effet.
           </p>
-        </>
+        </details>
+      </section>
+
+      <section aria-labelledby="h2-support-title">
+        <h2 id="h2-support-title">Après un « Coup de mou »</h2>
+        {link.requests === 0 ? (
+          <p>Aucune demande envoyée pour l’instant.</p>
+        ) : (
+          <>
+            <p>
+              {link.requests} {link.requests > 1 ? 'demandes envoyées' : 'demande envoyée'}, dont{' '}
+              {link.no_session_in_window} sans séance prévue dans les 24 h.
+            </p>
+            <dl className="facts">
+              {states.map(([state, n]) => (
+                <div key={state}>
+                  <dt>{SESSION_STATE_LABEL[state] ?? state}</dt>
+                  <dd>{n}</dd>
+                </div>
+              ))}
+              <div>
+                <dt>Aucune séance prévue</dt>
+                <dd>{link.no_session_in_window}</dd>
+              </div>
+            </dl>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
+
+function H2Participants() {
+  const load = useCallback(async (): Promise<Row[]> => {
+    const result = await getAdminH2Metrics(supabase);
+    if (result.error) throw result.error;
+    return requireAdminRows<Row>(result.data);
+  }, []);
+  const { phase, data, error, retry } = useAdminRead(load, 'h2-participants');
+
+  return (
+    <section aria-labelledby="h2-people-title">
+      <h2 id="h2-people-title">Volumes par participant</h2>
+      <p>Ces volumes décrivent l’usage. Ils ne sont ni un score social ni une réussite.</p>
+      <ReadState
+        phase={phase}
+        error={error}
+        onRetry={retry}
+        loading="Chargement des volumes…"
+        failed="Impossible de lire les données de soutien social."
+        lines={5}
+      />
+      {phase === 'ready' && data?.length === 0 ? <p>Aucune donnée pour l’instant.</p> : null}
+      {phase === 'ready' && data && data.length > 0 ? (
+        <TableWrap label="Volumes sociaux par participant">
+          <table>
+            <thead>
+              <tr>
+                <td rowSpan={2}>Code</td>
+                <th scope="colgroup" colSpan={2}>
+                  Amis
+                </th>
+                <th scope="colgroup" colSpan={2}>
+                  Encouragements
+                </th>
+                <th scope="colgroup" colSpan={3}>
+                  Coups de mou
+                </th>
+              </tr>
+              <tr>
+                <th scope="col" className="num">
+                  Tous
+                </th>
+                <th scope="col" className="num">
+                  Proches
+                </th>
+                <th scope="col" className="num">
+                  Envoyés
+                </th>
+                <th scope="col" className="num">
+                  Reçus
+                </th>
+                <th scope="col" className="num">
+                  Envoyés
+                </th>
+                <th scope="col" className="num">
+                  Reçus
+                </th>
+                <th scope="col" className="num">
+                  Répondus
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((row) => (
+                <tr key={row.participant_code}>
+                  <th scope="row">
+                    <Link
+                      to={`/participants/${encodeURIComponent(row.participant_code)}`}
+                      viewTransition
+                    >
+                      {row.participant_code}
+                    </Link>
+                  </th>
+                  <td className="num">{row.accepted_friendships_count}</td>
+                  <td className="num">{row.close_friend_flags_count}</td>
+                  <td className="num">{row.encouragements_sent_count}</td>
+                  <td className="num">{row.encouragements_received_count}</td>
+                  <td className="num">{row.support_requests_sent_count}</td>
+                  <td className="num">{row.support_requests_received_count}</td>
+                  <td className="num">{row.support_requests_responded_count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
       ) : null}
     </section>
   );
 }
 
 export function H2Page() {
-  const load = useCallback(async (): Promise<Row[]> => {
-    const result = await getAdminH2Metrics(supabase);
-    if (result.error) throw result.error;
-    return requireAdminRows<Row>(result.data);
-  }, []);
-  const { phase, data, error, retry } = useAdminRead(load);
-
   return (
-    <section>
-      <h1>H2 — soutien social</h1>
-      <p>
-        Ces volumes décrivent l’usage ; ils ne constituent ni un score social ni une mesure de
-        réussite.
-      </p>
-      {phase === 'loading' ? <p role="status">Chargement…</p> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{error ?? 'Impossible de lire les données de soutien social.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
-      {phase === 'ready' && data?.length === 0 ? <p>Aucune donnée pour cette analyse.</p> : null}
-      {phase === 'ready' && data && data.length > 0 ? (
-        <table>
-          <thead>
-            <tr>
-              <th>Participant</th>
-              <th>Amis</th>
-              <th>Amis proches</th>
-              <th>Encouragements envoyés</th>
-              <th>Reçus</th>
-              <th>Demandes envoyées</th>
-              <th>Reçues</th>
-              <th>Répondues</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((row) => (
-              <tr key={row.participant_code}>
-                <td>{row.participant_code}</td>
-                <td>{row.accepted_friendships_count}</td>
-                <td>{row.close_friend_flags_count}</td>
-                <td>{row.encouragements_sent_count}</td>
-                <td>{row.encouragements_received_count}</td>
-                <td>{row.support_requests_sent_count}</td>
-                <td>{row.support_requests_received_count}</td>
-                <td>{row.support_requests_responded_count}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
+    <Page
+      id="h2-title"
+      title="H2 · Soutien social"
+      lead="Quels mécanismes sociaux sont utilisés, et aident-ils à se motiver et à maintenir ses séances ?"
+    >
       <H2Mechanisms />
-    </section>
+      <H2Participants />
+    </Page>
   );
 }
