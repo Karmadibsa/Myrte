@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LargeTitle, SegmentedControl } from '@myrte/ui';
+import { SegmentedControl } from '@myrte/ui';
 import { FeedTab } from './FeedTab';
 import { OutingsTab } from './OutingsTab';
 import { ChallengesTab } from './ChallengesTab';
@@ -11,10 +11,12 @@ type Tab = 'feed' | 'challenges' | 'outings';
 export function CircleFeedPage() {
   const [tab, setTab] = useState<Tab>('feed');
   return (
-    <section className="cf-page" aria-labelledby="cf-title">
-      <LargeTitle id="cf-title" eyebrow="Cercle">
-        Fil, défis et sorties
-      </LargeTitle>
+    <section className="ak-page cf-page" aria-labelledby="cf-title">
+      <header className="ak-head">
+        <h1 id="cf-title" className="h1">
+          Fil, défis et sorties
+        </h1>
+      </header>
       <SegmentedControl<Tab>
         label="Rubrique du Cercle"
         value={tab}
