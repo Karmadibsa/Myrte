@@ -32,6 +32,7 @@ async function createPlannedSession(page: Page, duration: number, marker: string
     nodes.map((node) => node.getAttribute('href')).filter((href): href is string => Boolean(href)),
   );
 
+  await page.getByRole('button', { name: 'Prévoir une séance', exact: true }).click();
   const form = page.locator('form').filter({
     has: page.getByRole('heading', { name: 'Prévoir une séance' }),
   });

@@ -17,7 +17,7 @@ test.describe('authenticated product shell', () => {
   });
 
   for (const route of [
-    ['/accueil', 'Accueil'],
+    ['/accueil', 'Aujourd’hui'],
     ['/semaine', 'Ma semaine'],
     ['/seances/spontanee', 'Ajouter une activité spontanée'],
     ['/suivi/historique', 'Historique'],
@@ -51,7 +51,7 @@ test.describe('authenticated product shell', () => {
     );
 
     await page.goto('/accueil');
-    await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Réessayer le chargement' })).toBeVisible();
     await expect(
       page
@@ -61,7 +61,7 @@ test.describe('authenticated product shell', () => {
 
     simulateFailure = false;
     await page.getByRole('button', { name: 'Réessayer le chargement' }).click();
-    await expect(page.getByRole('heading', { name: 'Prévu prochainement' })).toBeVisible();
+    await expect(page.locator('#next-title')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Réessayer le chargement' })).toHaveCount(0);
   });
 

@@ -45,6 +45,7 @@ test.describe('planned session lifecycle', () => {
         .filter((href): href is string => Boolean(href)),
     );
 
+    await page.getByRole('button', { name: 'Prévoir une séance', exact: true }).click();
     const creationForm = page.locator('form').filter({
       has: page.getByRole('heading', { name: 'Prévoir une séance' }),
     });
