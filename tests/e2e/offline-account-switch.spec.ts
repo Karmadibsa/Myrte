@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 const firstEmail = process.env.MYRTE_E2E_EMAIL;
@@ -77,6 +78,7 @@ test.describe('offline privacy across account transitions', () => {
 
     // Insert synthetic local-only data; never contact the server for this row.
     await page.goto('/semaine');
+    await localDatabaseReady(page);
     await page.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const request = indexedDB.open('myrte-local');

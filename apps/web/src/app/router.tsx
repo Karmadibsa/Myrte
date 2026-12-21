@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { InstallGate } from './InstallGate';
 import { installGateNeeded, readInstallEnv } from './install-gate';
 import { useInstalledOpening } from './useInstalledOpening';
@@ -9,49 +9,16 @@ import { useAuth } from '../auth/AuthProvider';
 import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
 import { SignInPage } from '../pages/SignInPage';
-import { SignUpPage } from '../pages/SignUpPage';
-import { WelcomePage } from '../pages/WelcomePage';
-import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
-import { UpdatePasswordPage } from '../pages/UpdatePasswordPage';
-import { WaitlistLeavePage } from '../pages/WaitlistLeavePage';
-import { OnboardingPage } from '../pages/OnboardingPage';
-import { WeekPage } from '../pages/WeekPage';
-import { WeeklyReviewsPage } from '../pages/WeeklyReviewsPage';
-import { TrendsPage } from '../pages/TrendsPage';
-import { CircleFeedPage } from '../circle-feed/CircleFeedPage';
-import { CirclePage } from '../pages/CirclePage';
-import { SessionPage } from '../pages/SessionPage';
-import { HistoryPage } from '../pages/HistoryPage';
-import { HomePage } from '../pages/HomePage';
-import { SessionEditPage } from '../pages/SessionEditPage';
-import { SpontaneousSessionPage } from '../pages/SpontaneousSessionPage';
-import { RelationPage } from '../pages/RelationPage';
-import { PrivacySettingsPage } from '../pages/PrivacySettingsPage';
-import { NotificationSettingsPage } from '../pages/NotificationSettingsPage';
 import { BODY_METRICS_ENABLED } from '../body-metrics/enabled';
-import { BodyMetricsPage } from '../pages/BodyMetricsPage';
-import { BilanPage } from '../pages/BilanPage';
-import { StudyPage } from '../pages/StudyPage';
-import { StudyQuestionnairePage } from '../pages/StudyQuestionnairePage';
-import { GoalsPage } from '../pages/GoalsPage';
-import { DataSettingsPage } from '../pages/DataSettingsPage';
-import { DisplaySettingsPage } from '../pages/DisplaySettingsPage';
-import { DesignBoardPage } from '../pages/DesignBoardPage';
-import { ProfilePage } from '../pages/ProfilePage';
-import { SettingsHubPage } from '../pages/SettingsHubPage';
-import { ActivitiesSettingsPage } from '../pages/ActivitiesSettingsPage';
-import { HelpPage } from '../pages/HelpPage';
-import { LegalNoticePage } from '../pages/LegalNoticePage';
-import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
-import { TermsPage } from '../pages/TermsPage';
 import { ElementPicker } from '../feedback/ElementPicker';
 import { WebBugIdeaModal } from '../feedback/WebBugIdeaModal';
 import { OfflineSyncStatus } from '../offline/OfflineSyncStatus';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
 import { StudyOfferFirst } from '../study/StudyOfferFirst';
-import { StudyWelcomePage } from '../pages/StudyWelcomePage';
 import { StudyGate } from '../study/StudyGate';
 import { AppNavigation } from './AppNavigation';
+import { pages, prefetchMainTabs } from './pages';
+import { ScreenLoadError } from './ScreenLoadError';
 import { useWebTheme } from './useWebTheme';
 
 function Shell() {
@@ -59,6 +26,10 @@ function Shell() {
   const { user } = useAuth();
   const location = useLocation();
   useInstalledOpening();
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (signedIn) prefetchMainTabs();
+  }, [signedIn]);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [pickedPath, setPickedPath] = useState<string | null>(null);
@@ -153,73 +124,82 @@ export const router = createBrowserRouter(
     { path: '/', element: <Navigate to="/accueil" replace /> },
     {
       element: <Shell />,
+      HydrateFallback: () => null, // premier écran en cours de chargement : rien ne clignote
       children: [
-        { path: '/connexion', element: <SignInPage /> },
-        { path: '/bienvenue', element: <WelcomePage /> },
-        { path: '/inscription', element: <SignUpPage /> },
-        { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
-        { path: '/nouveau-mot-de-passe', element: <UpdatePasswordPage /> },
-        { path: '/liste-attente/quitter', element: <WaitlistLeavePage /> },
         {
-          element: <RequireAuth />,
+          errorElement: <ScreenLoadError />,
           children: [
+            // Chargée d'emblée : la déconnexion doit y mener sans attente, sinon la garde d'accès
+            // garde l'écran quitté comme destination du compte suivant.
+            { path: '/connexion', element: <SignInPage /> },
+            { path: '/bienvenue', lazy: pages.WelcomePage },
+            { path: '/inscription', lazy: pages.SignUpPage },
+            { path: '/mot-de-passe-oublie', lazy: pages.ForgotPasswordPage },
+            { path: '/nouveau-mot-de-passe', lazy: pages.UpdatePasswordPage },
+            { path: '/liste-attente/quitter', lazy: pages.WaitlistLeavePage },
             {
-              element: <RequireOnboardingPending />,
+              element: <RequireAuth />,
               children: [
                 {
-                  element: <StudyOfferFirst />,
-                  children: [{ path: '/onboarding', element: <OnboardingPage /> }],
-                },
-              ],
-            },
-            // L'étude est proposée avant le profil : l'écran reste hors des garde-fous de profil.
-            { path: '/bienvenue/etude', element: <StudyWelcomePage /> },
-            {
-              element: <RequireOnboardingComplete />,
-              children: [
-                {
-                  element: <StudyGate />,
+                  element: <RequireOnboardingPending />,
                   children: [
-                    { path: '/accueil', element: <HomePage /> },
-                    { path: '/semaine', element: <WeekPage /> },
-                    { path: '/seances/spontanee', element: <SpontaneousSessionPage /> },
-                    { path: '/seances/:sessionId', element: <SessionPage /> },
-                    { path: '/seances/:sessionId/modifier', element: <SessionEditPage /> },
-                    { path: '/suivi', element: <BilanPage /> },
-                    { path: '/suivi/historique', element: <HistoryPage /> },
-                    { path: '/suivi/bilans', element: <WeeklyReviewsPage /> },
-                    { path: '/suivi/tendances', element: <TrendsPage /> },
-                    { path: '/cercle', element: <CirclePage /> },
-                    { path: '/cercle/fil', element: <CircleFeedPage /> },
-                    { path: '/cercle/:relationId', element: <RelationPage /> },
-                    { path: '/reglages', element: <SettingsHubPage /> },
-                    { path: '/profil', element: <ProfilePage /> },
-                    ...(BODY_METRICS_ENABLED
-                      ? [{ path: '/profil/poids', element: <BodyMetricsPage /> }]
-                      : []),
-                    { path: '/parametres/activites', element: <ActivitiesSettingsPage /> },
-                    { path: '/parametres/confidentialite', element: <PrivacySettingsPage /> },
-                    { path: '/parametres/notifications', element: <NotificationSettingsPage /> },
-                    { path: '/parametres/donnees', element: <DataSettingsPage /> },
-                    { path: '/parametres/affichage', element: <DisplaySettingsPage /> },
-                    { path: '/etude', element: <StudyPage /> },
-                    { path: '/etude/questionnaire', element: <StudyQuestionnairePage /> },
-                    { path: '/objectifs', element: <GoalsPage /> },
-                    // Design board: for critique in dev and preview builds only, never in production.
-                    ...(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DESIGN_BOARD === 'true'
-                      ? [{ path: '/planche', element: <DesignBoardPage /> }]
-                      : []),
+                    {
+                      element: <StudyOfferFirst />,
+                      children: [{ path: '/onboarding', lazy: pages.OnboardingPage }],
+                    },
+                  ],
+                },
+                // L'étude est proposée avant le profil : l'écran reste hors des garde-fous de profil.
+                { path: '/bienvenue/etude', lazy: pages.StudyWelcomePage },
+                {
+                  element: <RequireOnboardingComplete />,
+                  children: [
+                    {
+                      element: <StudyGate />,
+                      children: [
+                        { path: '/accueil', lazy: pages.HomePage },
+                        { path: '/semaine', lazy: pages.WeekPage },
+                        { path: '/seances/spontanee', lazy: pages.SpontaneousSessionPage },
+                        { path: '/seances/:sessionId', lazy: pages.SessionPage },
+                        { path: '/seances/:sessionId/modifier', lazy: pages.SessionEditPage },
+                        { path: '/suivi', lazy: pages.BilanPage },
+                        { path: '/suivi/historique', lazy: pages.HistoryPage },
+                        { path: '/suivi/bilans', lazy: pages.WeeklyReviewsPage },
+                        { path: '/suivi/tendances', lazy: pages.TrendsPage },
+                        { path: '/cercle', lazy: pages.CirclePage },
+                        { path: '/cercle/fil', lazy: pages.CircleFeedPage },
+                        { path: '/cercle/:relationId', lazy: pages.RelationPage },
+                        { path: '/reglages', lazy: pages.SettingsHubPage },
+                        { path: '/profil', lazy: pages.ProfilePage },
+                        ...(BODY_METRICS_ENABLED
+                          ? [{ path: '/profil/poids', lazy: pages.BodyMetricsPage }]
+                          : []),
+                        { path: '/parametres/activites', lazy: pages.ActivitiesSettingsPage },
+                        { path: '/parametres/confidentialite', lazy: pages.PrivacySettingsPage },
+                        { path: '/parametres/notifications', lazy: pages.NotificationSettingsPage },
+                        { path: '/parametres/donnees', lazy: pages.DataSettingsPage },
+                        { path: '/parametres/affichage', lazy: pages.DisplaySettingsPage },
+                        { path: '/etude', lazy: pages.StudyPage },
+                        { path: '/etude/questionnaire', lazy: pages.StudyQuestionnairePage },
+                        { path: '/objectifs', lazy: pages.GoalsPage },
+                        // Design board: for critique in dev and preview builds only, never in production.
+                        ...(import.meta.env.DEV ||
+                        import.meta.env.VITE_ENABLE_DESIGN_BOARD === 'true'
+                          ? [{ path: '/planche', lazy: pages.DesignBoardPage }]
+                          : []),
+                      ],
+                    },
                   ],
                 },
               ],
             },
+            { path: '/aide', lazy: pages.HelpPage },
+            { path: '/mentions-legales', lazy: pages.LegalNoticePage },
+            { path: '/confidentialite', lazy: pages.PrivacyPolicyPage },
+            { path: '/cgu', lazy: pages.TermsPage },
+            { path: '*', element: <NotFoundPage /> },
           ],
         },
-        { path: '/aide', element: <HelpPage /> },
-        { path: '/mentions-legales', element: <LegalNoticePage /> },
-        { path: '/confidentialite', element: <PrivacyPolicyPage /> },
-        { path: '/cgu', element: <TermsPage /> },
-        { path: '*', element: <NotFoundPage /> },
       ],
     },
   ],
