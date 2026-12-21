@@ -42,6 +42,14 @@ test.describe('week summary recovery', () => {
   });
 
   test('does not confuse network failure and empty week', async ({ page }) => {
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill(email!);
+    await page.getByLabel('Mot de passe').fill(password!);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).toHaveURL(/\/accueil$/);
+    // L’accueil lit aussi la semaine (bandeau des sept jours) : on attend qu’il ait fini avant
+    // d’injecter la panne, qui ne doit viser que la page Ma semaine.
+    await page.waitForLoadState('networkidle');
     let reads = 0;
     await page.route(
       (url) => url.pathname.endsWith('/rpc/get_week_sessions'),
@@ -56,11 +64,6 @@ test.describe('week summary recovery', () => {
             });
       },
     );
-    await page.goto('/connexion');
-    await page.getByLabel('Adresse e-mail').fill(email!);
-    await page.getByLabel('Mot de passe').fill(password!);
-    await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/semaine');
 
     await expect(

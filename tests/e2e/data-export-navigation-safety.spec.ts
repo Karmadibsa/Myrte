@@ -55,7 +55,7 @@ test.describe('personal export navigation safety', () => {
     } finally {
       release();
     }
-    await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
     expect(downloads).toBe(0);
     expect(exportCalls).toBe(1);
   });

@@ -27,25 +27,29 @@ export function NotificationNudgeCard() {
   });
   if (!kind || hidden) return null;
   return (
-    <section aria-labelledby="nudge-title">
-      <h2 id="nudge-title">Recevoir votre Plan B au bon moment</h2>
-      <p>
-        Sans notification, votre Plan B ne peut pas vous parvenir quand un imprévu arrive, ni le mot
-        d’un proche quand vous avez un coup de mou. Trois notifications au plus, jamais la nuit.
-        Vous pouvez refuser : Myrte fonctionne aussi sans.
+    <section className="ak-card" aria-labelledby="nudge-title">
+      <h2 id="nudge-title" className="h3">
+        Recevoir votre Plan B au bon moment
+      </h2>
+      <p className="muted">
+        Sans notification, il ne peut pas vous parvenir quand un imprévu arrive. Trois au plus,
+        jamais la nuit. Vous pouvez refuser : Myrte fonctionne aussi sans.
       </p>
       {kind === 'blocked' ? (
-        <p role="note">Elles sont bloquées. Pour les réactiver : {unblockSteps()}</p>
+        <details className="more-details">
+          <summary>Elles sont bloquées : comment les réactiver</summary>
+          <p>{unblockSteps()}</p>
+        </details>
       ) : null}
-      <p>
+      <p className="ak-inline">
         {kind === 'ask' ? (
-          <Link className="btn now" to="/parametres/notifications">
+          <Link className="btn soft" to="/parametres/notifications">
             Activer les notifications
           </Link>
         ) : null}{' '}
         <button
           type="button"
-          className="btn soft"
+          className="link"
           onClick={() => {
             writeDismissed(Date.now());
             setHidden(true);

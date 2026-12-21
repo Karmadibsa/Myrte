@@ -34,7 +34,7 @@ test.describe('first useful action when the home summary fails', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/accueil');
 
-    await expect(page.getByRole('heading', { name: 'Accueil' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
     await expect(page.getByText(/Le résumé n’est pas disponible/)).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'Noter une activité déjà réalisée' }),
@@ -44,8 +44,8 @@ test.describe('first useful action when the home summary fails', () => {
     ).toHaveAttribute('href', '/semaine?mode=souple');
 
     // Unknown server state must not be rendered as successful completion.
-    await expect(page.getByText('Rien de particulier à renseigner pour le moment.')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Prévu prochainement' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Pas de séance prévue' })).toHaveCount(0);
+    await expect(page.locator('#next-title')).toHaveCount(0);
     expect(failedCalls).toBeGreaterThan(0);
 
     await page.getByRole('link', { name: 'Prévoir une activité sans fixer de date' }).click();
