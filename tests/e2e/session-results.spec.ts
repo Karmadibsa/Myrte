@@ -86,9 +86,6 @@ test.describe('planned session results', () => {
     const save = page.getByRole('button', { name: 'Enregistrer', exact: true });
     for (const radio of await page.getByRole('radio').all()) await expect(radio).not.toBeChecked();
     await expect(save).toHaveCount(0);
-    // Le ressenti se propose avant tout enregistrement, sans l'avoir à deviner.
-    await expect(page.getByLabel('Ressenti après la séance (-5 à +5)')).toBeVisible();
-    await expect(page.getByLabel('Durée réelle (min)')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toHaveCount(0);
 
     // Choisir une issue replie la liste sur la réponse et ouvre la suite.
@@ -106,9 +103,41 @@ test.describe('planned session results', () => {
     await createPlannedSession(page, 30, 'E2E — résultat comme prévu');
 
     await expect(page.getByLabel('Raison principale')).toHaveCount(0);
+    let results = 0;
+    page.on('request', (request) => {
+      if (
+        request.method() === 'POST' &&
+        request.url().includes('/rpc/record_session_result_idempotent')
+      )
+        results += 1;
+    });
+    await page.getByRole('button', { name: 'Fait comme prévu', exact: true }).click();
+
+    // La séance est déjà enregistrée ; le ressenti se propose aussitôt, sans rien de rempli.
+    await expect(
+      page.getByRole('heading', { name: 'C’est enregistré. Comment c’était ?' }),
+    ).toBeFocused();
+    await expect(page.getByText('Pas encore de réponse. Touchez un chiffre.')).toBeVisible();
+    await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('');
+    const add = page.getByRole('button', { name: 'Ajouter', exact: true });
+    await expect(add).toBeDisabled();
+
     await page.getByLabel('Durée réelle (min)').fill('30');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('3');
-    await page.getByRole('button', { name: 'Fait comme prévu', exact: true }).click();
+
+    // Panne réseau : les réponses restent là pour un nouvel essai.
+    await page.route('**/rpc/add_my_session_measures', (route) => route.abort('failed'), {
+      times: 1,
+    });
+    await add.click();
+    await expect(page.getByRole('alert')).toContainText('La séance, elle, est bien enregistrée');
+    await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('30');
+    await add.click();
+
+    await expect(page.getByText('Vos réponses sont ajoutées à la séance.')).toBeVisible();
+    await expect(page.getByText('30 min', { exact: true }).last()).toBeVisible();
+    await expect(page.getByRole('definition').filter({ hasText: /^3$/ })).toBeVisible();
+    expect(results).toBe(1);
 
     await expect(page.getByText('Réalisée comme prévu', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();
@@ -119,8 +148,51 @@ test.describe('planned session results', () => {
   test('records an as-planned result in one tap', async ({ page }) => {
     await createPlannedSession(page, 35, 'E2E — fait en un geste');
     await page.getByRole('button', { name: 'Fait comme prévu', exact: true }).click();
+    await page.getByRole('button', { name: 'Passer', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Comment c’était/ })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();
     await expect(page.getByText('Réalisée comme prévu', { exact: false })).toBeVisible();
+  });
+
+  test('adds the feeling to a result kept offline, and sends the session once', async ({
+    page,
+    context,
+  }) => {
+    await createPlannedSession(page, 40, 'E2E — ressenti hors ligne');
+    const sent: { p_feeling_score?: number | null; p_actual_duration_minutes?: number | null }[] =
+      [];
+    page.on('request', (request) => {
+      if (
+        request.method() === 'POST' &&
+        request.url().includes('/rpc/record_session_result_idempotent')
+      )
+        sent.push(request.postDataJSON());
+    });
+
+    await context.setOffline(true);
+    await page.getByRole('button', { name: 'Fait comme prévu', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'C’est enregistré. Comment c’était ?' }),
+    ).toBeVisible();
+    await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('-2');
+    await page.getByLabel('Durée réelle (min)').fill('41');
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(page.getByText('Vos réponses sont ajoutées à la séance.')).toBeVisible();
+    expect(sent).toHaveLength(0);
+
+    await context.setOffline(false);
+    await expect.poll(() => sent.length, { timeout: 20_000 }).toBe(1);
+    expect(sent[0]).toMatchObject({ p_feeling_score: -2, p_actual_duration_minutes: 41 });
+
+    await expect(async () => {
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible({
+        timeout: 4000,
+      });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.getByText('41 min', { exact: true })).toBeVisible();
+    await expect(page.getByRole('definition').filter({ hasText: /^-2$/ })).toBeVisible();
+    expect(sent).toHaveLength(1);
   });
 
   test('records an adapted result only after an explicit adaptation is selected', async ({

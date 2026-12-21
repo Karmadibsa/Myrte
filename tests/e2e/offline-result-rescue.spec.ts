@@ -54,8 +54,10 @@ test.describe('manual rescue of an unconfirmed result', () => {
     await expect(
       page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' }),
     ).toBeVisible();
+    await page.getByLabel('Réalisée avec adaptation').check();
+    await page.getByLabel('Durée', { exact: true }).check();
     await page.getByLabel('Durée réelle (min)').fill('29');
-    await page.getByRole('button', { name: 'Fait comme prévu', exact: true }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(
       page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }),
     ).toBeVisible();
