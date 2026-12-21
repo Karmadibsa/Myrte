@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-export const SESSION = 'test-results/.qualite-session.json';
+export const SESSION = 'reports/qualite/.session.json';
 const SEANCE = '20000000-0000-4000-8000-000000000001';
 export const adresse = (ecran: string): string => ecran.replace(':sessionId', SEANCE);
 

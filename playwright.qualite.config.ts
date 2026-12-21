@@ -7,6 +7,8 @@ Object.assign(process.env, loadEnv('test', process.cwd(), ''));
  *  sur la vraie version de production. Les tests n'écrivent rien : ils tournent donc en parallèle. */
 export default defineConfig({
   testDir: './tests/qualite',
+  // Hors de test-results : les autres séries Playwright vident ce dossier au démarrage.
+  outputDir: './reports/qualite/echecs',
   fullyParallel: true,
   workers: 3,
   forbidOnly: !!process.env.CI,

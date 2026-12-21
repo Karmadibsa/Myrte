@@ -16,9 +16,4 @@ export const DEFAUTS_CONNUS: DefautConnu[] = [
     motif: /contraste|color-contrast/,
     raison: 'rouge #b93a28 sur #f8dcd6 : 4,38 au lieu de 4,5 (21/12/2026)',
   },
-  {
-    ecran: '/profil',
-    motif: /Pattern attribute/,
-    raison: 'motif de l’identifiant social refusé par les navigateurs récents (21/12/2026)',
-  },
 ];

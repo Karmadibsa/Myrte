@@ -81,8 +81,8 @@ jobs:
         with:
           name: captures-ecrans
           path: |
-            test-results/captures
-            test-results/lighthouse/*.html
+            reports/qualite/captures
+            reports/qualite/lighthouse/*.html
           retention-days: 7
           if-no-files-found: ignore
       - name: Playwright web

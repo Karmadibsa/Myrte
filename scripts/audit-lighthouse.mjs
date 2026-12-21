@@ -49,7 +49,7 @@ const server = createServer((req, res) => {
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const sortie = resolve('test-results/lighthouse');
+const sortie = resolve('reports/qualite/lighthouse');
 mkdirSync(sortie, { recursive: true });
 
 function lighthouse(url, fichier) {

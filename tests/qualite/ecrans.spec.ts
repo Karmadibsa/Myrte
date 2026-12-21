@@ -70,7 +70,7 @@ for (const { ecran, prive } of tous)
           for (const n of v.nodes)
             defauts.push(`${v.id} (${nom}) ${n.target.join(' ')} : ${n.failureSummary}`);
         await page.screenshot({
-          path: `test-results/captures/${ecran.slice(1).replace(/[/:]+/g, '-')}_${format.fichier}_${nom}.jpg`,
+          path: `reports/qualite/captures/${ecran.slice(1).replace(/[/:]+/g, '-')}_${format.fichier}_${nom}.jpg`,
           type: 'jpeg',
           quality: 75,
           fullPage: true,
