@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionFlowSummary } from '@myrte/database';
-import { buildSessionFlowSankey } from './flow-sankey';
+import { buildSessionFlowSankey, hitBands } from './flow-sankey';
 
 const emptySummary: SessionFlowSummary = {
   window_days: 28,
@@ -69,6 +69,17 @@ describe('buildSessionFlowSankey', () => {
       for (const n of layout.nodes) {
         expect(n.y).toBeGreaterThanOrEqual(0);
         expect(n.y + n.height).toBeLessThanOrEqual(layout.height);
+      }
+      const bands = hitBands(layout.nodes, layout.height);
+      for (const column of [0, 1, 2]) {
+        let end = 0;
+        for (const n of layout.nodes.filter((node) => node.column === column)) {
+          const band = bands.get(n.id)!;
+          if (narrow) expect(band.height).toBeGreaterThanOrEqual(44);
+          expect(band.y).toBeGreaterThanOrEqual(end - 1e-9);
+          end = band.y + band.height;
+        }
+        expect(end).toBeLessThanOrEqual(layout.height + 1e-9);
       }
     }
   });
