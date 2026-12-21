@@ -191,6 +191,7 @@ function AccountSessionPage() {
     }
   }
   // Vrai dès que la personne a touché une réponse : rien n'est jamais présélectionné.
+  const [outcomesOpen, setOutcomesOpen] = useState(false);
   const [statusChosen, setStatusChosen] = useState(false);
   const [statusError, setStatusError] = useState(false);
   useEffect(() => {
@@ -643,6 +644,8 @@ function AccountSessionPage() {
       if (removed !== 'deleted') throw new Error('local_draft_privacy_changed');
       draftTokenRef.current = null;
       setDraft(initialSessionResultFormDraft(session.id, session.updated_at));
+      setStatusChosen(false);
+      setOutcomesOpen(false);
       setDraftConflict(false);
       setHasCompletedSessionDraft(false);
       setDraftStatus(null);
@@ -1150,6 +1153,16 @@ function AccountSessionPage() {
   const locked = busy || queued || Boolean(fallbackInput) || Boolean(draft?.potentiallySent);
   // Une réponse est choisie : un geste explicite, ou un brouillon qui en porte une autre.
   const chosen = statusChosen || (draft !== null && draft.status !== 'completed_as_planned');
+  // Le reste n'apparaît qu'une fois la réponse donnée, ou si des repères sont déjà saisis.
+  const answered = chosen || !quickShown;
+  const detailsShown =
+    answered ||
+    (draft !== null &&
+      (draft.actualDuration !== '' ||
+        draft.actualDistance !== '' ||
+        draft.feeling !== '' ||
+        draft.dayConditions.length > 0));
+  const allOutcomes = !answered || outcomesOpen;
   const planBAvailable = quickShown && !busy && !fallbackInput && !draft?.potentiallySent;
   const planBFocused = planBAvailable && planBOpen;
   const activityLabel = activities.find((a) => a.id === session.activity_type_id)?.label;
@@ -1191,7 +1204,7 @@ function AccountSessionPage() {
       ) : null}
       {/* Même garde que le formulaire : pas de Plan B pendant un envoi en cours ou incertain,
           sinon il écraserait un résultat peut-être déjà accepté. */}
-      {planBAvailable && (planBOpen || !(chosen && draft?.status === 'completed_as_planned')) ? (
+      {planBAvailable && (planBOpen || allOutcomes) ? (
         <HomePlanBCard
           session={{ id: session.id, plan_b_description: session.plan_b_description ?? null }}
           expanded={planBOpen}
@@ -1332,88 +1345,44 @@ function AccountSessionPage() {
                 autre issue ci-dessous.
               </p>
             ) : null}
-            {OUTCOMES
-              // Séance prévue : « Réalisée comme prévu » est le bouton ci-dessus, pas une case cochée
-              // d'avance ; elle n'apparaît ici qu'une fois une réponse choisie.
-              .filter(({ value }) => !quickShown || value !== 'completed_as_planned' || chosen)
-              .map(({ value, label, hint, mark }) => (
-                <label key={value} className="ak-choice">
-                  <input
-                    type="radio"
-                    name="status"
-                    value={value}
-                    checked={draft.status === value && (chosen || !quickShown)}
-                    onChange={() => {
-                      setStatusChosen(true);
-                      setStatusError(false);
-                      editDraft({ status: value });
-                    }}
-                  />
-                  <StatusMark state={mark} />
-                  <span>
-                    <strong>{label}</strong>
-                    <small>{hint}</small>
-                  </span>
-                </label>
-              ))}
-          </fieldset>
-          {draft.status !== 'cancelled' && draft.status !== 'moved' ? (
-            <>
-              <h2 className="h3">Quelques repères, si vous voulez</h2>
-              <div className="ak-pair">
-                <label>
-                  Durée réelle (min)
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={10080}
-                    value={draft.actualDuration}
-                    disabled={locked}
-                    onChange={(event) => editDraft({ actualDuration: event.target.value })}
-                  />
-                </label>
-                <label>
-                  Distance réelle (m)
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={10000000}
-                    value={draft.actualDistance}
-                    disabled={locked}
-                    onChange={(event) => editDraft({ actualDistance: event.target.value })}
-                  />
-                  {Number(draft.actualDistance) >= 1000 ? (
-                    <small>
-                      soit {(Number(draft.actualDistance) / 1000).toLocaleString('fr-FR')} km
-                    </small>
-                  ) : null}
-                </label>
-              </div>
-              <fieldset className="ak-feeling" disabled={locked}>
-                <legend>Ressenti après la séance</legend>
-                <ScaleSlider
-                  min={-5}
-                  max={5}
-                  compact
-                  value={draft.feeling === '' ? null : Number(draft.feeling)}
-                  onChange={(value) => editDraft({ feeling: String(value) })}
-                  label="Ressenti après la séance (-5 à +5)"
-                  lowLabel="−5 : très pénible"
-                  highLabel="+5 : très agréable"
-                  format={(value) => (value > 0 ? `+${value}` : String(value))}
+            {OUTCOMES.filter(({ value }) =>
+              allOutcomes
+                ? // Avant toute réponse, « Fait comme prévu » est le bouton du haut.
+                  answered || value !== 'completed_as_planned'
+                : value === draft.status,
+            ).map(({ value, label, hint, mark }) => (
+              <label key={value} className="ak-choice">
+                <input
+                  type="radio"
+                  name="status"
+                  value={value}
+                  checked={draft.status === value && answered}
+                  onChange={(event) => {
+                    setStatusChosen(true);
+                    setStatusError(false);
+                    // Au doigt ou à la souris, la liste se replie sur la réponse. Au clavier,
+                    // les flèches parcourent les réponses : elle reste ouverte.
+                    const { nativeEvent } = event;
+                    setOutcomesOpen(!(nativeEvent instanceof MouseEvent && nativeEvent.detail > 0));
+                    editDraft({ status: value });
+                  }}
+                  onClick={(event) => {
+                    if (event.detail > 0) setOutcomesOpen(false);
+                  }}
                 />
-                {draft.feeling !== '' ? (
-                  <button type="button" className="link" onClick={() => editDraft({ feeling: '' })}>
-                    Effacer le ressenti
-                  </button>
-                ) : (
-                  <p className="ak-fine">Pas encore de réponse. Touchez un chiffre.</p>
-                )}
-              </fieldset>
-            </>
-          ) : null}
+                <StatusMark state={mark} />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{hint}</small>
+                </span>
+              </label>
+            ))}
+            {allOutcomes ? null : (
+              <button type="button" className="link" onClick={() => setOutcomesOpen(true)}>
+                Changer de réponse
+              </button>
+            )}
+          </fieldset>
           {draft.status === 'completed_adapted' ? (
             <fieldset className="ak-chips" disabled={locked}>
               <legend>Qu’avez-vous adapté ?</legend>
@@ -1472,10 +1441,95 @@ function AccountSessionPage() {
               </p>
             </fieldset>
           ) : null}
-          {draft.status !== 'moved' ? (
+          {/* Toujours visible : le ressenti et la durée se donnent aussi avant « Fait comme prévu ». */}
+          {draft.status !== 'cancelled' && draft.status !== 'moved' ? (
+            <>
+              <h2 className="h3">Quelques repères, si vous voulez</h2>
+              <div className="ak-pair">
+                <label>
+                  Durée réelle (min)
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={10080}
+                    value={draft.actualDuration}
+                    disabled={locked}
+                    onChange={(event) => editDraft({ actualDuration: event.target.value })}
+                  />
+                </label>
+                <label>
+                  Distance réelle (m)
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={10000000}
+                    value={draft.actualDistance}
+                    disabled={locked}
+                    onChange={(event) => editDraft({ actualDistance: event.target.value })}
+                  />
+                  {Number(draft.actualDistance) >= 1000 ? (
+                    <small>
+                      soit {(Number(draft.actualDistance) / 1000).toLocaleString('fr-FR')} km
+                    </small>
+                  ) : null}
+                </label>
+              </div>
+              <fieldset className="ak-feeling" disabled={locked}>
+                <legend>Ressenti après la séance</legend>
+                <ScaleSlider
+                  min={-5}
+                  max={5}
+                  compact
+                  value={draft.feeling === '' ? null : Number(draft.feeling)}
+                  onChange={(value) => editDraft({ feeling: String(value) })}
+                  label="Ressenti après la séance (-5 à +5)"
+                  lowLabel="−5 : très pénible"
+                  highLabel="+5 : très agréable"
+                  format={(value) => (value > 0 ? `+${value}` : String(value))}
+                />
+                {draft.feeling !== '' ? (
+                  <button type="button" className="link" onClick={() => editDraft({ feeling: '' })}>
+                    Effacer le ressenti
+                  </button>
+                ) : (
+                  <p className="ak-fine">Pas encore de réponse. Touchez un chiffre.</p>
+                )}
+              </fieldset>
+            </>
+          ) : null}
+          {draft.status !== 'completed_as_planned' && draft.status !== 'moved' ? (
+            <p>
+              <label>
+                Raison principale{' '}
+                <select
+                  value={draft.primaryReason}
+                  disabled={locked}
+                  onChange={(event) => editDraft({ primaryReason: event.target.value })}
+                >
+                  <option value="">Aucune</option>
+                  {draft.primaryReason &&
+                  !reasons.some((r) => String(r.id) === draft.primaryReason) ? (
+                    <option value={draft.primaryReason}>Raison indisponible</option>
+                  ) : null}
+                  {reasons.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label_fr}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </p>
+          ) : null}
+          {detailsShown && draft.status !== 'moved' ? (
             <details
               className="more-details"
-              open={draft.dayConditions.length > 0 || draft.secondaryReasons.length > 0}
+              open={
+                draft.dayConditions.length > 0 ||
+                draft.secondaryReasons.length > 0 ||
+                draft.reasonFreeText !== ''
+              }
             >
               <summary>Ajouter des précisions (facultatif)</summary>
               <fieldset className="ak-chips" disabled={locked}>
@@ -1495,143 +1549,133 @@ function AccountSessionPage() {
                   </label>
                 ))}
               </fieldset>
+              {draft.status !== 'completed_as_planned' ? (
+                <>
+                  <fieldset className="ak-chips" disabled={locked}>
+                    <legend>Raisons secondaires — maximum 2</legend>
+                    {reasons.map((reason) => (
+                      <label key={reason.id}>
+                        <input
+                          type="checkbox"
+                          checked={draft.secondaryReasons.includes(reason.id)}
+                          onChange={(event) => {
+                            const next = event.target.checked
+                              ? [...draft.secondaryReasons, reason.id]
+                              : draft.secondaryReasons.filter((id) => id !== reason.id);
+                            if (next.length > 2) {
+                              setError('Choisissez au maximum deux raisons secondaires.');
+                              return;
+                            }
+                            editDraft({ secondaryReasons: next });
+                          }}
+                        />{' '}
+                        {reason.label_fr}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <p>
+                    <label>
+                      Précision facultative{' '}
+                      <textarea
+                        rows={2}
+                        maxLength={280}
+                        disabled={locked}
+                        value={draft.reasonFreeText}
+                        onChange={(event) => editDraft({ reasonFreeText: event.target.value })}
+                      />
+                    </label>
+                  </p>
+                  <p>
+                    <small>
+                      Ne saisissez pas d’informations médicales détaillées dans ce champ.
+                    </small>
+                  </p>
+                </>
+              ) : null}
             </details>
           ) : null}
-          {draft.status !== 'completed_as_planned' && draft.status !== 'moved' ? (
-            <>
-              <p>
-                <label>
-                  Raison principale{' '}
-                  <select
-                    value={draft.primaryReason}
-                    disabled={locked}
-                    onChange={(event) => editDraft({ primaryReason: event.target.value })}
-                  >
-                    <option value="">Aucune</option>
-                    {draft.primaryReason &&
-                    !reasons.some((r) => String(r.id) === draft.primaryReason) ? (
-                      <option value={draft.primaryReason}>Raison indisponible</option>
-                    ) : null}
-                    {reasons.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.label_fr}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </p>
-              <fieldset className="ak-chips" disabled={locked}>
-                <legend>Raisons secondaires — maximum 2</legend>
-                {reasons.map((reason) => (
-                  <label key={reason.id}>
-                    <input
-                      type="checkbox"
-                      checked={draft.secondaryReasons.includes(reason.id)}
-                      onChange={(event) => {
-                        const next = event.target.checked
-                          ? [...draft.secondaryReasons, reason.id]
-                          : draft.secondaryReasons.filter((id) => id !== reason.id);
-                        if (next.length > 2) {
-                          setError('Choisissez au maximum deux raisons secondaires.');
-                          return;
-                        }
-                        editDraft({ secondaryReasons: next });
-                      }}
-                    />{' '}
-                    {reason.label_fr}
-                  </label>
-                ))}
-              </fieldset>
-              <p>
-                <label>
-                  Précision facultative{' '}
-                  <textarea
-                    rows={2}
-                    maxLength={280}
-                    disabled={locked}
-                    value={draft.reasonFreeText}
-                    onChange={(event) => editDraft({ reasonFreeText: event.target.value })}
-                  />
-                </label>
-              </p>
-              <p>
-                <small>Ne saisissez pas d’informations médicales détaillées dans ce champ.</small>
-              </p>
-            </>
+          {detailsShown ? (
+            <div className="ak-save">
+              <button
+                type="submit"
+                className={answered ? 'btn now big' : 'btn soft big'}
+                disabled={
+                  busy ||
+                  queued ||
+                  saved ||
+                  Boolean(fallbackInput) ||
+                  Boolean(draft.potentiallySent) ||
+                  draftConflict ||
+                  localConflict ||
+                  (draft.status === 'completed_adapted' &&
+                    ![
+                      draft.changedDuration,
+                      draft.changedDistance,
+                      draft.changedActivity,
+                      draft.changedTiming,
+                      draft.changedPerceivedIntensity,
+                      draft.changedOther,
+                    ].some(Boolean))
+                }
+              >
+                {queued
+                  ? 'Résultat en attente de synchronisation'
+                  : busy
+                    ? 'Enregistrement…'
+                    : draft.status === 'moved'
+                      ? 'Choisir le nouveau moment'
+                      : 'Enregistrer'}
+              </button>
+            </div>
           ) : null}
-          <button
-            type="submit"
-            className={chosen || !quickShown ? 'btn now big' : 'btn soft big'}
-            disabled={
-              busy ||
-              queued ||
-              saved ||
-              Boolean(fallbackInput) ||
-              Boolean(draft.potentiallySent) ||
-              draftConflict ||
-              localConflict ||
-              (draft.status === 'completed_adapted' &&
-                ![
-                  draft.changedDuration,
-                  draft.changedDistance,
-                  draft.changedActivity,
-                  draft.changedTiming,
-                  draft.changedPerceivedIntensity,
-                  draft.changedOther,
-                ].some(Boolean))
-            }
-          >
-            {queued
-              ? 'Résultat en attente de synchronisation'
-              : busy
-                ? 'Enregistrement…'
-                : draft.status === 'moved'
-                  ? 'Choisir le nouveau moment'
-                  : 'Enregistrer'}
-          </button>
-          <div className="ak-quiet">
-            <button
-              type="button"
-              className="link"
-              disabled={
-                busy ||
-                queued ||
-                localConflict ||
-                Boolean(fallbackInput) ||
-                Boolean(draft.potentiallySent)
-              }
-              onClick={() => void saveDraftNow()}
-            >
-              Enregistrer le brouillon maintenant
-            </button>
-            <button
-              type="button"
-              className="link"
-              disabled={
-                busy ||
-                queued ||
-                localConflict ||
-                Boolean(fallbackInput) ||
-                Boolean(draft.potentiallySent)
-              }
-              onClick={() => void discardDraft()}
-            >
-              Effacer le brouillon de résultat
-            </button>
-            <Link className="link" to={`/seances/${session.id}/modifier`}>
-              Modifier les détails de la séance
-            </Link>
-          </div>
+          <Link className="link ak-aside" to={`/seances/${session.id}/modifier`}>
+            Modifier les détails de la séance
+          </Link>
+          {detailsShown ? (
+            <details className="ak-draft">
+              <summary>Mon brouillon</summary>
+              <p className="ak-fine">
+                Vos réponses en cours restent sur cet appareil pendant au maximum sept jours. Elles
+                sont effacées à la déconnexion ou après enregistrement confirmé.
+              </p>
+              <div className="ak-quiet">
+                <button
+                  type="button"
+                  className="link"
+                  disabled={
+                    busy ||
+                    queued ||
+                    localConflict ||
+                    Boolean(fallbackInput) ||
+                    Boolean(draft.potentiallySent)
+                  }
+                  onClick={() => void saveDraftNow()}
+                >
+                  Enregistrer le brouillon maintenant
+                </button>
+                <button
+                  type="button"
+                  className="link"
+                  disabled={
+                    busy ||
+                    queued ||
+                    localConflict ||
+                    Boolean(fallbackInput) ||
+                    Boolean(draft.potentiallySent)
+                  }
+                  onClick={() => void discardDraft()}
+                >
+                  Effacer le brouillon de résultat
+                </button>
+              </div>
+            </details>
+          ) : null}
           {draftStatus === 'saving' ? (
             <p role="status">Enregistrement du brouillon local…</p>
           ) : null}
           {draftStatus === 'saved' ? (
             <p role="status">Brouillon de résultat enregistré sur cet appareil.</p>
           ) : null}
-          <p className="ak-fine">
-            Vos réponses en cours restent sur cet appareil pendant au maximum sept jours. Elles sont
-            effacées à la déconnexion ou après enregistrement confirmé.
-          </p>
         </form>
       ) : null}
     </section>

@@ -794,19 +794,26 @@
   border-radius: 3px;
 }
 
-.ak-bilan-pair {
+.ak-bilan-pair,
+.ak-bilan-flow:not([hidden]) {
   display: grid;
   gap: inherit;
-  align-items: start;
+  align-content: start;
+  min-width: 0;
 }
 
+/* Ordinateur : le flux à gauche, les semaines et la compagnie à droite, sur un écran. */
 @media (min-width: 900px) {
-  #main-content > section.ak-page:has(> .ak-bilan-pair) {
+  #main-content > section.ak-bilan {
     max-width: none;
   }
 
-  .ak-bilan-pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  #main-content > section.ak-bilan:has(> .ak-bilan-pair) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .ak-bilan > :not(.ak-bilan-flow, .ak-bilan-pair) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -976,44 +983,115 @@
   padding: 0;
 }
 
-/* ---------- Historique : une séance par ligne, « Avec qui ? » replié ---------- */
-#main-content .ak-history .ak-list > li {
-  position: relative;
+/* ---------- Historique : par semaine, une séance sur deux lignes de texte ---------- */
+#main-content .ak-weeks {
+  display: grid;
+  gap: 16px;
+}
+
+#main-content .ak-weeks > section {
+  display: grid;
+  gap: 8px;
   padding: 0;
-}
-
-#main-content .ak-history .ak-row {
-  justify-content: flex-start;
-  padding-block: 12px;
-}
-
-#main-content .ak-company {
-  margin: 0;
-  padding: 0 16px 8px 56px;
   border: 0;
   background: none;
+  box-shadow: none;
 }
 
-#main-content .ak-company > summary {
-  display: inline-flex;
+#main-content .ak-weeks h2 {
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+#main-content .ak-weeks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  padding: 0;
+}
+
+#main-content .ak-weeks .ak-row {
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+#main-content .ak-with {
   width: auto;
   min-height: 44px;
-  margin-block: -8px 0;
-  padding: 0;
+  margin: 0;
+  padding: 0 16px 0 8px;
   border: 0;
   background: none;
   color: var(--now-line);
+  font: inherit;
   font-size: 0.875rem;
   font-weight: 650;
   cursor: pointer;
 }
 
-#main-content .ak-company .company-pills {
+#main-content .ak-weeks .company-pills {
+  grid-column: 1 / -1;
   margin: 0;
+  padding: 0 16px 12px;
 }
 
-#main-content .ak-company .company-pills > span {
+#main-content .ak-weeks .company-pills > span {
   display: none;
+}
+
+#main-content .ak-history .filters-activity {
+  max-width: none;
+}
+
+/* Le filtre et le compteur tiennent sur une ligne. */
+#main-content .ak-history .filters:has(> .filters-activity) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+#main-content .ak-history .filters > :first-child,
+#main-content .ak-history .filters > .filters-state:has(> ul) {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Fiche de séance : « Enregistrer » reste sous le pouce ---------- */
+.ak-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  padding-block: 12px;
+  background: linear-gradient(transparent, var(--bg) 12px);
+}
+
+@media (max-width: 719px) {
+  .ak-save {
+    bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+}
+
+#main-content .ak-draft {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#main-content .ak-draft > summary {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ak-aside {
+  justify-self: start;
 }

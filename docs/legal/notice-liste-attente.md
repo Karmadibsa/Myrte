@@ -1,6 +1,6 @@
 # Notice d'information : liste d'attente Myrte (version `notice-v2`)
 
-> Projet de texte à relire par Axel avant l'ouverture de la liste d'attente (WWCDB-001). Ce n'est pas un conseil juridique. Ne rien y promettre que le code ne fait pas : la fonction de purge existe (migration 0118) mais il reste à vérifier qu'un worker serveur l'appelle.
+> Projet de texte à relire par Axel avant l'ouverture de la liste d'attente (WWCDB-001). Ce n'est pas un conseil juridique. Ne rien y promettre que le code ne fait pas : la purge est planifiée en base (migration 0124), à vérifier en production.
 
 **À afficher sous le formulaire**, avec une case **non pré-cochée** : « J'accepte que Myrte conserve mon adresse e-mail pour me prévenir de l'ouverture de l'étude. »
 
@@ -30,6 +30,7 @@ Accès, rectification, effacement, retrait du consentement à tout moment sans j
 
 ## Avant d'ouvrir (liste de contrôle)
 
-- [ ] Durée de conservation validée ; purge planifiée et testée (la fonction `purge_waitlist` existe).
+- [x] Durée de conservation validée par Axel (20/12/2026) ; purge planifiée (migration 0124) et testée en pgTAP.
+- [ ] Tâche `myrte-purge-waitlist` constatée en production dans `cron.job`.
 - [ ] DPA Resend, Supabase et Netlify archivés ; région UE confirmée.
 - [ ] Texte relu, case non pré-cochée vérifiée sur le vrai formulaire, lien de désinscription testé.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { exportResearchData, getAdminAssuranceLevel, getMyAdminRoles } from '@myrte/database';
+import { Page } from '../ui/Page';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '@myrte/domain';
 import { useAuth } from '../auth/AuthProvider';
@@ -114,18 +115,29 @@ export function ExportsPage() {
   }
 
   return (
-    <section aria-labelledby="exports-title">
-      <h1 id="exports-title">Exports</h1>
-      <p>
-        L’export de recherche utilise les codes participants, exclut les adresses e-mail et les
-        champs libres personnels, et agrège le social H2 plutôt que d’exporter un graphe
-        relationnel.
-      </p>
-      {status ? <p role="status">{status}</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
-      <button type="button" disabled={busy} onClick={() => void exportResearch()}>
-        {busy ? 'Génération…' : 'Générer l’export de recherche'}
-      </button>
-    </section>
+    <Page
+      id="exports-title"
+      title="Exports"
+      lead="Récupérer les données pseudonymisées pour les analyser dans le mémoire."
+    >
+      <section aria-labelledby="export-research-title">
+        <h2 id="export-research-title">Export de recherche (JSON)</h2>
+        <ul className="bullets">
+          <li>Contient les codes participants et le social H2 sous forme de totaux.</li>
+          <li>Ne contient ni adresse e-mail, ni texte libre personnel, ni graphe des relations.</li>
+          <li>Chaque export est inscrit dans le journal d’audit.</li>
+        </ul>
+        {status ? <p role="status">{status}</p> : null}
+        {error ? <p role="alert">{error}</p> : null}
+        <button
+          type="button"
+          className="btn now"
+          disabled={busy}
+          onClick={() => void exportResearch()}
+        >
+          {busy ? 'Génération…' : 'Générer l’export de recherche'}
+        </button>
+      </section>
+    </Page>
   );
 }

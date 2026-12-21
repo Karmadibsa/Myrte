@@ -39,51 +39,79 @@ export const H1_CATEGORY_LABEL: Record<AdminH1Category, string> = {
   favorable: 'Cas favorable',
   unfavorable: 'Cas défavorable',
   mixed: 'Cas mixte',
-  not_evaluable: 'Non évaluable pour H1',
-  pending: 'En cours (J28 pas atteint)',
+  not_evaluable: 'Non évaluable',
+  pending: 'En cours',
 };
 
 export const H1_VERDICT_LABEL: Record<AdminH1Classification['verdict'], string> = {
   supported: 'H1 soutenue',
   not_supported: 'H1 non soutenue',
-  insufficient: 'Données insuffisantes (moins de 5 cas évaluables)',
+  insufficient: 'Pas encore assez de cas pour conclure',
 };
+
+/** Seuil de H1 : au moins 5 personnes évaluables pour conclure (CDC §7.2). */
+export const H1_REQUIRED = 5;
+
+/** Lecture du verdict : ce qui est atteint, ce qu'il faudrait, et si cela peut encore bouger. */
+export function h1Reading(h1: Pick<AdminH1Classification, 'counts' | 'evaluable'>) {
+  const { favorable, pending } = h1.counts;
+  return {
+    favorable,
+    evaluable: h1.evaluable,
+    /** Plus de la moitié des cas évaluables. */
+    majority: Math.floor(h1.evaluable / 2) + 1,
+    missingCases: Math.max(0, H1_REQUIRED - h1.evaluable),
+    pending,
+    provisional: pending > 0,
+  };
+}
+
+/** Couleur de chaque catégorie, doublée partout de son libellé. */
+export const H1_CATEGORY_TONE = {
+  favorable: 'done',
+  mixed: 'adapted',
+  unfavorable: 'cancelled',
+  not_evaluable: 'rest',
+  pending: 'rest',
+} as const satisfies Record<AdminH1Category, string>;
+
+/** Ordre de lecture : les cas qui comptent dans H1 d'abord. */
+export const H1_CATEGORY_ORDER: readonly AdminH1Category[] = [
+  'favorable',
+  'mixed',
+  'unfavorable',
+  'not_evaluable',
+  'pending',
+];
 
 type H1Participant = AdminH1Classification['participants'][number];
 
 /** Phrase lisible qui explique pourquoi une personne est classée ainsi. */
 export function h1ReasonFr(p: H1Participant): string {
-  const unforeseen = p.unforeseen ? 'imprévu rencontré' : 'aucun imprévu';
+  const unforeseen = p.unforeseen ? 'Imprévu rencontré' : 'Aucun imprévu';
   const adjust = p.adjustment_traced ? 'ajustement tracé' : 'aucun ajustement tracé';
-  const scores = [
-    p.c2a !== null ? `retour C2a ${p.c2a}/5` : null,
-    p.c1 !== null ? `charge C1 ${p.c1}/5` : null,
-    p.d1 !== null ? `D1 ${p.d1}/10` : null,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const facts = `${unforeseen}, ${adjust}`;
   switch (p.category) {
     case 'pending':
       return 'Le bilan J28 n’est pas encore dû.';
     case 'not_evaluable':
-      return p.unforeseen
-        ? 'Arrêt avant le bilan final.'
-        : `Aucun imprévu en 28 jours (${unforeseen}).`;
+      return p.unforeseen ? 'Arrêt avant le bilan final.' : 'Aucun imprévu en 28 jours.';
     case 'favorable':
-      return `${unforeseen}, ${adjust}, ${scores}.`;
     case 'unfavorable':
-      return `${unforeseen}, ${adjust}, ${scores}.`;
+      return `${facts}.`;
     case 'mixed':
       return p.d2 === 'none' && p.adjustment_traced
         ? 'Divergence : l’appli a tracé un ajustement, la personne déclare aucun imprévu.'
-        : `Critères partagés ou incomplets : ${unforeseen}, ${adjust}${scores ? `, ${scores}` : ''}.`;
+        : `${facts}, critères partagés ou incomplets.`;
   }
 }
 
-/** Part conservée d'une étape à l'autre, en pourcentage entier. */
-export function funnelRetention(steps: { count: number }[], index: number): number | null {
-  const prev = steps[index - 1];
-  const cur = steps[index];
-  if (!prev || !cur || prev.count === 0) return null;
-  return Math.round((cur.count / prev.count) * 100);
-}
+/** États finaux d'une séance liée à un coup de mou (valeurs de la base). */
+export const SESSION_STATE_LABEL: Record<string, string> = {
+  completed_as_planned: 'Faite comme prévu',
+  completed_plus: 'Fait +',
+  completed_adapted: 'Adaptée',
+  rest_decision: 'Repos choisi',
+  cancelled: 'Annulée',
+  no_result: 'Sans résultat saisi',
+};

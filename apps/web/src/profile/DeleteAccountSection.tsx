@@ -43,9 +43,9 @@ export function DeleteAccountSection() {
       {open ? (
         <>
           <p>
-            Votre profil, vos séances, vos objectifs, vos relations et vos réponses à l’étude sont
-            effacés immédiatement. Les sauvegardes techniques sont purgées à leur rotation, au plus
-            tard un mois après la demande.
+            Votre profil, vos séances, vos objectifs, votre poids, vos publications, vos photos, vos
+            relations et vos réponses à l’étude sont effacés immédiatement. Les sauvegardes
+            techniques sont purgées à leur rotation, au plus tard un mois après la demande.
           </p>
           <form className="ak-form" onSubmit={onSubmit} noValidate>
             <div className="ak-field">

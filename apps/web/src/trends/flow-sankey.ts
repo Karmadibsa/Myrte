@@ -191,3 +191,41 @@ export function buildSessionFlowSankey(
     hasData: true,
   };
 }
+
+/** Hauteur minimale d'une zone de toucher, dans l'unité du dessin (échelle 1 sur téléphone). */
+const HIT = 46;
+
+/**
+ * Zones de toucher des étapes : au moins 44 px de haut, sans chevauchement dans une colonne,
+ * au plus près de la barre qu'elles commandent.
+ */
+export function hitBands(
+  nodes: readonly FlowNode[],
+  height: number,
+): Map<string, { y: number; height: number }> {
+  const bands = new Map<string, { y: number; height: number }>();
+  for (const column of [0, 1, 2] as const) {
+    const list = nodes.filter((node) => node.column === column).sort((a, b) => a.y - b.y);
+    const min = Math.min(HIT, height / Math.max(1, list.length));
+    // Si tout ne tient pas, les grandes zones cèdent la place : leur barre reste touchable.
+    const extra = list.reduce((sum, node) => sum + Math.max(0, node.height - min), 0);
+    const ratio = extra > 0 ? Math.min(1, (height - min * list.length) / extra) : 1;
+    const placed = list.map((node) => {
+      const h = min + Math.max(0, node.height - min) * ratio;
+      return { id: node.id, y: node.y + node.height / 2 - h / 2, height: h };
+    });
+    // Vers le bas, puis vers le haut : chaque zone pousse la suivante, puis tout rentre dans le cadre.
+    let floor = 0;
+    for (const band of placed) {
+      band.y = Math.max(band.y, floor);
+      floor = band.y + band.height;
+    }
+    let ceiling = height;
+    for (const band of [...placed].reverse()) {
+      band.y = Math.min(band.y, ceiling - band.height);
+      ceiling = band.y;
+    }
+    for (const { id, ...band } of placed) bands.set(id, band);
+  }
+  return bands;
+}

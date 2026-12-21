@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildAdherence,
   buildDemoParticipants,
+  buildFollowup,
   buildFunnel,
   buildGoalTrajectories,
   buildH1,
@@ -65,6 +66,26 @@ describe('demo data invariants', () => {
         expect(m.effective!).toBeLessThanOrEqual(m.exposed!);
       }
     }
+  });
+
+  it('gives one final answer per mechanism and never answers outside the known scale', () => {
+    const h2 = buildH2(ps);
+    for (const m of h2.mechanisms) {
+      expect(Object.keys(m.motivation).sort()).toEqual([
+        'favorable',
+        'neutral',
+        'unfavorable',
+        'unused',
+      ]);
+      expect(Object.values(m.motivation).reduce((a, b) => a + b, 0)).toBe(h2.final_questionnaires);
+    }
+  });
+
+  it('keeps the follow-up aligned with the funnel and shows every situation', () => {
+    const f = buildFollowup(ps);
+    expect(f.participants.length).toBe(buildFunnel(ps).enrolled);
+    const states = new Set(f.participants.flatMap((p) => p.milestones.map((m) => m.state)));
+    expect(states).toEqual(new Set(['received', 'open', 'missed', 'upcoming']));
   });
 
   it('keeps Sankey flows consistent with the session total', () => {

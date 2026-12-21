@@ -5,7 +5,8 @@ import {
   type AdminSocialContent,
 } from '@myrte/database';
 import { publicErrorMessage } from '@myrte/domain';
-import { LoadingState, useUndo } from '@myrte/ui';
+import { useUndo } from '@myrte/ui';
+import { ReadState } from '../ui/Page';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 
@@ -134,11 +135,11 @@ export function ContentModeration() {
         </p>
         <p className="content-body">{item.body || '(sans texte)'}</p>
         {hidden && !pendingHide.has(item.id) ? (
-          <button type="button" onClick={() => void restore(kind, item.id)}>
+          <button type="button" className="btn line" onClick={() => void restore(kind, item.id)}>
             Rétablir
           </button>
         ) : hidden ? null : (
-          <button type="button" onClick={() => hide(kind, item.id)}>
+          <button type="button" className="btn line" onClick={() => hide(kind, item.id)}>
             Masquer
           </button>
         )}
@@ -150,20 +151,18 @@ export function ContentModeration() {
     <section aria-labelledby="content-title">
       <h2 id="content-title">Posts et commentaires</h2>
       <p>
-        Les plus récents, du plus récent au plus ancien. Les posts privés et les commentaires privés
-        pour l’auteur ne sont jamais montrés, ni les photos. Masquer ne supprime rien : l’auteur
-        garde son texte, les autres ne le voient plus.
+        Masquer ne supprime rien : l’auteur garde son texte, les autres ne le voient plus. Les
+        contenus privés et les photos ne sont jamais montrés ici.
       </p>
       {actionError ? <p role="alert">{actionError}</p> : null}
-      {phase === 'loading' ? <LoadingState label="Chargement des contenus…" lines={3} /> : null}
-      {phase === 'error' ? (
-        <div>
-          <p role="alert">{error ?? 'Impossible de charger les contenus.'}</p>
-          <button type="button" onClick={retry}>
-            Réessayer
-          </button>
-        </div>
-      ) : null}
+      <ReadState
+        phase={phase}
+        error={error}
+        onRetry={retry}
+        loading="Chargement des contenus…"
+        failed="Impossible de charger les contenus."
+        lines={3}
+      />
       {phase === 'ready' && data ? (
         <>
           <h3>Posts ({data.posts.length + olderPosts.length})</h3>
@@ -177,7 +176,12 @@ export function ContentModeration() {
             </ul>
           )}
           {more?.posts ? (
-            <button type="button" disabled={loadingMore} onClick={() => void loadOlder('post')}>
+            <button
+              type="button"
+              className="btn line"
+              disabled={loadingMore}
+              onClick={() => void loadOlder('post')}
+            >
               Afficher les posts plus anciens
             </button>
           ) : null}
@@ -190,7 +194,12 @@ export function ContentModeration() {
             </ul>
           )}
           {more?.comments ? (
-            <button type="button" disabled={loadingMore} onClick={() => void loadOlder('comment')}>
+            <button
+              type="button"
+              className="btn line"
+              disabled={loadingMore}
+              onClick={() => void loadOlder('comment')}
+            >
               Afficher les commentaires plus anciens
             </button>
           ) : null}

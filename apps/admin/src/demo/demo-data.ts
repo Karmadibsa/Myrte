@@ -15,15 +15,17 @@ import type {
   AdminH1Category,
   AdminH1Classification,
   AdminH2Mechanisms,
+  AdminParticipantFollowup,
   AdminPendingSocial,
   AdminPlatformActivity,
   AdminSocialContent,
   AdminStudyFunnel,
   AdminWaitlistOverview,
+  FeedbackReportRow,
 } from '@myrte/database';
 
 export const DEMO_SEED = 20261219;
-export const DEMO_REFERENCE_DATE = '2026-12-19T09:00:00.000Z';
+export const DEMO_REFERENCE_DATE = '2026-12-21T09:00:00.000Z';
 const DAY = 86_400_000;
 
 /** Générateur pseudo-aléatoire déterministe (mulberry32). */
@@ -96,14 +98,15 @@ function firstMondayOnOrAfter(date: Date): Date {
   return new Date(d.getTime() + shift * DAY);
 }
 
+/** Mêmes règles, dans le même ordre, que `admin_h1_classification` (migration 0122). */
 function classify(p: Omit<DemoParticipant, 'category'>): Reading {
   if (!p.hasFinal && !p.withdrawnAt && p.daysSinceJ1 < 28) return 'pending';
   if (!p.hasMid && !p.hasFinal) return 'not_evaluable';
   if (p.hasFinal && !p.unforeseen) return 'not_evaluable';
-  if (!p.hasFinal) return p.hasMid && p.adjustmentTraced ? 'mixed' : 'not_evaluable';
+  if (!p.hasFinal) return p.adjustmentTraced ? 'mixed' : 'not_evaluable';
   if (p.d2 === 'none' && p.adjustmentTraced) return 'mixed';
-  if (p.adjustmentTraced && ((p.c2a ?? 0) >= 4 || p.d3)) return 'favorable';
-  if (!p.adjustmentTraced || (p.c2a ?? 5) <= 2) return 'unfavorable';
+  if (p.adjustmentTraced && ((p.c2a ?? 0) >= 4 || p.d3) && (p.c1 ?? 6) <= 3) return 'favorable';
+  if (!p.adjustmentTraced && ((p.c2a ?? 6) <= 2 || (p.d1 ?? 11) < 5)) return 'unfavorable';
   return 'mixed';
 }
 
@@ -118,10 +121,15 @@ export function buildDemoParticipants(seed = DEMO_SEED, reference = DEMO_REFEREN
     const elapsed = withdrawn ? 12 : daysSinceJ1;
     const hasJ0 = rng.chance(0.93) || index === 0;
     const activeWeeks = Math.max(0, Math.min(4, Math.ceil((elapsed + 1) / 7)));
-    const hasMid = hasJ0 && elapsed >= 14 && !(withdrawn && elapsed < 14) && rng.chance(0.9);
-    const hasFinal = !withdrawn && hasJ0 && elapsed >= 28 && rng.chance(0.88);
-    const unforeseen = rng.chance(0.78);
-    const adjustmentTraced = unforeseen && rng.chance(0.72);
+    const hasMid =
+      hasJ0 &&
+      elapsed >= 14 &&
+      !(withdrawn && elapsed < 14) &&
+      rng.chance(elapsed < 18 ? 0.5 : 0.9);
+    const hasFinal = !withdrawn && hasJ0 && elapsed >= 28 && rng.chance(elapsed < 32 ? 0.5 : 0.88);
+    const unforeseenTrace = rng.chance(0.78);
+    const adjustmentTraced = unforeseenTrace && rng.chance(0.72);
+    const d2Draw = (['kept', 'adjusted', 'cancelled', 'none'] as const)[rng.int(0, 3)]!;
     const base = {
       code: `P${String(index + 1).padStart(2, '0')}`,
       persona,
@@ -137,12 +145,13 @@ export function buildDemoParticipants(seed = DEMO_SEED, reference = DEMO_REFEREN
       hasFinal,
       hasFollowUp: hasFinal && elapsed >= 42 && rng.chance(0.7),
       voletE: rng.chance(0.4),
-      unforeseen,
+      // Un imprévu déclaré au bilan compte autant qu'un imprévu tracé.
+      unforeseen: unforeseenTrace || (hasFinal && d2Draw !== 'none'),
       adjustmentTraced,
       c1: hasFinal ? rng.int(2, 5) : null,
       c2a: hasFinal ? rng.int(2, 5) : null,
       d1: hasFinal ? rng.int(4, 9) : null,
-      d2: hasFinal ? (['kept', 'adjusted', 'cancelled', 'none'] as const)[rng.int(0, 3)]! : null,
+      d2: hasFinal ? d2Draw : null,
       d3: hasFinal ? rng.chance(0.6) : null,
       contract: rng.int(2, 4),
     };
@@ -217,41 +226,51 @@ export function buildH1(ps: DemoParticipant[]): AdminH1Classification {
 
 export function buildH2(ps: DemoParticipant[], seed = DEMO_SEED): AdminH2Mechanisms {
   const rng = createRng(seed + 2);
-  const cohort = ps.filter((p) => p.hasJ0).length;
+  const cohort = ps.filter((p) => p.hasJ0 && !p.withdrawnAt).length;
+  const finals = ps.filter((p) => p.hasFinal).length;
+  // Chaque bilan final donne une réponse et une seule par mécanisme (D4a, puis D4b).
+  const answers = (used: boolean) => {
+    const n = { favorable: 0, neutral: 0, unfavorable: 0, unused: 0 };
+    for (let i = 0; i < finals; i += 1) {
+      if (!used || rng.chance(0.2)) n.unused += 1;
+      else n[(['favorable', 'favorable', 'neutral', 'unfavorable'] as const)[rng.int(0, 3)]!] += 1;
+    }
+    return n;
+  };
   const mech = (
     key: AdminH2Mechanisms['mechanisms'][number]['key'],
     label: string,
     trace: boolean,
     exposed: number,
   ) => {
-    const effective = trace ? rng.int(0, exposed) : null;
+    const effective = trace ? rng.int(Math.ceil(exposed / 3), exposed) : null;
     return {
       key,
       label,
       trace_available: trace,
       exposed: trace ? exposed : null,
       effective,
-      motivation: trace ? { yes: rng.int(0, effective ?? 0), no: rng.int(0, 2) } : {},
-      maintenance: trace ? { kept: rng.int(0, effective ?? 0), lost: rng.int(0, 2) } : {},
+      motivation: answers(trace),
+      maintenance: answers(trace),
       pressure_reported: trace ? rng.int(0, 1) : 0,
     };
   };
   const sent = rng.int(3, 7);
   return {
     cohort_size: cohort,
-    final_questionnaires: ps.filter((p) => p.hasFinal).length,
+    final_questionnaires: finals,
     mechanisms: [
       mech('circle', 'Cercle d’amis', true, Math.max(1, cohort - 2)),
       mech('support', 'Coup de mou', true, Math.max(1, cohort - 4)),
       mech('outings', 'Sorties locales', false, 0),
       mech('challenges', 'Défis', false, 0),
-      mech('community', 'Défi communautaire', false, 0),
+      mech('community', 'Défi coopératif global', false, 0),
     ],
     support_24h_link: {
       requests: sent,
       no_session_in_window: Math.floor(sent / 3),
       by_final_state: {
-        completed_as_planned: Math.ceil(sent / 2),
+        completed_as_planned: sent - Math.floor(sent / 3) - 2,
         completed_adapted: 1,
         cancelled: 1,
       },
@@ -523,46 +542,135 @@ export function buildH2Metrics(ps: DemoParticipant[], seed = DEMO_SEED) {
   const rng = createRng(seed + 7);
   return ps
     .filter((p) => p.hasJ0 && !p.withdrawnAt)
-    .map((p) => ({
-      participant_code: p.code,
-      accepted_friendships_count: rng.int(1, 6),
-      close_friend_flags_count: rng.int(0, 2),
-      encouragements_sent_count: rng.int(0, 12),
-      encouragements_received_count: rng.int(0, 12),
-      support_requests_sent_count: rng.int(0, 2),
-      support_requests_received_count: rng.int(0, 2),
-      support_requests_responded_count: rng.int(0, 2),
-    }));
+    .map((p) => {
+      const friends = rng.int(1, 6);
+      const received = rng.int(0, 2);
+      return {
+        participant_code: p.code,
+        accepted_friendships_count: friends,
+        // Un proche est un ami, et on ne répond qu'à un coup de mou reçu.
+        close_friend_flags_count: rng.int(0, Math.min(2, friends)),
+        encouragements_sent_count: rng.int(0, 12),
+        encouragements_received_count: rng.int(0, 12),
+        support_requests_sent_count: rng.int(0, 2),
+        support_requests_received_count: received,
+        support_requests_responded_count: rng.int(0, received),
+      };
+    });
 }
 
+/** Entretiens planifiés à la main : mêmes types et statuts que `private.study_actions`. */
 export function buildStudyStatus(ps: DemoParticipant[]) {
+  const reference = Date.parse(DEMO_REFERENCE_DATE);
   const rows: Array<{
     participant_code: string;
-    action_type: string;
+    action_type: 'interview_initial' | 'interview_mid' | 'interview_final';
     due_at: string;
-    status: string;
+    status: 'upcoming' | 'available' | 'completed' | 'skipped';
     completed_at: string | null;
   }> = [];
-  for (const p of ps) {
-    const j1 = Date.parse(p.j1);
-    const steps: Array<[string, number, boolean]> = [
-      ['questionnaire_j0', 0, p.hasJ0],
-      ['questionnaire_j14', 14, p.hasMid],
-      ['questionnaire_j28', 28, p.hasFinal],
-    ];
-    for (const [action, offset, done] of steps) {
+  for (const p of ps.filter((_, index) => index % 4 === 1)) {
+    for (const [action_type, offset] of [
+      ['interview_initial', 0],
+      ['interview_mid', 14],
+      ['interview_final', 28],
+    ] as const) {
+      const due = Date.parse(p.j1) + offset * DAY + 17 * 3_600_000;
+      const past = due < reference;
+      const skipped = p.withdrawnAt !== null && due > Date.parse(p.withdrawnAt);
+      const late = past && reference - due < 3 * DAY;
       rows.push({
         participant_code: p.code,
-        action_type: action,
-        due_at: new Date(j1 + offset * DAY).toISOString(),
-        status: done
-          ? 'completed'
-          : j1 + offset * DAY > Date.parse(DEMO_REFERENCE_DATE)
-            ? 'pending'
-            : 'overdue',
-        completed_at: done ? new Date(j1 + offset * DAY + 3_600_000).toISOString() : null,
+        action_type,
+        due_at: new Date(due).toISOString(),
+        status: skipped ? 'skipped' : late ? 'available' : past ? 'completed' : 'upcoming',
+        completed_at: past && !skipped && !late ? new Date(due + 2_700_000).toISOString() : null,
       });
     }
   }
   return rows;
+}
+
+/** Même découpage en fenêtres que `admin_participant_followup` (migration 0136). */
+export function buildFollowup(ps: DemoParticipant[]): AdminParticipantFollowup {
+  const today = DEMO_REFERENCE_DATE.slice(0, 10);
+  const plus = (day: string, n: number) =>
+    new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
+  return {
+    as_of: today,
+    participants: ps
+      .filter((p) => !p.withdrawnAt)
+      .map((p) => ({
+        participant_code: p.code,
+        j1: p.j1,
+        study_day: p.daysSinceJ1 + 1,
+        milestones: (
+          [
+            ['J0', 0, p.hasJ0],
+            ['J14', 14, p.hasMid],
+            ['J28', 28, p.hasFinal],
+            ['J42', 42, p.hasFollowUp],
+          ] as const
+        ).map(([key, slot, received]) => {
+          const opens_on = slot === 0 ? p.enrolledAt.slice(0, 10) : plus(p.j1, slot - 1);
+          const closes_on = plus(p.j1, slot === 0 ? 12 : slot + 3);
+          const state = received
+            ? 'received'
+            : today < opens_on
+              ? 'upcoming'
+              : today <= closes_on
+                ? 'open'
+                : 'missed';
+          return { key, state, opens_on, closes_on };
+        }),
+      })),
+  };
+}
+
+export function buildParticipantSummary(ps: DemoParticipant[], code: string) {
+  const p = ps.find((x) => x.code === code);
+  if (!p) return [];
+  const visible = !p.withdrawnAt;
+  return [
+    {
+      participant_code: p.code,
+      study_version: 'demo',
+      enrolled_at: p.enrolledAt,
+      consent_verified_at: p.consentVerifiedAt,
+      withdrawn_at: p.withdrawnAt,
+      study_completed_at: p.completed ? new Date(Date.parse(p.j1) + 28 * DAY).toISOString() : null,
+      onboarding_completed_at: visible && p.hasJ0 ? p.enrolledAt : null,
+      weeks_since_enrollment: Math.floor(
+        (Date.parse(DEMO_REFERENCE_DATE) - Date.parse(p.enrolledAt)) / (7 * DAY),
+      ),
+      current_week_review_completed: visible ? false : null,
+      app_version_at_entry: 'demo',
+      behavioral_data_visible: visible,
+    },
+  ];
+}
+
+export function buildFeedback(): FeedbackReportRow[] {
+  return [
+    {
+      id: 'demo-fb-1',
+      kind: 'bug',
+      route_path: '/semaine',
+      category: 'Affichage',
+      severity: 'annoying',
+      summary: 'Le bouton Décaler passe sous le menu en bas de l’écran.',
+      status: 'new',
+      created_at: '2026-12-20T18:12:00.000Z',
+    },
+    {
+      id: 'demo-fb-2',
+      kind: 'idea',
+      route_path: '/bilan',
+      category: 'Graphique',
+      severity: 'suggestion',
+      summary: 'Voir le total de la semaine à côté des barres.',
+      status: 'triaged',
+      created_at: '2026-12-19T12:40:00.000Z',
+    },
+  ];
 }
