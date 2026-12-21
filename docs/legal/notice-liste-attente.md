@@ -18,11 +18,11 @@ Votre adresse e-mail, la source du formulaire, votre réponse facultative sur l'
 
 ## Qui les reçoit ?
 
-Axel Momper. Supabase (hébergement de la base, projet de production à créer en région UE avant l'ouverture), Resend (envoi du message d'ouverture), Netlify (formulaire de secours si la base ne répond pas, avec transfert hors UE encadré par des clauses contractuelles types). Aucune revente, aucun traceur publicitaire.
+Axel Momper. Supabase (hébergement de la base, dans l'Union européenne, à Francfort), Resend (envoi du message d'ouverture, trace conservée 30 jours aux États-Unis), Netlify (formulaire de secours si la base ne répond pas, avec transfert hors UE encadré par des clauses contractuelles types). Aucune revente, aucun traceur publicitaire.
 
 ## Combien de temps ?
 
-Jusqu'à votre désinscription (via le lien présent dans chaque message, l'adresse est alors supprimée immédiatement), ou au plus tard **30 jours après le message d'ouverture**.
+Jusqu'à votre désinscription (via le lien présent dans chaque message, l'adresse est alors supprimée immédiatement de notre base), ou au plus tard **30 jours après le message d'ouverture**.
 
 ## Vos droits
 
@@ -32,5 +32,6 @@ Accès, rectification, effacement, retrait du consentement à tout moment sans j
 
 - [x] Durée de conservation validée par Axel (20/12/2026) ; purge planifiée (migration 0124) et testée en pgTAP.
 - [ ] Tâche `myrte-purge-waitlist` constatée en production dans `cron.job`.
-- [ ] DPA Resend, Supabase et Netlify archivés ; région UE confirmée.
+- [x] Région UE confirmée : Francfort (`eu-central-1`), 21/12/2026.
+- [ ] DPA Resend, Supabase et Netlify archivés.
 - [ ] Texte relu, case non pré-cochée vérifiée sur le vrai formulaire, lien de désinscription testé.

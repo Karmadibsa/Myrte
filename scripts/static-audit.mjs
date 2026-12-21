@@ -677,6 +677,22 @@ if (!/^enable_confirmations\s*=\s*true/m.test(supabaseConfig)) {
   failures.push('supabase/config.toml: account creation must require e-mail confirmation');
 }
 
+if (
+  !/\[auth\.mfa\.totp\]\s*enroll_enabled\s*=\s*true\s*verify_enabled\s*=\s*true/.test(
+    supabaseConfig,
+  )
+) {
+  failures.push('supabase/config.toml: TOTP must stay enabled (admin access in production)');
+}
+const productionConfig = supabaseConfig.split('[remotes.production]')[1] ?? '';
+if (
+  !/^site_url\s*=\s*"https:/m.test(productionConfig) ||
+  !/^additional_redirect_urls\s*=\s*\["https:/m.test(productionConfig) ||
+  /localhost|127\.0\.0\.1/.test(productionConfig)
+) {
+  failures.push('supabase/config.toml: [remotes.production] must override local auth URLs');
+}
+
 const pushWorkerPath = join(root, 'supabase/functions/send-notifications/index.ts');
 const pushWorker = await readFile(pushWorkerPath, 'utf8');
 if (!/request\.method\s*!==\s*'POST'/.test(pushWorker)) {
