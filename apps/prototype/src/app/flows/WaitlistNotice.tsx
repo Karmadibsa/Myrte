@@ -46,10 +46,11 @@ export function WaitlistNotice(): JSX.Element {
             facultative sur l’étude, la version de cette notice et la date de votre consentement.
           </p>
           <p>
-            <b>Qui les reçoit ?</b> Axel Momper. Supabase (hébergement de la base), Resend (envoi du
-            message d’ouverture, trace conservée 30 jours aux États-Unis), Netlify (formulaire de
-            secours si la base ne répond pas, avec transfert hors Union européenne encadré par des
-            clauses contractuelles types). Aucune revente, aucun traceur publicitaire.
+            <b>Qui les reçoit ?</b> Axel Momper. Supabase (hébergement de la base, à Francfort),
+            Resend (envoi du message d’ouverture, trace conservée 30 jours aux États-Unis), Netlify
+            (formulaire de secours si la base ne répond pas, avec transfert hors Union européenne
+            encadré par des clauses contractuelles types). Aucune revente, aucun traceur
+            publicitaire.
           </p>
           <p>
             <b>Combien de temps ?</b> Jusqu’à votre désinscription (via le lien présent dans chaque

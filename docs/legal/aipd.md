@@ -1,6 +1,6 @@
 # Analyse d'Impact relative à la Protection des Données (AIPD) — Myrte (RGPD art. 35)
 
-> Ce document est un projet préparé avec l'aide d'un assistant IA à partir des textes officiels cités (RGPD art. 35, méthodologie CNIL PIA). Il ne constitue pas un conseil juridique. Seuls le code exact de région UE Supabase et l'archivage des DPA signés restent à confirmer lors du provisionnement de production avant le lancement `J0`.
+> Ce document est un projet préparé avec l'aide d'un assistant IA à partir des textes officiels cités (RGPD art. 35, méthodologie CNIL PIA). Il ne constitue pas un conseil juridique. Le projet Supabase de production est créé à Francfort (`eu-central-1`) depuis le 21/12/2026. L'archivage des DPA et la validation restent à faire avant le lancement `J0`.
 
 - **Projet :** Myrte (Application PWA d'activité physique + étude pilote 4 semaines — domaine cible `https://myrte-app.axel-momper.fr`)
 - **Responsable du traitement :** Axel Momper (particulier à titre non professionnel — MBA2 EPITECH Nancy · `mail@axel-momper.fr`)
@@ -38,7 +38,7 @@
 
 ### Transferts hors Union européenne (vérifiés le 21/12/2026 sur les pages officielles)
 
-- **Supabase** (Supabase Pte. Ltd., Singapour) : base, comptes, photos et sauvegardes dans la région choisie ; journaux, télémétrie et accès du support possibles ailleurs, sous clauses contractuelles types (SCC).
+- **Supabase** (Supabase Pte. Ltd., Singapour) : base, comptes, photos et sauvegardes dans la région choisie, Francfort (`eu-central-1`) ; journaux, télémétrie et accès du support possibles ailleurs, sous clauses contractuelles types (SCC).
 - **Resend** (Plus Five Five, Inc., États-Unis) : reçoit l'adresse de **toute personne qui crée un compte** (e-mail de confirmation), et stocke adresse, contenu et trace d'envoi 30 jours aux États-Unis, quelle que soit la région d'envoi. SCC intégrées au DPA.
 - **Netlify** (Netlify, Inc., États-Unis) : héberge les pages et les formulaires de la maquette. Data Privacy Framework, SCC en secours. Son DPA interdit d'y envoyer des données sensibles : aucune donnée de santé ne doit passer par Netlify Forms.
 
@@ -52,7 +52,8 @@
 
 - [x] Renseigner le statut d'éditeur, le contact RGPD (`mail@axel-momper.fr`), les durées de conservation et le volume pilote dans `LegalNoticePage.tsx`, `PrivacyPolicyPage.tsx`, `registre-traitements.md` et `aipd.md`.
 - [x] Documenter et renseigner la procédure de notification de violation de données sous 72 h (art. 33–34) dans `docs/operations/INCIDENT-RGPD-72H.md` (e-mail `mail@axel-momper.fr`, téléphone d'astreinte conservé hors dépôt Git).
-- [ ] Créer le projet Supabase de production en région UE (décision d'Axel du 20/12/2026, projet pas encore créé) et confirmer le code exact de la région lors du provisionnement ; vérifier les coordonnées LCEN sur les profils Netlify/Supabase et archiver les DPA signés (art. 28) de Supabase et Netlify avant `J0`.
+- [x] Projet Supabase de production créé en région UE le 21/12/2026 : Francfort, `eu-central-1`, sans compte ni donnée.
+- [ ] Vérifier les coordonnées LCEN sur les profils Netlify/Supabase et archiver les DPA signés (art. 28) de Supabase et Netlify avant `J0`.
 - [ ] Valider formellement le présent document avant l'ouverture des inscriptions `J0`.
 - [x] Poids ajouté au registre (`TR-10`) et au §3 (risque de fuite de données de santé).
 - [x] Migration 0123 : consentement séparé du poids, mesures privées, retrait qui supprime tout, tests pgTAP.

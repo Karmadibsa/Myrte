@@ -75,7 +75,7 @@ Lignes 6 à 9 du tableau des écarts : (A) guidage réduit, (B) installation fac
 
 ## Décisions d'Axel du 20/12/2026 sur l'hébergement et la liste d'attente
 
-- **Région de Supabase :** le projet de production n'existe pas encore et sera créé **en région UE** (Francfort ou Paris). Ajouté à la check-list de `docs/operations/DEPLOIEMENT.md`. Une solution entièrement Netlify (Forms, Blobs, Functions) a été écartée : pas de comptes, de règles d'accès ni de tâches planifiées, donc tout serait à réécrire et le risque de fuite serait réel. Netlify reste l'hébergeur du site.
+- **Région de Supabase :** le projet de production est créé **en région UE** depuis le 21/12/2026 : Francfort (`eu-central-1`), offre gratuite, sans compte ni donnée. Une solution entièrement Netlify (Forms, Blobs, Functions) a été écartée : pas de comptes, de règles d'accès ni de tâches planifiées, donc tout serait à réécrire et le risque de fuite serait réel. Netlify reste l'hébergeur du site.
 - **Liste d'attente :** adresses supprimées 30 jours après l'e-mail d'ouverture, **durée validée**. Seule la liste d'attente est vidée : une personne qui a créé un compte garde son adresse (elle sert à se connecter) jusqu'à la suppression du compte ou son retrait de l'étude avec demande d'effacement.
 
 ## Renvois au Livrable 2 vérifiés (20/12/2026, lecture seule du PDF archivé)

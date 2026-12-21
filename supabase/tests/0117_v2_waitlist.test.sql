@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(12);
 
 select has_function('public', 'join_waitlist', array['text', 'boolean', 'text', 'text', 'boolean'], 'join_waitlist exists');
 
@@ -41,5 +41,13 @@ select ok(position('alice.test' in public.admin_waitlist_overview()::text) = 0
 
 reset role;
 select is(public.leave_waitlist((select unsubscribe_token from private.waitlist_entries limit 1))->>'ok', 'true', 'unsubscribe by token');
+-- La liste ouvre avant les comptes : fermer les inscriptions ne la bloque pas.
+reset role;
+update private.platform_settings set account_signup_open = false;
+select ok(public.hook_before_user_created('{}'::jsonb) ? 'error', 'account creation is closed');
+set local role service_role;
+select is(public.join_waitlist('avant.ouverture@example.org', true, 'landing')->>'ok', 'true', 'the waitlist stays open while accounts are closed');
+reset role;
+
 select * from finish();
 rollback;
