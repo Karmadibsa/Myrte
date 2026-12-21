@@ -2,27 +2,16 @@ import { LoadingState, SegmentedControl } from '@myrte/ui';
 import { useEffect, useState } from 'react';
 import { getMySessionFlowSummary, type SessionFlowSummary } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
+import { useNarrow } from '../lib/useNarrow';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
-import { buildSessionFlowSankey, NODE_WIDTH } from './flow-sankey';
+import { buildSessionFlowSankey, hitBands, NODE_WIDTH } from './flow-sankey';
 
 const WINDOWS = [14, 28, 90] as const;
 /** En dessous, le diagramme complet n'apporte rien : on montre des chiffres simples. */
 const SPARSE_THRESHOLD = 3;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
-
-const NARROW = '(max-width: 640px)';
-function useNarrow(): boolean {
-  const [narrow, setNarrow] = useState(() => window.matchMedia?.(NARROW).matches ?? false);
-  useEffect(() => {
-    const query = window.matchMedia(NARROW);
-    const update = () => setNarrow(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  return narrow;
-}
 
 export type SankeyFilter = { selectedId: string | null; days: number };
 
@@ -65,6 +54,7 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
 
   const narrow = useNarrow();
   const layout = summary ? buildSessionFlowSankey(summary, narrow) : null;
+  const bands = layout ? hitBands(layout.nodes, layout.height) : new Map();
   const selectedNode = layout?.nodes.find((node) => node.id === selectedId) ?? null;
   const sparse = !!layout && layout.hasData && layout.totalSessions < SPARSE_THRESHOLD;
   const steps = layout ? layout.nodes.filter((node) => node.column === 1) : [];
@@ -166,9 +156,9 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
                     <rect
                       className="sk-hit"
                       x={node.x}
-                      y={node.y + node.height / 2 - Math.max(node.height, 28) / 2}
+                      y={bands.get(node.id)?.y ?? node.y}
                       width={narrow ? 96 : 130}
-                      height={Math.max(node.height, 28)}
+                      height={bands.get(node.id)?.height ?? node.height}
                     />
                     <rect
                       x={node.x}
@@ -190,22 +180,25 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
             </svg>
           </div>
 
-          <ul className="sk-legend raw-list" aria-label="Voir les séances d’une étape">
-            {steps.map((node) => (
-              <li key={node.id}>
-                <button
-                  type="button"
-                  className={`sk-legend-item tone-${node.tone}`}
-                  aria-pressed={selectedId === node.id}
-                  onClick={() => setSelectedId((prev) => (prev === node.id ? null : node.id))}
-                >
-                  <i aria-hidden="true" />
-                  {node.label}
-                  <b>{node.count}</b>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {/* Sans diagramme (trop peu de séances), les étapes restent accessibles ici. */}
+          {sparse ? (
+            <ul className="sk-legend raw-list" aria-label="Voir les séances d’une étape">
+              {steps.map((node) => (
+                <li key={node.id}>
+                  <button
+                    type="button"
+                    className={`sk-legend-item tone-${node.tone}`}
+                    aria-pressed={selectedId === node.id}
+                    onClick={() => setSelectedId((prev) => (prev === node.id ? null : node.id))}
+                  >
+                    <i aria-hidden="true" />
+                    {node.label}
+                    <b>{node.count}</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
 
           <p className="sk-caption" hidden={sparse} aria-live="polite">
             {selectedNode

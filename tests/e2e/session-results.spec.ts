@@ -81,14 +81,25 @@ test.describe('planned session results', () => {
   test('refuses to record a result when nothing was chosen', async ({ page }) => {
     await createPlannedSession(page, 30, 'E2E — aucun choix');
 
-    // Aucune issue choisie : « Enregistrer » ne doit rien envoyer (pas de « comme prévu » par défaut).
-    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Choisissez comment' })).toBeVisible();
+    // Aucune issue choisie : rien n'est coché et il n'y a rien à enregistrer
+    // (pas de « comme prévu » par défaut).
+    const save = page.getByRole('button', { name: 'Enregistrer', exact: true });
+    for (const radio of await page.getByRole('radio').all()) await expect(radio).not.toBeChecked();
+    await expect(save).toHaveCount(0);
+    // Le ressenti se propose avant tout enregistrement, sans l'avoir à deviner.
+    await expect(page.getByLabel('Ressenti après la séance (-5 à +5)')).toBeVisible();
+    await expect(page.getByLabel('Durée réelle (min)')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toHaveCount(0);
 
-    // Choisir une issue lève le blocage.
+    // Choisir une issue replie la liste sur la réponse et ouvre la suite.
     await page.getByLabel('Annulée').check();
-    await expect(page.getByRole('alert').filter({ hasText: 'Choisissez comment' })).toHaveCount(0);
+    await expect(page.getByRole('radio')).toHaveCount(1);
+    await expect(save).toBeEnabled();
+
+    // La réponse reste modifiable.
+    await page.getByRole('button', { name: 'Changer de réponse' }).click();
+    await expect(page.getByLabel('Annulée')).toBeChecked();
+    await expect(page.getByRole('radio')).toHaveCount(4);
   });
 
   test('records an as-planned result without reasons', async ({ page }) => {
@@ -103,6 +114,13 @@ test.describe('planned session results', () => {
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Raisons renseignées' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Adaptations renseignées' })).toHaveCount(0);
+  });
+
+  test('records an as-planned result in one tap', async ({ page }) => {
+    await createPlannedSession(page, 35, 'E2E — fait en un geste');
+    await page.getByRole('button', { name: 'Fait comme prévu', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Après la séance' })).toBeVisible();
+    await expect(page.getByText('Réalisée comme prévu', { exact: false })).toBeVisible();
   });
 
   test('records an adapted result only after an explicit adaptation is selected', async ({

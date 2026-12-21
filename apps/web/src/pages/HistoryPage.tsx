@@ -1,21 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
-import { formatDayLabel } from '../lib/format-planned';
 import { flushSync } from 'react-dom';
-import {
-  ChevronRightIcon,
-  flip,
-  LoadingState,
-  SegmentedControl,
-  StatusMark,
-  XIcon,
-  type MarkState,
-} from '@myrte/ui';
+import { flip, LoadingState, SegmentedControl, StatusMark, XIcon, type MarkState } from '@myrte/ui';
 import { Link } from 'react-router';
 import { getSessionHistory, setMySessionCompany, type SessionCompany } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { usePrivateRead } from '../lib/usePrivateRead';
 import { CompanyPills, companyOptions } from '../session/CompanyPills';
+import { HISTORY_PAGE, historyWeeks } from '../history/weeks';
 import { requireHistoryRows, type HistoryRow } from '../history/read-contract';
 
 type Row = HistoryRow;
@@ -34,6 +26,17 @@ const resultFilterOptions = [
   { id: 'adapted', label: 'Adaptées' },
   { id: 'cancelled', label: 'Annulées' },
 ] as const;
+
+const weekFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+const dayFormat = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
 
 const resultLabels: Record<Row['result_status'], string> = {
   completed_as_planned: 'Comme prévu',
@@ -64,6 +67,8 @@ export function HistoryPage() {
   const [activity, setActivity] = useState<string>('');
   // « Avec qui ? » : la valeur choisie s'affiche tout de suite, le serveur confirme ensuite.
   const [companyOverrides, setCompanyOverrides] = useState<Record<string, SessionCompany>>({});
+  const [companyOpen, setCompanyOpen] = useState<string | null>(null);
+  const [limit, setLimit] = useState(HISTORY_PAGE);
   const [companyError, setCompanyError] = useState<string | null>(null);
   const [companySaving, setCompanySaving] = useState(false);
   async function chooseCompany(sessionId: string, company: SessionCompany) {
@@ -84,7 +89,7 @@ export function HistoryPage() {
       setCompanySaving(false);
     }
   }
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   // Les séances restantes glissent vers leur nouvelle place au lieu de sauter (FLIP).
   const animate = (change: () => void) => {
     const list = listRef.current;
@@ -115,6 +120,7 @@ export function HistoryPage() {
       ),
     [rows, result, activity],
   );
+  const { weeks, hidden } = useMemo(() => historyWeeks(shown, limit), [shown, limit]);
   const filtered = result !== 'all' || activity !== '';
 
   return (
@@ -145,9 +151,12 @@ export function HistoryPage() {
             onChange={changeResult}
           />
           {activities.length > 1 ? (
-            <label className="filters-activity">
-              Activité
-              <select value={activity} onChange={(event) => changeActivity(event.target.value)}>
+            <div className="filters-activity">
+              <select
+                aria-label="Activité"
+                value={activity}
+                onChange={(event) => changeActivity(event.target.value)}
+              >
                 <option value="">Toutes les activités</option>
                 {activities.map((label) => (
                   <option key={label} value={label}>
@@ -155,7 +164,7 @@ export function HistoryPage() {
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
           ) : null}
           <div className="filters-state">
             <p role="status" className="filters-count">
@@ -205,61 +214,86 @@ export function HistoryPage() {
       ) : null}
       {companyError ? <p role="alert">{companyError}</p> : null}
       {!loading && !error && rows && shown.length > 0 ? (
-        <ul ref={listRef} className="ak-list">
-          {shown.map((row) => {
-            const company = companyOverrides[row.session_id] ?? row.company;
-            const measures = [
-              row.duration_minutes ? `${row.duration_minutes} min` : null,
-              row.distance_meters
-                ? `${(row.distance_meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`
-                : null,
-              row.feeling_score !== null
-                ? `ressenti ${row.feeling_score > 0 ? '+' : ''}${row.feeling_score}`
-                : null,
-            ].filter(Boolean);
-            return (
-              <li key={row.session_id} data-flip>
-                <Link
-                  className="ak-row"
-                  to={`/seances/${row.session_id}`}
-                  state={{ from: { to: '/suivi/historique', label: 'l’historique' } }}
-                >
-                  <StatusMark state={resultMark[row.result_status]} />
-                  <span>
-                    <strong>{row.activity_label}</strong>
-                    <small>
-                      {formatDayLabel(row.display_date)} · {resultLabels[row.result_status]}
-                      {row.was_moved ? ' · déplacée avant' : ''}
-                    </small>
-                    {measures.length > 0 ? <small>{measures.join(' · ')}</small> : null}
-                    {row.reason_labels.length > 0 ? (
-                      <small>Raisons : {row.reason_labels.join(', ')}</small>
-                    ) : null}
-                  </span>
-                  <ChevronRightIcon size={18} />
-                </Link>
-                {row.result_status !== 'cancelled' ? (
-                  <details className="ak-company">
-                    <summary
-                      aria-label={`Avec qui ? ${row.activity_label}${company ? `, ${companyOptions.find((option) => option.id === company)?.label ?? ''}` : ''}`}
-                    >
-                      {company
-                        ? (companyOptions.find((option) => option.id === company)?.label ??
-                          'Avec qui ?')
-                        : 'Avec qui ?'}
-                    </summary>
-                    <CompanyPills
-                      label={`Avec qui ? ${row.activity_label}`}
-                      value={company}
-                      disabled={companySaving}
-                      onChoose={(value) => void chooseCompany(row.session_id, value)}
-                    />
-                  </details>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+        <div ref={listRef} className="ak-weeks">
+          {weeks.map((week) => (
+            <section key={week.start} data-flip aria-labelledby={`semaine-${week.start}`}>
+              <h2 id={`semaine-${week.start}`}>
+                Semaine du {weekFormat.format(new Date(`${week.start}T12:00:00Z`))}
+              </h2>
+              <ul className="ak-list">
+                {week.rows.map((row) => {
+                  const company = companyOverrides[row.session_id] ?? row.company;
+                  const companyLabel = companyOptions.find(
+                    (option) => option.id === company,
+                  )?.label;
+                  const open = companyOpen === row.session_id;
+                  const measures = [
+                    row.duration_minutes ? `${row.duration_minutes} min` : null,
+                    row.distance_meters
+                      ? `${(row.distance_meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`
+                      : null,
+                    row.feeling_score !== null
+                      ? `ressenti ${row.feeling_score > 0 ? '+' : ''}${row.feeling_score}`
+                      : null,
+                  ].filter(Boolean);
+                  return (
+                    <li key={row.session_id}>
+                      <Link
+                        className="ak-row"
+                        to={`/seances/${row.session_id}`}
+                        state={{ from: { to: '/suivi/historique', label: 'l’historique' } }}
+                      >
+                        <StatusMark state={resultMark[row.result_status]} />
+                        <span>
+                          <span className="ak-line">
+                            <strong>{row.activity_label}</strong>
+                            {measures.length > 0 ? ` · ${measures.join(' · ')}` : ''}
+                          </span>
+                          <small>
+                            {dayFormat.format(new Date(`${row.display_date}T12:00:00Z`))} ·{' '}
+                            {resultLabels[row.result_status]}
+                            {row.was_moved ? ' · déplacée avant' : ''}
+                          </small>
+                          {row.reason_labels.length > 0 ? (
+                            <small>{row.reason_labels.join(', ')}</small>
+                          ) : null}
+                        </span>
+                      </Link>
+                      {row.result_status !== 'cancelled' ? (
+                        <button
+                          type="button"
+                          className="ak-with"
+                          aria-expanded={open}
+                          aria-label={`Avec qui ? ${row.activity_label}${companyLabel ? ` : ${companyLabel}` : ''}`}
+                          onClick={() => setCompanyOpen(open ? null : row.session_id)}
+                        >
+                          {companyLabel ?? 'Avec qui ?'}
+                        </button>
+                      ) : null}
+                      {open ? (
+                        <CompanyPills
+                          label={`Avec qui ? ${row.activity_label}`}
+                          value={company}
+                          disabled={companySaving}
+                          onChoose={(value) => void chooseCompany(row.session_id, value)}
+                        />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+          {hidden > 0 ? (
+            <button
+              type="button"
+              className="btn soft big"
+              onClick={() => animate(() => setLimit((n) => n + HISTORY_PAGE))}
+            >
+              Voir plus ({hidden} séance{hidden > 1 ? 's' : ''})
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

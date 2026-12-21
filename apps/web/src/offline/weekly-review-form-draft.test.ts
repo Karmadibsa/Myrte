@@ -33,11 +33,18 @@ describe('per-week resumable review drafts', () => {
     const guarded = { ...baseline, potentiallySent: true };
     expect(readWeeklyReviewFormDraft(guarded)).toEqual(guarded);
     const input = weeklyReviewDraftToInput(guarded);
-    expect(input.clientRequestId).toBe(baseline.clientRequestId);
-    expect(input.weekStart).toBe(baseline.weekStart);
-    expect(input.helpedOrComplicatedText).toBe(baseline.reflection);
+    expect(input?.clientRequestId).toBe(baseline.clientRequestId);
+    expect(input?.weekStart).toBe(baseline.weekStart);
+    expect(input?.helpedOrComplicatedText).toBe(baseline.reflection);
+    expect(input).not.toBeNull();
     expect(input).not.toHaveProperty('potentiallySent');
     expect(readWeeklyReviewFormDraft({ ...baseline, potentiallySent: 'true' })).toBeNull();
+  });
+
+  it('garde un brouillon sans réponse, mais n’en fait jamais un envoi', () => {
+    const unanswered = { ...baseline, wantsChange: null };
+    expect(readWeeklyReviewFormDraft(unanswered)).toEqual(unanswered);
+    expect(weeklyReviewDraftToInput(unanswered)).toBeNull();
   });
 
   it('accepts an unsent first review', () => {

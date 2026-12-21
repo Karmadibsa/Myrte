@@ -109,6 +109,7 @@ test.describe('revision of a weekly review that never left this device', () => {
       await page
         .getByLabel('Qu’est-ce qui vous a aidé ou compliqué la semaine ?')
         .fill('Nouvelle version, jamais envoyée au serveur');
+      await page.getByLabel('Je ne sais pas encore').check();
       await page.getByRole('button', { name: 'Mettre à jour le bilan local' }).click();
       await expect(
         page.getByText('Bilan local mis à jour avant sa première synchronisation.'),

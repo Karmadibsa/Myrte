@@ -199,6 +199,7 @@ test.describe('explicit rescue after uncertain server response', () => {
     await page
       .getByLabel('Qu’est-ce qui vous a aidé ou compliqué la semaine ?')
       .fill('E2E — bilan perdu puis retrouvé');
+    await page.getByLabel('Je ne sais pas encore').check();
     await page.getByRole('button', { name: /Enregistrer le bilan|Mettre à jour le bilan/ }).click();
     await expect(
       page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }),
