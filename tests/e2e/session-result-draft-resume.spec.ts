@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -16,6 +17,7 @@ async function login(page: Page) {
 }
 
 async function readDraft(page: Page) {
+  await localDatabaseReady(page);
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('myrte-local');
@@ -217,6 +219,7 @@ test.describe('recovering a per-session result draft', () => {
       db.close();
       return ready;
     });
+    await localDatabaseReady(page);
     await page.evaluate(async (target) => {
       let userId: string | null = null;
       for (let i = 0; i < localStorage.length; i += 1) {
@@ -271,6 +274,7 @@ test.describe('recovering a per-session result draft', () => {
       await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toHaveCount(0);
       expect(writes).toBe(0);
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async () => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');

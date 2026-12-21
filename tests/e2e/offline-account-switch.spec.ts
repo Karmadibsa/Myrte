@@ -19,6 +19,7 @@ test.describe('offline privacy across account transitions', () => {
     await otherTab.goto('/semaine');
     await expect(otherTab.getByRole('heading', { name: 'Ma semaine' })).toBeVisible();
 
+    await localDatabaseReady(otherTab);
     await otherTab.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const request = indexedDB.open('myrte-local');
@@ -125,6 +126,7 @@ test.describe('offline privacy across account transitions', () => {
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).toHaveURL(/\/accueil$/);
 
+    await localDatabaseReady(page);
     const leftovers = await page.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const request = indexedDB.open('myrte-local');

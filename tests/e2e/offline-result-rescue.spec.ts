@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -64,6 +65,7 @@ test.describe('manual rescue of an unconfirmed result', () => {
     await page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }).click();
     await expect(page.getByText(/sa synchronisation demande votre attention/)).toBeVisible();
 
+    await localDatabaseReady(page);
     const queued = await page.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const req = indexedDB.open('myrte-local');
@@ -108,6 +110,7 @@ test.describe('manual rescue of an unconfirmed result', () => {
       );
       expect(sentCount).toBe(1);
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(
         async (ids) => {
           const db = await new Promise<IDBDatabase>((resolve, reject) => {

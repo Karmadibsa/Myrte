@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
 const marker = 'SYNTHETIC_WEEKLY_REVIEW_UNCERTAIN';
 
 async function readDraft(page: Page) {
+  await localDatabaseReady(page);
   return page.evaluate(async (note) => {
     const opened = indexedDB.open('myrte-local');
     const db = await new Promise<IDBDatabase>((resolve, reject) => {

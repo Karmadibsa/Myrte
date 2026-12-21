@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -51,6 +52,7 @@ test.describe('onboarding after immediate submit and a lost server response', ()
         page.getByText('Votre brouillon a été récupéré sur cet appareil.'),
       ).toBeVisible();
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async () => {
         const open = indexedDB.open('myrte-local');
         const db = await new Promise<IDBDatabase>((resolve, reject) => {

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -37,6 +38,7 @@ test.describe('cross-tab privacy purge without BroadcastChannel', () => {
       });
     });
 
+    await localDatabaseReady(otherTab);
     await otherTab.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const open = indexedDB.open('myrte-local');

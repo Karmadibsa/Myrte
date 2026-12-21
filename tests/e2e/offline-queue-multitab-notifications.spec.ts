@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -21,6 +22,7 @@ test.describe('queue invalidation between browser tabs', () => {
     await Promise.all([page.goto('/semaine'), tabB.goto('/semaine')]);
     await expect(tabB.getByRole('heading', { name: /semaine/i }).first()).toBeVisible();
 
+    await localDatabaseReady(page);
     await page.evaluate(async (id) => {
       let userId: string | null = null;
       for (let i = 0; i < localStorage.length; i += 1) {
@@ -71,6 +73,7 @@ test.describe('queue invalidation between browser tabs', () => {
       // The UI never displays synthetic private payload fields.
       await expect(bStatus.getByText('synthetic', { exact: false })).toHaveCount(0);
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');

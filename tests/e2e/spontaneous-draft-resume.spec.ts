@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -105,6 +106,7 @@ test.describe('resumable spontaneous activity', () => {
 
       // The input is now protected by the offline mutation, not duplicated
       // as a second loose draft. Remove only this synthetic test operation.
+      await localDatabaseReady(page);
       await page.evaluate(async (requestId) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');

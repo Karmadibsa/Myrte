@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { settle } from './settle';
+import { localDatabaseReady, settle } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -124,6 +124,7 @@ test.describe('authenticated product shell', () => {
       )
       .toBe(true);
 
+    await localDatabaseReady(page);
     await page.evaluate(async () => {
       let userId: string | null = null;
 
