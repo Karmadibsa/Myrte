@@ -20,6 +20,15 @@ if (unique.length === 0) {
   process.exit(2);
 }
 
+if (
+  unique.some((ref) => readFileSync(join(dist, ref), 'utf8').includes('Missing VITE_SUPABASE_URL'))
+) {
+  console.error(
+    'Appli construite sans VITE_SUPABASE_URL : le compilateur a retiré presque tout le code, la mesure serait fausse.',
+  );
+  process.exit(2);
+}
+
 let total = 0;
 for (const ref of unique) {
   const size = gzipSync(readFileSync(join(dist, ref)), { level: 9 }).length;

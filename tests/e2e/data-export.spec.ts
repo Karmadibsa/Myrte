@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 const exportEmail = 'ptest04@myrte.local';
@@ -66,6 +67,7 @@ test.describe('personal data export', () => {
       return ready;
     });
 
+    await localDatabaseReady(page);
     await page.evaluate(async () => {
       let currentUserId: string | null = null;
       for (let i = 0; i < localStorage.length; i += 1) {

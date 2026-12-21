@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -30,6 +31,7 @@ test.describe('offline safety', () => {
     await page.goto('/semaine');
 
     const sessionId = '11111111-7777-4777-8777-111111111111';
+    await localDatabaseReady(page);
     await page.evaluate(
       async ({ sessionId }) => {
         let userId: string | null = null;
@@ -117,6 +119,7 @@ test.describe('offline safety', () => {
         'Activité conservée sur cet appareil. Elle sera envoyée au retour de la connexion.',
       );
 
+      await localDatabaseReady(page);
       const queued = await page.evaluate(async () => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');
@@ -146,6 +149,7 @@ test.describe('offline safety', () => {
         }),
       );
 
+      await localDatabaseReady(page);
       await page.evaluate(async () => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');

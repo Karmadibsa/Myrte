@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -28,6 +29,7 @@ test.describe('read-only confirmation of an ambiguous offline request', () => {
     await expect(page).not.toHaveURL(/\/connexion$/);
     await page.goto('/semaine');
 
+    await localDatabaseReady(page);
     await page.evaluate(
       async ({ mutationId, requestId, activityId }) => {
         let userId: string | null = null;
@@ -121,6 +123,7 @@ test.describe('read-only confirmation of an ambiguous offline request', () => {
         status.getByText('La même tentative est présente sur le serveur', { exact: false }),
       ).toBeVisible();
       expect(writes).toBe(0);
+      await localDatabaseReady(page);
       const local = await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');
@@ -138,6 +141,7 @@ test.describe('read-only confirmation of an ambiguous offline request', () => {
       expect(local).toBeTruthy();
       await expect(status.getByRole('button', { name: 'Retirer la saisie locale' })).toBeVisible();
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');

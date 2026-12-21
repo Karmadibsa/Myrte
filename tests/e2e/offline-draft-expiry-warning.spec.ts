@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
 const fixtureId = 'synthetic-expiring-personal-draft-warning';
 
 async function updateSyntheticDraft(page: Page, updatedAt: string | null) {
+  await localDatabaseReady(page);
   await page.evaluate(
     async ({ id, timestamp }) => {
       let userId: string | null = null;

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -12,6 +13,7 @@ async function login(page: Page) {
 }
 
 async function cacheExists(page: Page) {
+  await localDatabaseReady(page);
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open('myrte-local');
@@ -35,6 +37,7 @@ async function cacheExists(page: Page) {
 }
 
 async function cleanupQueuedKind(page: Page, kind: string) {
+  await localDatabaseReady(page);
   await page.evaluate(async (requestedKind) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open('myrte-local');

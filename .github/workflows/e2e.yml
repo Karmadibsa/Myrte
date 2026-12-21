@@ -1,10 +1,16 @@
 name: E2E
 
 # Tests navigateur (Playwright) sur une base Supabase locale synthétique.
-# Sur chaque PR vers dev (hors docs seuls), chaque nuit sur dev, et à la demande.
+# Sur chaque PR vers dev (hors docs seuls), sur dev après chaque fusion, et à la demande.
+# Le passage de nuit ne démarre que lorsque ce fichier est aussi sur main (règle de GitHub).
 # Ne pas le rendre obligatoire (protection de branche) avant 5 jours de passages stables (issue #91).
 on:
   pull_request:
+    branches: [dev]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  push:
     branches: [dev]
     paths-ignore:
       - 'docs/**'
@@ -62,11 +68,31 @@ jobs:
       - run: node scripts/check-e2e-env.mjs
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e:provision
+        id: comptes
+      # Tous les écrans, téléphone et ordinateur, clair et sombre : docs/development/QUALITE-INTERFACE.md
+      - name: Qualité de l'interface (accessibilité, zones à toucher, zoom, focus)
+        run: pnpm test:e2e:qualite
+      - name: Lighthouse (connexion et bienvenue)
+        if: ${{ !cancelled() && steps.comptes.outcome == 'success' }}
+        run: pnpm audit:lighthouse apps/web/node_modules/.qualite
+      - name: Captures de tous les écrans et rapports Lighthouse
+        if: ${{ !cancelled() && steps.comptes.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-ecrans
+          path: |
+            reports/qualite/captures
+            reports/qualite/lighthouse/*.html
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Playwright web
+        if: ${{ !cancelled() && steps.comptes.outcome == 'success' }}
         run: pnpm test:e2e --trace off
       - name: Playwright maquette (débordements sur téléphone)
+        if: ${{ !cancelled() && steps.comptes.outcome == 'success' }}
         run: pnpm test:e2e:prototype
       - name: Playwright admin
+        if: ${{ !cancelled() && steps.comptes.outcome == 'success' }}
         run: pnpm test:e2e:admin --trace off
       - name: Rapport en cas d'échec
         if: failure()

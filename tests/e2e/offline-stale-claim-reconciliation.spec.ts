@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -41,6 +42,7 @@ test.describe('stale in-flight request recovery is read-only', () => {
       return ready;
     });
 
+    await localDatabaseReady(page);
     await page.evaluate(
       async ({ mutationId, requestId, activityId }) => {
         let userId: string | null = null;
@@ -114,6 +116,7 @@ test.describe('stale in-flight request recovery is read-only', () => {
       await expect(panel.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
       expect(writes).toBe(0);
 
+      await localDatabaseReady(page);
       const recovered = await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');
@@ -143,6 +146,7 @@ test.describe('stale in-flight request recovery is read-only', () => {
       expect(recovered.uncertainServerOutcome).toBe(true);
       expect(recovered.payload.clientRequestId).toBe(requestId);
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open('myrte-local');

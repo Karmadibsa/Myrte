@@ -363,6 +363,8 @@
 }
 
 .web-foot a {
+  min-width: 44px; /* « CGU » et « Aide » : zone à toucher de 44 px */
+  text-align: center;
   font-size: 0.875rem;
   font-weight: 600;
 }

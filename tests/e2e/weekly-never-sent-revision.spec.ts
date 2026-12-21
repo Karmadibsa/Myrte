@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -35,6 +36,7 @@ test.describe('revision of a weekly review that never left this device', () => {
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(page.getByText('Brouillon de bilan enregistré sur cet appareil.')).toBeVisible();
 
+    await localDatabaseReady(page);
     const queueId = await page.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const req = indexedDB.open('myrte-local');
@@ -115,6 +117,7 @@ test.describe('revision of a weekly review that never left this device', () => {
         page.getByText('Bilan local mis à jour avant sa première synchronisation.'),
       ).toBeVisible();
 
+      await localDatabaseReady(page);
       const snapshot = await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');
@@ -143,6 +146,7 @@ test.describe('revision of a weekly review that never left this device', () => {
       expect(snapshot.uncertainServerOutcome).toBe(false);
       expect(serverWrites).toBe(0);
     } finally {
+      await localDatabaseReady(page);
       await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');

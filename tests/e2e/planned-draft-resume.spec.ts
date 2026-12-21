@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
 const marker = 'E2E — intention restaurée depuis IndexedDB';
 
 async function readLocal(page: Page) {
+  await localDatabaseReady(page);
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open('myrte-local');
@@ -49,6 +51,7 @@ async function readLocal(page: Page) {
 }
 
 async function cleanup(page: Page) {
+  await localDatabaseReady(page);
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open('myrte-local');

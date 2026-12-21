@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { localDatabaseReady } from './settle';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -66,6 +67,7 @@ test.describe('uncertain direct RPC must not rewrite an in-flight offline queue 
     const queueId = 'create_spontaneous_session:' + requestId;
     const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
 
+    await localDatabaseReady(page);
     await page.evaluate(
       async ({ id, posted: body, expiresAt: expiry }) => {
         let owner: string | null = null;
@@ -136,6 +138,7 @@ test.describe('uncertain direct RPC must not rewrite an in-flight offline queue 
       ).toBeVisible();
       await expect(rescue).toBeVisible();
 
+      await localDatabaseReady(page);
       const observed = await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');
@@ -166,6 +169,7 @@ test.describe('uncertain direct RPC must not rewrite an in-flight offline queue 
       expect(remoteWrites).toBe(1);
     } finally {
       // Only this synthetic test row may be removed by the test.
+      await localDatabaseReady(page);
       await page.evaluate(async (id) => {
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open('myrte-local');
