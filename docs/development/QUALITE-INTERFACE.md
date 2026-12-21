@@ -19,7 +19,7 @@ Ces contrôles tournent sur chaque PR vers `dev` et après chaque fusion (workfl
 
 Performance :
 
-- **Poids du premier chargement** (`scripts/check-bundle-budget.mjs`, workflow `CI`) : plafond de 270 Ko gzippés, scripts et styles compris. L'objectif du cahier des charges (§11.5) est 150 Ko de JavaScript ; on en est à 240. Le plafond ne doit que baisser.
+- **Poids du premier chargement** (`scripts/check-bundle-budget.mjs`, workflow `CI`) : plafond de 270 Ko gzippés, scripts et styles compris. L'objectif du cahier des charges (§11.5) est 150 Ko de JavaScript ; on en est à 240 environ (21/12/2026). Le plafond ne doit que baisser.
 - **Lighthouse** sur la connexion et la bienvenue, médiane de 3 passages : `pnpm audit:lighthouse <dist>`. Accessibilité 100 et bonnes pratiques 95 obligatoires. Performance visée 90, bloquante sous 70 seulement, car la vitesse dépend de la machine.
 
 ## Quand un contrôle échoue
