@@ -270,6 +270,15 @@ export async function respondChallenge(
   });
 }
 
+/** « Équipe contre équipe » : chacun choisit la sienne, une seule fois. */
+export async function chooseMyChallengeTeam(
+  client: SupabaseClient,
+  challengeId: string,
+  team: 1 | 2,
+) {
+  return client.rpc('choose_my_challenge_team', { p_challenge_id: challengeId, p_team: team });
+}
+
 export async function joinCommunityChallenge(client: SupabaseClient, challengeId: string) {
   return client.rpc('join_community_challenge', { p_challenge_id: challengeId });
 }
