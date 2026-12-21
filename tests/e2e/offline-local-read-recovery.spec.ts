@@ -65,7 +65,9 @@ test.describe('read-only recovery for local queue status', () => {
     await page.evaluate(() => {
       (window as unknown as { __myrteIdbFailOnce: boolean }).__myrteIdbFailOnce = false;
     });
-    await refreshButton.dispatchEvent('click').catch(() => undefined);
+    // Si la relecture automatique a déjà réussi, le bouton a disparu : ne pas l'attendre
+    // jusqu'à la fin du test, le résultat se vérifie juste après.
+    await refreshButton.dispatchEvent('click', undefined, { timeout: 1000 }).catch(() => undefined);
     await expect(status.getByText(/Impossible de vérifier les saisies conservées/)).toHaveCount(0);
     expect(replayRequests).toBe(0);
   });
