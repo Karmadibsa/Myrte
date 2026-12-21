@@ -75,6 +75,29 @@ export async function getAdminH1Classification(client: SupabaseClient) {
   return client.rpc('admin_h1_classification');
 }
 
+export type AdminMilestoneState = 'received' | 'open' | 'missed' | 'upcoming' | 'not_planned';
+
+/** État des questionnaires par participant (migration 0136) : aucune réponse, aucune activité. */
+export type AdminParticipantFollowup = {
+  as_of: string;
+  participants: Array<{
+    participant_code: string;
+    j1: string;
+    /** 1 le jour de J1 ; 0 ou moins avant le premier lundi. */
+    study_day: number;
+    milestones: Array<{
+      key: 'J0' | 'J14' | 'J28' | 'J42';
+      state: AdminMilestoneState;
+      opens_on: string;
+      closes_on: string;
+    }>;
+  }>;
+};
+
+export async function getAdminParticipantFollowup(client: SupabaseClient) {
+  return client.rpc('admin_participant_followup');
+}
+
 export type AdminH2Mechanism = {
   key: 'circle' | 'support' | 'outings' | 'challenges' | 'community';
   label: string;

@@ -170,7 +170,7 @@ export function BodyMetricsPanel({ onChange }: { onChange?: (s: BodyMetricsState
       <h3>Retirer mon consentement</h3>
       {confirmWithdraw ? (
         <p>
-          Toutes tes mesures seront supprimées, sans retour possible.{' '}
+          Toutes vos mesures seront supprimées, sans retour possible.{' '}
           <button
             type="button"
             disabled={busy}
