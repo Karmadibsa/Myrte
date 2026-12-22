@@ -54,28 +54,28 @@ function Shell() {
           Aller au contenu principal
         </a>
         <header className="web-top m-scroll-settle">
-          <div className="web-top-row">
-            <Link to="/accueil" className="web-brand">
-              <MyrteFlower size={30} />
-              <span>Myrte</span>
-            </Link>
-            <div className="web-top-actions">
-              {user ? (
-                <button
-                  type="button"
-                  className="web-bug-btn"
-                  onClick={() => {
-                    setPickedPath(null);
-                    setPicking(true);
-                  }}
-                >
-                  <BugIcon className="ic" size={16} />
-                  Bug ou idée ?
-                </button>
-              ) : null}
-            </div>
-          </div>
+          {/* Une fois connecté, on sait où l'on est : le logo seul, et rien du tout sur téléphone
+              quand les pages de la rubrique prennent sa place. */}
+          <Link to="/accueil" className="web-brand" aria-label="Myrte, accueil">
+            <MyrteFlower size={30} />
+            {user ? null : <span>Myrte</span>}
+          </Link>
           {focused || arriving ? null : <AppNavigation />}
+          {user ? (
+            <button
+              type="button"
+              className="web-bug-btn"
+              aria-label="Bug ou idée ?"
+              onClick={() => {
+                setPickedPath(null);
+                setPicking(true);
+              }}
+            >
+              <BugIcon className="ic" size={16} />
+              <span className="web-bug-long">Bug ou idée ?</span>
+              <span className="web-bug-short">Idée ?</span>
+            </button>
+          ) : null}
         </header>
         {picking ? (
           <ElementPicker

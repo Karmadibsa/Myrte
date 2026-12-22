@@ -713,10 +713,6 @@ body {
     gap: 12px;
   }
 
-  .web-top-row {
-    padding-block: 2px;
-  }
-
   .web-subnav ul {
     padding-block: 2px;
     scroll-snap-type: x proximity;

@@ -15,44 +15,38 @@
   position: sticky;
   top: 0;
   z-index: 20;
+  /* Une seule ligne : logo, rubriques, « Bug ou idée ? ». Les pages de la rubrique suivent. */
+  --top-inset: max(20px, calc(50% - 460px));
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding-inline: var(--top-inset);
   background: color-mix(in srgb, var(--card, #fff) 82%, transparent);
   -webkit-backdrop-filter: saturate(1.6) blur(18px);
   backdrop-filter: saturate(1.6) blur(18px);
   border-bottom: 1px solid var(--line, var(--web-line));
 }
 
-.web-top-row {
-  max-width: 960px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 6px 20px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
 .web-brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
   color: var(--ink, var(--web-ink));
   text-decoration: none;
   font-weight: 800;
   font-size: 1.1875rem;
   letter-spacing: -0.02em;
+  min-width: 44px;
+  min-height: 52px;
 }
 
-.web-top-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.web-bug-short {
+  display: none;
 }
 
 .web-bug-btn {
+  grid-column: 3;
+  grid-row: 1;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -115,17 +109,10 @@
   flex: none;
 }
 
-/* Ordinateur : onglets alignés dans l'en-tête, à droite de la marque. */
+/* Ordinateur : onglets alignés dans l'en-tête, à droite du logo. */
 @media (min-width: 720px) {
-  .web-top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .web-nav {
-    max-width: 960px;
-    width: 100%;
-    margin: 0 auto;
-    padding: 0 12px;
+    align-self: stretch;
   }
 
   .web-nav ul {
@@ -135,7 +122,8 @@
 
   .web-nav a {
     position: relative;
-    padding: 0 14px;
+    min-height: 56px;
+    padding: 0 12px;
     border-radius: 10px 10px 0 0;
     font-size: 0.9375rem;
   }
@@ -143,8 +131,8 @@
   /* Le trait sous l'onglet actif glisse d'un onglet à l'autre (transition de vue). */
   .web-nav-pill {
     position: absolute;
-    left: 14px;
-    right: 14px;
+    left: 12px;
+    right: 12px;
     bottom: -1px;
     height: 3px;
     border-radius: 3px 3px 0 0;
@@ -247,27 +235,63 @@
     transition: transform var(--m-dur-base) var(--m-ease-out);
   }
 
-  .web-top-row {
-    padding: 4px 16px;
+  /* Une seule ligne ici aussi : les pages de la rubrique, ou le logo quand il n'y en a pas. */
+  .web-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 48px;
+    padding-inline: 0 6px;
   }
 
+  .web-brand {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    min-height: 48px;
+    margin-left: 16px;
+  }
+
+  .web-top:has(.web-subnav) .web-brand {
+    display: none;
+  }
+
+  /* Même forme que les onglets du bas : l'icône, puis un mot. */
   .web-bug-btn {
-    padding: 0 12px;
+    grid-column: 2;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    font-size: 0.6875rem;
+    line-height: 1.15;
+  }
+}
+
+/* Petite largeur : « Idée ? » à côté de l'insecte dit la même chose. */
+@media (max-width: 859px) {
+  .web-bug-long {
+    display: none;
+  }
+
+  .web-bug-short {
+    display: inline;
   }
 }
 
 /* ---------- Pages de la rubrique ---------- */
 .web-subnav {
+  grid-column: 1 / -1;
   min-width: 0;
-  border-top: 1px solid var(--line, var(--web-line));
-  background: var(--bg, var(--web-bg));
+  margin-inline: -20px;
 }
 
 .web-subnav ul {
   position: relative;
   max-width: 960px;
   margin: 0 auto;
-  padding: 8px 20px;
+  padding: 6px 20px;
   display: flex;
   gap: 6px;
   overflow-x: auto;
@@ -345,6 +369,12 @@
 }
 
 @media (max-width: 719px) {
+  .web-subnav {
+    grid-column: 1;
+    grid-row: 1;
+    margin-inline: 0;
+  }
+
   .web-subnav ul {
     padding: 4px 16px;
   }

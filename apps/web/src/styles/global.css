@@ -474,40 +474,6 @@ main#main-content:not(.web-main) {
 }
 
 /* --- V2 Web: Header feedback button, Plan B, Sankey, Circle & Bug/Idea Modal --- */
-.web-top-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.web-bug-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--soft, var(--web-soft));
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 650;
-  cursor: pointer;
-  transition:
-    background-color var(--m-dur-fast) var(--m-ease-standard),
-    color var(--m-dur-fast) var(--m-ease-standard);
-}
-
-.web-bug-btn:hover {
-  background: var(--dim, var(--web-off));
-  color: var(--ink, var(--web-ink));
-}
-
-.web-bug-btn .ic {
-  color: var(--flag, #f08a24);
-}
-
 .pill {
   min-height: 44px;
   padding: 0.45rem 0.9rem;
