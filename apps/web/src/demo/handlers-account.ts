@@ -116,6 +116,9 @@ function exportData(world: World) {
     ),
     custom_tags: mine(world.tags),
     feedback_reports: mine(world.feedback),
+    routine_slots: mine(world.routine),
+    routine_events: [],
+    weekly_contracts: mine(world.week_choices),
     session_result_reasons: world.reasons,
     planning_event_reasons: [],
     session_adaptations: Object.entries(world.adaptations).map(([session_id, row]) => ({

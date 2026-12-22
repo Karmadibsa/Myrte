@@ -197,6 +197,32 @@ describe('chaque jour de la semaine', () => {
 });
 
 describe('parcours', () => {
+  it('remplit la semaine suivante, suit un changement et ne refait pas une séance retirée', async () => {
+    const world = seedWorld('axel');
+    const { call } = open(world);
+    const week = addDays(monday(today()), 14);
+    const rows = async () =>
+      requireWeekSessions(await call('get_week_sessions', { p_week_start: week }));
+    await call('get_my_week_contract', { p_week_start: week });
+    expect(await rows()).toHaveLength(world.routine.length);
+    const slot = world.routine[0]!;
+    await call('save_my_routine_slot', {
+      p_id: slot.id,
+      p_activity_type_id: slot.activity_type_id,
+      p_weekday: 7,
+      p_moment: 'morning',
+    });
+    const moved = (await rows()).filter((row) => row.planned_date === addDays(week, 6));
+    expect(moved.map((row) => row.planned_moment)).toContain('morning');
+    const removed = world.sessions.find((row) => row.planned_moment === 'morning')!;
+    await call('delete_planned_session', {
+      p_session_id: removed.id,
+      p_expected_updated_at: removed.updated_at,
+    });
+    await call('get_my_week_contract', { p_week_start: week });
+    expect((await rows()).some((row) => row.planned_moment === 'morning')).toBe(false);
+  });
+
   it('note une séance, refuse une version périmée et n’enregistre pas deux fois', async () => {
     const world = seedWorld('axel');
     const { call } = open(world);

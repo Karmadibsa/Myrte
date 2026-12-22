@@ -34,6 +34,19 @@ describe('session edit drafts', () => {
     expect(readSessionEditDraft(baseline)).toEqual(baseline);
   });
 
+  it('envoie le Plan B et le repère ensemble, et seulement si l’un des deux a été touché', () => {
+    const saved = { planned_moment: 'evening', plan_b_description: 'Marche' };
+    const dated = { ...baseline, planningPrecision: 'date' as const, plannedDate: '2026-10-15' };
+    expect(toUpdateSessionInput(dated, false, saved)).not.toHaveProperty('planBDescription');
+    expect(toUpdateSessionInput({ ...dated, planB: '' }, false, saved)).toMatchObject({
+      planBDescription: null,
+      plannedMoment: 'evening',
+    });
+    expect(
+      toUpdateSessionInput({ ...baseline, plannedMoment: 'midday' }, false, saved),
+    ).toMatchObject({ planBDescription: 'Marche', plannedMoment: null });
+  });
+
   it('uses only relevant fields for week/date/datetime and never sends reasons without a planning change', () => {
     const unchanged = toUpdateSessionInput(baseline, false);
     expect(unchanged.planningPrecision).toBe('week');
