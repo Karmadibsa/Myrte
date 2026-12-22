@@ -1480,3 +1480,26 @@ img.ak-initial {
 .ak-text code {
   overflow-wrap: anywhere;
 }
+
+/* Volet discret : un chevron dit qu'il s'ouvre. */
+#main-content .ak-draft > summary {
+  gap: 8px;
+  list-style: none;
+}
+
+.ak-draft > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ak-draft > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.ak-draft[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}

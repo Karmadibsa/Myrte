@@ -31,7 +31,7 @@ export function FriendGoals({ ownerId }: { ownerId: string }) {
       <h2 id="friend-goals-title" className="h3">
         Ses objectifs
       </h2>
-      <ul>
+      <ul className="ak-friends">
         {data.map((goal) => (
           <li key={goal.id}>
             <strong>{goal.title}</strong> · {figures(goal)}

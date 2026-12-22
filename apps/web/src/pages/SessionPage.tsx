@@ -173,7 +173,7 @@ function didMoreThanPlanned(input: RecordSessionResultInput, planned: Planned): 
 
 function moreThanPlannedHint(planned: Planned): string {
   const target = [
-    planned.planned_duration_minutes ? `${planned.planned_duration_minutes} min` : null,
+    planned.planned_duration_minutes ? `${planned.planned_duration_minutes}\u00a0min` : null,
     distanceLabel(planned.planned_distance_meters ?? null),
   ].filter(Boolean);
   return target.length > 0
@@ -1283,7 +1283,7 @@ function AccountSessionPage() {
                 ? formatPlannedWeek(detail.planned_week_start)
                 : 'sans date précise'}
             {!isDoneResult(detail.result_status) && detail.planned_duration_minutes !== null
-              ? `, ${detail.planned_duration_minutes} min`
+              ? `, ${detail.planned_duration_minutes}\u00a0min`
               : ''}
             {!isDoneResult(detail.result_status) && plannedDistance ? `, ${plannedDistance}` : ''}.
             {detail.was_moved ? ' Déplacée ou replanifiée avant son résultat.' : ''}
@@ -1332,7 +1332,9 @@ function AccountSessionPage() {
           {activityLabel ? <strong>{activityLabel}</strong> : null}
           {activityLabel ? ' · ' : ''}
           {formatPlanned(session.planned_date, session.planned_time)}
-          {session.planned_duration_minutes ? ` · ${session.planned_duration_minutes} min` : ''}
+          {session.planned_duration_minutes
+            ? ` · ${session.planned_duration_minutes}\u00a0min`
+            : ''}
         </p>
       </header>
       {quickShown && !planBFocused && !chosen ? (

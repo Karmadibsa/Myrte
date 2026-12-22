@@ -775,13 +775,13 @@ body {
 
 /* Barre de retour des pages de réglages. */
 .web-back a {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 2px;
   min-height: 44px;
   max-width: 960px;
   margin: 0 auto;
-  padding: 0 16px 0 12px;
+  padding: 0 20px;
   width: 100%;
   color: var(--now-line, var(--web-now-line));
   font-weight: 700;

@@ -35,12 +35,12 @@ test.describe('private session history unavailable versus empty', () => {
     await page.goto('/suivi/historique');
 
     await expect(page.getByRole('heading', { name: 'Historique' })).toBeVisible();
-    await expect(page.getByText(/L’historique n’a pas pu être vérifié/)).toBeVisible();
+    await expect(page.getByText('Vos séances ne sont pas perdues.')).toBeVisible();
     await expect(page.getByText('Aucune séance enregistrée.')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Réessayer le chargement' }).click();
     await expect(page.getByText('Aucune séance enregistrée.')).toBeVisible();
-    await expect(page.getByText(/L’historique n’a pas pu être vérifié/)).toHaveCount(0);
+    await expect(page.getByText('Vos séances ne sont pas perdues.')).toHaveCount(0);
     expect(calls).toBe(2);
   });
 });
