@@ -136,16 +136,13 @@ test('missions 2 à 8 : chaque action de la vraie application est reconnue', asy
   await signIn(page);
   await succeed(page, 7);
 
-  await frame.getByRole('button', { name: 'Bug ou idée ?' }).click();
-  await frame.getByRole('heading', { level: 1 }).click();
-  await frame.getByText('Une idée', { exact: true }).click();
-  await frame.getByLabel('Titre court').fill('Essai');
-  await frame.getByLabel(/Qu’avez-vous remarqué/).fill('Un message de test');
-  await frame.getByRole('button', { name: 'Voir l’aperçu' }).click();
-  await frame.getByRole('button', { name: /^Envoyer/ }).click();
+  await page.getByRole('button', { name: /Laisser un retour/ }).click();
+  await page.getByRole('button', { name: 'Pas d’élément précis' }).click();
+  await page.getByLabel('Votre retour').fill('Un message de test');
+  await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
   await succeed(page, 8);
   expect(JSON.parse(sent)).toMatchObject({
-    kind: 'feedback',
-    record: { feedback_type: 'idea', title: 'Essai', description: 'Un message de test' },
+    kind: 'quick',
+    record: { kind: 'quick', message: 'Un message de test' },
   });
 });

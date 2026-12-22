@@ -60,6 +60,12 @@ function Root(): JSX.Element {
     }
     emit('install.completed');
   }, [phone, emit]);
+  /* L'onglet « Retour » (public/quick-feedback.js) signale chaque envoi : mission « signaler ». */
+  useEffect(() => {
+    const onSent = (): void => emit('feedback.sent');
+    window.addEventListener('myrte:quick-feedback-sent', onSent);
+    return () => window.removeEventListener('myrte:quick-feedback-sent', onSent);
+  }, [emit]);
   useEffect(() => {
     document.documentElement.dataset.theme = ui.theme;
     document.documentElement.style.colorScheme = ui.theme;

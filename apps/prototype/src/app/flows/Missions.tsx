@@ -79,7 +79,7 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'feedback',
     title: 'Signale un bug ou une idée, même petite.',
-    hint: 'Le bouton orange en haut.',
+    hint: 'L’onglet « Retour » sur le bord droit de l’écran.',
     done: (e) => e === 'feedback.sent',
   },
 ];

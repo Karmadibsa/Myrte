@@ -69,6 +69,7 @@ Les dates sont à l'heure de Paris. Un choix fait après minuit peut donc porter
 | D-48 | 22/12/2026 | Étude        | Quand le bilan J28 contredit la trace, pour H1               | Recommandation validée |
 | D-49 | 22/12/2026 | Étude        | Une sortie rejointe ne compte que pour H2                    | Recommandation validée |
 | D-50 | 22/12/2026 | Interface    | Le logo seul en haut des écrans, sans le nom                 | Axel                   |
+| D-55 | 22/12/2026 | Interface    | Retours des testeurs : onglet « Retour » en maquette         | Coordinateur           |
 
 ## Fiches
 
@@ -669,6 +670,18 @@ _22/12/2026 · Étude_
 - **Effet sur l'étude ou les données :** Aucun.
 - **Écart avec le Livrable 2 ou le CDC V2 :** Aucun.
 - **Trace :** demande d'Axel du 22/12/2026, `apps/web/src/app/router.tsx`
+
+### D-55 · Retours des testeurs : onglet « Retour » en maquette, rien dans la vraie app
+
+_22/12/2026 · Interface_
+
+- **Question :** Comment les testeurs signalent-ils un souci, sans bouton « Bug ou idée ? » en haut, et que reste-t-il aux vrais utilisateurs pour demander de l'aide ?
+- **Options :** Onglet de test seulement et mail dans Aide, idem avec un petit formulaire dans l'application, ou tout retirer.
+- **Choix :** Onglet « Retour » sur le bord droit, dans la maquette et les versions de test seulement (sélection de l'élément, page et écran notés tout seuls, envois à la suite). La vraie application n'a plus de bouton : l'Aide donne le mail de contact.
+- **Justification (coordinateur, non confirmée par Axel) :** Axel trouve l'ancien bouton « pas ouf » et veut qu'il ne serve qu'à la maquette et aux tests, sans bouton en haut sur téléphone. Axel n'a pas répondu à la carte : la recommandation a été suivie. À confirmer.
+- **Effet sur l'étude ou les données :** En ligne, un retour part par le formulaire Netlify (texte, page, élément, taille d'écran), sans capture. En local, il est écrit dans `.local-feedback/`. Les retours déjà reçus dans `feedback_reports` restent lisibles dans l'admin.
+- **Écart avec le Livrable 2 ou le CDC V2 :** Le CDC V2 §14 prévoit « Bug ou idée ? » dans l'application : il n'y est plus. À tracer pour le Livrable 3.
+- **Trace :** PR 197 et la PR qui suit, `apps/prototype/public/quick-feedback.js`
 
 ## Points ouverts
 
