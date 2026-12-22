@@ -41,6 +41,8 @@ import {
   saveUncertainSubmissionLocally,
 } from '../offline/network-fallback';
 import { isConfirmedOfflineReplay } from '../offline/replay-confirmation';
+import { ReplacePlanned } from '../session/ReplacePlanned';
+import type { WeekSessionRow } from '../week/week-read-state';
 
 type Activity = { id: string; label: string };
 
@@ -665,6 +667,47 @@ function AccountSpontaneousSessionPage() {
     }
   }
 
+  /** La saisie continue sur la fiche de la séance prévue, qui garde ses propres protections. */
+  async function replacePlannedSession(planned: WeekSessionRow) {
+    const owner = user?.id;
+    const token = authSession?.access_token;
+    if (
+      !owner ||
+      !token ||
+      !draftReady ||
+      busy ||
+      queued ||
+      localConflict ||
+      requestLockRef.current ||
+      fallbackInput ||
+      formDraft.potentiallySent
+    )
+      return;
+    requestLockRef.current = true;
+    setBusy(true);
+    try {
+      if (!(await sameSession(owner, token))) return;
+      if (!(await clearFinishedDraft(owner))) return;
+      if (!(await sameSession(owner, token))) return;
+      navigate(`/seances/${planned.id}`, {
+        state: {
+          intent: 'replace',
+          replacement: {
+            // Sans aucune saisie, l'activité proposée par défaut n'est pas un choix.
+            activityTypeId: editedRef.current ? formDraft.activityTypeId : '',
+            duration: formDraft.duration,
+            distance: formDraft.distance,
+            feeling: formDraft.feeling,
+          },
+          from: { to: '/semaine', label: 'Ma semaine' },
+        },
+      });
+    } finally {
+      requestLockRef.current = false;
+      if (currentUserRef.current === owner) setBusy(false);
+    }
+  }
+
   async function verifyOriginalReceipt() {
     if (!fallbackInput || !user?.id || busy || queued || requestLockRef.current) return;
     const owner = user.id;
@@ -902,6 +945,20 @@ function AccountSpontaneousSessionPage() {
 
       {!loading ? (
         <form className="ak-form" onSubmit={onSubmit} aria-busy={busy}>
+          {user && draftReady ? (
+            <ReplacePlanned
+              ownerId={user.id}
+              activities={activities}
+              disabled={
+                busy ||
+                queued ||
+                localConflict ||
+                Boolean(fallbackInput) ||
+                Boolean(formDraft.potentiallySent)
+              }
+              onReplace={(planned) => void replacePlannedSession(planned)}
+            />
+          ) : null}
           <div className="ak-pair">
             <label className="ak-wide">
               Activité{' '}
