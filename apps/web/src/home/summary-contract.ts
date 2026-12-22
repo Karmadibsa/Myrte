@@ -8,6 +8,7 @@ export type HomeSummary = {
     plan_b_description?: string | null;
     planned_date: string | null;
     planned_time: string | null;
+    planned_moment?: string | null;
     planned_week_start: string | null;
   }>;
   pending_results: Array<{

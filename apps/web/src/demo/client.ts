@@ -5,6 +5,7 @@
 import type { AuthChangeEvent, Session, SupabaseClient } from '@supabase/supabase-js';
 import { reactionCatalog, reasonCatalog } from './catalog';
 import { accountHandlers } from './handlers-account';
+import { routineHandlers } from './handlers-routine';
 import { sessionHandlers } from './handlers-sessions';
 import { socialHandlers } from './handlers-social';
 import { RpcError, type Args, type Handler } from './rpc';
@@ -16,6 +17,7 @@ type Result = { data: unknown; error: Failure | null; status: number; statusText
 
 export const handlers: Record<string, Handler> = {
   ...sessionHandlers,
+  ...routineHandlers,
   ...socialHandlers,
   ...accountHandlers,
 };
