@@ -1,5 +1,6 @@
 import { InlineNotice, LoadingState } from '@myrte/ui';
 import {
+  chooseMyChallengeTeam,
   getChallenge,
   inviteToChallenge,
   joinCommunityChallenge,
@@ -176,6 +177,34 @@ export function ChallengeDetail({
           onAccept={(target) => void run(respondChallenge(supabase, id, true, target))}
           onRefuse={() => void run(respondChallenge(supabase, id, false), onLeft)}
         />
+      ) : null}
+
+      {detail.format === 'team_vs_team' &&
+      mine?.status === 'accepted' &&
+      mine.team === null &&
+      !detail.cancelled ? (
+        <div className="ak-card">
+          <h2 className="h3" id="mon-equipe">
+            Quelle est votre équipe ?
+          </h2>
+          <p className="ak-fine">
+            Votre avancement compte dans la moyenne de votre équipe. Ce choix ne se change pas
+            ensuite.
+          </p>
+          <div className="ak-pair" role="group" aria-labelledby="mon-equipe">
+            {([1, 2] as const).map((team) => (
+              <button
+                key={team}
+                type="button"
+                className="btn soft"
+                disabled={busy}
+                onClick={() => void run(chooseMyChallengeTeam(supabase, id, team))}
+              >
+                Équipe {team}
+              </button>
+            ))}
+          </div>
+        </div>
       ) : null}
 
       {detail.participants && detail.participants.length > 0 ? (
