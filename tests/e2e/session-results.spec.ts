@@ -96,7 +96,9 @@ test.describe('planned session results', () => {
     // La réponse reste modifiable.
     await page.getByRole('button', { name: 'Changer de réponse' }).click();
     await expect(page.getByLabel('Annulée')).toBeChecked();
-    await expect(page.getByRole('radio')).toHaveCount(4);
+    await expect(page.getByRole('radio')).toHaveCount(6);
+    await expect(page.getByRole('radio', { name: /J’ai fait plus/ })).not.toBeChecked();
+    await expect(page.getByRole('radio', { name: /Repos choisi/ })).not.toBeChecked();
   });
 
   test('records an as-planned result without reasons', async ({ page }) => {
