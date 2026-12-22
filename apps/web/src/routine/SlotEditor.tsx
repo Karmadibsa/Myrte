@@ -3,6 +3,8 @@ import { DAY_MOMENTS, labelGroupOf } from '@myrte/domain';
 import type { CustomTagRow, RoutineSlot, SessionDetailsInput } from '@myrte/database';
 import { LabelPicker } from '../labels/LabelPicker';
 import { describeLabels, ELEVATION_ERROR, readLabels, type LabelsDraft } from '../labels/labels';
+import { DistanceField } from '../lib/DistanceField';
+import { distanceText, kmToMeters, metersToKm, unreadDistance } from '../lib/distance';
 import { CompanyPills, companyOptions } from '../session/CompanyPills';
 import { readSlotDraft, WEEKDAYS, type RoutineActivity, type SlotDraft } from './routine';
 
@@ -36,18 +38,24 @@ export function SlotEditor({
     setDraft((current) => ({ ...current, ...change }));
   };
 
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const unread = unreadDistance(event.currentTarget);
+    if (unread) {
+      setError(unread.validationMessage);
+      return;
+    }
     const read = readSlotDraft(draft);
     const details = readLabels(labels, group);
     setError(read.error ?? (details ? null : ELEVATION_ERROR));
     if (read.slot && details) onSave(read.slot, details);
   }
 
+  const plannedMeters = kmToMeters(draft.distance);
   const company = companyOptions.find((option) => option.id === draft.company)?.label;
   const details = [
     draft.duration && `${draft.duration} min`,
-    draft.distance && `${draft.distance} km`,
+    plannedMeters && distanceText(plannedMeters, activity?.label),
     company,
     describeLabels(labels, group, tags),
   ].filter(Boolean);
@@ -170,17 +178,13 @@ export function SlotEditor({
               onChange={(event) => patch({ duration: event.target.value })}
             />
           </div>
-          <div className="ak-field">
-            <label htmlFor="slot-distance">Distance (km)</label>
-            <input
-              id="slot-distance"
-              inputMode="decimal"
-              autoComplete="off"
-              maxLength={9}
-              value={draft.distance}
-              onChange={(event) => patch({ distance: event.target.value })}
-            />
-          </div>
+          <DistanceField
+            id="slot-distance"
+            label="Distance"
+            activityLabel={activity?.label}
+            value={String(plannedMeters ?? '')}
+            onChange={(meters) => patch({ distance: metersToKm(Number(meters) || null) })}
+          />
         </div>
 
         {activity ? (

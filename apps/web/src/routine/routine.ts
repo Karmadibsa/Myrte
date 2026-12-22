@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { dayMomentLabel, dayMomentSchema, type DayMoment } from '@myrte/domain';
 import type { Routine, RoutineSlot, SessionCompany, WeekContract } from '@myrte/database';
 import { hourLabel } from '../lib/format-planned';
-import { kmToMeters, metersToKm } from '../lib/distance';
+import { distanceText, kmToMeters, metersToKm } from '../lib/distance';
 
 export const WEEKDAYS = [
   { id: 1, short: 'Lun', label: 'Lundi' },
@@ -88,7 +88,9 @@ export function slotWhen(slot: Pick<RoutineSlot, 'weekday' | 'moment' | 'fixed_t
 export function slotMeasures(slot: RoutineSlot): string {
   return [
     slot.planned_duration_minutes ? `${slot.planned_duration_minutes} min` : '',
-    slot.planned_distance_meters ? `${metersToKm(slot.planned_distance_meters)} km` : '',
+    slot.planned_distance_meters
+      ? distanceText(slot.planned_distance_meters, slot.activity_label)
+      : '',
   ]
     .filter(Boolean)
     .join(' · ');
