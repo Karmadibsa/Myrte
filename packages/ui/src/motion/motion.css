@@ -317,11 +317,6 @@
 
 /* ---------- Transitions de vue (navigation) ---------- */
 /* Le contenu de la page se fond ; seuls les éléments nommés (onglet actif…) se déplacent. */
-/* Un geste pendant la transition atteint l'écran, il n'est pas avalé par l'image de transition. */
-::view-transition {
-  pointer-events: none;
-}
-
 ::view-transition-group(root) {
   animation-duration: var(--m-dur-page);
 }
