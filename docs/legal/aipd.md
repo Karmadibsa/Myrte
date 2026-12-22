@@ -21,7 +21,7 @@
 - **Mode social des séances (migration 0132) :** « seul / à deux / en groupe » est un choix facultatif de la personne, jamais déduit (ni GPS, ni lien automatique avec un contact). Il n'identifie aucun tiers, n'est visible que de son auteur, figure dans son export « Mes données » (ligne de séance) et n'est pas dans l'export chercheur (colonnes explicitement listées). Pas de donnée de santé supplémentaire.
 - **Dissociation compte / étude :** refuser ou quitter l'étude n'altère pas l'accès au compte applicatif.
 - **Ajustements de minimisation depuis le Livrable 2 :** mensurations non conservées, liste d'attente à durée courte, installation obligatoire sur téléphone, questionnaire d'arrivée accompagné, avis sans compte (décisions du 20/12/2026) : voir [`ajustements-minimisation-rgpd.md`](ajustements-minimisation-rgpd.md).
-- **Droits des personnes (art. 12–22) :** pages publiques `/mentions-legales`, `/confidentialite`, `/cgu`, export JSON intégré (« Mes données », art. 20), retrait d'étude indépendant de la suppression du compte.
+- **Droits des personnes (art. 12–22) :** pages publiques `/mentions-legales`, `/confidentialite`, `/cgu`, export JSON intégré (« Mes données », art. 20), retrait d'étude indépendant de la suppression du compte. Au retrait, la personne choisit de supprimer ses réponses ou de les laisser sous un code, sans textes libres ; sans choix, elles sont supprimées au bout de 30 jours (migrations 0111 et 0137).
 
 ## 3. Appréciation des risques et mesures de réduction
 
@@ -35,6 +35,7 @@
 | Fuite ou mauvaise utilisation de données de santé (poids)                             | Faible                 | Élevée           | Consentement explicite séparé (art. 9.2.a), privé par défaut, RLS propriétaire seul, purge en 1 clic, exclu de l'export de recherche sans consentement distinct, aucune comparaison entre amis (`TR-10`) | Faible (accès direct refusé, tests pgTAP 0123)                    |
 | Ré-identification indirecte dans les exports de recherche                             | Faible                 | Modérée          | Pseudonymisation (`P01..PNN`), table de correspondance isolée, diffusion agrégée uniquement dans le mémoire                                                                                              | Faible                                                            |
 | Fuite ou détournement de la liste d'attente (adresses e-mail, inscription d'un tiers) | Modérée                | Faible           | Schéma privé sans accès direct, adresses masquées dans l'admin, lien de désinscription dans le message, purge planifiée, plafond de la liste                                                             | Faible à modéré tant que l'adresse n'est pas confirmée par e-mail |
+| Vol ou perte de l'ordinateur qui contient les sauvegardes de la base                  | Faible                 | Élevée           | Copies chiffrées, hors du dépôt, 30 jours au plus, suppressions rejouées après une restauration                                                                                                          | Faible si la clé est conservée ailleurs que sur cet ordinateur    |
 
 ### Transferts hors Union européenne (vérifiés le 21/12/2026 sur les pages officielles)
 
@@ -60,5 +61,6 @@
 - [x] Texte du consentement `body-metrics-v1` validé par Axel (19/12/2026) et écran d'activation présent dans `apps/web`.
 - [x] Liste d'attente (`TR-09`) ajoutée au §1 et au §3, notice affichée sous le formulaire de la vitrine (résumé et version complète).
 - [ ] Archiver le DPA de Resend, déjà signé par Resend et téléchargeable depuis le compte, avant le premier envoi.
-- [ ] Vérifier en production que les trois purges sont planifiées : `select jobname from cron.job` montre `myrte-purge-waitlist`, `myrte-purge-study-withdrawals` et `myrte-purge-email-outbox`.
-- [ ] Coder ou planifier à la main la suppression après 12 mois d'inactivité et la suppression des données d'étude à l'échéance (voir la note du registre).
+- [ ] Vérifier en production que les cinq tâches sont planifiées : `select jobname from cron.job` montre `myrte-purge-waitlist`, `myrte-purge-study-withdrawals`, `myrte-purge-email-outbox`, `myrte-inactive-accounts` et `myrte-purge-expired-study`.
+- [x] Suppression automatique des comptes inactifs depuis 12 mois, avec avertissement, et des données d'étude à l'échéance (migration 0142, tests pgTAP, voir la note du registre).
+- [ ] Renseigner la date de soutenance dans `private.study_settings.defense_on` dès qu'elle est connue, et effacer à l'échéance les exports de recherche téléchargés.

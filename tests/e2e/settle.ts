@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * Attend la fin des animations d'entrée (apparitions en fondu) avant une mesure de contraste :
@@ -27,7 +27,24 @@ export async function settle(page: Page): Promise<void> {
  * sans les tables attendues.
  */
 export async function localDatabaseReady(page: Page): Promise<void> {
-  await page.waitForFunction(async () =>
-    (await indexedDB.databases()).some((db) => db.name === 'myrte-local' && (db.version ?? 0) > 1),
-  );
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<boolean>((resolve) => {
+            const request = indexedDB.open('myrte-local');
+            // Base absente : annuler sa création, c'est à l'appli de la faire.
+            request.onupgradeneeded = () => request.transaction?.abort();
+            request.onerror = () => resolve(false);
+            request.onsuccess = () => {
+              const db = request.result;
+              const names = db.objectStoreNames;
+              const ready = names.contains('drafts') && names.contains('mutations');
+              db.close();
+              resolve(ready);
+            };
+          }),
+      ),
+    )
+    .toBe(true);
 }

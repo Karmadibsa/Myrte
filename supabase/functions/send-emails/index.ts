@@ -21,7 +21,8 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
 type Claimed = {
   email_id: string;
   claim_token: string;
-  kind: 'circle_invite' | 'study_milestone' | 'feedback_admin' | 'waitlist_open';
+  kind:
+    'circle_invite' | 'study_milestone' | 'feedback_admin' | 'waitlist_open' | 'inactivity_warning';
   recipient: string | null;
   payload: Record<string, unknown>;
 };
@@ -68,6 +69,30 @@ function render(item: Claimed): { to: string; subject: string; html: string } | 
         p('Ton point d’étape de 4 minutes est disponible dans Myrte.') +
           p('Tu peux y répondre quand tu veux pendant la fenêtre ouverte. Aucune obligation.'),
         { href: `${appBaseUrl}/etude`, label: 'Ouvrir Myrte' },
+      ),
+    };
+  }
+  if (item.kind === 'inactivity_warning') {
+    const deleteOn = String(item.payload.delete_on ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deleteOn)) return null;
+    const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(
+      new Date(`${deleteOn}T00:00:00Z`),
+    );
+    return {
+      to: item.recipient,
+      subject: 'Ton compte Myrte sera bientôt supprimé',
+      html: layout(
+        p('Tu n’as pas ouvert Myrte depuis environ onze mois.') +
+          p(
+            `Nous ne gardons pas les comptes inactifs plus d’un an : le tien sera supprimé avec tes données à partir du <strong>${esc(date)}</strong>.`,
+          ) +
+          p(
+            'Pour le garder, ouvre simplement Myrte et connecte-toi avant cette date. Tu peux aussi y télécharger tes données. Sinon, tu n’as rien à faire.',
+          ) +
+          p(
+            'Si tu participes à l’étude, tes réponses restent sous un code, sans ton compte ni tes phrases libres, jusqu’à la date annoncée dans la notice.',
+          ),
+        { href: appBaseUrl, label: 'Ouvrir Myrte' },
       ),
     };
   }
