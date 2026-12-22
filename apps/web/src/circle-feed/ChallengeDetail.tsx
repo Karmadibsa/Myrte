@@ -14,6 +14,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { socialErrorMessage } from '../lib/social-errors';
 import { BINGO, FORMAT_LABELS, periodLabel } from './challenge-labels';
+import { TeamBalance } from './TeamBalance';
 
 type Participant = {
   user_id: string;
@@ -191,7 +192,7 @@ export function ChallengeDetail({
             Quelle est votre équipe ?
           </h2>
           <p className="ak-fine">
-            Votre avancement compte dans la moyenne de votre équipe. Ce choix ne se change pas
+            Votre avancement compte dans la moyenne de votre équipe. Vous ne pourrez pas en changer
             ensuite.
           </p>
           <div className="ak-pair" role="group" aria-labelledby="mon-equipe">
@@ -285,6 +286,18 @@ export function ChallengeDetail({
           value={mine.pct ?? 0}
           busy={busy}
           onSave={(pct) => void run(setChallengeCapProgress(supabase, id, pct))}
+        />
+      ) : null}
+
+      {detail.format === 'team_vs_team' && detail.is_creator && !detail.cancelled ? (
+        <TeamBalance
+          challengeId={id}
+          startsOn={detail.starts_on}
+          members={detail.participants ?? []}
+          onDone={async () => {
+            onChanged();
+            await load();
+          }}
         />
       ) : null}
 

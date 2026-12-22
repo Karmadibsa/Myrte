@@ -32,7 +32,7 @@ test.describe('défis et sorties du Cercle', () => {
 
     await page.getByRole('button', { name: 'Défis', exact: true }).click();
     // La liste n'affiche que les cinq premiers défis.
-    const more = page.getByRole('button', { name: /^Voir les \d+ autres défis$/ });
+    const more = page.getByRole('button', { name: /^Voir (l’autre défi|les \d+ autres défis)$/ });
     const row = page.getByRole('button', { name: new RegExp(title) });
     await expect(row.or(more).first()).toBeVisible();
     if (!(await row.isVisible())) await more.click();
@@ -69,7 +69,7 @@ test.describe('défis et sorties du Cercle', () => {
     await page.getByRole('button', { name: 'Arrêter le défi pour tout le monde' }).click();
     await page.getByRole('button', { name: 'Annuler' }).click();
     expect(stops).toHaveLength(0);
-    const more = page.getByRole('button', { name: /^Voir les \d+ autres défis$/ });
+    const more = page.getByRole('button', { name: /^Voir (l’autre défi|les \d+ autres défis)$/ });
     const row = page.getByRole('button', { name: new RegExp(title) });
     await expect(row.or(more).first()).toBeVisible();
     if (!(await row.isVisible())) await more.click();
@@ -89,7 +89,9 @@ test.describe('défis et sorties du Cercle', () => {
     await expect(page.getByLabel(/^Ouverte à tous les membres/)).not.toBeChecked();
     await submit.click();
     await expect(page.getByRole('radio', { name: 'Sorties' })).toBeVisible();
-    const more = page.getByRole('button', { name: /^Voir les \d+ autres sorties$/ });
+    const more = page.getByRole('button', {
+      name: /^Voir (l’autre sortie|les \d+ autres sorties)$/,
+    });
     const row = page.getByText(title, { exact: true });
     await expect(row.or(more).first()).toBeVisible();
     if (!(await row.isVisible())) await more.click();

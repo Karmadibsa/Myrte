@@ -775,13 +775,13 @@ body {
 
 /* Barre de retour des pages de réglages. */
 .web-back a {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 2px;
   min-height: 44px;
   max-width: 960px;
   margin: 0 auto;
-  padding: 0 16px 0 12px;
+  padding: 0 20px;
   width: 100%;
   color: var(--now-line, var(--web-now-line));
   font-weight: 700;
@@ -1116,8 +1116,7 @@ body {
 }
 .company-pills > span {
   flex-basis: 100%;
-  font-size: 0.875rem;
-  color: var(--web-muted, #52525b);
+  font-weight: 700;
 }
 #main-content .company-pill {
   min-height: 44px;
@@ -1130,9 +1129,13 @@ body {
   font-weight: 600;
 }
 #main-content .company-pill[aria-pressed='true'] {
-  background: var(--now, var(--web-now));
   border-color: transparent;
-  color: var(--on-now, #fff);
+  background: var(--now-wash);
+  color: var(--now-line);
+}
+.company-pill[aria-pressed='true']::before {
+  content: '✓' / '';
+  margin-right: 6px;
 }
 
 /* Mes activités : les mesures suivies restent sur la ligne, sans tiret orphelin. */

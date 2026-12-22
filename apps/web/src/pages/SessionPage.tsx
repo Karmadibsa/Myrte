@@ -23,7 +23,7 @@ function originOf(state: unknown): { to: string; label: string } {
     typeof from.label === 'string'
   )
     return { to: from.to, label: from.label };
-  return { to: '/suivi/historique', label: 'l’historique' };
+  return { to: '/suivi/historique', label: 'Historique' };
 }
 
 type Intent = 'done' | 'planb' | 'replace' | null;
@@ -51,6 +51,7 @@ import {
 } from '@myrte/domain';
 import { CompanyPills } from '../session/CompanyPills';
 import { replacementOf, replacementPatch } from '../session/replace-planned';
+import { SessionAudience } from '../session/SessionAudience';
 import { SessionHelpLinks } from '../session/SessionHelpLinks';
 import { todayInZone } from '../trends/weekly-bars';
 import { SessionLabels } from '../labels/SessionLabels';
@@ -173,7 +174,7 @@ function didMoreThanPlanned(input: RecordSessionResultInput, planned: Planned): 
 
 function moreThanPlannedHint(planned: Planned, activityLabel?: string | null): string {
   const target = [
-    planned.planned_duration_minutes ? `${planned.planned_duration_minutes} min` : null,
+    planned.planned_duration_minutes ? `${planned.planned_duration_minutes}\u00a0min` : null,
     distanceLabel(planned.planned_distance_meters ?? null, activityLabel),
   ].filter(Boolean);
   return target.length > 0
@@ -1284,6 +1285,7 @@ function AccountSessionPage() {
               onChoose={(company) => void chooseCompany(detail.session_id, company)}
             />
             {companyError ? <p role="alert">{companyError}</p> : null}
+            <SessionAudience sessionId={session.id} />
           </>
         ) : null}
         {planned ? (
@@ -1295,7 +1297,7 @@ function AccountSessionPage() {
                 ? formatPlannedWeek(detail.planned_week_start)
                 : 'sans date précise'}
             {!isDoneResult(detail.result_status) && detail.planned_duration_minutes !== null
-              ? `, ${detail.planned_duration_minutes} min`
+              ? `, ${detail.planned_duration_minutes}\u00a0min`
               : ''}
             {!isDoneResult(detail.result_status) && plannedDistance ? `, ${plannedDistance}` : ''}.
             {detail.was_moved ? ' Déplacée ou replanifiée avant son résultat.' : ''}
@@ -1344,7 +1346,9 @@ function AccountSessionPage() {
           {activityLabel ? <strong>{activityLabel}</strong> : null}
           {activityLabel ? ' · ' : ''}
           {formatPlanned(session.planned_date, session.planned_time)}
-          {session.planned_duration_minutes ? ` · ${session.planned_duration_minutes} min` : ''}
+          {session.planned_duration_minutes
+            ? ` · ${session.planned_duration_minutes}\u00a0min`
+            : ''}
         </p>
       </header>
       {quickShown && !planBFocused && !chosen ? (
@@ -1824,6 +1828,7 @@ function AccountSessionPage() {
             </div>
           ) : null}
           <SessionLabels sessionId={session.id} />
+          <SessionAudience sessionId={session.id} />
           <SessionHelpLinks
             activityLabel={activityLabel ?? null}
             isToday={session.planned_date === todayInZone()}

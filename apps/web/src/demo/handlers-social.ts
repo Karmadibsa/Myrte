@@ -11,6 +11,7 @@ import {
   numberOrNull,
   text,
   textOrNull,
+  type Args,
   type Handler,
 } from './rpc';
 import { planOuting, unplanOuting } from './handlers-routine';
@@ -65,6 +66,16 @@ const mine = (world: World, row: Challenge) =>
   row.participants.find((participant) => participant.user_id === world.user_id);
 const active = (participant: Participant) =>
   participant.status === 'invited' || participant.status === 'accepted';
+
+/** Seule la personne qui a créé le défi propose des équipes (migration 0156). */
+const ownTeams = (world: World, args: Args): Challenge => {
+  const row = challenge(world, args.p_challenge_id);
+  if (row.creator !== world.user_id || row.format !== 'team_vs_team' || row.cancelled_at)
+    throw missing('challenge');
+  return row;
+};
+const teamIsOpen = (row: Challenge, item: Participant) =>
+  row.starts_on > today() || item.team === null || item.status === 'invited';
 
 /** Ce que la personne a vraiment fait dans la démo pendant le défi. */
 function actual(world: World, row: Challenge): number {
@@ -810,6 +821,49 @@ export const socialHandlers: Record<string, Handler> = {
     const me = mine(world, challenge(world, args.p_challenge_id));
     if (!me) throw missing('challenge');
     me.team = Number(args.p_team);
+    return true;
+  },
+  suggest_challenge_teams: (world, args) => {
+    const row = ownTeams(world, args);
+    const wish = text(args.p_affinity);
+    const people = row.participants.filter(active);
+    const cap = Math.ceil(people.length / 2);
+    const known = people.flatMap((item) => (item.target_value === null ? [] : [item.target_value]));
+    const load = (item: Participant) => item.target_value ?? (known.length ? mean(known) : 1);
+    const teams: Record<1 | 2, Participant[]> = { 1: [], 2: [] };
+    const total = (team: 1 | 2) => teams[team].reduce((sum, item) => sum + load(item), 0);
+    let ours: 1 | 2 | null = null;
+    const place = (item: Participant, team: 1 | 2) => {
+      teams[team].push(item);
+      if (item.user_id === world.user_id) ours = team;
+    };
+    for (const item of people) if (!teamIsOpen(row, item)) place(item, item.team === 2 ? 2 : 1);
+    const close = (item: Participant) =>
+      wish !== 'any' && world.people.some((who) => who.user_id === item.user_id && who.close);
+    const rank = (item: Participant) => (item.user_id === world.user_id ? 2 : close(item) ? 1 : 0);
+    return people
+      .filter((item) => teamIsOpen(row, item))
+      .sort((a, b) => rank(b) - rank(a) || load(b) - load(a))
+      .map((item) => {
+        const other = (team: 1 | 2): 1 | 2 => (team === 1 ? 2 : 1);
+        let team: 1 | 2 =
+          total(2) < total(1) || (total(2) === total(1) && teams[2].length < teams[1].length)
+            ? 2
+            : 1;
+        if (ours && close(item)) team = wish === 'with' ? ours : other(ours);
+        if (teams[team].length >= cap) team = other(team);
+        place(item, team);
+        return { user_id: item.user_id, team };
+      });
+  },
+  apply_challenge_teams: (world, args) => {
+    const row = ownTeams(world, args);
+    const teams = list(args.p_teams).map(Number);
+    const movable = list(args.p_user_ids).map((id) =>
+      row.participants.find((item) => item.user_id === id && active(item) && teamIsOpen(row, item)),
+    );
+    if (movable.some((item) => !item)) throw missing('team');
+    movable.forEach((item, index) => (item!.team = teams[index]!));
     return true;
   },
   join_community_challenge: (world, args) => {

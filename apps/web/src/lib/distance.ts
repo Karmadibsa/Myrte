@@ -22,8 +22,8 @@ export function readMeters(text: string): number | null | undefined {
 /** Distance à lire : « 1 500 m » en natation, « 7,5 km » ailleurs. */
 export function distanceText(meters: number, activityLabel?: string | null): string {
   return isSwimming(activityLabel)
-    ? `${meters.toLocaleString('fr-FR')} m`
-    : `${(meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
+    ? `${meters.toLocaleString('fr-FR')}\u00a0m`
+    : `${(meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}\u00a0km`;
 }
 
 /** Champ de distance illisible : son contenu n'est pas gardé, il faut le dire avant d'envoyer. */

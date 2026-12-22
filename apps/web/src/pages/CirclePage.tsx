@@ -1,8 +1,9 @@
-import { LoadingState, PlusIcon, StarIcon, useUndo } from '@myrte/ui';
+import { LoadingState, StarIcon, useUndo } from '@myrte/ui';
 import { Avatar } from '../social/Avatar';
 import { useCirclePhotos } from '../social/circle-photos';
 import { FindPeople } from '../social/FindPeople';
 import { MyCode } from '../social/MyCode';
+import { PersonRow, ShortList, type Reaction } from '../social/PersonRow';
 import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -31,10 +32,10 @@ import {
   setCloseFriend,
   type CloseFriendRequest,
 } from '@myrte/database';
-import type { SocialReactionKey } from '@myrte/domain';
 import { formatDayLabel, formatPlannedWeek, hourLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { distanceText } from '../lib/distance';
 import { socialErrorMessage } from '../lib/social-errors';
 import { normalizeFriendHandle, normalizeFriendInviteToken } from '../lib/friend-invite';
 import { appUrl } from '../lib/base-path';
@@ -79,7 +80,6 @@ const RESULT_LABEL: Record<string, string> = {
   completed_spontaneous: 'spontanée',
   cancelled: 'annulée',
 };
-type Reaction = { key: SocialReactionKey; label_fr: string };
 type SupportInbox = {
   support_request_id: string;
   requester_display_name: string;
@@ -100,6 +100,37 @@ type Encouragement = {
   reaction_key: string;
   created_at: string;
 };
+
+const FRIENDS_SHOWN = 5;
+const LINES_SHOWN = 3;
+
+function activityDetail(item: Activity) {
+  return [
+    item.was_cancelled
+      ? 'annulée'
+      : item.result_status
+        ? (RESULT_LABEL[item.result_status] ?? 'résultat enregistré')
+        : 'résultat non partagé',
+    item.duration_minutes !== null ? `${item.duration_minutes}\u00a0min` : null,
+    item.distance_meters !== null ? distanceText(item.distance_meters, item.activity_label) : null,
+    item.feeling_score !== null
+      ? `ressenti\u00a0${item.feeling_score > 0 ? '+' : ''}${item.feeling_score}`
+      : null,
+    item.was_moved ? 'déplacée auparavant' : null,
+    item.reason_labels.length > 0 ? `raisons : ${item.reason_labels.join(', ')}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function plannedDetail(session: PlannedSocialSession) {
+  const day = session.planned_date
+    ? formatDayLabel(session.planned_date)
+    : session.planned_week_start
+      ? formatPlannedWeek(session.planned_week_start)
+      : 'jour libre';
+  return session.planned_time ? `${day} à ${hourLabel(session.planned_time)}` : day;
+}
 
 function inviteTokenFromHash() {
   if (typeof window === 'undefined' || !window.location.hash.startsWith('#')) return '';
@@ -178,6 +209,8 @@ function AccountCircle({ userId }: { userId: string }) {
   const photos = useCirclePhotos();
   const [hiddenInviteIds, setHiddenInviteIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  // Après la première lecture, la page reste en place pendant une relecture.
+  const [loaded, setLoaded] = useState(false);
   const activeRef = useRef(false);
   const refreshVersionRef = useRef(0);
   // A state update is not synchronous; prevent double clicks before React renders.
@@ -227,7 +260,7 @@ function AccountCircle({ userId }: { userId: string }) {
         closeResult,
       ].find((result) => result.error);
       if (failed?.error) {
-        setError(publicErrorMessage(failed.error, 'social'));
+        setError(publicErrorMessage(failed.error, 'home'));
         return false;
       }
       // Never mix newly loaded records from B with partial/stale records
@@ -241,10 +274,11 @@ function AccountCircle({ userId }: { userId: string }) {
       setSentSupportRequests((sentSupportResult.data ?? []) as SentSupportRequest[]);
       setEncouragements((encouragementResult.data ?? []) as Encouragement[]);
       setActiveInvites((invitesResult.data ?? []) as typeof activeInvites);
+      setLoaded(true);
       return true;
     } catch (cause) {
       if (activeRef.current && version === refreshVersionRef.current)
-        setError(publicErrorMessage(cause, 'social'));
+        setError(publicErrorMessage(cause, 'home'));
       return false;
     } finally {
       if (activeRef.current && version === refreshVersionRef.current) setLoading(false);
@@ -304,7 +338,7 @@ function AccountCircle({ userId }: { userId: string }) {
       await refresh();
       // Réponse non confirmée : on ne prétend pas que rien n'a changé, la liste rechargée fait foi.
       if (settledFailed && activeRef.current)
-        setStatusMessage(
+        setActionError(
           'Le retrait ou le blocage n’a pas pu être confirmé. Vérifiez la liste ci-dessous.',
         );
     })();
@@ -422,7 +456,7 @@ function AccountCircle({ userId }: { userId: string }) {
       }
       setActiveInvites((result.data ?? []) as typeof activeInvites);
       setStatusMessage(
-        'Liste des invitations actualisée. Les codes déjà émis ne peuvent pas être réaffichés pour des raisons de sécurité.',
+        'Liste des invitations actualisée. Un code déjà envoyé ne peut pas être réaffiché.',
       );
     } catch (cause) {
       setActionError(publicErrorMessage(cause, 'social'));
@@ -509,25 +543,27 @@ function AccountCircle({ userId }: { userId: string }) {
         return next;
       });
     }
+    return succeeded;
   }
 
-  if (loading)
+  if (loading && !loaded)
     return (
-      <section aria-labelledby="circle-title">
-        <h1 id="circle-title">Cercle</h1>
+      <section className="ak-page" aria-labelledby="circle-title">
+        <h1 id="circle-title" className="h1">
+          Cercle
+        </h1>
         <LoadingState label="Chargement du Cercle…" />
       </section>
     );
   if (error)
     return (
-      <section aria-labelledby="circle-title">
-        <h1 id="circle-title">Cercle</h1>
+      <section className="ak-page" aria-labelledby="circle-title">
+        <h1 id="circle-title" className="h1">
+          Cercle
+        </h1>
         <p role="alert">{error}</p>
-        <p>
-          Les relations et les activités partagées n’ont pas pu être vérifiées. Aucune liste vide
-          n’est supposée.
-        </p>
-        <button type="button" disabled={busy} onClick={() => void refresh()}>
+        <p>Les relations et les activités partagées n’ont pas pu être vérifiées.</p>
+        <button type="button" className="btn soft" disabled={busy} onClick={() => void refresh()}>
           Réessayer le chargement
         </button>
       </section>
@@ -553,10 +589,59 @@ function AccountCircle({ userId }: { userId: string }) {
           : 'Vous restez simples amis.',
     );
   };
+  // Droit à l'erreur : la demande disparaît, le refus n'est envoyé qu'après 5 s.
+  const refuse = (id: string) => {
+    setHiddenInviteIds((ids) => [...ids, id]);
+    undo({
+      message: 'Demande refusée',
+      onUndo: () => setHiddenInviteIds((ids) => ids.filter((x) => x !== id)),
+      commit: async () => {
+        let failed: boolean;
+        try {
+          failed = Boolean((await respondFriendship(supabase, id, false)).error);
+        } catch {
+          failed = true;
+        }
+        if (!activeRef.current) return;
+        await refresh();
+        if (!activeRef.current) return;
+        if (failed) {
+          setHiddenInviteIds((ids) => ids.filter((x) => x !== id));
+          setActionError('Le refus a échoué : la demande reste en attente.');
+        } else {
+          setStatusMessage('Demande refusée.');
+        }
+      },
+    });
+  };
   // Les réponses à un Coup de mou n'ont de sens que si quelqu'un l'a demandé.
   const cheers = reactions.filter((reaction) => !reaction.key.startsWith('boost_'));
+  // À un Coup de mou, on répond d'abord par un mot qui allège ; « Bravo » n'y a pas de sens.
+  const answers = reactions.filter(
+    (reaction) => reaction.key === 'courage' || reaction.key.startsWith('boost_'),
+  );
   const reactionLabel = (key: string) =>
     reactions.find((reaction) => reaction.key === key)?.label_fr ?? key;
+  const friends = [...accepted].sort(
+    (a, b) =>
+      Number(b.is_close_friend) - Number(a.is_close_friend) ||
+      a.display_name.localeCompare(b.display_name, 'fr'),
+  );
+  const requests = incoming.filter(
+    (relationship) => !hiddenInviteIds.includes(relationship.friendship_id),
+  );
+  // Une demande sans réponse passe avant celles déjà traitées.
+  const waiting = (request: SupportInbox) => !request.response_reaction_key && !request.closed_at;
+  const inbox = [...supportInbox].sort((a, b) => Number(waiting(b)) - Number(waiting(a)));
+  const openSent = sentSupportRequests.filter((request) => !request.closed_at);
+  const closedSent = sentSupportRequests.filter((request) => request.closed_at);
+  const hasNews =
+    outgoing.length +
+      activity.length +
+      plannedSessions.length +
+      encouragements.length +
+      sentSupportRequests.length >
+    0;
   const quiet =
     sentSupportRequests.length +
       supportInbox.length +
@@ -585,7 +670,11 @@ function AccountCircle({ userId }: { userId: string }) {
           </Link>
         </aside>
       ) : null}
-      {statusMessage ? <p role="status">{statusMessage}</p> : null}
+      {statusMessage ? (
+        <p role="status" className="ak-saved">
+          {statusMessage}
+        </p>
+      ) : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
 
       {closeIncoming.map((relationship) => (
@@ -620,473 +709,427 @@ function AccountCircle({ userId }: { userId: string }) {
         </section>
       ))}
 
-      <div className="circle-grid">
-        <section className="circle-card" aria-labelledby="friends-title">
-          <h2 id="friends-title">Amis</h2>
-          {accepted.length === 0 ? (
-            <>
-              <p>Vous n’avez encore aucun ami dans Myrte.</p>
-              <p className="muted">
-                Un proche peut vous encourager, ou bouger avec vous. Il ne voit que ce que vous
-                partagez.
-              </p>
-              {addOpen ? null : (
-                <button type="button" className="btn now big" onClick={() => setAddOpen(true)}>
-                  Inviter un proche
-                </button>
-              )}
-            </>
-          ) : (
-            <ul className="ak-friends">
-              {accepted.map((relationship) => (
-                <li key={relationship.friendship_id}>
-                  <div className="ak-friend">
-                    <Link to={`/cercle/${relationship.friendship_id}`}>
-                      <Avatar
-                        name={relationship.display_name}
-                        photo={photos.get(relationship.other_user_id)}
-                      />
-                      {relationship.display_name}
-                    </Link>
-                    {relationship.is_close_friend || closeAsked(relationship) ? (
-                      <Link
-                        to={`/cercle/${relationship.friendship_id}`}
-                        className="ak-pill ak-close"
-                        aria-label={`${relationship.is_close_friend ? 'Ami proche' : 'Demande envoyée'} : gérer avec ${relationship.display_name}`}
-                      >
-                        {relationship.is_close_friend ? <StarIcon size={16} /> : null}
-                        {relationship.is_close_friend ? 'Ami proche' : 'Demande envoyée'}
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        className="ak-pill"
-                        aria-label={`Ami proche : proposer à ${relationship.display_name}`}
-                        disabled={busy}
-                        onClick={() => askClose(relationship, true)}
-                      >
-                        <PlusIcon size={16} />
-                        Ami proche
-                      </button>
-                    )}
-                  </div>
-                  <div
-                    className="ak-pills"
-                    role="group"
-                    aria-label={`Encourager ${relationship.display_name}`}
-                  >
-                    {cheers.map((reaction) => (
-                      <button
-                        key={reaction.key}
-                        type="button"
-                        className="ak-pill"
-                        disabled={busy}
-                        onClick={() =>
-                          void onEncouragement(relationship.other_user_id, reaction.key)
-                        }
-                      >
-                        {reaction.label_fr}
-                      </button>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <details
-          className="more-details circle-add"
-          open={addOpen}
-          onToggle={(event) => setAddOpen(event.currentTarget.open)}
-        >
-          <summary>Ajouter un ami</summary>
-          {addOpen ? (
-            <FindPeople
-              busy={busy}
-              onAdd={(person) =>
-                runAction(
-                  () => requestFoundFriendship(supabase, person.user_id),
-                  'Demande envoyée.',
-                )
-              }
-            />
-          ) : null}
-          <form className="circle-card" onSubmit={onFriendRequest} aria-busy={busy}>
-            <h2>Ajouter par identifiant exact</h2>
-            <label>
-              Identifiant exact{' '}
-              <input
-                name="socialHandle"
-                value={friendHandle}
-                onChange={(event) => setFriendHandle(event.target.value)}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                required
-                minLength={3}
-                maxLength={30}
-              />
-            </label>{' '}
-            <button type="submit" disabled={busy}>
-              Envoyer une demande
-            </button>
-          </form>
-          {myHandle ? <MyCode handle={myHandle} /> : null}
-          <section className="circle-card" aria-labelledby="private-invite-title">
-            <h2 id="private-invite-title">Invitation privée</h2>
-            <p>Le lien est privé, sert une seule fois et expire après 7 jours.</p>
-            <button type="button" disabled={busy} onClick={() => void onCreateInvite()}>
-              Créer une invitation privée
-            </button>{' '}
-            <button
-              type="button"
-              className="ak-pill"
-              disabled={busy}
-              onClick={() => void onRefreshInvites()}
-            >
-              Actualiser les invitations
-            </button>
-            {newInviteToken ? (
-              <div>
-                <p>
-                  <strong>Code temporaire :</strong> <code>{newInviteToken}</code>
-                </p>
-                <p>
-                  <strong>Lien :</strong>{' '}
-                  <code>{`${appUrl('/cercle')}#invite=${encodeURIComponent(newInviteToken)}`}</code>
-                </p>
-                <InviteByEmail token={newInviteToken} />
-              </div>
-            ) : null}
-            {activeInvites.length > 0 ? (
-              <ul>
-                {activeInvites
-                  .filter((invite) => !hiddenInviteIds.includes(invite.id))
-                  .map((invite) => (
-                    <li key={invite.id}>
-                      Invitation créée le {new Date(invite.created_at).toLocaleString('fr-FR')} —
-                      expire le {new Date(invite.expires_at).toLocaleString('fr-FR')}{' '}
-                      <button
-                        type="button"
-                        className="ak-pill"
-                        disabled={busy}
-                        onClick={() => {
-                          // Droit à l'erreur : l'invitation disparaît, la révocation n'est validée qu'après 5 s.
-                          setHiddenInviteIds((ids) => [...ids, invite.id]);
-                          undo({
-                            message: 'Invitation révoquée',
-                            onUndo: () =>
-                              setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id)),
-                            commit: async () => {
-                              // Indépendant de la page : la révocation part même si on a quitté le Cercle.
-                              let failed: boolean;
-                              try {
-                                const result = await revokeFriendInvite(supabase, invite.id);
-                                failed = Boolean(result.error);
-                              } catch {
-                                failed = true;
-                              }
-                              if (!activeRef.current) return;
-                              // On rafraîchit d'abord : refresh() efface les messages, le résultat s'affiche après.
-                              await refresh();
-                              if (!activeRef.current) return;
-                              if (failed) {
-                                setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id));
-                                setActionError(
-                                  'La révocation a échoué : l’invitation reste active. Réessayez.',
-                                );
-                              } else {
-                                setStatusMessage('Invitation révoquée.');
-                              }
-                            },
-                          });
-                        }}
-                      >
-                        Révoquer
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            ) : null}
-            <form onSubmit={onAcceptInvite}>
-              <label>
-                Code d’invitation{' '}
-                <input
-                  name="inviteToken"
-                  value={inviteToken}
-                  onChange={(event) => setInviteToken(event.target.value)}
-                  required
-                  minLength={64}
-                  maxLength={64}
-                  pattern="[0-9a-f]{64}"
-                />
-              </label>{' '}
-              <button type="submit" disabled={busy}>
-                Accepter l’invitation
-              </button>
-            </form>
-          </section>
-        </details>
-
-        {incoming.length > 0 ? (
-          <section aria-labelledby="incoming-title">
-            <h2 id="incoming-title">Demandes reçues</h2>
-            <ul>
-              {incoming
-                .filter((relationship) => !hiddenInviteIds.includes(relationship.friendship_id))
-                .map((relationship) => (
+      <div className="ak-cols circle-grid">
+        <div className="ak-col">
+          {requests.length > 0 ? (
+            <section aria-labelledby="incoming-title">
+              <h2 id="incoming-title">Demandes d’ami</h2>
+              <ul className="ak-friends">
+                {requests.map((relationship) => (
                   <li key={relationship.friendship_id}>
-                    {relationship.display_name}
-                    {relationship.social_handle ? ` (@${relationship.social_handle})` : ''}{' '}
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void runAction(
-                          () => respondFriendship(supabase, relationship.friendship_id, true),
-                          'Demande acceptée.',
-                        )
-                      }
-                    >
-                      Accepter
-                    </button>{' '}
-                    <button
-                      type="button"
-                      className="ak-pill"
-                      disabled={busy}
-                      onClick={() => {
-                        // Droit à l'erreur : la demande disparaît, le refus n'est envoyé qu'après 5 s.
-                        const id = relationship.friendship_id;
-                        setHiddenInviteIds((ids) => [...ids, id]);
-                        undo({
-                          message: 'Demande refusée',
-                          onUndo: () => setHiddenInviteIds((ids) => ids.filter((x) => x !== id)),
-                          commit: async () => {
-                            let failed: boolean;
-                            try {
-                              failed = Boolean(
-                                (await respondFriendship(supabase, id, false)).error,
-                              );
-                            } catch {
-                              failed = true;
-                            }
-                            if (!activeRef.current) return;
-                            await refresh();
-                            if (!activeRef.current) return;
-                            if (failed) {
-                              setHiddenInviteIds((ids) => ids.filter((x) => x !== id));
-                              setActionError('Le refus a échoué : la demande reste en attente.');
-                            } else {
-                              setStatusMessage('Demande refusée.');
-                            }
-                          },
-                        });
-                      }}
-                    >
-                      Refuser
-                    </button>
-                  </li>
-                ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {outgoing.length > 0 ? (
-          <section aria-labelledby="outgoing-title">
-            <h2 id="outgoing-title">Demandes envoyées</h2>
-            <ul>
-              {outgoing.map((relationship) => (
-                <li key={relationship.friendship_id}>{relationship.display_name} — en attente</li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {accepted.length > 0 ? (
-          <section aria-labelledby="support-title">
-            <h2 id="support-title">J’aurais bien besoin d’un encouragement</h2>
-            {supportEligible.length === 0 ? (
-              <p className="muted">
-                Possible avec un Ami proche qui accepte ces demandes. Aucun pour l’instant.
-              </p>
-            ) : (
-              <>
-                <fieldset>
-                  <legend>Destinataires</legend>
-                  {supportEligible.map((relationship) => (
-                    <label key={relationship.other_user_id} style={{ display: 'block' }}>
-                      <input
-                        type="checkbox"
-                        checked={selectedSupportRecipients.includes(relationship.other_user_id)}
-                        onChange={(event) =>
-                          toggleSupportRecipient(relationship.other_user_id, event.target.checked)
-                        }
-                      />{' '}
-                      {relationship.display_name}
-                    </label>
-                  ))}
-                </fieldset>
-                <button
-                  type="button"
-                  disabled={busy || selectedSupportRecipients.length === 0}
-                  onClick={() => void onSupportRequest()}
-                >
-                  Envoyer la demande
-                </button>
-              </>
-            )}
-          </section>
-        ) : null}
-
-        {sentSupportRequests.length > 0 ? (
-          <section aria-labelledby="sent-support-title">
-            <h2 id="sent-support-title">Mes demandes d’encouragement</h2>
-            <ul>
-              {sentSupportRequests.map((request) => (
-                <li key={request.support_request_id}>
-                  {new Date(request.created_at).toLocaleString('fr-FR')} — {request.responded_count}
-                  /{request.recipient_count} réponse{request.responded_count > 1 ? 's' : ''}
-                  {request.closed_at ? (
-                    <> — fermée</>
-                  ) : (
-                    <>
-                      {' '}
+                    <div className="ak-friend-who">
+                      <Avatar name={relationship.display_name} photo={undefined} />
+                      <span>
+                        <strong>{relationship.display_name}</strong>
+                        {relationship.social_handle ? (
+                          <small>@{relationship.social_handle}</small>
+                        ) : null}
+                      </span>
+                    </div>
+                    <div className="ak-after-actions">
                       <button
                         type="button"
-                        className="ak-pill"
+                        className="btn now"
                         disabled={busy}
                         onClick={() =>
                           void runAction(
-                            () => closeSupportRequest(supabase, request.support_request_id),
-                            'Demande fermée.',
+                            () => respondFriendship(supabase, relationship.friendship_id, true),
+                            'Demande acceptée.',
                           )
                         }
                       >
-                        Fermer la demande
+                        Accepter
                       </button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+                      <button
+                        type="button"
+                        className="btn soft"
+                        disabled={busy}
+                        onClick={() => refuse(relationship.friendship_id)}
+                      >
+                        Refuser
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
-        {supportInbox.length > 0 ? (
-          <section className="circle-card" aria-labelledby="support-inbox-title">
-            <h2 id="support-inbox-title">Demandes reçues</h2>
-            <ul>
-              {supportInbox.map((request) => (
-                <li key={request.support_request_id}>
-                  {request.requester_display_name} a demandé un encouragement.
-                  {request.response_reaction_key ? (
-                    ` Réponse : « ${reactionLabel(request.response_reaction_key)} »`
-                  ) : request.closed_at ? (
-                    ' Demande fermée.'
+          {inbox.length > 0 ? (
+            <section aria-labelledby="support-inbox-title">
+              <h2 id="support-inbox-title">Coups de mou</h2>
+              <ShortList
+                shown={Math.max(1, inbox.filter(waiting).length)}
+                noun={['demande', 'demandes']}
+                items={inbox.map((request) =>
+                  waiting(request) ? (
+                    <PersonRow
+                      key={request.support_request_id}
+                      name={request.requester_display_name}
+                      photo={undefined}
+                      title={`${request.requester_display_name} a demandé un encouragement.`}
+                      action="Répondre"
+                      cheers={answers}
+                      busy={busy}
+                      onCheer={(key) =>
+                        runAction(
+                          () => respondSupportRequest(supabase, request.support_request_id, key),
+                          'Réponse envoyée.',
+                        )
+                      }
+                    />
                   ) : (
-                    <div className="ak-pills">
-                      {reactions.map((reaction) => (
+                    <li key={request.support_request_id}>
+                      <p>
+                        {request.requester_display_name} a demandé un encouragement.
+                        {request.response_reaction_key
+                          ? ` Réponse : « ${reactionLabel(request.response_reaction_key)} »`
+                          : ' Demande fermée.'}
+                      </p>
+                    </li>
+                  ),
+                )}
+              />
+            </section>
+          ) : null}
+
+          <section aria-labelledby="friends-title">
+            <h2 id="friends-title">Amis</h2>
+            {friends.length === 0 ? (
+              <>
+                <p>Vous n’avez encore aucun ami dans Myrte.</p>
+                <p className="muted">
+                  Un proche peut vous encourager, ou bouger avec vous. Il ne voit que ce que vous
+                  partagez.
+                </p>
+                {addOpen ? null : (
+                  <button type="button" className="btn now big" onClick={() => setAddOpen(true)}>
+                    Inviter un proche
+                  </button>
+                )}
+              </>
+            ) : (
+              <ShortList
+                shown={FRIENDS_SHOWN}
+                noun={['ami', 'amis']}
+                items={friends.map((relationship) => (
+                  <PersonRow
+                    key={relationship.friendship_id}
+                    name={relationship.display_name}
+                    photo={photos.get(relationship.other_user_id)}
+                    to={`/cercle/${relationship.friendship_id}`}
+                    detail={
+                      relationship.is_close_friend ? (
+                        <>
+                          <StarIcon size={14} /> Ami proche
+                        </>
+                      ) : closeAsked(relationship) ? (
+                        'Ami proche : demande envoyée'
+                      ) : null
+                    }
+                    cheers={cheers}
+                    busy={busy}
+                    onCheer={(key) => onEncouragement(relationship.other_user_id, key)}
+                  />
+                ))}
+              />
+            )}
+          </section>
+
+          <details
+            className="more-details circle-add"
+            hidden={friends.length === 0 && !addOpen}
+            open={addOpen}
+            onToggle={(event) => setAddOpen(event.currentTarget.open)}
+          >
+            <summary>Ajouter un ami</summary>
+            {addOpen ? (
+              <FindPeople
+                busy={busy}
+                onAdd={(person) =>
+                  runAction(
+                    () => requestFoundFriendship(supabase, person.user_id),
+                    'Demande envoyée.',
+                  )
+                }
+              />
+            ) : null}
+            <form className="circle-card" onSubmit={onFriendRequest} aria-busy={busy}>
+              <h2>Ajouter par identifiant exact</h2>
+              <label>
+                Identifiant exact{' '}
+                <input
+                  name="socialHandle"
+                  value={friendHandle}
+                  onChange={(event) => setFriendHandle(event.target.value)}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  required
+                  minLength={3}
+                  maxLength={30}
+                />
+              </label>{' '}
+              <button type="submit" disabled={busy}>
+                Envoyer une demande
+              </button>
+            </form>
+            {myHandle ? <MyCode handle={myHandle} /> : null}
+            <section className="circle-card" aria-labelledby="private-invite-title">
+              <h2 id="private-invite-title">Invitation privée</h2>
+              <p>Le lien est privé, sert une seule fois et expire après 7 jours.</p>
+              <button type="button" disabled={busy} onClick={() => void onCreateInvite()}>
+                Créer une invitation privée
+              </button>{' '}
+              <button
+                type="button"
+                className="ak-pill"
+                disabled={busy}
+                onClick={() => void onRefreshInvites()}
+              >
+                Actualiser les invitations
+              </button>
+              {newInviteToken ? (
+                <div>
+                  <p>
+                    <strong>Code temporaire :</strong> <code>{newInviteToken}</code>
+                  </p>
+                  <p>
+                    <strong>Lien :</strong>{' '}
+                    <code>{`${appUrl('/cercle')}#invite=${encodeURIComponent(newInviteToken)}`}</code>
+                  </p>
+                  <InviteByEmail token={newInviteToken} />
+                </div>
+              ) : null}
+              {activeInvites.length > 0 ? (
+                <ul className="ak-friends">
+                  {activeInvites
+                    .filter((invite) => !hiddenInviteIds.includes(invite.id))
+                    .map((invite) => (
+                      <li key={invite.id}>
+                        Invitation valable jusqu’au{' '}
+                        {new Date(invite.expires_at).toLocaleDateString('fr-FR', {
+                          day: 'numeric',
+                          month: 'long',
+                        })}{' '}
                         <button
-                          key={reaction.key}
+                          type="button"
+                          className="ak-pill"
+                          disabled={busy}
+                          onClick={() => {
+                            // Droit à l'erreur : l'invitation disparaît, la révocation n'est validée qu'après 5 s.
+                            setHiddenInviteIds((ids) => [...ids, invite.id]);
+                            undo({
+                              message: 'Invitation révoquée',
+                              onUndo: () =>
+                                setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id)),
+                              commit: async () => {
+                                // Indépendant de la page : la révocation part même si on a quitté le Cercle.
+                                let failed: boolean;
+                                try {
+                                  const result = await revokeFriendInvite(supabase, invite.id);
+                                  failed = Boolean(result.error);
+                                } catch {
+                                  failed = true;
+                                }
+                                if (!activeRef.current) return;
+                                // On rafraîchit d'abord : refresh() efface les messages, le résultat s'affiche après.
+                                await refresh();
+                                if (!activeRef.current) return;
+                                if (failed) {
+                                  setHiddenInviteIds((ids) => ids.filter((id) => id !== invite.id));
+                                  setActionError(
+                                    'La révocation a échoué : l’invitation reste active. Réessayez.',
+                                  );
+                                } else {
+                                  setStatusMessage('Invitation révoquée.');
+                                }
+                              },
+                            });
+                          }}
+                        >
+                          Révoquer
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              ) : null}
+              <form onSubmit={onAcceptInvite}>
+                <label>
+                  Code d’invitation{' '}
+                  <input
+                    name="inviteToken"
+                    value={inviteToken}
+                    onChange={(event) => setInviteToken(event.target.value)}
+                    required
+                    minLength={64}
+                    maxLength={64}
+                    pattern="[0-9a-f]{64}"
+                  />
+                </label>{' '}
+                <button type="submit" disabled={busy}>
+                  Accepter l’invitation
+                </button>
+              </form>
+            </section>
+          </details>
+
+          {accepted.length > 0 ? (
+            <details className="more-details circle-ask">
+              <summary>Demander un encouragement</summary>
+              <div className="circle-card">
+                {supportEligible.length === 0 ? (
+                  <p className="muted">
+                    Vous pourrez le demander à un ami proche. Ouvrez la fiche d’un ami pour lui
+                    proposer de le devenir.
+                  </p>
+                ) : (
+                  <>
+                    <fieldset className="ak-picks">
+                      <legend>À qui le demander ?</legend>
+                      {supportEligible.map((relationship) => (
+                        <label key={relationship.other_user_id} className="ak-pick">
+                          <input
+                            type="checkbox"
+                            checked={selectedSupportRecipients.includes(relationship.other_user_id)}
+                            onChange={(event) =>
+                              toggleSupportRecipient(
+                                relationship.other_user_id,
+                                event.target.checked,
+                              )
+                            }
+                          />
+                          {relationship.display_name}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <button
+                      type="button"
+                      className="btn soft"
+                      disabled={busy || selectedSupportRecipients.length === 0}
+                      onClick={() => void onSupportRequest()}
+                    >
+                      Envoyer la demande
+                    </button>
+                  </>
+                )}
+              </div>
+            </details>
+          ) : null}
+        </div>
+        {hasNews ? (
+          <div className="ak-col">
+            {outgoing.length > 0 ? (
+              <section aria-labelledby="outgoing-title">
+                <h2 id="outgoing-title">Demandes envoyées</h2>
+                <ul className="ak-friends">
+                  {outgoing.map((relationship) => (
+                    <li key={relationship.friendship_id} className="ak-friend">
+                      <strong>{relationship.display_name}</strong>
+                      <span className="muted">en attente</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {activity.length > 0 ? (
+              <section aria-labelledby="activity-title">
+                <h2 id="activity-title">Ils ont bougé</h2>
+                <ShortList
+                  shown={LINES_SHOWN}
+                  noun={['activité', 'activités']}
+                  items={activity.map((item) => (
+                    <PersonRow
+                      key={item.session_id}
+                      name={item.owner_display_name}
+                      photo={photos.get(item.owner_user_id)}
+                      title={`${item.owner_display_name} · ${item.activity_label ?? 'Activité'}`}
+                      detail={activityDetail(item)}
+                      cheers={cheers}
+                      busy={busy}
+                      onCheer={(key) => onEncouragement(item.owner_user_id, key, item.session_id)}
+                    />
+                  ))}
+                />
+              </section>
+            ) : null}
+
+            {plannedSessions.length > 0 ? (
+              <section aria-labelledby="planned-circle-title">
+                <h2 id="planned-circle-title">C’est prévu</h2>
+                <ShortList
+                  shown={LINES_SHOWN}
+                  noun={['activité', 'activités']}
+                  items={plannedSessions.map((session) => (
+                    <PersonRow
+                      key={session.session_id}
+                      name={session.owner_display_name}
+                      photo={photos.get(session.owner_user_id)}
+                      title={`${session.owner_display_name} · ${session.activity_label ?? 'Activité'}`}
+                      detail={plannedDetail(session)}
+                    />
+                  ))}
+                />
+              </section>
+            ) : null}
+
+            {encouragements.length > 0 ? (
+              <section aria-labelledby="encouragement-inbox-title">
+                <h2 id="encouragement-inbox-title">Encouragements reçus</h2>
+                <ShortList
+                  shown={LINES_SHOWN}
+                  noun={['encouragement', 'encouragements']}
+                  items={encouragements.map((item) => (
+                    <li key={item.encouragement_id}>
+                      <p>
+                        <strong>{item.sender_display_name}</strong> : «{' '}
+                        {reactionLabel(item.reaction_key)} »
+                      </p>
+                    </li>
+                  ))}
+                />
+              </section>
+            ) : null}
+
+            {sentSupportRequests.length > 0 ? (
+              <section aria-labelledby="sent-support-title">
+                <h2 id="sent-support-title">Mes demandes d’encouragement</h2>
+                <ShortList
+                  shown={Math.max(1, openSent.length)}
+                  noun={['demande', 'demandes']}
+                  items={[...openSent, ...closedSent].map((request) => (
+                    <li key={request.support_request_id} className="ak-friend">
+                      <span>
+                        {new Date(request.created_at).toLocaleDateString('fr-FR', {
+                          day: 'numeric',
+                          month: 'long',
+                        })}{' '}
+                        · {request.responded_count}/{request.recipient_count} réponse
+                        {request.responded_count > 1 ? 's' : ''}
+                        {request.closed_at ? ' · fermée' : ''}
+                      </span>
+                      {request.closed_at ? null : (
+                        <button
                           type="button"
                           className="ak-pill"
                           disabled={busy}
                           onClick={() =>
                             void runAction(
-                              () =>
-                                respondSupportRequest(
-                                  supabase,
-                                  request.support_request_id,
-                                  reaction.key,
-                                ),
-                              'Réponse envoyée.',
+                              () => closeSupportRequest(supabase, request.support_request_id),
+                              'Demande fermée.',
                             )
                           }
                         >
-                          {reaction.label_fr}
+                          Fermer la demande
                         </button>
-                      ))}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {encouragements.length > 0 ? (
-          <section className="circle-card" aria-labelledby="encouragement-inbox-title">
-            <h2 id="encouragement-inbox-title">Encouragements reçus</h2>
-            <ul>
-              {encouragements.map((item) => (
-                <li key={item.encouragement_id}>
-                  {item.sender_display_name} : {reactionLabel(item.reaction_key)}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {plannedSessions.length > 0 ? (
-          <section className="circle-card" aria-labelledby="planned-circle-title">
-            <h2 id="planned-circle-title">Activités prévues partagées</h2>
-            <ul>
-              {plannedSessions.map((session) => (
-                <li key={session.session_id}>
-                  {session.owner_display_name} — {session.activity_label ?? 'activité prévue'}
-                  {session.planned_date ? ' — ' + formatDayLabel(session.planned_date) : ''}
-                  {session.planned_week_start
-                    ? ' — ' + formatPlannedWeek(session.planned_week_start)
-                    : ''}
-                  {session.planned_time ? ' à ' + hourLabel(session.planned_time) : ''}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {activity.length > 0 ? (
-          <section className="circle-card" aria-labelledby="activity-title">
-            <h2 id="activity-title">Activité partagée récente</h2>
-            <ul>
-              {activity.map((item) => (
-                <li key={item.session_id}>
-                  {item.owner_display_name} — {item.activity_label ?? 'activité'} —{' '}
-                  {item.result_status
-                    ? (RESULT_LABEL[item.result_status] ?? 'résultat enregistré')
-                    : 'résultat non partagé'}
-                  {item.duration_minutes !== null ? ` — ${item.duration_minutes} min` : ''}
-                  {item.distance_meters !== null
-                    ? ` — ${(item.distance_meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`
-                    : ''}
-                  {item.feeling_score !== null
-                    ? ` — ressenti ${item.feeling_score > 0 ? '+' : ''}${item.feeling_score}`
-                    : ''}
-                  {item.was_moved ? ' — déplacée auparavant' : ''}
-                  {item.was_cancelled ? ' — annulée' : ''}
-                  {item.reason_labels.length > 0
-                    ? ` — raisons : ${item.reason_labels.join(', ')}`
-                    : ''}
-                  <div className="ak-pills">
-                    {reactions.map((reaction) => (
-                      <button
-                        key={reaction.key}
-                        type="button"
-                        className="ak-pill"
-                        disabled={busy}
-                        onClick={() =>
-                          void onEncouragement(item.owner_user_id, reaction.key, item.session_id)
-                        }
-                      >
-                        {reaction.label_fr}
-                      </button>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+                      )}
+                    </li>
+                  ))}
+                />
+              </section>
+            ) : null}
+          </div>
         ) : null}
       </div>
       {quiet && accepted.length > 0 ? (

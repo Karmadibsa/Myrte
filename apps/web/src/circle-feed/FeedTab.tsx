@@ -4,15 +4,14 @@ import {
   createPost,
   getFeed,
   removeStoredPostPhoto,
-  setCommentMode,
   uploadPostPhoto,
-  type CommentMode,
   type FeedPost,
   type PostVisibility,
 } from '@myrte/database';
 import { buildPostPhotoPath, POST_BODY_MAX } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { socialErrorMessage } from '../lib/social-errors';
+import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { markCircleVisit } from '../home/circle-visit';
 import { compressPhoto } from './photo';
@@ -31,16 +30,18 @@ export function FeedTab() {
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<CommentMode>('salon');
+  // Une ligne tant qu'on n'écrit pas : le Fil sert d'abord à lire.
+  const [writing, setWriting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     const { data, error: err } = await getFeed(supabase, PAGE);
     if (err) {
-      setError(socialErrorMessage(err));
+      setError(publicErrorMessage(err, 'home'));
       setPosts((p) => p ?? []);
       return;
     }
+    setError(null);
     const list = (data ?? []) as FeedPost[];
     setPosts(list);
     setMore(list.length === PAGE);
@@ -49,13 +50,6 @@ export function FeedTab() {
 
   useEffect(() => {
     void load();
-    void supabase
-      .from('social_preferences')
-      .select('comment_mode')
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.comment_mode === 'cloisonne') setMode('cloisonne');
-      });
   }, [load]);
 
   async function loadMore() {
@@ -100,6 +94,7 @@ export function FeedTab() {
       return setError(socialErrorMessage(err));
     }
     setBody('');
+    setWriting(false);
     setPhoto(null);
     setPhotoName(null);
     if (fileRef.current) fileRef.current.value = '';
@@ -107,17 +102,16 @@ export function FeedTab() {
     await load();
   }
 
-  async function toggleMode() {
-    const next: CommentMode = mode === 'salon' ? 'cloisonne' : 'salon';
-    const { error: err } = await setCommentMode(supabase, next);
-    if (err) setError(socialErrorMessage(err));
-    else setMode(next);
-  }
+  const open = writing || body.length > 0 || photo !== null;
 
   return (
     <div className="cf-stack">
       <form
-        className="cf-card"
+        className="cf-card cf-composer"
+        data-open={open}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setWriting(false);
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           void publish();
@@ -129,12 +123,13 @@ export function FeedTab() {
         <textarea
           id="cf-body"
           value={body}
-          rows={3}
+          rows={open ? 3 : 1}
+          onFocus={() => setWriting(true)}
           maxLength={POST_BODY_MAX}
           placeholder="Une sortie, une victoire, un coup de mou…"
           onChange={(e) => setBody(e.target.value)}
         />
-        <div className="cf-row">
+        <div className="cf-row" hidden={!open}>
           <label className="cf-inline-field">
             <span className="cf-muted">Visible par</span>
             <select
@@ -156,7 +151,8 @@ export function FeedTab() {
             id="cf-photo"
             onChange={(e) => void pickPhoto(e.target.files?.[0])}
           />
-          <label htmlFor="cf-photo" className="cf-file-btn">
+          {/* Le libellé reçoit le focus au clic : sans cela, le bloc se refermerait avant d'agir. */}
+          <label htmlFor="cf-photo" className="cf-file-btn" tabIndex={-1}>
             {photoName ? `Photo : ${photoName}` : 'Ajouter une photo'}
           </label>
           <ActionButton
@@ -168,20 +164,16 @@ export function FeedTab() {
             Publier
           </ActionButton>
         </div>
-        <p className="cf-muted">La photo est réduite sur votre appareil (WebP, 100 Ko au plus).</p>
       </form>
 
-      <label className="cf-check cf-card-lite">
-        <input type="checkbox" checked={mode === 'cloisonne'} onChange={() => void toggleMode()} />
-        <span>
-          Commentaires cloisonnés : chacun ne voit sous mes publications que mes commentaires et
-          ceux de ses propres amis.
-        </span>
-      </label>
-
       {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
+      {error && posts?.length === 0 ? (
+        <button type="button" className="btn soft" onClick={() => void load()}>
+          Réessayer
+        </button>
+      ) : null}
       {posts === null ? <LoadingState label="Chargement du fil" lines={3} /> : null}
-      {posts?.length === 0 ? (
+      {posts?.length === 0 && !error ? (
         <EmptyState title="Rien pour l’instant">
           Les publications de vos amis et les vôtres apparaîtront ici.
         </EmptyState>

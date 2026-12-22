@@ -123,6 +123,11 @@ function exportData(world: World) {
       user_id: world.user_id,
       ...row,
     })),
+    session_visibility: Object.entries(world.session_visibility).map(([session_id, level]) => ({
+      session_id,
+      user_id: world.user_id,
+      level,
+    })),
     routine_slot_details: Object.entries(world.slot_details).map(([slot_id, row]) => ({
       slot_id,
       user_id: world.user_id,

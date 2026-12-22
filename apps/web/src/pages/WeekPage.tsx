@@ -922,8 +922,13 @@ function AccountWeekPage() {
     // Après l'affichage : le focus amène l'écran sur le formulaire.
     requestAnimationFrame(() => {
       formTitleRef.current?.focus({ preventScroll: true });
-      formTitleRef.current?.scrollIntoView({ block: 'start' });
+      window.scrollTo({ top: 0 });
     });
+  }
+
+  function closeForm() {
+    setFormOpen(false);
+    window.scrollTo({ top: 0 });
   }
 
   const today = toIsoDate(new Date());
@@ -942,7 +947,12 @@ function AccountWeekPage() {
   );
 
   return (
-    <section className="ak-page ak-week-page" data-form={showForm} aria-labelledby="week-title">
+    <section
+      className="ak-page ak-week-page"
+      data-form={showForm}
+      data-full={formOpen}
+      aria-labelledby="week-title"
+    >
       <h1 id="week-title" className="h1">
         Ma semaine
       </h1>
@@ -985,13 +995,10 @@ function AccountWeekPage() {
         <h2 className="sr">Semaine</h2>
         {loading ? <LoadingState label="Chargement de la semaine…" /> : null}
         {!loading && weekLoadError ? (
-          <div>
+          <div className="ak-stack">
             <p role="alert">{weekLoadError}</p>
-            <p>
-              Impossible de vérifier les séances de cette semaine. Cela ne signifie pas qu'il n'y en
-              a aucune.
-            </p>
-            <button type="button" onClick={() => void refresh(weekStart)}>
+            <p>Impossible de vérifier les séances de cette semaine. Il y en a peut-être.</p>
+            <button type="button" className="btn soft" onClick={() => void refresh(weekStart)}>
               Réessayer le chargement de la semaine
             </button>
           </div>
@@ -1125,6 +1132,12 @@ function AccountWeekPage() {
         onSubmit={onSubmit}
         aria-busy={submitting}
       >
+        {formOpen ? (
+          <button type="button" className="ak-back" onClick={closeForm}>
+            <ChevronLeftIcon size={18} />
+            Ma semaine
+          </button>
+        ) : null}
         <h2 ref={formTitleRef} tabIndex={-1} className="h2">
           Prévoir une séance
         </h2>

@@ -252,6 +252,8 @@ export type World = {
   encouragements: Array<{ id: string; sender: string; reaction_key: string; created_at: string }>;
   encouragements_sent: string[];
   session_details: Record<string, DetailsRow>;
+  /** Qui voit une séance précise ; absent = réglages généraux. */
+  session_visibility: Record<string, 'private' | 'close_friends' | 'friends'>;
   slot_details: Record<string, Omit<DetailsRow, 'from_routine'>>;
   invites: Array<{ id: string; token: string; expires_at: string; created_at: string }>;
   posts: Post[];
@@ -323,6 +325,7 @@ export function loadWorld(persona: DemoPersona): World | null {
     // Un parcours commencé avant l'arrivée des étiquettes n'a pas encore ces deux champs.
     world.session_details ??= {};
     world.slot_details ??= {};
+    world.session_visibility ??= {};
     return persona === 'new_user' || world.seeded_on === today() ? world : null;
   } catch {
     return null;

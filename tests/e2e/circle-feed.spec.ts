@@ -28,6 +28,11 @@ test.describe('fil du Cercle', () => {
 
     await login(page, authorEmail);
     await page.goto('/cercle/fil');
+    // Bloc encore vide : choisir une photo à la souris ne doit pas le refermer avant le clic.
+    await page.getByLabel('Partager quelque chose').focus();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByText('Ajouter une photo', { exact: true }).click();
+    await chooser;
     await page.getByLabel('Partager quelque chose').fill(text);
     await page.getByRole('button', { name: 'Publier' }).first().click();
     const post = page.getByRole('article').filter({ hasText: text });

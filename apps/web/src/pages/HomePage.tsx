@@ -10,7 +10,8 @@ import {
   SlidersIcon,
 } from '@myrte/ui';
 import { NotificationNudgeCard } from '../home/NotificationNudgeCard';
-import { HomeCircleCard, loadHomeCircle } from '../home/HomeCircleCard';
+import { trendSentence } from '../trends/trend-text';
+import { HomeCircleCard, HomeSos, loadHomeCircle } from '../home/HomeCircleCard';
 import { HomeWeekStrip } from '../home/HomeWeekStrip';
 import { getHomeSummary } from '@myrte/database';
 import { dayMomentLabel } from '@myrte/domain';
@@ -32,6 +33,7 @@ const homeError = (cause: unknown) => publicErrorMessage(cause, 'home');
 
 const FROM_HOME = { from: { to: '/accueil', label: 'Aujourd’hui' } };
 const PENDING_SHOWN = 2;
+const LATER_SHOWN = 2;
 
 const STUDY_ACTION_LABEL: Record<string, string> = {
   initial_form: 'Questionnaire de départ',
@@ -193,7 +195,7 @@ export function HomePage() {
       {data ? (
         <div className="ak-cols">
           <div className="ak-col">
-            {data.circle ? <HomeCircleCard circle={data.circle} /> : null}
+            {data.circle ? <HomeSos support={data.circle.support} /> : null}
             <HomeWeekStrip today={data.today} />
 
             {next ? (
@@ -211,6 +213,7 @@ export function HomePage() {
             )}
 
             <StudyHomeCard />
+            {data.circle ? <HomeCircleCard circle={data.circle} /> : null}
           </div>
           <div className="ak-col">
             {todoCount > 0 ? (
@@ -269,7 +272,7 @@ export function HomePage() {
                   Ensuite
                 </h2>
                 <ul className="ak-list">
-                  {later.map((session) => (
+                  {later.slice(0, LATER_SHOWN).map((session) => (
                     <li key={session.id}>
                       <Link className="ak-row" to={`/seances/${session.id}`} state={FROM_HOME}>
                         <span>
@@ -298,7 +301,7 @@ export function HomePage() {
                 <h2 id="trend-home" className="h3">
                   Un constat à regarder
                 </h2>
-                <p>{data.latest_new_trend.statement}</p>
+                <p>{trendSentence(data.latest_new_trend.statement)}</p>
                 <Link className="link" to="/suivi/tendances">
                   Voir sur quoi cela repose
                 </Link>

@@ -2,9 +2,11 @@ import { Link } from '../app/Link';
 
 export function PrivacyPolicyPage() {
   return (
-    <section aria-labelledby="privacy-policy-title">
-      <h1 id="privacy-policy-title">Politique de confidentialité</h1>
-      <p>Dernière mise à jour : 2026-12-21</p>
+    <section className="ak-page ak-text" aria-labelledby="privacy-policy-title">
+      <h1 id="privacy-policy-title" className="h1">
+        Politique de confidentialité
+      </h1>
+      <p>Dernière mise à jour : 21 décembre 2026</p>
 
       <h2>1. Responsable du traitement</h2>
       <p>
@@ -32,6 +34,7 @@ export function PrivacyPolicyPage() {
         </li>
         <li>
           <strong>Cercle choisi :</strong> relations acceptées mutuellement, réglages de partage,
+          choix de qui voit chaque séance (rien n’est montré tant que vous ne partagez rien),
           encouragements, photo de profil facultative, publications, réactions, photos, accord
           facultatif pour être trouvé par son nom (vos recherches ne sont pas enregistrées),
           commentaires, sorties (commune choisie dans une liste) et défis. Base légale : exécution

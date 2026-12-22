@@ -29,6 +29,6 @@ describe('distances en natation', () => {
     expect(readMeters('')).toBeNull();
     for (const text of ['0', '1,5', '40 l']) expect(readMeters(text)).toBeUndefined();
     expect(distanceText(1500, 'Natation').replace(/\s/g, ' ')).toBe('1 500 m');
-    expect(distanceText(7500, 'Course à pied')).toBe('7,5 km');
+    expect(distanceText(7500, 'Course à pied')).toBe('7,5\u00a0km');
   });
 });

@@ -101,7 +101,7 @@ test.describe('private invite replay safety', () => {
 
     await page.getByRole('button', { name: 'Actualiser les invitations' }).click();
     await expect(page.getByRole('status')).toContainText('Liste des invitations actualisée.');
-    await expect(page.getByText('Invitation créée le', { exact: false })).toBeVisible();
+    await expect(page.getByText('Invitation valable jusqu’au', { exact: false })).toBeVisible();
     expect(listingCount).toBeGreaterThanOrEqual(2);
     expect(createCount).toBe(1);
   });

@@ -37,7 +37,8 @@ test.describe('social support request lifecycle', () => {
       await expect(page.getByRole('status')).toContainText('Demande fermée.');
     }
 
-    const supportSection = page.locator('section[aria-labelledby="support-title"]');
+    const supportSection = page.locator('details.circle-ask');
+    await supportSection.locator('summary').click();
     await expect(supportSection.getByLabel('Inès Test')).toBeVisible();
     await expect(
       supportSection.locator('textarea, input[type="text"], input:not([type])'),
@@ -63,11 +64,12 @@ test.describe('social support request lifecycle', () => {
     const actionableRequest = inboxSection
       .locator('li')
       .filter({ hasText: 'Noé Test a demandé un encouragement.' })
-      .filter({ has: page.getByRole('button', { name: 'Courage' }) })
+      .filter({ has: page.getByRole('button', { name: 'Répondre à Noé Test' }) })
       .first();
 
     await expect(actionableRequest).toBeVisible();
-    await actionableRequest.getByRole('button', { name: 'Courage' }).click();
+    await actionableRequest.getByRole('button', { name: 'Répondre à Noé Test' }).click();
+    await inboxSection.getByRole('button', { name: 'Courage', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Réponse envoyée.');
 
     const answeredRequest = inboxSection

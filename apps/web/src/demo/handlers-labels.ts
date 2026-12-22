@@ -52,7 +52,34 @@ function answer(world: World, row: SessionRow) {
   };
 }
 
+/** Qui voit une séance : les règles de la migration 0156. */
+function visibility(world: World, row: SessionRow) {
+  const key = row.result_status ? 'completed_activity' : 'planned_activity';
+  const shared = (audience: string) =>
+    world.sharing.some(
+      (preset) => preset.audience === audience && preset.permission_key === key && preset.allowed,
+    );
+  return {
+    session_id: row.id,
+    level: world.session_visibility[row.id] ?? null,
+    usual: shared('friend') ? 'friends' : shared('close_friend') ? 'close_friends' : 'private',
+  };
+}
+
 export const labelHandlers: Record<string, Handler> = {
+  get_my_session_visibility: (world, args) => visibility(world, own(world, args)),
+  set_my_session_visibility: (world, args) => {
+    const row = own(world, args);
+    if (args.p_level === null || args.p_level === undefined)
+      delete world.session_visibility[row.id];
+    else {
+      const level = text(args.p_level);
+      if (level !== 'private' && level !== 'close_friends' && level !== 'friends')
+        throw invalid('session_visibility');
+      world.session_visibility[row.id] = level;
+    }
+    return visibility(world, row);
+  },
   get_session_details: (world, args) => answer(world, own(world, args)),
   set_session_details: (world, args) => {
     const row = own(world, args);

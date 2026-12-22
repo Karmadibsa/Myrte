@@ -51,7 +51,7 @@ function useOnboardingState() {
         setStored({
           userId,
           phase: 'error',
-          error: publicErrorMessage(cause, 'onboarding'),
+          error: publicErrorMessage(cause, 'home'),
         });
       });
 
@@ -63,20 +63,26 @@ function useOnboardingState() {
   return { state, error, retry: () => setAttempt((previous) => previous + 1) };
 }
 
+function ProfileUnavailable({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+  return (
+    <section className="ak-page" aria-labelledby="gate-error-title">
+      <h1 id="gate-error-title" className="h1">
+        Connexion interrompue
+      </h1>
+      <p role="alert">{error ?? 'Impossible de vérifier le profil.'}</p>
+      <button type="button" className="btn now big" onClick={onRetry}>
+        Réessayer la vérification
+      </button>
+    </section>
+  );
+}
+
 export function RequireOnboardingComplete() {
   const { state, error, retry } = useOnboardingState();
   const location = useLocation();
 
   if (state === 'loading') return <LoadingState label="Chargement du profil…" />;
-  if (state === 'error')
-    return (
-      <div>
-        <p role="alert">{error ?? 'Impossible de vérifier le profil.'}</p>
-        <button type="button" onClick={retry}>
-          Réessayer la vérification
-        </button>
-      </div>
-    );
+  if (state === 'error') return <ProfileUnavailable error={error} onRetry={retry} />;
   if (state === 'pending')
     return (
       <Navigate
@@ -93,15 +99,7 @@ export function RequireOnboardingPending() {
   const location = useLocation();
 
   if (state === 'loading') return <LoadingState label="Chargement du profil…" />;
-  if (state === 'error')
-    return (
-      <div>
-        <p role="alert">{error ?? 'Impossible de vérifier le profil.'}</p>
-        <button type="button" onClick={retry}>
-          Réessayer la vérification
-        </button>
-      </div>
-    );
+  if (state === 'error') return <ProfileUnavailable error={error} onRetry={retry} />;
   if (state === 'complete')
     return (
       <Navigate

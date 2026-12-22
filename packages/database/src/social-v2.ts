@@ -295,6 +295,33 @@ export async function chooseMyChallengeTeam(
   return client.rpc('choose_my_challenge_team', { p_challenge_id: challengeId, p_team: team });
 }
 
+export type TeamAffinity = 'any' | 'with' | 'against';
+export type TeamPlace = { user_id: string; team: 1 | 2 };
+
+/** Répartition équilibrée proposée à qui a créé le défi. N'enregistre rien. */
+export async function suggestChallengeTeams(
+  client: SupabaseClient,
+  challengeId: string,
+  affinity: TeamAffinity,
+) {
+  return client.rpc('suggest_challenge_teams', {
+    p_challenge_id: challengeId,
+    p_affinity: affinity,
+  });
+}
+
+export async function applyChallengeTeams(
+  client: SupabaseClient,
+  challengeId: string,
+  places: readonly TeamPlace[],
+) {
+  return client.rpc('apply_challenge_teams', {
+    p_challenge_id: challengeId,
+    p_user_ids: places.map((place) => place.user_id),
+    p_teams: places.map((place) => place.team),
+  });
+}
+
 export async function joinCommunityChallenge(client: SupabaseClient, challengeId: string) {
   return client.rpc('join_community_challenge', { p_challenge_id: challengeId });
 }

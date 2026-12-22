@@ -28,7 +28,7 @@
   justify-items: start;
 }
 
-.ak-head .lead::first-letter {
+.ak-head .lead:not(.ak-handle)::first-letter {
   text-transform: uppercase;
 }
 
@@ -918,14 +918,20 @@
 
 /* ---------- Cercle ---------- */
 #main-content .ak-circle .circle-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
   margin: 0;
 }
 
-#main-content .ak-circle .circle-grid > section,
-#main-content .ak-circle .circle-add > :is(section, form) {
+#main-content .ak-circle .circle-grid > .ak-col {
+  gap: 16px;
+}
+
+/* Rien de nouveau : la colonne des amis prend toute la largeur utile. */
+.circle-grid:not(:has(> .ak-col + .ak-col)) {
+  grid-template-columns: minmax(0, 720px);
+}
+
+#main-content .ak-circle .circle-grid > .ak-col > section,
+#main-content .ak-circle :is(.circle-add, .circle-ask) > :is(section, form, div) {
   display: grid;
   gap: 12px;
   padding: 16px;
@@ -935,20 +941,13 @@
   box-shadow: none;
 }
 
-#main-content .ak-circle .circle-add {
+#main-content .ak-circle :is(.circle-add, .circle-ask):not([hidden]) {
   display: grid;
-  gap: 12px;
   margin: 0;
 }
 
 #main-content .ak-circle .circle-add > form {
   margin-top: 12px;
-}
-
-#main-content .ak-circle .circle-grid ul {
-  padding: 0;
-  list-style: none;
-  gap: 16px;
 }
 
 /* Pastille d'action légère : une réaction, un réglage, une action secondaire. */
@@ -993,16 +992,30 @@
   }
 }
 
+#main-content .ak-page ul.ak-friends {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 #main-content .ak-friends > li {
   display: grid;
-  gap: 10px;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0;
+}
+
+#main-content .ak-friends > li:first-child {
+  padding-top: 0;
 }
 
 #main-content .ak-friends > li + li {
-  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 
+#main-content .ak-friends > li.ak-friend,
 .ak-friend {
   display: flex;
   align-items: center;
@@ -1010,19 +1023,77 @@
   gap: 12px;
 }
 
-#main-content .ak-friend > a:first-child {
-  display: inline-flex;
+#main-content .ak-friend-who {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 12px;
   min-width: 0;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
   color: var(--ink);
-  font-weight: 700;
   text-decoration: none;
+}
+
+.ak-friend-who > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ak-friend-who small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.ak-friend-who small > svg {
+  display: inline;
+  vertical-align: -2px;
+  color: var(--now-line);
+}
+
+.ak-unfold {
+  animation: m-rise-small var(--m-dur-base) var(--m-ease-out) backwards;
+}
+
+/* Cases à cocher en pastilles : une personne par pastille. */
+#main-content fieldset.ak-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ak-picks > legend {
+  margin-bottom: 8px;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+#main-content .ak-picks > label.ak-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#main-content .ak-picks > label.ak-pick:has(:checked) {
+  border-color: var(--now-line);
+  background: var(--now-wash);
 }
 
 .ak-initial {
@@ -1050,7 +1121,7 @@
 }
 
 /* L'état d'un réglage ne tient pas qu'à la couleur. */
-.ak-pill[aria-pressed='false']::before {
+.ak-pill[aria-pressed='false']:not(.ak-pill-plain)::before {
   content: '+' / '';
   margin-right: 6px;
 }
@@ -1217,11 +1288,7 @@
 }
 
 #main-content .ak-friend > .ak-pill {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
 }
 
 .ak-close-title {
@@ -1256,38 +1323,14 @@
 }
 
 /* Cercle sur l'accueil : une ligne par nouvelle, une carte seulement si un proche appelle. */
-#main-content .ak-circle-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 14px;
-  background: var(--now-wash);
-  color: var(--ink);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-decoration: none;
-}
 
-.ak-circle-line > span {
-  flex: 1;
-  min-width: 0;
-}
-
-.ak-circle-line > svg {
-  flex: none;
-  color: var(--now-line);
-}
-
-.ak-sos > h2 {
+.ak-sos h2 {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.ak-sos > h2 > svg {
+.ak-sos h2 > svg {
   flex: none;
 }
 
@@ -1378,4 +1421,95 @@ img.ak-initial {
   display: inline-block;
   margin-inline-end: 8px;
   vertical-align: -3px;
+}
+
+/* Téléphone : le formulaire ouvert par la personne remplace la semaine au lieu de la suivre. */
+@media (max-width: 899px) {
+  .ak-week-page[data-full='true'] > :is(h1, .ak-col) {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .ak-week-page form > .ak-back {
+    display: none;
+  }
+}
+
+/* Un titre amené à l'écran par un geste ne passe pas sous l'en-tête collant. */
+#main-content :is(h1, h2, h3, [data-screen-title]) {
+  scroll-margin-top: 88px;
+}
+
+#main-content .ak-circle .more-details {
+  margin: 0;
+}
+
+#main-content .circle-ask fieldset {
+  background: none;
+}
+
+#main-content ul.ak-find-list {
+  padding: 0;
+}
+
+#main-content .ak-find-list > li {
+  padding: 0;
+}
+
+#main-content .ak-block .ak-switch {
+  padding-inline: 0;
+}
+
+/* Textes légaux : même fond que le reste, une colonne lisible. */
+#main-content > section.ak-text {
+  gap: 12px;
+  line-height: 1.6;
+}
+
+#main-content .ak-text h2 {
+  margin: 12px 0 0;
+  font-size: 1.125rem;
+}
+
+#main-content .ak-text > :is(p, ul) {
+  margin-block: 0;
+}
+
+#main-content .ak-text a,
+.ak-text code {
+  overflow-wrap: anywhere;
+}
+
+/* Volet discret : un chevron dit qu'il s'ouvre. */
+#main-content .ak-draft > summary {
+  gap: 8px;
+  list-style: none;
+}
+
+.ak-draft > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ak-draft > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.ak-draft[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+/* Qui voit cette séance : trois choix sur une ligne, puis une phrase. */
+.ak-audience {
+  display: grid;
+  gap: 8px;
+}
+
+#main-content .ak-audience > p {
+  margin: 0;
 }

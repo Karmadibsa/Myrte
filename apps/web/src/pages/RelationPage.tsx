@@ -432,7 +432,7 @@ export function RelationPage() {
             {name}
           </h1>
         </div>
-        <p className="lead">
+        <p className="lead ak-handle">
           {relationship.social_handle
             ? `@${relationship.social_handle}`
             : 'Aucun identifiant public affiché.'}
@@ -544,7 +544,7 @@ export function RelationPage() {
 
       <div {...tabPanel('relation', 'share', tab)}>
         <p className="ak-fine">
-          Ce que {name} voit de vous. « Hériter » suit vos{' '}
+          Ce que {name} voit de vous. « Mon réglage » suit vos{' '}
           <Link to="/parametres/confidentialite">réglages de partage</Link>.
         </p>
         <ul className="ak-list">
@@ -571,7 +571,7 @@ export function RelationPage() {
                     )
                   }
                 >
-                  <option value="inherit">Hériter</option>
+                  <option value="inherit">Mon réglage</option>
                   <option value="allow">Toujours montrer</option>
                   <option value="deny">Ne jamais montrer</option>
                 </select>
@@ -612,7 +612,7 @@ export function RelationPage() {
                     )
                   }
                 >
-                  <option value="inherit">Mon réglage général</option>
+                  <option value="inherit">Mon réglage</option>
                   <option value="allow">Toujours recevoir</option>
                   <option value="deny">Ne pas recevoir</option>
                 </select>

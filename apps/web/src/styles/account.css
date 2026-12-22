@@ -1441,10 +1441,22 @@
   color: var(--now-line);
 }
 
-/* Réglages sur téléphone : les liens légaux sont au bas du Profil, à un geste d'ici. */
+/* Écrans connectés sur téléphone : les liens légaux sont au bas du Profil, à un geste d'ici. */
 @media (max-width: 599px) {
-  .web-shell:has(.web-nav):has(.ak-settings) .web-foot {
+  .web-shell:has(.web-nav) .web-foot {
     display: none;
+  }
+
+  .web-shell:has(.web-nav) .web-main:has(+ .web-foot) {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .web-shell:has(.web-nav):has(.ak-hub) .web-foot {
+    display: block;
+  }
+
+  .web-shell:has(.web-nav) .web-main:has(> .ak-hub) {
+    padding-bottom: 16px;
   }
 
   .web-main:has(> .ak-settings) {

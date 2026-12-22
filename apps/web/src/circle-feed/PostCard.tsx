@@ -158,8 +158,8 @@ export function PostCard({
           ) : null}
         </>
       )}
-      {editing ? null : <PostReactions post={post} />}
       <div className="cf-post-actions">
+        {editing ? null : <PostReactions post={post} />}
         <ActionButton variant="plain" size="m" onClick={() => void toggle()} aria-expanded={open}>
           {post.comment_count > 0 ? `Commentaires (${post.comment_count})` : 'Commenter'}
         </ActionButton>

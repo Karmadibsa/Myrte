@@ -2,9 +2,11 @@ import { Link } from '../app/Link';
 
 export function LegalNoticePage() {
   return (
-    <section aria-labelledby="legal-notice-title">
-      <h1 id="legal-notice-title">Mentions légales</h1>
-      <p>Dernière mise à jour : 2026-12-04</p>
+    <section className="ak-page ak-text" aria-labelledby="legal-notice-title">
+      <h1 id="legal-notice-title" className="h1">
+        Mentions légales
+      </h1>
+      <p>Dernière mise à jour : 4 décembre 2026</p>
 
       <h2>Éditeur du service</h2>
       <p>

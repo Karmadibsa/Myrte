@@ -93,6 +93,36 @@ export const reactionCatalog = [
     sort_order: 130,
     active: true,
   },
+  {
+    key: 'boost_walk',
+    label_fr: 'Une marche tranquille, ça compte aussi.',
+    sort_order: 140,
+    active: true,
+  },
+  {
+    key: 'boost_together',
+    label_fr: 'On la fait ensemble cette semaine ?',
+    sort_order: 150,
+    active: true,
+  },
+  {
+    key: 'boost_other_day',
+    label_fr: 'Et si tu la décalais à un jour plus calme ?',
+    sort_order: 160,
+    active: true,
+  },
+  {
+    key: 'boost_rest',
+    label_fr: 'Si tu as besoin de souffler, repose-toi. Ça fait partie du rythme.',
+    sort_order: 170,
+    active: true,
+  },
+  {
+    key: 'boost_listen',
+    label_fr: 'Prends ton temps. Je suis là si tu veux en parler.',
+    sort_order: 180,
+    active: true,
+  },
 ];
 
 export type Commune = {

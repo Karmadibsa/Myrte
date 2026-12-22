@@ -10,43 +10,43 @@ La colonne « Suite » dit quel chantier prend l'écart. Les numéros sont ceux 
 
 ## Objectifs, sports et semaine-type (CDC §2 à §4)
 
-| §     | Exigence                                                    | État     | Preuve ou manque                                                                             | Suite             |
-| ----- | ----------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------- | ----------------- |
-| 2     | Trois catégories d'objectifs, repère sur 10                 | Livré    | `GoalsPage.tsx`, migration `0103`                                                            |                   |
-| 2     | Idées d'objectifs par sport                                 | Livré    | `SPORT_IDEAS` : six sports, et une idée en heures                                            |                   |
-| 2     | Trois modes d'échéance                                      | Livré    | `deadline_mode`, `flexible_period`, `due_on`                                                 |                   |
-| 2     | Poids et mensurations                                       | Remplacé | Poids seul, sous consentement séparé (décision du 19/12) : `BodyMetricsPage.tsx`, `0123`     |                   |
-| 3     | Les sept sports                                             | Livré    | 12 activités système, dont le trail (`0152`) ; les sports créés suivent « Autre »            |                   |
-| 3     | Étiquettes de séance (EF, fractionné, sortie longue…)       | Livré    | `src/labels`, `0152` : sur une séance et sur un créneau de la semaine-type                   |                   |
-| 3     | Étiquettes personnalisées                                   | Livré    | Créées dans les réglages, posées avec les étiquettes du sport ; vue du chercheur dans `0145` |                   |
-| 3     | Mesures par sport (km, D+/D−, longueurs)                    | Livré    | Kilomètres, D+ et D−, natation en mètres ou en longueurs de 25 ou 50 m : `DistanceField.tsx` |                   |
-| 3     | « Avec qui ? »                                              | Livré    | `CompanyPills.tsx`, `0132`, `0133`                                                           |                   |
-| 3, 12 | Fiches « Comprendre »                                       | Livré    | `src/understand`                                                                             |                   |
-| 4.1   | Semaine-type (jours fixes ou flottants)                     | Livré    | `RoutinePanel.tsx`, `SlotEditor.tsx`, migration 0143                                         |                   |
-| 4.1   | Plan de secours préparé à l'avance                          | Livré    | Saisi avec le créneau (`SlotEditor.tsx`), repris par `HomePlanBCard.tsx`                     |                   |
-| 4.2   | Repères relatifs (au réveil, pause midi, après le travail…) | Livré    | `day-moments.ts`, `SlotEditor.tsx`, migration 0143                                           |                   |
-| 4.3   | « Fait comme prévu » en un geste, adapté, décalé, annulé    | Livré    | `SessionPage.tsx`, `session-lifecycle.spec.ts`, `session-results.spec.ts`                    |                   |
-| 4.3   | « J'ai fait plus » et « Repos choisi »                      | Livré    | `SessionPage.tsx`, migration 0141 ; mise à jour de la semaine-type proposée : `KeepMore.tsx` |                   |
-| 4.3   | Ressenti de −5 à +5, conditions du jour                     | Livré    | `MeasuresAfterResult.tsx`, `0121`, `0138`                                                    |                   |
-| 4.3   | Coup de mou                                                 | Partiel  | Demande et réponses en place ; seulement trois encouragements tout prêts                     | Interface sociale |
+| §     | Exigence                                                    | État     | Preuve ou manque                                                                                                     | Suite |
+| ----- | ----------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- | ----- |
+| 2     | Trois catégories d'objectifs, repère sur 10                 | Livré    | `GoalsPage.tsx`, migration `0103`                                                                                    |       |
+| 2     | Idées d'objectifs par sport                                 | Livré    | `SPORT_IDEAS` : six sports, et une idée en heures                                                                    |       |
+| 2     | Trois modes d'échéance                                      | Livré    | `deadline_mode`, `flexible_period`, `due_on`                                                                         |       |
+| 2     | Poids et mensurations                                       | Remplacé | Poids seul, sous consentement séparé (décision du 19/12) : `BodyMetricsPage.tsx`, `0123`                             |       |
+| 3     | Les sept sports                                             | Livré    | 12 activités système, dont le trail (`0152`) ; les sports créés suivent « Autre »                                    |       |
+| 3     | Étiquettes de séance (EF, fractionné, sortie longue…)       | Livré    | `src/labels`, `0152` : sur une séance et sur un créneau de la semaine-type                                           |       |
+| 3     | Étiquettes personnalisées                                   | Livré    | Créées dans les réglages, posées avec les étiquettes du sport ; vue du chercheur dans `0145`                         |       |
+| 3     | Mesures par sport (km, D+/D−, longueurs)                    | Livré    | Kilomètres, D+ et D−, natation en mètres ou en longueurs de 25 ou 50 m : `DistanceField.tsx`                         |       |
+| 3     | « Avec qui ? »                                              | Livré    | `CompanyPills.tsx`, `0132`, `0133`                                                                                   |       |
+| 3, 12 | Fiches « Comprendre »                                       | Livré    | `src/understand`                                                                                                     |       |
+| 4.1   | Semaine-type (jours fixes ou flottants)                     | Livré    | `RoutinePanel.tsx`, `SlotEditor.tsx`, migration 0143                                                                 |       |
+| 4.1   | Plan de secours préparé à l'avance                          | Livré    | Saisi avec le créneau (`SlotEditor.tsx`), repris par `HomePlanBCard.tsx`                                             |       |
+| 4.2   | Repères relatifs (au réveil, pause midi, après le travail…) | Livré    | `day-moments.ts`, `SlotEditor.tsx`, migration 0143                                                                   |       |
+| 4.3   | « Fait comme prévu » en un geste, adapté, décalé, annulé    | Livré    | `SessionPage.tsx`, `session-lifecycle.spec.ts`, `session-results.spec.ts`                                            |       |
+| 4.3   | « J'ai fait plus » et « Repos choisi »                      | Livré    | `SessionPage.tsx`, migration 0141 ; mise à jour de la semaine-type proposée : `KeepMore.tsx`                         |       |
+| 4.3   | Ressenti de −5 à +5, conditions du jour                     | Livré    | `MeasuresAfterResult.tsx`, `0121`, `0138`                                                                            |       |
+| 4.3   | Coup de mou                                                 | Livré    | Demande, réponses et huit encouragements tout prêts, dont trois pour alléger, décaler ou se reposer (`0150`, `0156`) |       |
 
 ## Social (CDC §5, §8.3, §8.4 et §10)
 
-| §         | Exigence                                    | État    | Preuve ou manque                                                                                                   | Suite             |
-| --------- | ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| 5.1       | Amis et relation réciproque                 | Livré   | `CirclePage.tsx`, `friendship-lifecycle.spec.ts`                                                                   |                   |
-| 5.1       | Ami proche mutuel                           | Livré   | Accord des deux personnes, arrêt pour les deux                                                                     | 0149              |
-| 5.2       | Cartes à partager, photos WebP de 100 Ko    | Livré   | `src/share`, `0126`                                                                                                |                   |
-| 5.2, 10.3 | Publications et commentaires en trois modes | Livré   | Création, visibilité, réactions, correction et suppression : `PostCard.tsx`, `PostReactions.tsx`                   | 0149              |
-| 5.3       | Six formats de défis, plafonds 110 et 115 % | Livré   | `0128`, `0130`, `circle-challenges.spec.ts`                                                                        |                   |
-| 5.3       | Équipes équilibrées                         | Partiel | Chacun choisit son équipe (`0140`), aucune proposition d'équilibrage                                               | Interface sociale |
-| 5.3       | Sorties par ville et rayon, sans GPS        | Livré   | Recherche (`0127`, `0131`) ; « Je participe » ajoute un créneau à la semaine-type, retiré si on quitte la sortie   | 0150              |
-| 10.1      | Cycle de vie d'un défi ou d'une sortie      | Livré   | Départ et durée au choix, annulation avec « Annuler » : `ChallengeForm.tsx`, `ChallengesTab.tsx`, `OutingsTab.tsx` |                   |
-| 8.3       | Lien, code et e-mail d'invitation           | Livré   | `InviteByEmail.tsx`, `circle-invite-entry.spec.ts`                                                                 |                   |
-| 8.3       | Recherche par nom, QR code, amis en commun  | Livré   | Recherche et amis en commun limités à ceux qui l'ont accepté (décision du 22/12) ; code QR personnel               | 0150              |
-| 8.4       | Visibilité par publication                  | Livré   | Trois niveaux dans le fil                                                                                          |                   |
-| 8.4       | Visibilité par séance                       | Partiel | Fonctions en base, aucun réglage sur la séance ; les réglages généraux existent (`PrivacySettingsPage.tsx`)        | Interface sociale |
-| 8.4       | Visibilité par objectif                     | Livré   | `GoalEdit.tsx`, `FriendGoals.tsx`, `0153` ; privé par défaut                                                       |                   |
+| §         | Exigence                                    | État  | Preuve ou manque                                                                                                                           | Suite |
+| --------- | ------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
+| 5.1       | Amis et relation réciproque                 | Livré | `CirclePage.tsx`, `friendship-lifecycle.spec.ts`                                                                                           |       |
+| 5.1       | Ami proche mutuel                           | Livré | Accord des deux personnes, arrêt pour les deux                                                                                             | 0149  |
+| 5.2       | Cartes à partager, photos WebP de 100 Ko    | Livré | `src/share`, `0126`                                                                                                                        |       |
+| 5.2, 10.3 | Publications et commentaires en trois modes | Livré | Création, visibilité, réactions, correction et suppression : `PostCard.tsx`, `PostReactions.tsx`                                           | 0149  |
+| 5.3       | Six formats de défis, plafonds 110 et 115 % | Livré | `0128`, `0130`, `circle-challenges.spec.ts`                                                                                                |       |
+| 5.3       | Équipes équilibrées                         | Livré | `TeamBalance.tsx`, `0156` : la personne qui crée le défi reçoit une proposition (effectif, contrats, avec ou contre ses proches) et décide |       |
+| 5.3       | Sorties par ville et rayon, sans GPS        | Livré | Recherche (`0127`, `0131`) ; « Je participe » ajoute un créneau à la semaine-type, retiré si on quitte la sortie                           | 0150  |
+| 10.1      | Cycle de vie d'un défi ou d'une sortie      | Livré | Départ et durée au choix, annulation avec « Annuler » : `ChallengeForm.tsx`, `ChallengesTab.tsx`, `OutingsTab.tsx`                         |       |
+| 8.3       | Lien, code et e-mail d'invitation           | Livré | `InviteByEmail.tsx`, `circle-invite-entry.spec.ts`                                                                                         |       |
+| 8.3       | Recherche par nom, QR code, amis en commun  | Livré | Recherche et amis en commun limités à ceux qui l'ont accepté (décision du 22/12) ; code QR personnel                                       | 0150  |
+| 8.4       | Visibilité par publication                  | Livré | Trois niveaux dans le fil                                                                                                                  |       |
+| 8.4       | Visibilité par séance                       | Livré | `SessionAudience.tsx`, `0156` : privé, amis proches ou tous les amis ; sans choix, les réglages généraux s'appliquent                      |       |
+| 8.4       | Visibilité par objectif                     | Livré | `GoalEdit.tsx`, `FriendGoals.tsx`, `0153` ; privé par défaut                                                                               |       |
 
 ## Étude et questionnaires (CDC §6)
 
