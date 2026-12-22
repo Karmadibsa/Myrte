@@ -52,8 +52,43 @@ test.describe('fil du Cercle', () => {
     await expect(ownView.getByText('Mot privé e2e')).toBeVisible();
 
     // Nettoyage : suppression en un clic, avec « Annuler » pendant 5 s.
-    await ownView.getByRole('button', { name: 'Supprimer' }).first().click();
+    await ownView.getByRole('button', { name: 'Modifier la publication' }).click();
+    await ownView.getByRole('button', { name: 'Supprimer la publication' }).click();
     await expect(page.getByRole('button', { name: 'Annuler' })).toBeVisible();
+  });
+
+  test('the author corrects a post and a comment', async ({ page }) => {
+    const text = `Fil e2e ${Date.now()}`;
+    await login(page, authorEmail);
+    await page.goto('/cercle/fil');
+    await page.getByLabel('Partager quelque chose').fill(`${text} fautte`);
+    await page.getByRole('button', { name: 'Publier' }).first().click();
+    const post = page.getByRole('article').filter({ hasText: text });
+    await post.getByRole('button', { name: 'Modifier la publication' }).click();
+
+    // Pas depuis l'article : il est retrouvé par son texte, que l'on efface.
+    const editor = page.getByRole('form', { name: 'Modifier la publication' });
+    await expect(editor.getByLabel('Texte')).toBeFocused();
+    await editor.getByLabel('Texte').fill('');
+    await expect(editor.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await editor.getByLabel('Texte').fill(`${text} corrigé`);
+    await editor.getByLabel('Visible par').selectOption('private');
+    await editor.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(post.getByText(`${text} corrigé`)).toBeVisible();
+    await expect(post.getByText(/modifié · Moi seul·e/)).toBeVisible();
+
+    await post.getByRole('button', { name: 'Commenter' }).click();
+    await post.getByLabel('Votre commentaire', { exact: true }).fill('Bravvo');
+    await post.getByRole('button', { name: 'Publier' }).click();
+    await expect(post.getByText('Bravvo')).toBeVisible();
+    await post.getByRole('button', { name: 'Modifier', exact: true }).click();
+    await post.getByLabel('Votre commentaire à modifier').fill('Bravo');
+    await post.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(post.getByText('Bravo', { exact: true })).toBeVisible();
+
+    await post.getByRole('button', { name: 'Modifier la publication' }).click();
+    await post.getByRole('button', { name: 'Supprimer la publication' }).click();
+    await expect(post).toHaveCount(0);
   });
 
   test('outings are searched by city and radius, with no location prompt', async ({ page }) => {

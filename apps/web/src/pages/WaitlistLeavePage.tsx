@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { CheckCircleIcon } from '@myrte/ui';
 import { supabase } from '../lib/supabase';
 import { leaveWaitlist, readLeaveToken } from '../waitlist/leave';

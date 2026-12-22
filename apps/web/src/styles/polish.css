@@ -71,7 +71,7 @@
   font-weight: 650;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  transition: color 160ms;
+  transition: color var(--m-dur-fast) var(--m-ease-standard);
 }
 
 :where(#main-content) a:hover {
@@ -92,8 +92,8 @@
   font-weight: 700;
   text-decoration: none;
   transition:
-    background-color 160ms,
-    transform 160ms;
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    transform var(--m-dur-fast) var(--m-ease-standard);
 }
 
 #main-content :is(p, li, div):not([class*='k-'], .prose) > a:only-child:not([class]):hover,
@@ -150,8 +150,8 @@
   font-size: 1rem;
   font-weight: 500;
   transition:
-    border-color 160ms,
-    box-shadow 160ms;
+    border-color var(--m-dur-fast) var(--m-ease-standard),
+    box-shadow var(--m-dur-fast) var(--m-ease-standard);
 }
 
 :where(#main-content) section > section input:not(:where([type='checkbox'], [type='radio'])),
@@ -901,7 +901,7 @@ body {
 .wk-seg {
   display: block;
   height: 100%;
-  transition: width var(--m-dur-2, 240ms) var(--m-ease-out, ease-out);
+  transition: width var(--m-dur-base) var(--m-ease-out);
 }
 .wk-done {
   background: #0e9f6e;
@@ -1095,7 +1095,7 @@ body {
   height: 100%;
   border-radius: 999px;
   background: var(--now, var(--web-now));
-  transition: width var(--m-dur-base, 240ms) var(--m-ease-standard, ease);
+  transition: width var(--m-dur-base) var(--m-ease-standard);
 }
 .cc-value {
   grid-column: 2;
@@ -1238,8 +1238,8 @@ input[type='radio'] {
   background: transparent;
   cursor: pointer;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease;
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    border-color var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv input[type='checkbox']:not([class*='k-']) {
   border-radius: 6px;

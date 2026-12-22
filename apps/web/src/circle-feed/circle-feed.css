@@ -212,15 +212,11 @@ input:focus-visible + .cf-file-btn,
   display: block;
   height: 100%;
   background: var(--now, #4727a8);
-  transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
+  transform-origin: left;
+  transition: transform var(--m-dur-base) var(--m-ease-standard);
 }
 .cf-num {
   font-variant-numeric: tabular-nums;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cf-bar span {
-    transition: none;
-  }
 }
 
 /* Les règles globales des libellés et des formulaires l'emportent sinon : on les redresse ici. */
@@ -280,4 +276,19 @@ input:focus-visible + .cf-file-btn,
 #main-content .ak-cap > input {
   width: 100%;
   min-height: 44px;
+}
+
+.cf-comment-actions {
+  display: flex;
+  flex: none;
+  gap: 4px 12px;
+}
+.cf-outing > .ak-danger {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* Le champ ouvert ne reste pas caché sous l'en-tête fixe. */
+.cf-editor textarea {
+  scroll-margin-block: 160px 120px;
 }

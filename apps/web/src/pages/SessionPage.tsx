@@ -8,8 +8,9 @@ import {
 } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { HomePlanBCard } from '../home/HomePlanBCard';
-import { formatDayLabel, formatPlanned, formatPlannedWeek, hourLabel } from '../lib/format-planned';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { formatDayLabel, formatPlanned, formatPlannedWeek } from '../lib/format-planned';
+import { useLocation, useNavigate, useParams } from 'react-router';
+import { Link } from '../app/Link';
 
 /** Retour vers l'écran d'origine (Aujourd'hui, Ma semaine, Historique), sinon l'Historique. */
 function originOf(state: unknown): { to: string; label: string } {
@@ -1071,20 +1072,30 @@ function AccountSessionPage() {
   if (session.result_status && detail) {
     const plannedDistance = distanceLabel(detail.planned_distance_meters);
     const actualDistance = distanceLabel(detail.actual_distance_meters);
+    const planned = detail.origin === 'planned';
     return (
-      <section aria-labelledby="session-detail-title">
-        <h1 id="session-detail-title" className="ak-detail-title">
-          <StatusMark
-            state={
-              detail.result_status === 'cancelled'
-                ? 'cancelled'
-                : detail.result_status === 'completed_adapted'
-                  ? 'adapted'
-                  : 'done'
-            }
-          />
-          {detail.activity_label}
-        </h1>
+      <section className="ak-page ak-result" aria-labelledby="session-detail-title">
+        <header className="ak-head">
+          <Link className="ak-back" to={origin.to}>
+            <ChevronLeftIcon size={18} />
+            {hasOrigin ? origin.label : 'Historique'}
+          </Link>
+          <h1 id="session-detail-title" className="h1 ak-detail-title">
+            <StatusMark
+              state={
+                detail.result_status === 'cancelled'
+                  ? 'cancelled'
+                  : detail.result_status === 'completed_adapted'
+                    ? 'adapted'
+                    : 'done'
+              }
+            />
+            {detail.activity_label}
+          </h1>
+          <p className="lead">
+            {formatDayLabel(detail.display_date)} · {resultLabels[detail.result_status]}
+          </p>
+        </header>
         {afterResult &&
         (detail.feeling_score === null ||
           detail.actual_duration_minutes === null ||
@@ -1114,13 +1125,77 @@ function AccountSessionPage() {
             </button>
           </div>
         ) : null}
-        <p>
-          {formatDayLabel(detail.display_date)} —{' '}
-          {detail.result_status ? resultLabels[detail.result_status] : 'Résultat non renseigné'}
-        </p>
-        {detail.was_moved ? (
-          <p>Cette séance a été déplacée ou replanifiée avant son résultat.</p>
+        {detail.result_status !== 'cancelled' ? (
+          <section className="ak-block" aria-labelledby="actual-title">
+            <h2 id="actual-title" className="h3">
+              Après la séance
+            </h2>
+            <dl className="ak-facts">
+              <div>
+                <dt>
+                  Activité
+                  {planned &&
+                  detail.actual_activity_label &&
+                  detail.actual_activity_label !== detail.planned_activity_label ? (
+                    <small>Prévue : {detail.planned_activity_label}</small>
+                  ) : null}
+                </dt>
+                <dd>{detail.actual_activity_label ?? detail.planned_activity_label}</dd>
+              </div>
+              <div>
+                <dt>
+                  Durée
+                  {planned && detail.planned_duration_minutes !== null ? (
+                    <small>Prévue : {detail.planned_duration_minutes} min</small>
+                  ) : null}
+                </dt>
+                <dd>
+                  {detail.actual_duration_minutes !== null
+                    ? `${detail.actual_duration_minutes} min`
+                    : 'Non renseignée'}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  Distance
+                  {planned && plannedDistance ? <small>Prévue : {plannedDistance}</small> : null}
+                </dt>
+                <dd>{actualDistance ?? 'Non renseignée'}</dd>
+              </div>
+              <div>
+                <dt>Ressenti</dt>
+                <dd>{detail.feeling_score !== null ? detail.feeling_score : 'Non renseigné'}</dd>
+              </div>
+            </dl>
+          </section>
         ) : null}
+        {detail.primary_reason_label ||
+        detail.secondary_reason_labels.length > 0 ||
+        detail.reason_free_text ? (
+          <section className="ak-block" aria-labelledby="reasons-title">
+            <h2 id="reasons-title" className="h3">
+              Raisons renseignées
+            </h2>
+            {detail.primary_reason_label ? <p>Principale : {detail.primary_reason_label}</p> : null}
+            {detail.secondary_reason_labels.length > 0 ? (
+              <p>Secondaires : {detail.secondary_reason_labels.join(', ')}</p>
+            ) : null}
+            {detail.reason_free_text ? <p>Précision : {detail.reason_free_text}</p> : null}
+          </section>
+        ) : null}
+
+        {detail.adaptation_labels.length > 0 ? (
+          <section className="ak-block" aria-labelledby="adaptations-title">
+            <h2 id="adaptations-title" className="h3">
+              Adaptations renseignées
+            </h2>
+            <p>{detail.adaptation_labels.join(', ')}</p>
+            {detail.adaptation_other_text ? (
+              <p>Précision : {detail.adaptation_other_text}</p>
+            ) : null}
+          </section>
+        ) : null}
+
         {detail.result_status && detail.result_status !== 'cancelled' ? (
           <>
             <CompanyPills
@@ -1132,84 +1207,24 @@ function AccountSessionPage() {
             {companyError ? <p role="alert">{companyError}</p> : null}
           </>
         ) : null}
-
-        {detail.origin === 'planned' ? (
-          <>
-            <h2>Repères prévus</h2>
-            <dl>
-              <dt>Activité</dt>
-              <dd>{detail.planned_activity_label}</dd>
-              <dt>Date</dt>
-              <dd>
-                {detail.planned_date
-                  ? formatPlanned(detail.planned_date)
-                  : detail.planned_week_start
-                    ? formatPlannedWeek(detail.planned_week_start)
-                    : 'Non précisée'}
-              </dd>
-              <dt>Heure</dt>
-              <dd>{detail.planned_time ? hourLabel(detail.planned_time) : 'Non précisée'}</dd>
-              <dt>Durée</dt>
-              <dd>
-                {detail.planned_duration_minutes !== null
-                  ? `${detail.planned_duration_minutes} min`
-                  : 'Non précisée'}
-              </dd>
-              <dt>Distance</dt>
-              <dd>{plannedDistance ?? 'Non précisée'}</dd>
-            </dl>
-            {detail.intention_note ? <p>Intention : {detail.intention_note}</p> : null}
-          </>
+        {planned ? (
+          <p className="ak-fine">
+            Prévue :{' '}
+            {detail.planned_date
+              ? formatPlanned(detail.planned_date, detail.planned_time)
+              : detail.planned_week_start
+                ? formatPlannedWeek(detail.planned_week_start)
+                : 'sans date précise'}
+            {detail.result_status === 'cancelled' && detail.planned_duration_minutes !== null
+              ? `, ${detail.planned_duration_minutes} min`
+              : ''}
+            {detail.result_status === 'cancelled' && plannedDistance ? `, ${plannedDistance}` : ''}.
+            {detail.was_moved ? ' Déplacée ou replanifiée avant son résultat.' : ''}
+            {detail.intention_note ? ` Intention : ${detail.intention_note}` : ''}
+          </p>
         ) : (
-          <p>Activité spontanée, non planifiée auparavant.</p>
+          <p className="ak-fine">Activité spontanée, non planifiée auparavant.</p>
         )}
-
-        {detail.result_status !== 'cancelled' ? (
-          <section aria-labelledby="actual-title">
-            <h2 id="actual-title">Après la séance</h2>
-            <dl>
-              <dt>Activité pratiquée</dt>
-              <dd>{detail.actual_activity_label ?? detail.planned_activity_label}</dd>
-              <dt>Durée renseignée</dt>
-              <dd>
-                {detail.actual_duration_minutes !== null
-                  ? `${detail.actual_duration_minutes} min`
-                  : 'Non renseignée'}
-              </dd>
-              <dt>Distance renseignée</dt>
-              <dd>{actualDistance ?? 'Non renseignée'}</dd>
-              <dt>Ressenti</dt>
-              <dd>{detail.feeling_score !== null ? detail.feeling_score : 'Non renseigné'}</dd>
-            </dl>
-          </section>
-        ) : null}
-
-        {detail.primary_reason_label ||
-        detail.secondary_reason_labels.length > 0 ||
-        detail.reason_free_text ? (
-          <section aria-labelledby="reasons-title">
-            <h2 id="reasons-title">Raisons renseignées</h2>
-            {detail.primary_reason_label ? <p>Principale : {detail.primary_reason_label}</p> : null}
-            {detail.secondary_reason_labels.length > 0 ? (
-              <p>Secondaires : {detail.secondary_reason_labels.join(', ')}</p>
-            ) : null}
-            {detail.reason_free_text ? <p>Précision : {detail.reason_free_text}</p> : null}
-          </section>
-        ) : null}
-
-        {detail.adaptation_labels.length > 0 ? (
-          <section aria-labelledby="adaptations-title">
-            <h2 id="adaptations-title">Adaptations renseignées</h2>
-            <p>{detail.adaptation_labels.join(', ')}</p>
-            {detail.adaptation_other_text ? (
-              <p>Précision : {detail.adaptation_other_text}</p>
-            ) : null}
-          </section>
-        ) : null}
-
-        <p>
-          <Link to={origin.to}>Retour à {origin.label}</Link>
-        </p>
       </section>
     );
   }

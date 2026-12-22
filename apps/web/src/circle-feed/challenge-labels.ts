@@ -47,3 +47,25 @@ export function periodLabel(startsOn: string, endsOn: string, today = localIsoDa
   if (days === 0) return 'Dernier jour';
   return `Jusqu’au ${end} · encore ${days} jour${days > 1 ? 's' : ''}`;
 }
+
+const longDay = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+
+export function rangeLabel(startsOn: string, endsOn: string): string {
+  const at = (iso: string) => longDay.format(new Date(`${iso}T12:00:00`));
+  return `Du ${at(startsOn)} au ${at(endsOn)}`;
+}
+
+/**
+ * Un défi dure une ou quatre semaines entières, du lundi au dimanche (CDC §10.1). Démarrer
+ * « aujourd'hui » part du lundi de cette semaine : les séances déjà faites comptent.
+ */
+export function challengePeriod(start: 'now' | 'monday', weeks: 1 | 4, today = new Date()) {
+  const day = (offset: number) =>
+    localIsoDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset, 12));
+  const toMonday = -((today.getDay() + 6) % 7) + (start === 'monday' ? 7 : 0);
+  return { startsOn: day(toMonday), endsOn: day(toMonday + weeks * 7 - 1) };
+}

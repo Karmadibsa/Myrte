@@ -20,8 +20,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform 120ms var(--ease),
-    opacity 120ms var(--ease);
+    transform var(--m-dur-fast) var(--m-ease-standard),
+    opacity var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv .k-btn-l {
   min-height: 52px;
@@ -177,7 +177,7 @@
   border-radius: 999px;
   background: var(--now);
   transform-origin: left center;
-  transition: transform 260ms var(--ease);
+  transition: transform var(--m-dur-base) var(--m-ease-out);
 }
 .mv .k-prog-text {
   flex: none;

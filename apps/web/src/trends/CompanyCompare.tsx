@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import type { CompanyComparison } from './company-compare';
 
 /** Seul, à deux, en groupe : un constat sur ses propres séances, sans verdict. */

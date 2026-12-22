@@ -1,5 +1,5 @@
 import { formatPlanned, formatPlannedWeek, hourLabel } from '../lib/format-planned';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import {
   BerryIcon,
   CheckIcon,
