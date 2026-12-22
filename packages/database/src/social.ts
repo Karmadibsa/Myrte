@@ -3,6 +3,7 @@ import type {
   CreateSupportRequestInput,
   RequestFriendshipInput,
   SendEncouragementInput,
+  SocialReactionKey,
 } from '@myrte/domain';
 
 export async function requestFriendship(client: SupabaseClient, input: RequestFriendshipInput) {
@@ -19,6 +20,23 @@ export async function respondFriendship(
 
 export async function removeFriendship(client: SupabaseClient, friendshipId: string) {
   return client.rpc('remove_friendship', { p_friendship_id: friendshipId });
+}
+
+export interface HomeCircle {
+  /** Coups de mou d'amis proches, encore sans réponse. */
+  support: { id: string; name: string }[];
+  /** Réponses à mes propres Coups de mou. */
+  answers: { name: string; label: string }[];
+  /** Amis proches qui ont bougé aujourd'hui, selon ce qu'ils partagent. */
+  active: { user_id: string; name: string; activity_label: string | null }[];
+  new_comments: number;
+  new_reactions: number;
+  requests: number;
+}
+
+/** `since` : dernière visite du Cercle, connue de cet appareil seulement. */
+export async function getHomeCircle(client: SupabaseClient, since: string | null) {
+  return client.rpc('get_home_circle', { p_since: since });
 }
 
 export interface CloseFriendRequest {
@@ -90,7 +108,7 @@ export async function createSupportRequest(
 export async function respondSupportRequest(
   client: SupabaseClient,
   supportRequestId: string,
-  reactionKey: 'bravo' | 'courage' | 'bien_joue',
+  reactionKey: SocialReactionKey,
 ) {
   return client.rpc('respond_support_request', {
     p_support_request_id: supportRequestId,

@@ -14,6 +14,7 @@ import { buildPostPhotoPath, POST_BODY_MAX } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { socialErrorMessage } from '../lib/social-errors';
 import { useAuth } from '../auth/AuthProvider';
+import { markCircleVisit } from '../home/circle-visit';
 import { compressPhoto } from './photo';
 import { PostCard } from './PostCard';
 import { VISIBILITY_LABELS } from './helpers';
@@ -43,7 +44,8 @@ export function FeedTab() {
     const list = (data ?? []) as FeedPost[];
     setPosts(list);
     setMore(list.length === PAGE);
-  }, []);
+    if (user) markCircleVisit(user.id);
+  }, [user]);
 
   useEffect(() => {
     void load();

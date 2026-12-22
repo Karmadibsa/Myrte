@@ -26,6 +26,7 @@ import {
   setCloseFriend,
   type CloseFriendRequest,
 } from '@myrte/database';
+import type { SocialReactionKey } from '@myrte/domain';
 import { formatDayLabel, formatPlannedWeek, hourLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -72,7 +73,7 @@ const RESULT_LABEL: Record<string, string> = {
   completed_spontaneous: 'spontanée',
   cancelled: 'annulée',
 };
-type Reaction = { key: 'bravo' | 'courage' | 'bien_joue'; label_fr: string };
+type Reaction = { key: SocialReactionKey; label_fr: string };
 type SupportInbox = {
   support_request_id: string;
   requester_display_name: string;
@@ -536,6 +537,8 @@ function AccountCircle({ userId }: { userId: string }) {
           : 'Vous restez simples amis.',
     );
   };
+  // Les réponses à un Coup de mou n'ont de sens que si quelqu'un l'a demandé.
+  const cheers = reactions.filter((reaction) => !reaction.key.startsWith('boost_'));
   const reactionLabel = (key: string) =>
     reactions.find((reaction) => reaction.key === key)?.label_fr ?? key;
   const quiet =
@@ -655,7 +658,7 @@ function AccountCircle({ userId }: { userId: string }) {
                     role="group"
                     aria-label={`Encourager ${relationship.display_name}`}
                   >
-                    {reactions.map((reaction) => (
+                    {cheers.map((reaction) => (
                       <button
                         key={reaction.key}
                         type="button"
@@ -939,7 +942,7 @@ function AccountCircle({ userId }: { userId: string }) {
                 <li key={request.support_request_id}>
                   {request.requester_display_name} a demandé un encouragement.
                   {request.response_reaction_key ? (
-                    ` Réponse : ${reactionLabel(request.response_reaction_key).toLowerCase()}.`
+                    ` Réponse : « ${reactionLabel(request.response_reaction_key)} »`
                   ) : request.closed_at ? (
                     ' Demande fermée.'
                   ) : (

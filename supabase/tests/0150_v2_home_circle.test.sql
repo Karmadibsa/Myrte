@@ -1,0 +1,69 @@
+begin;
+select plan(17);
+
+insert into auth.users(id,email) values
+ ('11111111-1111-4111-8111-111111110150','hc_a@example.com'),
+ ('21111111-1111-4111-8111-111111110150','hc_b@example.com'),
+ ('31111111-1111-4111-8111-111111110150','hc_c@example.com');
+insert into public.profiles(user_id,display_name,social_handle) values
+ ('11111111-1111-4111-8111-111111110150','Alix Test','hc_a_150'),
+ ('21111111-1111-4111-8111-111111110150','Bo Test','hc_b_150'),
+ ('31111111-1111-4111-8111-111111110150','Charlie Test','hc_c_150');
+-- B est ami proche de A, C simple ami de A.
+insert into public.friendships(requester_user_id,addressee_user_id,status,responded_at) values
+ ('11111111-1111-4111-8111-111111110150','21111111-1111-4111-8111-111111110150','accepted',now()),
+ ('11111111-1111-4111-8111-111111110150','31111111-1111-4111-8111-111111110150','accepted',now());
+insert into public.close_friend_flags(owner_user_id,friend_user_id,enabled) values
+ ('11111111-1111-4111-8111-111111110150','21111111-1111-4111-8111-111111110150',true),
+ ('21111111-1111-4111-8111-111111110150','11111111-1111-4111-8111-111111110150',true);
+insert into public.sessions(user_id,activity_type_id,actual_activity_type_id,origin,current_planning_state,result_status,actual_started_at,result_recorded_at)
+select u.id,a.id,a.id,'spontaneous','none','completed_spontaneous',now(),now()
+from public.activity_types a,
+  (values ('21111111-1111-4111-8111-111111110150'::uuid),('31111111-1111-4111-8111-111111110150'::uuid)) u(id)
+where a.canonical_key='cycling';
+insert into public.sharing_presets(owner_user_id,audience,permission_key,allowed) values
+ ('21111111-1111-4111-8111-111111110150','close_friend','completed_activity',false),
+ ('21111111-1111-4111-8111-111111110150','close_friend','activity_type',false),
+ ('31111111-1111-4111-8111-111111110150','friend','completed_activity',true)
+on conflict (owner_user_id,audience,permission_key) do update set allowed=excluded.allowed;
+
+set local role anon;
+select throws_ok($q$select public.get_home_circle()$q$, '42501', null, 'anon cannot read the home circle');
+reset role; set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
+select is(public.get_home_circle()->'active', '[]'::jsonb, 'an activity that is not shared stays hidden');
+
+reset role;
+update public.sharing_presets set allowed=true
+where owner_user_id='21111111-1111-4111-8111-111111110150' and permission_key='completed_activity';
+set local role authenticated;
+select is(jsonb_array_length(public.get_home_circle()->'active'), 1, 'only the close friend appears, not the simple friend');
+select is(public.get_home_circle()->'active'->0->>'name', 'Bo T.', 'the close friend is named briefly');
+select ok(public.get_home_circle()->'active'->0->>'activity_label' is null, 'the sport follows its own permission');
+
+reset role;
+update public.sharing_presets set allowed=true
+where owner_user_id='21111111-1111-4111-8111-111111110150' and permission_key='activity_type';
+insert into public.support_requests(id,requester_user_id) values
+ ('51111111-1111-4111-8111-111111110150','21111111-1111-4111-8111-111111110150');
+insert into public.support_request_recipients(support_request_id,recipient_user_id) values
+ ('51111111-1111-4111-8111-111111110150','11111111-1111-4111-8111-111111110150');
+set local role authenticated;
+select ok(public.get_home_circle()->'active'->0->>'activity_label' is not null, 'the sport shows once shared');
+select is(public.get_home_circle()->'support'->0->>'name', 'Bo T.', 'an open Coup de mou reaches the home');
+select lives_ok($q$select public.respond_support_request('51111111-1111-4111-8111-111111110150','boost_with_you')$q$, 'a ready-made boost answers it');
+select is(public.get_home_circle()->'support', '[]'::jsonb, 'an answered request leaves the home');
+select is(public.get_home_circle()->'answers', '[]'::jsonb, 'the helper does not see their own answer as news');
+select isnt(public.create_post('Bonjour','friends'), null, 'A publishes');
+
+set local request.jwt.claim.sub = '21111111-1111-4111-8111-111111110150';
+select is(public.get_home_circle()->'answers'->0->>'name', 'Alix T.', 'the requester reads who answered');
+select is(public.get_home_circle(now()+interval '1 minute')->'answers', '[]'::jsonb, 'already seen answers do not come back');
+select lives_ok($q$select public.react_to_post((public.get_feed()->0->>'id')::uuid,'steady')$q$, 'B reacts');
+select lives_ok($q$select public.create_comment((public.get_feed()->0->>'id')::uuid,'Bravo')$q$, 'B comments');
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
+select is((public.get_home_circle()->>'new_reactions')::int, 1, 'the author sees the new reaction');
+select is((public.get_home_circle()->>'new_comments')::int, 1, 'the author sees the new comment');
+
+select * from finish();
+rollback;

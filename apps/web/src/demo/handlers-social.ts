@@ -346,6 +346,40 @@ export const socialHandlers: Record<string, Handler> = {
         requester_user_id: requester,
         requester_display_name: nameOf(world, requester),
       })),
+  get_home_circle: (world, args) => {
+    const since = textOrNull(args.p_since) ?? new Date(Date.now() - 86_400_000).toISOString();
+    const mine = new Set(
+      world.posts.filter((row) => row.author === world.user_id).map((row) => row.id),
+    );
+    const close = world.people.filter((person) => person.close);
+    return {
+      support: world.support_inbox
+        .filter((row) => !row.responded_at && !row.closed_at && isFriend(world, row.requester))
+        .map((row) => ({ id: row.support_request_id, name: nameOf(world, row.requester) })),
+      answers: [],
+      active: close.flatMap((person) => {
+        const row = world.friends_activity.find((item) => item.owner === person.user_id);
+        return row
+          ? [
+              {
+                user_id: person.user_id,
+                name: person.display_name,
+                activity_label: row.activity_label,
+              },
+            ]
+          : [];
+      }),
+      new_comments: world.comments.filter(
+        (row) => mine.has(row.post_id) && row.author !== world.user_id && row.created_at > since,
+      ).length,
+      new_reactions: 0,
+      requests: world.people.filter(
+        (person) =>
+          (person.status === 'pending' && person.direction === 'incoming') ||
+          person.close_request === 'incoming',
+      ).length,
+    };
+  },
   respond_support_request: (world, args) => {
     const row = world.support_inbox.find(
       (item) => item.support_request_id === args.p_support_request_id,

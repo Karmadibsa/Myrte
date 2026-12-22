@@ -1,6 +1,15 @@
 import { z } from 'zod';
 
-export const socialReactionKeySchema = z.enum(['bravo', 'courage', 'bien_joue']);
+export const socialReactionKeySchema = z.enum([
+  'bravo',
+  'courage',
+  'bien_joue',
+  // Réponses toutes prêtes à un Coup de mou (0150).
+  'boost_short',
+  'boost_first_minutes',
+  'boost_with_you',
+]);
+export type SocialReactionKey = z.infer<typeof socialReactionKeySchema>;
 
 export const requestFriendshipInputSchema = z.object({
   socialHandle: z
