@@ -14,6 +14,10 @@ export function HelpPage() {
       <h1 id="help-title" className="h1">
         Aide
       </h1>
+      <p className="ak-help-contact">
+        Un souci, une question ? Écrivez-moi, je réponds personnellement :{' '}
+        <a href="mailto:mail@axel-momper.fr">mail@axel-momper.fr</a>.
+      </p>
       <Tabs name="help" label="Thèmes de l’aide" items={TABS} value={tab} onChange={setTab} />
       <div {...tabPanel('help', 'start', tab)}>
         <div className="ak-faq">
