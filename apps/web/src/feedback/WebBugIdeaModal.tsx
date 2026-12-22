@@ -12,6 +12,10 @@ import { publicErrorMessage } from '../lib/user-errors';
 import {
   WEB_FEEDBACK_CATEGORIES,
   WEB_FEEDBACK_SEVERITIES,
+  FEEDBACK_STEPS_MAX,
+  FEEDBACK_SUMMARY_MAX,
+  FEEDBACK_TITLE_MAX,
+  composeFeedbackSummary,
   guessFeedbackCategory,
   sanitizeRoutePath,
   detectFeedbackPiiWarnings,
@@ -53,6 +57,7 @@ export function WebBugIdeaModal({
     }
   });
   const [title, setTitle] = useState(() => readStored(TITLE_KEY));
+  const [reproduce, setReproduce] = useState('');
   const [step, setStep] = useState<'write' | 'preview'>('write');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,14 +117,20 @@ export function WebBugIdeaModal({
 
   if (!presence.mounted) return null;
 
-  const piiWarnings = detectFeedbackPiiWarnings(summary);
+  // « Comment reproduire » n'a de sens que pour un bug.
+  const steps = kind === 'bug' ? reproduce.trim() : '';
+  const fullSummary = composeFeedbackSummary(title, summary, steps);
+  const piiWarnings = detectFeedbackPiiWarnings(`${summary}\n${steps}`);
 
   function onPreview(event: FormEvent) {
     event.preventDefault();
     const problem =
       title.trim().length < 3
         ? 'Donnez un titre court à votre retour (au moins 3 caractères).'
-        : validateFeedbackDraft({ kind, routePath, category, severity, summary });
+        : (validateFeedbackDraft({ kind, routePath, category, severity, summary }) ??
+          (fullSummary.length > FEEDBACK_SUMMARY_MAX
+            ? `Votre retour est trop long de ${fullSummary.length - FEEDBACK_SUMMARY_MAX} caractères. Raccourcissez-le un peu.`
+            : null));
     if (problem) {
       setError(problem);
       return;
@@ -150,10 +161,9 @@ export function WebBugIdeaModal({
         routePath: sanitizeRoutePath(routePath),
         category,
         severity,
-        // Le titre ouvre le résumé : l'admin le voit sans changer la liste de triage.
-        summary: `${title.trim()} — ${summary.trim()}`.slice(0, 1000),
+        summary: fullSummary,
         metadata: {
-          title: title.trim().slice(0, 80),
+          title: title.trim().slice(0, FEEDBACK_TITLE_MAX),
           viewport: `${window.innerWidth}x${window.innerHeight}`,
           ...(elementPath ? { element_path: elementPath.slice(0, 160) } : {}),
         },
@@ -165,6 +175,7 @@ export function WebBugIdeaModal({
       }
       setSummary('');
       setTitle('');
+      setReproduce('');
       setStep('write');
       try {
         sessionStorage.removeItem(DRAFT_KEY);
@@ -230,6 +241,12 @@ export function WebBugIdeaModal({
               <dd>{title.trim()}</dd>
               <dt>Message</dt>
               <dd className="fb-preview-body">{summary.trim()}</dd>
+              {steps ? (
+                <>
+                  <dt>Comment reproduire</dt>
+                  <dd className="fb-preview-body">{steps}</dd>
+                </>
+              ) : null}
               <dt>Zone</dt>
               <dd>{category}</dd>
               <dt>Joint automatiquement</dt>
@@ -290,7 +307,7 @@ export function WebBugIdeaModal({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              maxLength={80}
+              maxLength={FEEDBACK_TITLE_MAX}
               placeholder="Ex. : Bouton Plan B difficile à trouver"
               aria-required="true"
             />
@@ -346,6 +363,19 @@ export function WebBugIdeaModal({
                 ))}
               </div>
             </fieldset>
+
+            {kind === 'bug' ? (
+              <label className="fb-label">
+                <span>Comment reproduire ?</span>
+                <textarea
+                  rows={2}
+                  value={reproduce}
+                  onChange={(e) => setReproduce(e.target.value)}
+                  placeholder="Ex. : Ma semaine, puis Semaine suivante, puis retour."
+                  maxLength={FEEDBACK_STEPS_MAX}
+                />
+              </label>
+            ) : null}
           </details>
 
           {piiWarnings.length > 0 ? (

@@ -9,7 +9,7 @@ import {
   getSystemAndOwnActivityTypes,
   updatePlannedSession,
 } from '@myrte/database';
-import { updatePlannedSessionSchema } from '@myrte/domain';
+import { DAY_MOMENTS, updatePlannedSessionSchema, type DayMoment } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { formatPlanned, formatPlannedWeek } from '../lib/format-planned';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -45,6 +45,8 @@ type SessionRow = {
   planning_precision: 'datetime' | 'date' | 'week' | null;
   planned_date: string | null;
   planned_time: string | null;
+  planned_moment?: string | null;
+  plan_b_description?: string | null;
   planned_week_start: string | null;
   planned_duration_minutes: number | null;
   planned_distance_meters: number | null;
@@ -597,7 +599,7 @@ function ScopedSessionEditPage() {
       setError('Une raison de ce brouillon n’est plus disponible.');
       return;
     }
-    const input = toUpdateSessionInput(draft, changed);
+    const input = toUpdateSessionInput(draft, changed, session);
     const parsed = updatePlannedSessionSchema.safeParse(input);
     if (!parsed.success) {
       setError(
@@ -905,6 +907,18 @@ function ScopedSessionEditPage() {
       </label>
     </>
   ) : null;
+  const planBField = draft ? (
+    <label>
+      Mon Plan B, si ce n’est pas possible
+      <input
+        maxLength={200}
+        autoComplete="off"
+        value={draft.planB ?? session.plan_b_description ?? ''}
+        disabled={locked}
+        onChange={(event) => editDraft({ planB: event.target.value })}
+      />
+    </label>
+  ) : null;
   const noteField = draft ? (
     <label>
       Note d’intention
@@ -1060,6 +1074,25 @@ function ScopedSessionEditPage() {
                 />
               </label>
             ) : null}
+            {draft.planningPrecision === 'date' ? (
+              <label>
+                Moment (facultatif)
+                <select
+                  value={draft.plannedMoment ?? session.planned_moment ?? ''}
+                  disabled={locked}
+                  onChange={(event) =>
+                    editDraft({ plannedMoment: event.target.value as DayMoment | '' })
+                  }
+                >
+                  <option value="">Aucun</option>
+                  {DAY_MOMENTS.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {draft.planningPrecision === 'week' ? (
               <label>
                 Lundi de la semaine
@@ -1080,11 +1113,13 @@ function ScopedSessionEditPage() {
                 {activityField}
                 {measureFields}
               </div>
+              {planBField}
               {noteField}
             </details>
           ) : (
             <>
               <div className="ak-pair">{measureFields}</div>
+              {planBField}
               {noteField}
             </>
           )}

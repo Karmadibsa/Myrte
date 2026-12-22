@@ -26,10 +26,10 @@ function originOf(state: unknown): { to: string; label: string } {
   return { to: '/suivi/historique', label: 'l’historique' };
 }
 
-type Intent = 'done' | 'planb' | null;
+type Intent = 'done' | 'planb' | 'replace' | null;
 function intentOf(state: unknown): Intent {
   const intent = (state as { intent?: unknown } | null)?.intent;
-  return intent === 'done' || intent === 'planb' ? intent : null;
+  return intent === 'done' || intent === 'planb' || intent === 'replace' ? intent : null;
 }
 import {
   addMySessionMeasures,
@@ -50,8 +50,10 @@ import {
   type RecordSessionResultInput,
 } from '@myrte/domain';
 import { CompanyPills } from '../session/CompanyPills';
+import { replacementOf, replacementPatch } from '../session/replace-planned';
 import { SessionHelpLinks } from '../session/SessionHelpLinks';
 import { todayInZone } from '../trends/weekly-bars';
+import { KeepMore } from '../routine/KeepMore';
 import { MeasuresAfterResult } from '../session/MeasuresAfterResult';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -197,6 +199,7 @@ function AccountSessionPage() {
   const hasOrigin = Boolean((location.state as { from?: unknown } | null)?.from);
   // Geste déjà fait sur l'accueil : « C'est fait » ou « Adapter ». Consommé une seule fois.
   const intentRef = useRef(intentOf(location.state));
+  const replacementRef = useRef(replacementOf(location.state));
   const [planBOpen, setPlanBOpen] = useState(false);
   const navigate = useNavigate();
   const [session, setSession] = useState<SessionRow | null>(null);
@@ -348,7 +351,12 @@ function AccountSessionPage() {
     )
       return;
     if (intent === 'planb') setPlanBOpen(true);
-    else if (draftStatus === null) setStatusChosen(true);
+    else if (intent === 'replace') {
+      // Demande explicite : les valeurs saisies s'ajoutent, même à un brouillon récupéré.
+      if (replacementRef.current)
+        editDraft(replacementPatch(replacementRef.current, session.activity_type_id));
+      setStatusChosen(true);
+    } else if (draftStatus === null) setStatusChosen(true);
   }, [
     loading,
     session,
@@ -1155,6 +1163,18 @@ function AccountSessionPage() {
           />
         ) : null}
         {measuresAdded ? <p role="status">Vos réponses sont ajoutées à la séance.</p> : null}
+        {saved && session.origin === 'planned' && detail.result_status === 'completed_plus' ? (
+          <KeepMore
+            done={{
+              activityTypeId: session.activity_type_id,
+              plannedDate: detail.planned_date,
+              plannedMinutes: detail.planned_duration_minutes,
+              plannedMeters: detail.planned_distance_meters,
+              actualMinutes: detail.actual_duration_minutes,
+              actualMeters: detail.actual_distance_meters,
+            }}
+          />
+        ) : null}
         {error ? <p role="alert">{error}</p> : null}
         {hasCompletedSessionDraft ? (
           <div>

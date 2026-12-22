@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  composeFeedbackSummary,
   detectFeedbackPiiWarnings,
   guessFeedbackCategory,
   sanitizeRoutePath,
@@ -64,5 +65,16 @@ describe('sanitizeRoutePath et guessFeedbackCategory', () => {
     expect(guessFeedbackCategory('/suivi/historique')).toBe('Bilan et suivi des activités');
     expect(guessFeedbackCategory('/accueil')).toBe('Aujourd’hui et Plan B');
     expect(guessFeedbackCategory('/aide')).toBe('Autre');
+  });
+});
+
+describe('composeFeedbackSummary', () => {
+  it('ajoute « Comment reproduire » seulement quand c’est rempli', () => {
+    expect(composeFeedbackSummary(' Bouton ', ' Il ne répond pas. ', '  ')).toBe(
+      'Bouton — Il ne répond pas.',
+    );
+    expect(composeFeedbackSummary('Bouton', 'Il ne répond pas.', 'Ouvrir la semaine')).toBe(
+      'Bouton — Il ne répond pas.\nComment reproduire : Ouvrir la semaine',
+    );
   });
 });

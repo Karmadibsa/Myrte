@@ -90,3 +90,17 @@ export function validateFeedbackDraft(draft: WebFeedbackDraft): string | null {
   }
   return null;
 }
+
+export const FEEDBACK_SUMMARY_MAX = 1000;
+export const FEEDBACK_TITLE_MAX = 80;
+export const FEEDBACK_STEPS_MAX = 300;
+const STEPS_LABEL = 'Comment reproduire : ';
+
+/**
+ * Le titre ouvre le résumé et les étapes le ferment : l'admin lit tout sans changer de liste.
+ * Rien n'est coupé en silence : un texte trop long revient en erreur avant l'aperçu.
+ */
+export function composeFeedbackSummary(title: string, message: string, steps = ''): string {
+  const detail = steps.trim();
+  return `${title.trim()} — ${message.trim()}${detail ? `\n${STEPS_LABEL}${detail}` : ''}`;
+}
