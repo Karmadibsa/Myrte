@@ -102,8 +102,11 @@ const H1_REASON_FR: Record<AdminH1Reason, string> = {
 };
 
 /** Phrase lisible qui explique pourquoi une personne est classée ainsi. */
-export function h1ReasonFr(p: Pick<H1Participant, 'reason' | 'needs_reading'>): string {
-  const reason = H1_REASON_FR[p.reason];
+export function h1ReasonFr(p: Pick<H1Participant, 'reason' | 'needs_reading' | 'c1'>): string {
+  const reason =
+    p.reason === 'partial' && (p.c1 ?? 0) > 3
+      ? 'Saisie jugée trop lourde (C1 au-dessus de 3), les autres critères ne tranchent pas.'
+      : H1_REASON_FR[p.reason];
   return p.needs_reading ? `${reason} Motif d’arrêt commenté, à lire.` : reason;
 }
 

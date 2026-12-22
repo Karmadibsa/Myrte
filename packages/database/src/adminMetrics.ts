@@ -382,3 +382,20 @@ export async function setAdminContentHidden(
 ) {
   return client.rpc('admin_set_content_hidden', { p_kind: kind, p_id: id, p_hidden: hidden });
 }
+
+/** Noms écrits par les participants (migration 0150) : visibles à partir de `min_people` personnes. */
+export type AdminCustomLabels = {
+  min_people: number;
+  cohort_size: number;
+  groups: Array<{
+    kind: 'tags' | 'sports';
+    creators: number;
+    distinct_labels: number;
+    hidden_labels: number;
+    labels: Array<{ label: string; people: number }>;
+  }>;
+};
+
+export async function getAdminCustomLabels(client: SupabaseClient) {
+  return client.rpc('admin_custom_labels');
+}

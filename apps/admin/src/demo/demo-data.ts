@@ -10,6 +10,7 @@
 import type {
   AdminCommunityChallenge,
   AdminContractAdherence,
+  AdminCustomLabels,
   AdminGoalTrajectories,
   AdminGroupSankey,
   AdminH1Category,
@@ -698,4 +699,32 @@ export function buildFeedback(): FeedbackReportRow[] {
       created_at: '2026-12-19T12:40:00.000Z',
     },
   ];
+}
+
+/** Noms fictifs, avec le même seuil de 3 personnes que la migration 0150. */
+export function buildCustomLabels(ps: DemoParticipant[]): AdminCustomLabels {
+  return {
+    min_people: 3,
+    cohort_size: ps.filter((p) => !p.withdrawnAt).length,
+    groups: [
+      {
+        kind: 'tags',
+        creators: 9,
+        distinct_labels: 11,
+        hidden_labels: 8,
+        labels: [
+          { label: 'côtes', people: 6 },
+          { label: 'pause midi', people: 4 },
+          { label: 'récupération', people: 3 },
+        ],
+      },
+      {
+        kind: 'sports',
+        creators: 5,
+        distinct_labels: 4,
+        hidden_labels: 3,
+        labels: [{ label: 'yoga', people: 3 }],
+      },
+    ],
+  };
 }

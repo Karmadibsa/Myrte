@@ -96,7 +96,8 @@ function H1Classification() {
           {reading.provisional ? (
             <p>
               <strong>Résultat provisoire</strong>&nbsp;: {reading.pending}{' '}
-              {reading.pending > 1 ? 'personnes n’ont' : 'personne n’a'} pas encore atteint J28.
+              {reading.pending > 1 ? 'personnes n’ont pas clos leur' : 'personne n’a pas clos son'}{' '}
+              bilan J28.
             </p>
           ) : null}
         </div>

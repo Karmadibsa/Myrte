@@ -23,13 +23,19 @@ describe('admin research view helpers', () => {
   });
 
   it('explains each case with the rule that decided it', () => {
-    expect(h1ReasonFr({ reason: 'divergence', needs_reading: false })).toContain('aucun');
-    expect(h1ReasonFr({ reason: 'favorable', needs_reading: false })).toBe(
+    expect(h1ReasonFr({ reason: 'divergence', needs_reading: false, c1: 2 })).toContain('aucun');
+    expect(h1ReasonFr({ reason: 'favorable', needs_reading: false, c1: 2 })).toBe(
       'Imprévu ajusté, retour positif, saisie légère.',
     );
   });
 
+  it('names a heavy entry load when it is what blocks a case', () => {
+    expect(h1ReasonFr({ reason: 'partial', needs_reading: false, c1: 5 })).toContain('trop lourde');
+  });
+
   it('asks the researcher to read a free comment instead of interpreting it', () => {
-    expect(h1ReasonFr({ reason: 'final_missing', needs_reading: true })).toContain('à lire');
+    expect(h1ReasonFr({ reason: 'final_missing', needs_reading: true, c1: null })).toContain(
+      'à lire',
+    );
   });
 });

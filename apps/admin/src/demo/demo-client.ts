@@ -3,6 +3,7 @@ import {
   buildAdherence,
   buildChallenges,
   buildCohortOverview,
+  buildCustomLabels,
   buildFeedback,
   buildFollowup,
   buildFunnel,
@@ -79,6 +80,7 @@ export function createDemoClient(): SupabaseClient {
     admin_group_sankey: () => ok(buildSankey(ps)),
     admin_goal_trajectories: () => ok(buildGoalTrajectories(ps)),
     admin_contract_adherence: () => ok(buildAdherence(ps)),
+    admin_custom_labels: () => ok(buildCustomLabels(ps)),
     admin_platform_activity: () =>
       ok({
         ...platform,
