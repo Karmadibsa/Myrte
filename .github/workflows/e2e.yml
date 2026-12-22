@@ -2,7 +2,9 @@ name: E2E
 
 # Tests navigateur (Playwright) sur une base Supabase locale synthétique.
 # Sur chaque PR vers dev (hors docs seuls), sur dev après chaque fusion, et à la demande.
-# Le passage de nuit ne démarre que lorsque ce fichier est aussi sur main (règle de GitHub).
+# Le passage de nuit ne démarre que lorsque ce fichier est aussi sur main (règle de GitHub) : il
+# commencera donc avec la PR dev -> main de la mise en ligne. D'ici là, chaque fusion dans dev
+# lance déjà les mêmes tests. GitHub coupe la planification après 60 jours sans activité du dépôt.
 # Ne pas le rendre obligatoire (protection de branche) avant 5 jours de passages stables (issue #91).
 on:
   pull_request:

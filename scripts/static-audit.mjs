@@ -67,7 +67,7 @@ for (const file of files) {
 
 // Les photos du Cercle sont servies par Supabase Storage (URL signées) : sans cette source, la
 // politique de sécurité du site les bloque en ligne alors que tout marche en local.
-for (const name of ['netlify.toml', 'netlify.site.toml']) {
+for (const name of ['netlify.toml']) {
   const source = await readFile(join(root, name), 'utf8');
   if (!/img-src [^;]*https:\/\/\*\.supabase\.co/.test(source)) {
     failures.push(name + ': img-src must allow https://*.supabase.co (Circle photos)');
@@ -608,15 +608,25 @@ if (envTracked) {
   failures.push('.env: real environment file must never be committed');
 }
 
-const deploymentConfigs = ['netlify.toml', 'netlify.admin.toml'];
+const deploymentConfigs = ['netlify.toml', 'apps/admin/netlify.toml'];
 for (const configPath of deploymentConfigs) {
   const config = await readFile(join(root, configPath), 'utf8');
+  // Le site unique affiche sa propre démo dans un cadre : « self » lui suffit, jamais plus.
+  const framing =
+    configPath === 'netlify.toml'
+      ? { xfo: 'SAMEORIGIN', csp: 'self' }
+      : { xfo: 'DENY', csp: 'none' };
+  for (const [, from, to] of config.matchAll(/^from = "([^"]+)"\s*\nto = "([^"]+)"/gm)) {
+    if (from.replace(/\/$/, '') === to.replace(/\/$/, '')) {
+      failures.push(`${configPath}: redirect ${from} -> ${to} loops forever on Netlify`);
+    }
+  }
   const requiredSecurityHeaders = [
     'Content-Security-Policy',
     'X-Content-Type-Options = "nosniff"',
     'Referrer-Policy',
     'Permissions-Policy',
-    'X-Frame-Options = "DENY"',
+    `X-Frame-Options = "${framing.xfo}"`,
     'X-Robots-Tag = "noindex, nofollow, noarchive"',
     'Cross-Origin-Opener-Policy = "same-origin"',
     'Cross-Origin-Resource-Policy = "same-origin"',
@@ -632,7 +642,7 @@ for (const configPath of deploymentConfigs) {
   for (const directive of [
     "object-src 'none'",
     "base-uri 'self'",
-    "frame-ancestors 'none'",
+    `frame-ancestors '${framing.csp}'`,
     "form-action 'self'",
   ]) {
     if (!config.includes(directive)) {
@@ -671,6 +681,25 @@ if (!/\[functions\.send-notifications\][\s\S]*verify_jwt\s*=\s*false/i.test(supa
   failures.push(
     'supabase/config.toml: send-notifications must use its dedicated worker secret auth',
   );
+}
+
+// Appelées par le navigateur avec la clé publique, qui n'est pas un JWT : la passerelle les refuserait.
+for (const name of ['waitlist', 'install-event']) {
+  if (
+    !new RegExp(`\\[functions\\.${name}\\]\\s*(#.*\\s*)*verify_jwt\\s*=\\s*false`).test(
+      supabaseConfig,
+    )
+  ) {
+    failures.push(
+      `supabase/config.toml: ${name} must set verify_jwt = false (public key is not a JWT)`,
+    );
+  }
+  const source = await readFile(join(root, `supabase/functions/${name}/index.ts`), 'utf8');
+  if (!/access-control-allow-headers': '[^']*x-client-info/.test(source)) {
+    failures.push(
+      `supabase/functions/${name}: CORS must allow x-client-info (sent by supabase-js)`,
+    );
+  }
 }
 
 if (!/^enable_confirmations\s*=\s*true/m.test(supabaseConfig)) {

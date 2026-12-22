@@ -66,6 +66,15 @@ verify_jwt = false
 # Worker serveur à serveur, authentifié par x-myrte-worker-secret (comme send-emails).
 verify_jwt = false
 
+# Fonctions publiques, appelées par le navigateur avec la clé publique. Cette clé n'est pas un
+# JWT : avec la vérification active, la passerelle peut refuser l'appel avant la fonction.
+# Protection : origines autorisées, validation et plafonds en base.
+[functions.waitlist]
+verify_jwt = false
+
+[functions.install-event]
+verify_jwt = false
+
 # Production (Francfort, eu-central-1). Ces valeurs remplacent celles du haut quand la CLI vise ce
 # projet : les adresses localhost ne partent jamais en ligne. La référence du projet est publique
 # (elle figure dans l'adresse de l'API). Adapter les adresses si le domaine change.
