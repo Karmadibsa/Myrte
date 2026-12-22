@@ -44,5 +44,12 @@ export function adaptedVolume(t: AdminAdaptationCounts): string {
   const minutes = t.adapted_minutes % 60;
   const time = hours > 0 ? `${hours} h ${String(minutes).padStart(2, '0')}` : `${minutes} min`;
   const km = Math.round(t.adapted_meters / 100) / 10;
-  return `${time}${km > 0 ? ` et ${km.toLocaleString('fr-FR')} km` : ''} réalisés lors de séances adaptées.`;
+  const parts = [
+    time,
+    km > 0 ? `${km.toLocaleString('fr-FR')} km` : null,
+    t.adapted_gain_meters > 0 ? `${t.adapted_gain_meters.toLocaleString('fr-FR')} m D+` : null,
+  ].filter((part) => part !== null);
+  const last = parts.pop();
+  const volume = parts.length > 0 ? `${parts.join(', ')} et ${last}` : last;
+  return `${volume} réalisés lors de séances adaptées.`;
 }

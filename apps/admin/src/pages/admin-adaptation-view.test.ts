@@ -8,6 +8,7 @@ const counts = {
   adapted: 2,
   adapted_minutes: 130,
   adapted_meters: 18_000,
+  adapted_gain_meters: 0,
   moved: 2,
   moved_done: 1,
   plan_b: 0,
@@ -21,6 +22,9 @@ describe('adaptation', () => {
     expect(adaptedVolume(counts)).toBe('2 h 10 et 18 km réalisés lors de séances adaptées.');
     expect(adaptedVolume({ ...counts, adapted_minutes: 45, adapted_meters: 0 })).toBe(
       '45 min réalisés lors de séances adaptées.',
+    );
+    expect(adaptedVolume({ ...counts, adapted_gain_meters: 450 })).toBe(
+      '2 h 10, 18 km et 450 m D+ réalisés lors de séances adaptées.',
     );
     expect(adaptedVolume({ ...counts, adapted: 0 })).toContain('Aucune');
   });
