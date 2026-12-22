@@ -59,9 +59,14 @@ export function PrivacyPolicyPage() {
           message d’ouverture.
         </li>
         <li>
-          <strong>Retours « Bug ou idée ? » :</strong> votre texte, la page et l’élément concernés.
-          Base légale : intérêt légitime à corriger le service (RGPD art. 6.1.f). Conservation :
-          durée de vie du compte.
+          <strong>Retours des testeurs (formulaire « Bug ou idée ? ») :</strong> votre texte, la
+          page et l’élément concernés. Base légale : intérêt légitime à corriger le service (RGPD
+          art. 6.1.f). Conservation : durée de vie du compte.
+        </li>
+        <li>
+          <strong>Courriels envoyés à mail@axel-momper.fr :</strong> votre adresse et le contenu de
+          votre message, pour vous répondre. Base légale : intérêt légitime à répondre à votre
+          demande (RGPD art. 6.1.f). Conservation : le temps de traiter votre demande.
         </li>
         <li>
           <strong>Installation sur téléphone :</strong> un total par jour, sans identifiant ni

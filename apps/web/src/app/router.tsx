@@ -1,18 +1,17 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { InstallGate } from './InstallGate';
 import { installGateNeeded, readInstallEnv } from './install-gate';
 import { useInstalledOpening } from './useInstalledOpening';
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router';
 import { Link } from './Link';
-import { BugIcon, MyrteFlower, UndoProvider } from '@myrte/ui';
+import { MyrteFlower, UndoProvider } from '@myrte/ui';
 import { BASE_PATH } from '../lib/base-path';
 import { useAuth } from '../auth/AuthProvider';
 import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
 import { SignInPage } from '../pages/SignInPage';
 import { BODY_METRICS_ENABLED } from '../body-metrics/enabled';
-import { ElementPicker } from '../feedback/ElementPicker';
-import { WebBugIdeaModal } from '../feedback/WebBugIdeaModal';
+import { TestFeedback } from '../feedback/test-feedback';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
 import { StudyOfferFirst } from '../study/StudyOfferFirst';
 import { StudyGate } from '../study/StudyGate';
@@ -39,9 +38,6 @@ function Shell() {
   useEffect(() => {
     if (signedIn) prefetchMainTabs();
   }, [signedIn]);
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [picking, setPicking] = useState(false);
-  const [pickedPath, setPickedPath] = useState<string | null>(null);
   // One question per screen: menu and footer would only take room away.
   const focused = location.pathname === '/etude/questionnaire';
   // Pas de menu avant la fin de l'inscription (étapes 1 et 2) ; le pied de page légal reste.
@@ -61,39 +57,8 @@ function Shell() {
             {user ? null : <span>Myrte</span>}
           </Link>
           {focused || arriving ? null : <AppNavigation />}
-          {user ? (
-            <button
-              type="button"
-              className="web-bug-btn"
-              aria-label="Bug ou idée ?"
-              onClick={() => {
-                setPickedPath(null);
-                setPicking(true);
-              }}
-            >
-              <BugIcon className="ic" size={16} />
-              <span className="web-bug-long">Bug ou idée ?</span>
-              <span className="web-bug-short">Idée ?</span>
-            </button>
-          ) : null}
+          <TestFeedback />
         </header>
-        {picking ? (
-          <ElementPicker
-            routePath={location.pathname}
-            onPick={(path) => {
-              setPickedPath(path);
-              setPicking(false);
-              setFeedbackOpen(true);
-            }}
-            onCancel={() => setPicking(false)}
-          />
-        ) : null}
-        <WebBugIdeaModal
-          open={feedbackOpen}
-          elementPath={pickedPath}
-          routePath={location.pathname}
-          onClose={() => setFeedbackOpen(false)}
-        />
         <main id="main-content" className="web-main" tabIndex={-1}>
           <PwaUpdatePrompt />
           {user ? (
