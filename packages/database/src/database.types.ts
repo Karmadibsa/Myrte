@@ -848,6 +848,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      routine_slot_details: {
+        Row: {
+          custom_tag_ids: string[];
+          elevation_gain_meters: number | null;
+          elevation_loss_meters: number | null;
+          label_keys: string[];
+          slot_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          custom_tag_ids?: string[];
+          elevation_gain_meters?: number | null;
+          elevation_loss_meters?: number | null;
+          label_keys?: string[];
+          slot_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          custom_tag_ids?: string[];
+          elevation_gain_meters?: number | null;
+          elevation_loss_meters?: number | null;
+          label_keys?: string[];
+          slot_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'routine_slot_details_slot_id_fkey';
+            columns: ['slot_id'];
+            isOneToOne: true;
+            referencedRelation: 'routine_slots';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       routine_slots: {
         Row: {
           activity_type_id: string;
@@ -935,6 +973,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'session_adaptations_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: true;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      session_details: {
+        Row: {
+          custom_tag_ids: string[];
+          elevation_gain_meters: number | null;
+          elevation_loss_meters: number | null;
+          from_routine: boolean;
+          label_keys: string[];
+          session_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          custom_tag_ids?: string[];
+          elevation_gain_meters?: number | null;
+          elevation_loss_meters?: number | null;
+          from_routine?: boolean;
+          label_keys?: string[];
+          session_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          custom_tag_ids?: string[];
+          elevation_gain_meters?: number | null;
+          elevation_loss_meters?: number | null;
+          from_routine?: boolean;
+          label_keys?: string[];
+          session_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'session_details_session_id_fkey';
             columns: ['session_id'];
             isOneToOne: true;
             referencedRelation: 'sessions';
@@ -1620,6 +1699,7 @@ export type Database = {
           unit: string | null;
           updated_at: string;
           user_id: string;
+          visibility: Database['public']['Enums']['post_visibility'];
         };
         Insert: {
           category: string;
@@ -1636,6 +1716,7 @@ export type Database = {
           unit?: string | null;
           updated_at?: string;
           user_id: string;
+          visibility?: Database['public']['Enums']['post_visibility'];
         };
         Update: {
           category?: string;
@@ -1652,6 +1733,7 @@ export type Database = {
           unit?: string | null;
           updated_at?: string;
           user_id?: string;
+          visibility?: Database['public']['Enums']['post_visibility'];
         };
         Relationships: [];
       };
@@ -2504,8 +2586,11 @@ export type Database = {
         }[];
       };
       get_feed: { Args: { p_before?: string; p_limit?: number }; Returns: Json };
+      get_friend_goals: { Args: { p_owner_user_id: string }; Returns: Json };
       get_home_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_admin_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      get_my_bilan_elevation: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_bilan_kpis: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_blocked_users: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2553,6 +2638,7 @@ export type Database = {
         }[];
       };
       get_my_routine: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_routine_details: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_sent_support_requests: {
         Args: { p_limit?: number };
         Returns: {
@@ -2658,6 +2744,7 @@ export type Database = {
       get_my_week_kpis: { Args: { p_week_start: string }; Returns: Json };
       get_my_withdrawal_status: { Args: Record<PropertyKey, never>; Returns: Json };
       get_post_comments: { Args: { p_post_id: string }; Returns: Json };
+      get_session_details: { Args: { p_session_id: string }; Returns: Json };
       get_social_planned_sessions: {
         Args: { p_limit?: number };
         Returns: {
@@ -3201,6 +3288,16 @@ export type Database = {
       };
       set_comment_mode: { Args: { p_mode: string }; Returns: string };
       set_my_goal_status: { Args: { p_goal_id: string; p_status: string }; Returns: Json };
+      set_my_routine_slot_details: {
+        Args: {
+          p_custom_tag_ids?: string[];
+          p_elevation_gain_meters?: number;
+          p_elevation_loss_meters?: number;
+          p_label_keys?: string[];
+          p_slot_id: string;
+        };
+        Returns: undefined;
+      };
       set_my_session_company: {
         Args: { p_company: Database['public']['Enums']['session_company']; p_session_id: string };
         Returns: undefined;
@@ -3269,6 +3366,16 @@ export type Database = {
       set_post_photo: { Args: { p_photo_path: string; p_post_id: string }; Returns: string };
       set_session_day_conditions: {
         Args: { p_conditions: string[]; p_session_id: string };
+        Returns: Json;
+      };
+      set_session_details: {
+        Args: {
+          p_custom_tag_ids?: string[];
+          p_elevation_gain_meters?: number;
+          p_elevation_loss_meters?: number;
+          p_label_keys?: string[];
+          p_session_id: string;
+        };
         Returns: Json;
       };
       set_session_plan_b: {
@@ -3402,6 +3509,19 @@ export type Database = {
           };
       unblock_user: { Args: { p_target_user_id: string }; Returns: boolean };
       update_comment: { Args: { p_body: string; p_comment_id: string }; Returns: boolean };
+      update_my_goal: {
+        Args: {
+          p_deadline_mode?: string;
+          p_due_on?: string;
+          p_flexible_period?: string;
+          p_goal_id: string;
+          p_target_value?: number;
+          p_title: string;
+          p_unit?: string;
+          p_visibility?: string;
+        };
+        Returns: Json;
+      };
       update_planned_session: {
         Args: {
           p_activity_type_id: string;

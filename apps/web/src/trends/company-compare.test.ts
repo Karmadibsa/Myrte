@@ -40,4 +40,12 @@ describe('buildCompanyComparison', () => {
     expect(result.labelled).toBe(3);
     expect(result.unlabelled).toBe(1);
   });
+
+  it('ajoute les séances prévues et tenues, séparées des séances faites', () => {
+    const { stats } = buildCompanyComparison([row({ company: 'duo' })], 28, '2026-12-19', [
+      { company: 'duo', due: 4, done: 3 },
+    ]);
+    expect(stats.find((s) => s.key === 'duo')).toMatchObject({ count: 1, due: 4, kept: 3 });
+    expect(stats.find((s) => s.key === 'solo')).toMatchObject({ count: 0, due: 0, kept: 0 });
+  });
 });

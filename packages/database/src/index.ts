@@ -29,4 +29,6 @@ export * from './social-v2';
 
 export * from './bodyMetrics';
 
+export * from './bilan';
+export * from './session-labels';
 export * from './routine';

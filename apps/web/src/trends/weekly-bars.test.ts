@@ -37,6 +37,12 @@ describe('buildWeeklyBars', () => {
       spontaneous: 1,
       cancelled: 1,
     });
+    expect(
+      buildWeeklyBars(
+        [{ ...row('2026-12-15', 'completed_adapted'), used_plan_b: true }],
+        '2026-12-19',
+      )[3],
+    ).toMatchObject({ adapted: 0, planB: 1 });
     expect(bars[0]).toMatchObject({ done: 0, adapted: 0, cancelled: 0 });
   });
 });

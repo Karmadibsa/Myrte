@@ -116,6 +116,7 @@ test('missions 2 à 8 : chaque action de la vraie application est reconnue', asy
   await succeed(page, 4);
 
   await goTo(frame, 'Bilan');
+  await frame.getByText('Flux', { exact: true }).click();
   await frame.locator('.sk-node').filter({ hasText: 'Plan B' }).click();
   await succeed(page, 5);
 

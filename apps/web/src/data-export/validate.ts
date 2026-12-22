@@ -46,6 +46,8 @@ export function isValidPersonalExport(
     'feedback_reports',
     'routine_slots',
     'routine_events',
+    'routine_slot_details',
+    'session_details',
     'weekly_contracts',
   ] as const;
   for (const key of ownedCollections) {
@@ -64,7 +66,7 @@ export function isValidPersonalExport(
     }
   }
   // This is the complete set of top-level array fields in SQL export v5
-  // (0105_v2_exports.sql, completed by 0129 and 0143). Omitted arrays are not equivalent
+  // (0105_v2_exports.sql, completed by 0129, 0143 and 0152). Omitted arrays are not equivalent
   // to genuine empty arrays: we would otherwise offer a partial backup as
   // a complete personal export.
   const allCollections = [

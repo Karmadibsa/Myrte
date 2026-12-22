@@ -27,6 +27,7 @@ const SYSTEM: Array<[key: string, label: string, distance: boolean]> = [
   ['dance', 'Danse', false],
   ['combat_sport', 'Sport de combat', false],
   ['mobility_yoga', 'Mobilité / yoga', false],
+  ['trail_running', 'Trail', true],
 ];
 
 export const systemActivities = (): ActivityType[] =>

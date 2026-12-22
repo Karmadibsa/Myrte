@@ -1,0 +1,5 @@
+/* Étiquettes d'une séance, dans un bloc qui s'ouvre. */
+.ak-stack.ak-labels {
+  gap: 12px;
+  margin-block: 12px;
+}

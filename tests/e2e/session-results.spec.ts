@@ -220,7 +220,7 @@ test.describe('planned session results', () => {
     await page.getByLabel('Annulée').check();
 
     await expect(page.getByLabel('Durée réelle (min)')).toHaveCount(0);
-    await expect(page.getByLabel('Distance réelle (m)')).toHaveCount(0);
+    await expect(page.getByLabel('Distance réelle (km)')).toHaveCount(0);
     await expect(page.getByLabel('Ressenti après la séance (-5 à +5)')).toHaveCount(0);
 
     const primaryReason = page.getByLabel('Raison principale');
@@ -230,6 +230,22 @@ test.describe('planned session results', () => {
     await expect(page.getByText('Annulée', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Raisons renseignées' })).toBeVisible();
+  });
+
+  test('keeps a session label at once, without answering the session', async ({ page }) => {
+    await createPlannedSession(page, 44, 'E2E — étiquette de séance');
+    await page.getByText('Type de séance (facultatif)').click();
+    const label = page.getByRole('group', { name: 'Type de séance' }).getByRole('button').first();
+    await label.click();
+    await expect(page.getByText('Précisions enregistrées.')).toBeVisible();
+    const name = (await label.textContent())!.trim();
+
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' }),
+    ).toBeVisible();
+    await expect(page.locator('summary').filter({ hasText: name })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Fait comme prévu', exact: true })).toBeVisible();
   });
 
   test('replaces a planned session instead of counting a second activity', async ({ page }) => {

@@ -1,4 +1,6 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settle } from './settle';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 const email = 'ptest02@myrte.local';
@@ -106,10 +108,53 @@ test.describe('study enrolment and questionnaires', () => {
         });
       },
     );
+    // L'objectif demandé d'abord : création simulée, aucun compte partagé n'est modifié.
+    const goals: Record<string, unknown>[] = [];
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/get_my_goals'),
+      (route) => route.fulfill({ status: 200, contentType: 'application/json', json: goals }),
+    );
+    await page.route(
+      (url) => url.pathname.endsWith('/rpc/create_my_goal'),
+      (route) => {
+        const sent = route.request().postDataJSON() as Record<string, unknown>;
+        goals.push({
+          id: '99999999-9999-4999-8999-999999999999',
+          category: sent.p_category,
+          title: sent.p_title,
+          unit: null,
+          start_value: null,
+          current_value: null,
+          target_value: null,
+          deadline_mode: 'own_pace',
+          flexible_period: null,
+          due_on: null,
+          status: 'active',
+          visibility: 'private',
+          entries: [],
+        });
+        return route.fulfill({ status: 200, contentType: 'application/json', json: goals[0] });
+      },
+    );
     await signIn(page);
     // /accueil renverrait directement vers le questionnaire J0 (porte de l'étude).
     await page.goto('/etude');
     await page.getByRole('link', { name: 'Répondre au questionnaire' }).click();
+    // Pas de questionnaire sans objectif, et aucun type choisi d'avance.
+    await expect(page.getByRole('heading', { name: 'D’abord, votre objectif' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Commencer' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await settle(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole('radio', { name: /Régularité/ }).click();
+    // Aucun nombre de séances en exemple : B1 en demande un juste après.
+    await expect(page.getByRole('button', { name: /\d+ séances/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Garder un rythme qui me convient' }).click();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await page.getByRole('button', { name: 'Ajouter cet objectif' }).click();
+    await expect(page.getByRole('heading', { name: 'Objectif noté' })).toBeVisible();
+    expect(goals).toHaveLength(1);
+    await page.getByRole('button', { name: 'Continuer vers le questionnaire' }).click();
     await page.getByRole('button', { name: 'Commencer' }).click();
 
     // Related questions share a screen; nothing is sent until each one is answered.

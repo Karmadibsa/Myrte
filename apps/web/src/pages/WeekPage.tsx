@@ -17,6 +17,7 @@ import {
   type DayMoment,
 } from '@myrte/domain';
 import { WeekAdjust } from '../routine/WeekAdjust';
+import { KmInput } from '../lib/KmInput';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
@@ -1312,15 +1313,13 @@ function AccountWeekPage() {
               disabled={formLocked}
             />
           </label>
-          <label>
-            Distance prévue (m)
-            <input
+          <label htmlFor="planned-distance">
+            Distance prévue (km)
+            <KmInput
+              id="planned-distance"
               name="distance"
-              type="number"
-              min={1}
-              max={10000000}
               value={draft.distance}
-              onChange={(event) => changeDraft({ distance: event.target.value })}
+              onChange={(distance) => changeDraft({ distance })}
               disabled={formLocked}
             />
           </label>
