@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { InlineNotice } from '@myrte/ui';
-import { emailSchema } from '@myrte/domain';
+import { isEmailAddress } from '@myrte/domain';
 import { resendSignupEmail } from '@myrte/database';
 import { appUrl } from '../lib/base-path';
 import { supabase } from '../lib/supabase';
@@ -27,8 +27,7 @@ export function ResendConfirmation({
 
   async function onResend() {
     if (pending || wait > 0) return;
-    const parsed = emailSchema.safeParse(email.trim());
-    if (!parsed.success) {
+    if (!isEmailAddress(email)) {
       setOutcome('invalid');
       document.getElementById('email')?.focus();
       return;
@@ -37,7 +36,7 @@ export function ResendConfirmation({
     setOutcome(null);
     let next: ResendOutcome;
     try {
-      const { error } = await resendSignupEmail(supabase, parsed.data, appUrl('/connexion'));
+      const { error } = await resendSignupEmail(supabase, email.trim(), appUrl('/connexion'));
       next = resendOutcome(error);
     } catch {
       next = 'failed';
