@@ -51,7 +51,7 @@ Les e-mails 2 à 4 passent par la file `private.email_outbox`, vidée par la fon
 | `ADMIN_FEEDBACK_EMAIL`       | adresse qui reçoit les retours                                                  |
 | `NOTIFICATION_WORKER_SECRET` | le même que pour `send-notifications`                                           |
 
-La migration 0152 appelle la fonction toutes les 15 minutes, dès que ses deux secrets sont dans le coffre de la base ([`MISE-EN-LIGNE.md`](MISE-EN-LIGNE.md)). Si Resend refuse la clé, le domaine ou le volume du jour (401, 403, 429), l'envoi s'arrête sans perdre d'e-mail et reprend plus tard. Tant que `RESEND_API_KEY` ou `EMAIL_FROM` manquent, la fonction répond 503 et la file attend sans rien perdre.
+La migration 0148 appelle la fonction toutes les 15 minutes, dès que ses deux secrets sont dans le coffre de la base ([`MISE-EN-LIGNE.md`](MISE-EN-LIGNE.md)). Si Resend refuse la clé, le domaine ou le volume du jour (401, 403, 429), l'envoi s'arrête sans perdre d'e-mail et reprend plus tard. Tant que `RESEND_API_KEY` ou `EMAIL_FROM` manquent, la fonction répond 503 et la file attend sans rien perdre.
 
 ## Purge de la liste d'attente
 

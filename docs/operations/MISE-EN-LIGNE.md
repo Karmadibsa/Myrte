@@ -72,13 +72,13 @@ Aucune valeur n'est écrite dans le dépôt, un ticket ou une conversation.
 
 `SUPABASE_URL`, `SUPABASE_SECRET_KEYS` et `SUPABASE_SERVICE_ROLE_KEY` sont fournis par Supabase aux fonctions : rien à saisir. Dans Netlify, ne pas cocher « contient une valeur secrète » pour les variables `VITE_*` : elles sont publiques et se retrouvent dans les pages, ce qui ferait échouer la construction.
 
-Le coffre se remplit dans l'éditeur SQL de Supabase, une fois la migration 0152 appliquée : `select vault.create_secret('<valeur>', 'myrte_worker_secret');`, puis la même commande pour `myrte_functions_url`.
+Le coffre se remplit dans l'éditeur SQL de Supabase, une fois la migration 0148 appliquée : `select vault.create_secret('<valeur>', 'myrte_worker_secret');`, puis la même commande pour `myrte_functions_url`.
 
 ## Pause de l'offre gratuite
 
 Supabase met en pause un projet gratuit qui reçoit trop peu de requêtes pendant 7 jours. Quelques requêtes par jour suffisent d'ordinaire ([documentation](https://supabase.com/docs/guides/platform/free-project-pausing)).
 
-- **Ce qui est prévu :** la migration 0152 fait appeler `send-notifications` toutes les 5 minutes. Chaque appel interroge la base par son interface publique, comme un utilisateur.
+- **Ce qui est prévu :** la migration 0148 fait appeler `send-notifications` toutes les 5 minutes. Chaque appel interroge la base par son interface publique, comme un utilisateur.
 - **Limite :** Supabase décide seul et ne promet rien. Si la base est quand même mise en pause, ces appels s'arrêtent aussi.
 - **Filet :** Supabase prévient par e-mail environ une semaine avant. Il suffit alors d'ouvrir le projet dans le tableau de bord. Une base en pause se relance d'un clic pendant un an.
 - **Seule garantie :** l'offre Pro, à partir de 25 $ par mois, sans pause et avec 7 jours de sauvegardes quotidiennes. **Conseil :** rester gratuit pour la liste d'attente, passer en Pro du premier participant à la fin de la collecte (30/04/2027).

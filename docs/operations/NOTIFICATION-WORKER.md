@@ -88,7 +88,7 @@ Avant de considérer le worker valide :
 
 ## Scheduler
 
-La migration 0152 appelle la fonction toutes les 5 minutes depuis la base, dès que ses deux secrets sont dans le coffre ([`MISE-EN-LIGNE.md`](MISE-EN-LIGNE.md)). Règles tenues :
+La migration 0148 appelle la fonction toutes les 5 minutes depuis la base, dès que ses deux secrets sont dans le coffre ([`MISE-EN-LIGNE.md`](MISE-EN-LIGNE.md)). Règles tenues :
 
 - appeler uniquement en POST ;
 - envoyer le worker secret depuis un secret store serveur ;
