@@ -25,8 +25,8 @@ export async function removeFriendship(client: SupabaseClient, friendshipId: str
 export interface HomeCircle {
   /** Coups de mou d'amis proches, encore sans réponse. */
   support: { id: string; name: string }[];
-  /** Réponses à mes propres Coups de mou. */
-  answers: { name: string; label: string }[];
+  /** Encouragements et réponses à mes Coups de mou reçus depuis la dernière visite. */
+  words: { name: string; label: string }[];
   /** Amis proches qui ont bougé aujourd'hui, selon ce qu'ils partagent. */
   active: { user_id: string; name: string; activity_label: string | null }[];
   new_comments: number;

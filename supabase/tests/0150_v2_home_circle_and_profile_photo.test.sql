@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(34);
 
 insert into auth.users(id,email) values
  ('11111111-1111-4111-8111-111111110150','hc_a@example.com'),
@@ -27,6 +27,11 @@ insert into public.sharing_presets(owner_user_id,audience,permission_key,allowed
  ('31111111-1111-4111-8111-111111110150','friend','completed_activity',true)
 on conflict (owner_user_id,audience,permission_key) do update set allowed=excluded.allowed;
 
+insert into public.notification_preferences(user_id,category,enabled) values
+ ('11111111-1111-4111-8111-111111110150','encouragement_received',true),
+ ('21111111-1111-4111-8111-111111110150','encouragement_received',true)
+on conflict (user_id,category) do update set enabled=true;
+
 set local role anon;
 select throws_ok($q$select public.get_home_circle()$q$, '42501', null, 'anon cannot read the home circle');
 reset role; set local role authenticated;
@@ -53,17 +58,49 @@ select ok(public.get_home_circle()->'active'->0->>'activity_label' is not null, 
 select is(public.get_home_circle()->'support'->0->>'name', 'Bo T.', 'an open Coup de mou reaches the home');
 select lives_ok($q$select public.respond_support_request('51111111-1111-4111-8111-111111110150','boost_with_you')$q$, 'a ready-made boost answers it');
 select is(public.get_home_circle()->'support', '[]'::jsonb, 'an answered request leaves the home');
-select is(public.get_home_circle()->'answers', '[]'::jsonb, 'the helper does not see their own answer as news');
+select is(public.get_home_circle()->'words', '[]'::jsonb, 'the helper does not see their own answer as news');
 select isnt(public.create_post('Bonjour','friends'), null, 'A publishes');
 
 set local request.jwt.claim.sub = '21111111-1111-4111-8111-111111110150';
-select is(public.get_home_circle()->'answers'->0->>'name', 'Alix T.', 'the requester reads who answered');
-select is(public.get_home_circle(now()+interval '1 minute')->'answers', '[]'::jsonb, 'already seen answers do not come back');
+select is(public.get_home_circle()->'words'->0->>'name', 'Alix T.', 'the requester reads who answered');
+select is(public.get_home_circle(now()+interval '1 minute')->'words', '[]'::jsonb, 'already seen answers do not come back');
 select lives_ok($q$select public.react_to_post((public.get_feed()->0->>'id')::uuid,'steady')$q$, 'B reacts');
 select lives_ok($q$select public.create_comment((public.get_feed()->0->>'id')::uuid,'Bravo')$q$, 'B comments');
 set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
 select is((public.get_home_circle()->>'new_reactions')::int, 1, 'the author sees the new reaction');
 select is((public.get_home_circle()->>'new_comments')::int, 1, 'the author sees the new comment');
+
+-- Notifications : une seule par publication et par jour, et seulement si c'est permis.
+reset role;
+select is((select count(*)::int from private.notification_jobs
+  where user_id='11111111-1111-4111-8111-111111110150' and post_id is not null), 1, 'a reaction and a comment make one notification');
+select is((select count(*)::int from private.notification_jobs
+  where user_id='21111111-1111-4111-8111-111111110150' and category='encouragement_received'
+    and support_request_id='51111111-1111-4111-8111-111111110150'), 1, 'an answered Coup de mou notifies the requester');
+update private.notification_jobs set status='processing', claim_token='61111111-1111-4111-8111-111111110150'
+where user_id='11111111-1111-4111-8111-111111110150' and post_id is not null;
+select ok(private.cheer_still_valid(j.user_id,j.source_user_id,j.post_id,null), 'it can be sent')
+from private.notification_jobs j where j.claim_token='61111111-1111-4111-8111-111111110150';
+delete from public.comments; delete from public.post_reactions;
+select set_config('request.jwt.claim.role','service_role',true);
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+select is(public.notification_job_still_deliverable(j.id,j.claim_token), false, 'nothing is sent once the gesture is withdrawn')
+from private.notification_jobs j where j.claim_token='61111111-1111-4111-8111-111111110150';
+select is((select last_error_code from private.notification_jobs
+  where user_id='11111111-1111-4111-8111-111111110150' and post_id is not null), 'cheer_no_longer_valid', 'and the reason is kept');
+select set_config('request.jwt.claims','',true);
+select set_config('request.jwt.claim.role','authenticated',true);
+insert into public.notification_person_preferences(user_id,source_user_id,category,enabled) values
+ ('11111111-1111-4111-8111-111111110150','21111111-1111-4111-8111-111111110150','encouragement_received',false);
+delete from private.notification_jobs;
+set local role authenticated;
+set local request.jwt.claim.sub = '21111111-1111-4111-8111-111111110150';
+select lives_ok($q$select public.create_comment((public.get_feed()->0->>'id')::uuid,'Encore')$q$, 'B comments again');
+select lives_ok($q$select public.send_encouragement_idempotent('11111111-1111-4111-8111-111111110150','bravo',null,gen_random_uuid())$q$, 'B sends a Bravo');
+reset role;
+select is((select count(*)::int from private.notification_jobs), 0, 'a refused person never notifies');
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
 
 -- Photo de profil : soi et ses amis seulement.
 select throws_ok($q$select * from public.profile_photos$q$, '42501', null, 'photos are not readable directly');

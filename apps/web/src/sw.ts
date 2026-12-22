@@ -105,8 +105,8 @@ const PUSH_COPY: Record<string, { title: string; body: string; url: string }> = 
   },
   encouragement_received: {
     title: 'Myrte',
-    body: 'Vous avez reçu un encouragement.',
-    url: '/cercle',
+    body: 'Un proche vous a fait signe.',
+    url: '/accueil',
   },
   support_request_received: {
     title: 'Myrte',

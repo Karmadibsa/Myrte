@@ -12,7 +12,7 @@ async function login(page: Page, email: string) {
 
 const circle = {
   support: [{ id: '90000000-0000-4000-8000-000000000001', name: 'Prisca M.' }],
-  answers: [],
+  words: [{ name: 'Prisca M.', label: 'Bravo' }],
   active: [{ user_id: 'x', name: 'Prisca M.', activity_label: 'Course' }],
   new_comments: 2,
   new_reactions: 0,
@@ -38,6 +38,7 @@ test.describe('le Cercle sur l’accueil', () => {
     await login(page, 'ptest04@myrte.local');
 
     await expect(page.getByRole('heading', { name: 'Prisca M. a un coup de mou' })).toBeVisible();
+    await expect(page.getByText('Prisca M. : « Bravo »')).toBeVisible();
     await expect(page.getByText('Prisca M. a bougé aujourd’hui · Course')).toBeVisible();
     await expect(page.getByRole('link', { name: '2 nouveaux commentaires' })).toBeVisible();
     await page.getByRole('button', { name: /^Je suis avec toi/ }).click();

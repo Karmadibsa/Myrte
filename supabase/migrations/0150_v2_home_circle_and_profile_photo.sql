@@ -64,17 +64,24 @@ as $$
         and sr.created_at>now()-interval '2 days'
         and private.are_friends(me.user_id,sr.requester_user_id)
     ),'[]'::jsonb),
-    'answers', coalesce((
+    'words', coalesce((
       select jsonb_agg(
-        jsonb_build_object('name',private.display_short(rr.recipient_user_id),'label',r.label_fr)
-        order by rr.responded_at desc
+        jsonb_build_object('name',private.display_short(w.sender),'label',r.label_fr)
+        order by w.at desc
       )
-      from public.support_requests sr
-      join public.support_request_recipients rr on rr.support_request_id=sr.id
-      join public.social_reaction_catalog r on r.key=rr.response_reaction_key
-      where sr.requester_user_id=me.user_id
-        and rr.responded_at>greatest(me.since,now()-interval '1 day')
-        and private.are_friends(me.user_id,rr.recipient_user_id)
+      from (
+        select rr.recipient_user_id as sender, rr.response_reaction_key as key, rr.responded_at as at
+        from public.support_requests sr
+        join public.support_request_recipients rr on rr.support_request_id=sr.id
+        where sr.requester_user_id=me.user_id
+        union all
+        select e.sender_user_id, e.quick_reaction_key, e.created_at
+        from public.encouragements e
+        where e.recipient_user_id=me.user_id
+      ) w
+      join public.social_reaction_catalog r on r.key=w.key
+      where w.at>greatest(me.since,now()-interval '1 day')
+        and private.are_friends(me.user_id,w.sender)
     ),'[]'::jsonb),
     'active', coalesce((
       select jsonb_agg(
@@ -184,6 +191,158 @@ begin
   );
   if v_new = v_old then
     raise exception 'export_my_data : point d''insertion introuvable';
+  end if;
+  execute v_new;
+end;
+$patch$;
+
+-- ---------------------------------------------------------------------------
+-- Notifications (CDC V2, section 8.5) : commentaire, réaction et réponse à un Coup de mou.
+-- Même réglage que les encouragements, donc même accord, mêmes heures calmes et même refus par
+-- personne. Une seule par publication et par jour, dix minutes après le premier geste.
+-- ---------------------------------------------------------------------------
+alter table private.notification_jobs
+  add column post_id uuid references public.posts(id) on delete cascade;
+create index notification_jobs_post_idx on private.notification_jobs(post_id)
+  where post_id is not null;
+
+alter table private.notification_jobs drop constraint notification_jobs_social_shape;
+alter table private.notification_jobs add constraint notification_jobs_social_shape check (
+  (category<>'friendship_action' or (source_user_id is not null and friendship_id is not null))
+  and (category<>'encouragement_received' or (
+    source_user_id is not null
+    and num_nonnulls(encouragement_id,post_id,support_request_id)=1
+  ))
+  and (category<>'support_request_received'
+    or (source_user_id is not null and support_request_id is not null))
+);
+
+create function private.enqueue_cheer(
+  p_recipient uuid, p_source uuid, p_post uuid, p_support uuid, p_due timestamptz, p_key text
+)
+returns void
+language sql
+security definer
+set search_path = public, private
+as $$
+  insert into private.notification_jobs(
+    user_id,category,source_user_id,post_id,support_request_id,due_at,idempotency_key
+  )
+  select p_recipient,'encouragement_received',p_source,p_post,p_support,p_due,p_key
+  where p_recipient<>p_source
+    and exists(
+      select 1 from public.notification_preferences np
+      where np.user_id=p_recipient and np.category='encouragement_received' and np.enabled
+    )
+    and not exists(
+      select 1 from public.notification_person_preferences npp
+      where npp.user_id=p_recipient and npp.source_user_id=p_source
+        and npp.category='encouragement_received' and not npp.enabled
+    )
+  on conflict(idempotency_key) do nothing;
+$$;
+revoke all on function private.enqueue_cheer(uuid,uuid,uuid,uuid,timestamptz,text)
+  from public, anon, authenticated;
+
+create function private.notify_post_activity()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_source uuid := (to_jsonb(new)->>tg_argv[0])::uuid;
+  v_author uuid;
+begin
+  select p.author_user_id into v_author from public.posts p where p.id=new.post_id;
+  perform private.enqueue_cheer(
+    v_author, v_source, new.post_id, null, now()+interval '10 minutes',
+    'post:'||new.post_id||':'||(now() at time zone 'Europe/Paris')::date
+  );
+  return null;
+end;
+$$;
+revoke all on function private.notify_post_activity() from public, anon, authenticated;
+
+create trigger comments_notify_author after insert on public.comments
+for each row execute function private.notify_post_activity('author_user_id');
+create trigger post_reactions_notify_author after insert on public.post_reactions
+for each row execute function private.notify_post_activity('user_id');
+
+create function private.notify_support_answer()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  perform private.enqueue_cheer(
+    (select sr.requester_user_id from public.support_requests sr where sr.id=new.support_request_id),
+    new.recipient_user_id, null, new.support_request_id, now(),
+    'support-answer:'||new.support_request_id||':'||new.recipient_user_id
+  );
+  return null;
+end;
+$$;
+revoke all on function private.notify_support_answer() from public, anon, authenticated;
+
+create trigger support_answers_notify_requester
+after update of responded_at on public.support_request_recipients
+for each row when (old.responded_at is null and new.responded_at is not null)
+execute function private.notify_support_answer();
+
+-- Dernière vérification avant l'envoi : le geste existe encore et la personne est toujours amie.
+create function private.cheer_still_valid(p_user uuid, p_source uuid, p_post uuid, p_support uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, private
+as $$
+  select private.are_friends(p_user,p_source) and case
+    when p_post is not null then
+      exists(select 1 from public.comments c
+        where c.post_id=p_post and c.author_user_id=p_source and private.can_view_comment(p_user,c.id))
+      or exists(select 1 from public.post_reactions r
+        where r.post_id=p_post and r.user_id=p_source)
+    else exists(select 1 from public.support_request_recipients rr
+      where rr.support_request_id=p_support and rr.recipient_user_id=p_source
+        and rr.responded_at is not null)
+  end;
+$$;
+revoke all on function private.cheer_still_valid(uuid,uuid,uuid,uuid)
+  from public, anon, authenticated;
+
+do $patch$
+declare
+  v_old text := pg_get_functiondef('public.notification_job_still_deliverable(uuid,uuid)'::regprocedure);
+  v_new text;
+begin
+  v_new := regexp_replace(
+    v_old,
+    'if v_job\.category=''encouragement_received''\s+and not exists\(',
+    'if v_job.category=''encouragement_received''
+     and v_job.encouragement_id is null
+     and not private.cheer_still_valid(
+       v_job.user_id,v_job.source_user_id,v_job.post_id,v_job.support_request_id
+     ) then
+    update private.notification_jobs
+    set status=''cancelled'',
+        cancelled_at=now(),
+        claim_token=null,
+        claimed_at=null,
+        last_error_code=''cheer_no_longer_valid''
+    where id=v_job.id
+      and claim_token=p_claim_token;
+    return false;
+  end if;
+
+  if v_job.category=''encouragement_received''
+     and v_job.encouragement_id is not null
+     and not exists('
+  );
+  if v_new = v_old then
+    raise exception 'notification_job_still_deliverable : point d''insertion introuvable';
   end if;
   execute v_new;
 end;

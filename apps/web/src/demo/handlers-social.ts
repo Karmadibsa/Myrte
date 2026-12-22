@@ -363,7 +363,7 @@ export const socialHandlers: Record<string, Handler> = {
       support: world.support_inbox
         .filter((row) => !row.responded_at && !row.closed_at && isFriend(world, row.requester))
         .map((row) => ({ id: row.support_request_id, name: nameOf(world, row.requester) })),
-      answers: [],
+      words: [],
       active: close.flatMap((person) => {
         const row = world.friends_activity.find((item) => item.owner === person.user_id);
         return row

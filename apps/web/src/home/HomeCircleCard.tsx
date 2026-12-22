@@ -77,11 +77,11 @@ export function HomeCircleCard({ circle: data }: { circle: HomeCircle }) {
           {status}
         </p>
       ) : null}
-      {data.answers[0] ? (
+      {data.words[0] ? (
         <p className="ak-circle-line">
           <ZapIcon size={18} />
           <span>
-            {data.answers[0].name} vous répond : « {data.answers[0].label} »
+            {data.words[0].name} : « {data.words[0].label} »
           </span>
         </p>
       ) : null}

@@ -39,7 +39,7 @@ const categories: Array<{ key: NotificationCategory; label: string; description:
   {
     key: 'encouragement_received',
     label: 'Encouragements reçus',
-    description: 'Un ami vous envoie Bravo, Courage ou Bien joué.',
+    description: 'Un mot, une réaction ou un commentaire. Une fois par jour et par publication.',
   },
   {
     key: 'support_request_received',

@@ -35,6 +35,7 @@ type SubscriptionRow = {
 function routeFor(category: string) {
   if (category === 'session_reminder') return '/semaine';
   if (category === 'weekly_review_reminder') return '/suivi/bilans';
+  if (category === 'encouragement_received') return '/accueil';
   return '/cercle';
 }
 
