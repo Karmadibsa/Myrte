@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(26);
 
 -- Personnes 1 à 4 suivies, 5 = compte personnel du concepteur, 6 = amie hors étude.
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
@@ -108,6 +108,18 @@ select is(pg_temp.mech('community', 'effective'), pg_temp.mech('community', 'eff
 select is(pg_temp.mech('circle', 'reading'), 'encouraging', 'three helped users without pressure are encouraging');
 select is(pg_temp.mech('circle', 'reading_without_creator'), 'too_few', 'one user left is too few to read');
 select is(pg_temp.mech('outings', 'exposed'), null, 'outings exposure is still not measured');
+
+create function pg_temp.marked(p_code text, p_field text) returns text language sql as $$
+  select p->'h2'->'from_creator'->>p_field
+  from jsonb_array_elements(public.admin_export_research()->'participants') p
+  where p->>'participant_code' = p_code
+$$;
+select is(pg_temp.marked('T1531', 'accepted_friendships_count'), '1', 'the export marks the friendship with the creator only');
+select is(pg_temp.marked('T1531', 'outings_joined_count') || '/' || pg_temp.marked('T1532', 'outings_joined_count'),
+  '1/0', 'the export marks outings organized by the creator');
+select is((select count(*)::int from jsonb_array_elements(public.admin_export_research()->'participants') p
+  where p->>'participant_code' = 'T1535'), 0, 'the creator is not in the export');
+select ok(public.admin_export_research()::text not like '%000000153005%', 'the creator id is never in the export');
 
 select is(pg_temp.adapt('active_contract'), '4', 'a chosen rest leaves the active contract');
 select is(pg_temp.adapt('adapted'), '2', 'adapted sessions are counted');

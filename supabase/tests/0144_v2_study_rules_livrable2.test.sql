@@ -1,5 +1,5 @@
 begin;
-select plan(46);
+select plan(48);
 
 -- Une personne fictive par règle de l'Annexe E.2 du Livrable 2.
 create function pg_temp.add_case(p_n int, p_code text, p_mid jsonb, p_final jsonb, p_pause jsonb,
@@ -199,6 +199,13 @@ select is(pg_temp.h1('T151E36', 'reason'), 'no_unforeseen', 'giving a first day 
 select is(pg_temp.h1('T151E37', 'reason'), 'no_unforeseen', 'giving a first hour on the same day is not an unforeseen event');
 select is(pg_temp.h1('T151E38', 'reason'), 'divergence', 'changing the hour is still a move');
 select is(pg_temp.h1('T151E39', 'reason'), 'divergence', 'changing the day is still a move');
+
+create function pg_temp.reports(p_code text) returns bigint language sql as $$
+  select rescheduled_events_count from public.admin_h1_weekly_metrics(date_trunc('week', now())::date)
+  where participant_code = p_code
+$$;
+select is(pg_temp.reports('T151E36'), 0::bigint, 'a first placement is not a move in the weekly table');
+select is(pg_temp.reports('T151E38'), 1::bigint, 'a real move is one in the weekly table');
 
 select is(pg_temp.h1('T151X41', 'category'), null, 'a participant who is a researcher is excluded');
 select is(pg_temp.h1('T151X40', 'category'), 'favorable', 'an ordinary account counts');

@@ -333,4 +333,18 @@ $$;
 revoke all on function public.admin_h1_classification() from public, anon, authenticated;
 grant execute on function public.admin_h1_classification() to authenticated;
 
+-- La colonne « Reports » de la trame hebdomadaire suit la même définition. Seule cette
+-- condition change dans la version de 0141.
+do $patch$
+declare
+  v_old text := pg_get_functiondef('public.admin_h1_weekly_metrics(date)'::regprocedure);
+  v_new text := replace(v_old, $a$e.event_type<>'created'$a$, 'private.is_real_move(e)');
+begin
+  if v_new = v_old then
+    raise exception 'admin_h1_weekly_metrics : condition introuvable';
+  end if;
+  execute v_new;
+end;
+$patch$;
+
 commit;

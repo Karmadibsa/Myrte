@@ -304,4 +304,54 @@ $$;
 revoke all on function public.admin_adaptation_metrics() from public, anon, authenticated;
 grant execute on function public.admin_adaptation_metrics() to authenticated;
 
+-- Livrable 2 §4 : « les interactions émises par ce compte restent marquées dans l'export ».
+-- Des nombres seulement, jamais l'identité du compte.
+create or replace function private.creator_interactions(p_user uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, private, pg_catalog
+as $$
+  with k as (select user_id from private.creator_accounts())
+  select jsonb_build_object(
+    'accepted_friendships_count', (select count(*) from public.friendships f
+      where f.status = 'accepted' and p_user in (f.requester_user_id, f.addressee_user_id)
+        and exists(select 1 from k where k.user_id <> p_user
+                   and k.user_id in (f.requester_user_id, f.addressee_user_id))),
+    'encouragements_received_count', (select count(*) from public.encouragements e
+      where e.recipient_user_id = p_user and e.sender_user_id in (select user_id from k)),
+    'support_requests_received_count', (select count(*)
+      from public.support_request_recipients rr
+      join public.support_requests sr on sr.id = rr.support_request_id
+      where rr.recipient_user_id = p_user and sr.requester_user_id in (select user_id from k)),
+    'support_responses_received_count', (select count(*)
+      from public.support_requests sr
+      join public.support_request_recipients rr on rr.support_request_id = sr.id
+      where sr.requester_user_id = p_user and rr.responded_at is not null
+        and rr.recipient_user_id in (select user_id from k)),
+    'outings_joined_count', (select count(*) from public.outing_participants op
+      join public.outings o on o.id = op.outing_id
+      where op.user_id = p_user and o.organizer_user_id in (select user_id from k)),
+    'challenges_joined_count', (select count(*) from public.challenge_participants cp
+      join public.challenges ch on ch.id = cp.challenge_id
+      where cp.user_id = p_user and cp.status = 'accepted' and ch.format <> 'community'
+        and ch.creator_user_id in (select user_id from k)))
+$$;
+revoke all on function private.creator_interactions(uuid) from public, anon, authenticated;
+
+do $patch$
+declare
+  v_anchor text := $a$'h2',jsonb_build_object($a$;
+  v_old text := pg_get_functiondef('public.admin_export_research()'::regprocedure);
+  v_new text := replace(v_old, v_anchor, v_anchor || $b$
+          'from_creator',private.creator_interactions(sp.user_id),$b$);
+begin
+  if v_new = v_old then
+    raise exception 'admin_export_research : point d''insertion introuvable';
+  end if;
+  execute v_new;
+end;
+$patch$;
+
 commit;
