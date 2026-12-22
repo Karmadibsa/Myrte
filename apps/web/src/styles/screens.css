@@ -584,6 +584,22 @@
   gap: 0 20px;
 }
 
+.ak-help {
+  justify-content: center;
+}
+
+.ak-help > [role='alert'] {
+  flex: 1 0 100%;
+}
+
+.ak-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
 .ak-fine {
   color: var(--soft);
   font-size: 0.8125rem;

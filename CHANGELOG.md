@@ -6,6 +6,7 @@ Toutes les évolutions notables de **Myrte** sont consignées ici selon le forma
 
 ### Added
 
+- **Aides autour d'une séance et partage (`apps/web`, CDC V2 §5.2, §9.4, §12.1) :** fiches « Comprendre » par sport, « Coup de mou » sur la séance du jour, et cartes à partager (séance, semaine, 4 semaines) créées sur l'appareil, sans ressenti, lieu, ami ni séance annulée. Aucune mesure de l'étude ne change.
 - **Profil & Audit 360° :** ajout de `.agents/profile.md` et du rapport d'audit complet `docs/audit/2026-11-27-rapport.md` (incluant passe visuelle Anti-Slop IA).
 - **Socle juridique & RGPD (`apps/web` + `docs/legal/`) :** routes publiques `/mentions-legales`, `/confidentialite` et `/cgu`, pied de page légal, mention RGPD sur `SignUpPage`, registre des traitements (`docs/legal/registre-traitements.md`) et brouillon structuré d'AIPD (`docs/legal/aipd.md`).
 - **Prototype V3 (`apps/prototype` + `@myrte/ui`) :** avatars réels du Cercle, diagrammes `d3-sankey`, site vitrine éditorial, export Story 9:16 `1080×1920`, personnalisation sobre et vue chercheur isolée `?admin=1`.
