@@ -147,6 +147,7 @@ test.describe('téléphone', () => {
     await frame.getByRole('radio', { name: /^Repos choisi/ }).click();
     await expect(frame.getByLabel(/Raison principale/)).toHaveCount(0);
     await expect(frame.getByLabel('Durée réelle (min)')).toHaveCount(0);
+    await frame.getByRole('checkbox', { name: 'Fatigue' }).check();
     await frame.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(frame.getByText('Repos choisi').first()).toBeVisible();
     await expect(frame.getByText('Comment c’était ?')).toHaveCount(0);

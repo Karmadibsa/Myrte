@@ -101,7 +101,7 @@ export function toSessionResultInput(draft: SessionResultFormDraft): RecordSessi
     primaryReasonId: !withReasons || !draft.primaryReason ? undefined : Number(draft.primaryReason),
     secondaryReasonIds: withReasons ? draft.secondaryReasons : [],
     reasonFreeText: withReasons ? draft.reasonFreeText || undefined : undefined,
-    dayConditions: draft.status === 'rest_decision' ? [] : draft.dayConditions,
+    dayConditions: draft.dayConditions,
     adaptation:
       draft.status === 'completed_adapted'
         ? {

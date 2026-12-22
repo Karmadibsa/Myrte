@@ -206,11 +206,9 @@ export const recordSessionResultSchema = z
       });
     }
 
-    // Repos choisi : aucun motif n'est demandé ni gardé, il pourrait dire l'état de santé.
-    if (
-      value.resultStatus === 'rest_decision' &&
-      (hasReasons || (value.dayConditions?.length ?? 0) > 0)
-    ) {
+    // Repos choisi : ni raison ni texte libre, ils pourraient dire l'état de santé. Les conditions
+    // du jour (liste fermée, facultative) restent possibles : H1 s'en sert (Livrable 2, Annexe E.2).
+    if (value.resultStatus === 'rest_decision' && hasReasons) {
       ctx.addIssue({
         code: 'custom',
         message: 'No reason is collected for a chosen rest',

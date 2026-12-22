@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(13);
 
 do $$
 declare
@@ -93,6 +93,16 @@ select is(
   (select p->>'adjustment_traced' from jsonb_array_elements(public.admin_h1_classification()->'participants') p
     where p->>'participant_code' = 'T141A'),
   'true', 'H1 : un repos choisi est un ajustement tracé (Livrable 2, Annexe E.2)'
+);
+
+reset role;
+update public.sessions set day_conditions = array['fatigue']
+ where id = '44444444-4444-4444-8444-444444440241';
+set local role authenticated;
+select is(
+  (select p->>'unforeseen' from jsonb_array_elements(public.admin_h1_classification()->'participants') p
+    where p->>'participant_code' = 'T141A'),
+  'true', 'H1 : un repos avec une condition du jour est un imprévu'
 );
 
 reset role;

@@ -244,10 +244,10 @@ describe('« J’ai fait plus » et « Repos choisi »', () => {
     ).toBe(false);
   });
 
-  it('ne garde ni motif, ni condition, ni ressenti pour un repos', () => {
+  it('accepte une condition du jour pour un repos, jamais une raison ni un ressenti', () => {
     expect(ok({ resultStatus: 'rest_decision' })).toBe(true);
     expect(ok({ resultStatus: 'rest_decision', primaryReasonId: 1 })).toBe(false);
-    expect(ok({ resultStatus: 'rest_decision', dayConditions: ['fatigue'] })).toBe(false);
+    expect(ok({ resultStatus: 'rest_decision', dayConditions: ['fatigue'] })).toBe(true);
     expect(ok({ resultStatus: 'rest_decision', feelingScore: 1 })).toBe(false);
   });
 });

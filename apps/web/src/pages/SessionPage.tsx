@@ -1662,10 +1662,11 @@ function AccountSessionPage() {
               </label>
             </p>
           ) : null}
-          {detailsShown && draft.status !== 'moved' && draft.status !== 'rest_decision' ? (
+          {detailsShown && draft.status !== 'moved' ? (
             <details
               className="more-details"
               open={
+                draft.status === 'rest_decision' ||
                 draft.dayConditions.length > 0 ||
                 draft.secondaryReasons.length > 0 ||
                 draft.reasonFreeText !== ''

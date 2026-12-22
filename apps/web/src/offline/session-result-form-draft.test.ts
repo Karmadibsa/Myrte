@@ -139,7 +139,7 @@ describe('per-session result draft', () => {
     ).toThrow('moved_session_uses_reschedule_route');
   });
 
-  it('« Repos choisi » n’envoie rien d’autre que la réponse, même après une autre saisie', () => {
+  it('« Repos choisi » n’envoie que la réponse et les conditions du jour, même après une autre saisie', () => {
     const input = toSessionResultInput({
       ...initialSessionResultFormDraft(sessionId, updatedAt),
       status: 'rest_decision',
@@ -156,7 +156,7 @@ describe('per-session result draft', () => {
       clientRequestId: input.clientRequestId,
       resultStatus: 'rest_decision',
       secondaryReasonIds: [],
-      dayConditions: [],
+      dayConditions: ['fatigue'],
     });
   });
 
