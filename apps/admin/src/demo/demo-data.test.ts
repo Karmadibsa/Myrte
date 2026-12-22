@@ -47,12 +47,13 @@ describe('demo data invariants', () => {
   it('classifies everyone exactly once and applies the verdict rule', () => {
     const h1 = buildH1(ps);
     const total = Object.values(h1.counts).reduce((a, b) => a + b, 0);
-    expect(total).toBe(ps.length);
+    expect(total + h1.withdrawn).toBe(ps.length);
     expect(h1.evaluable).toBe(h1.counts.favorable + h1.counts.unfavorable + h1.counts.mixed);
     if (h1.evaluable < 5) expect(h1.verdict).toBe('insufficient');
+    else if (h1.counts.favorable * 2 > h1.evaluable) expect(h1.verdict).toBe('supported');
     else
       expect(h1.verdict).toBe(
-        h1.counts.favorable * 2 > h1.evaluable ? 'supported' : 'not_supported',
+        h1.counts.unfavorable >= Math.max(1, h1.counts.favorable) ? 'not_supported' : 'undecided',
       );
     expect(h1.participants.every((p) => p.category !== 'pending' || p.c2a === null)).toBe(true);
   });

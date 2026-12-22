@@ -21,7 +21,7 @@ export const PARTICIPANT_STATUS_LABEL: Record<ParticipantStatus, string> = {
   in_progress: 'En cours',
   completed: 'Terminé',
   withdrawn: 'Retiré',
-  research_off: 'Données recherche désactivées',
+  research_off: 'Hors statistiques',
 };
 
 export function participantStatus(p: {

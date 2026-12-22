@@ -10,11 +10,17 @@
 import type {
   AdminCommunityChallenge,
   AdminContractAdherence,
+  AdminAdaptationMetrics,
+  AdminAnswerEvolution,
+  AdminCompanyAdherence,
+  AdminCustomLabels,
   AdminGoalTrajectories,
   AdminGroupSankey,
   AdminH1Category,
   AdminH1Classification,
+  AdminH1Reason,
   AdminH2Mechanisms,
+  AdminH2Reading,
   AdminParticipantFollowup,
   AdminPendingSocial,
   AdminPlatformActivity,
@@ -64,8 +70,6 @@ export const CIRCLE_FIRST_NAMES = [
   'Maxime',
 ] as const;
 
-type Reading = 'favorable' | 'unfavorable' | 'mixed' | 'not_evaluable' | 'pending';
-
 export type DemoParticipant = {
   code: string;
   persona: string;
@@ -88,7 +92,7 @@ export type DemoParticipant = {
   d1: number | null;
   d2: 'kept' | 'adjusted' | 'cancelled' | 'none' | null;
   d3: boolean | null;
-  category: Reading;
+  reason: AdminH1Reason;
   contract: number;
 };
 
@@ -98,17 +102,34 @@ function firstMondayOnOrAfter(date: Date): Date {
   return new Date(d.getTime() + shift * DAY);
 }
 
-/** Mêmes règles, dans le même ordre, que `admin_h1_classification` (migration 0122). */
-function classify(p: Omit<DemoParticipant, 'category'>): Reading {
-  if (!p.hasFinal && !p.withdrawnAt && p.daysSinceJ1 < 28) return 'pending';
-  if (!p.hasMid && !p.hasFinal) return 'not_evaluable';
-  if (p.hasFinal && !p.unforeseen) return 'not_evaluable';
-  if (!p.hasFinal) return p.adjustmentTraced ? 'mixed' : 'not_evaluable';
-  if (p.d2 === 'none' && p.adjustmentTraced) return 'mixed';
-  if (p.adjustmentTraced && ((p.c2a ?? 0) >= 4 || p.d3) && (p.c1 ?? 6) <= 3) return 'favorable';
-  if (!p.adjustmentTraced && ((p.c2a ?? 6) <= 2 || (p.d1 ?? 11) < 5)) return 'unfavorable';
-  return 'mixed';
+/** Mêmes règles, dans le même ordre, que `admin_h1_classification` (migration 0144).
+ * La démo n'a ni arrêt lié à la charge en Volet E, ni commentaire à lire. */
+function classify(p: Omit<DemoParticipant, 'reason'>): AdminH1Reason {
+  const positive = (p.c2a ?? 0) >= 4 || p.d2 === 'adjusted' || p.d3 === true;
+  const negative = (p.c2a ?? 6) <= 2 || (p.d1 ?? 11) < 5;
+  if (!p.hasFinal && p.daysSinceJ1 <= 31) return 'pending';
+  if (!p.hasFinal && !p.hasMid && p.activeWeeks < 3) return 'stopped_early';
+  if (!p.unforeseen) return 'no_unforeseen';
+  if (!p.hasFinal) return 'final_missing';
+  if (p.adjustmentTraced && positive && !negative && p.d2 !== 'none' && (p.c1 ?? 6) <= 3)
+    return 'favorable';
+  if (!p.adjustmentTraced && p.d2 === 'cancelled' && negative && !positive) return 'unmanaged';
+  if (p.d2 === 'none') return 'divergence';
+  return positive && negative ? 'conflicting' : 'partial';
 }
+
+const CATEGORY_OF: Record<AdminH1Reason, AdminH1Category> = {
+  pending: 'pending',
+  stopped_early: 'not_evaluable',
+  no_unforeseen: 'not_evaluable',
+  favorable: 'favorable',
+  load_stop: 'unfavorable',
+  unmanaged: 'unfavorable',
+  final_missing: 'mixed',
+  divergence: 'mixed',
+  conflicting: 'mixed',
+  partial: 'mixed',
+};
 
 export function buildDemoParticipants(seed = DEMO_SEED, reference = DEMO_REFERENCE_DATE) {
   const rng = createRng(seed);
@@ -155,7 +176,7 @@ export function buildDemoParticipants(seed = DEMO_SEED, reference = DEMO_REFEREN
       d3: hasFinal ? rng.chance(0.6) : null,
       contract: rng.int(2, 4),
     };
-    return { ...base, category: classify(base) };
+    return { ...base, reason: classify(base) };
   });
 }
 
@@ -198,21 +219,29 @@ export function buildH1(ps: DemoParticipant[]): AdminH1Classification {
     not_evaluable: 0,
     pending: 0,
   };
-  for (const p of ps) counts[p.category] += 1;
-  const evaluable = counts.favorable + counts.unfavorable + counts.mixed;
+  const withdrawn = ps.filter((p) => p.withdrawnAt).length;
+  ps = ps.filter((p) => !p.withdrawnAt);
+  for (const p of ps) counts[CATEGORY_OF[p.reason]] += 1;
+  const { favorable, unfavorable, mixed } = counts;
+  const evaluable = favorable + unfavorable + mixed;
   const verdict: AdminH1Classification['verdict'] =
     evaluable < 5
       ? 'insufficient'
-      : counts.favorable * 2 > evaluable
+      : favorable * 2 > evaluable
         ? 'supported'
-        : 'not_supported';
+        : unfavorable >= 1 && unfavorable >= favorable
+          ? 'not_supported'
+          : 'undecided';
   return {
     counts,
+    withdrawn,
     evaluable,
     verdict,
     participants: ps.map((p) => ({
       participant_code: p.code,
-      category: p.category,
+      category: CATEGORY_OF[p.reason],
+      reason: p.reason,
+      needs_reading: false,
       unforeseen: p.unforeseen,
       adjustment_traced: p.adjustmentTraced,
       c1: p.c1,
@@ -245,15 +274,31 @@ export function buildH2(ps: DemoParticipant[], seed = DEMO_SEED): AdminH2Mechani
     exposureKnown = true,
   ) => {
     const effective = rng.int(Math.ceil(reachable / 3), reachable);
+    const motivation = answers(effective);
+    const maintenance = answers(effective);
+    const pressure = rng.int(0, 1);
+    // Le concepteur est l'ami de quelques personnes ; le défi coopératif n'est jamais retiré.
+    const gone = key === 'community' ? 0 : Math.min(2, effective);
+    const read = (users: number): AdminH2Reading =>
+      users < 3
+        ? 'too_few'
+        : motivation.favorable * 2 > users && pressure === 0
+          ? 'encouraging'
+          : 'not_encouraging';
+    const opinions = finals - motivation.unused;
     return {
       key,
       label,
       trace_available: true,
       exposed: exposureKnown ? reachable : null,
       effective,
-      motivation: answers(effective),
-      maintenance: answers(effective),
-      pressure_reported: rng.int(0, 1),
+      motivation,
+      maintenance,
+      pressure_reported: pressure,
+      exposed_without_creator: exposureKnown ? Math.max(0, reachable - gone) : null,
+      effective_without_creator: effective - gone,
+      reading: read(opinions),
+      reading_without_creator: read(Math.max(0, opinions - gone)),
     };
   };
   const sent = rng.int(3, 7);
@@ -340,6 +385,8 @@ export function buildAdherence(ps: DemoParticipant[], seed = DEMO_SEED): AdminCo
   const weeks: AdminContractAdherence['weeks'] = [];
   for (let w = 1; w <= 4; w += 1) {
     let done = 0,
+      doneInitial = 0,
+      doneActive = 0,
       initial = 0,
       active = 0,
       n = 0;
@@ -354,14 +401,18 @@ export function buildAdherence(ps: DemoParticipant[], seed = DEMO_SEED): AdminCo
       );
       n += 1;
       done += made;
+      // Plafond par personne, comme dans la migration 0144.
+      doneInitial += Math.min(made, target);
+      doneActive += Math.min(made, activeTarget);
       initial += target;
       active += activeTarget;
       rows.push({
         participant_code: p.code,
         week_index: w,
         paused,
-        a_initial: Math.round((made / target) * 100) / 100,
-        a_actif: activeTarget === 0 ? null : Math.round((made / activeTarget) * 100) / 100,
+        a_initial: Math.round(Math.min(1, made / target) * 100) / 100,
+        a_actif:
+          activeTarget === 0 ? null : Math.round(Math.min(1, made / activeTarget) * 100) / 100,
       });
     }
     if (n > 0) {
@@ -371,8 +422,8 @@ export function buildAdherence(ps: DemoParticipant[], seed = DEMO_SEED): AdminCo
         done,
         initial_contract: initial,
         active_contract: active,
-        a_initial: Math.round((done / initial) * 100) / 100,
-        a_actif: active === 0 ? null : Math.round((done / active) * 100) / 100,
+        a_initial: Math.round((doneInitial / initial) * 100) / 100,
+        a_actif: active === 0 ? null : Math.round((doneActive / active) * 100) / 100,
       });
     }
   }
@@ -678,4 +729,129 @@ export function buildFeedback(): FeedbackReportRow[] {
       created_at: '2026-12-19T12:40:00.000Z',
     },
   ];
+}
+
+/** Noms fictifs, avec le même seuil de 3 personnes que la migration 0145. */
+export function buildCustomLabels(ps: DemoParticipant[]): AdminCustomLabels {
+  return {
+    min_people: 3,
+    cohort_size: ps.filter((p) => !p.withdrawnAt).length,
+    groups: [
+      {
+        kind: 'tags',
+        creators: 9,
+        distinct_labels: 11,
+        hidden_labels: 8,
+        labels: [
+          { label: 'côtes', people: 6 },
+          { label: 'pause midi', people: 4 },
+          { label: 'récupération', people: 3 },
+        ],
+      },
+      {
+        kind: 'sports',
+        creators: 5,
+        distinct_labels: 4,
+        hidden_labels: 3,
+        labels: [{ label: 'yoga', people: 3 }],
+      },
+    ],
+  };
+}
+
+/** Mêmes contrats actifs que `buildAdherence`, avec des adaptations fictives. */
+export function buildAdaptation(ps: DemoParticipant[], seed = DEMO_SEED): AdminAdaptationMetrics {
+  const rng = createRng(seed + 9);
+  const shape = (c: Omit<AdminAdaptationMetrics['total'], 'd_adapt' | 'r_replan'>) => ({
+    ...c,
+    d_adapt: c.active_contract > 0 ? c.adapted / c.active_contract : null,
+    r_replan: c.moved > 0 ? c.moved_done / c.moved : null,
+  });
+  const total = {
+    weeks: 0,
+    active_contract: 0,
+    adapted: 0,
+    adapted_minutes: 0,
+    adapted_meters: 0,
+    moved: 0,
+    moved_done: 0,
+    plan_b: 0,
+    plan_b_done: 0,
+  };
+  const participants = ps
+    .filter((p) => p.hasJ0 && !p.withdrawnAt && p.daysSinceJ1 >= 7)
+    .map((p) => {
+      const weeks = Math.min(4, Math.floor(p.daysSinceJ1 / 7));
+      const adapted = rng.chance(0.75) ? 1 : 0;
+      const moved = rng.int(0, weeks);
+      const planB = rng.int(0, 2);
+      const row = {
+        weeks,
+        active_contract: p.contract * weeks,
+        adapted,
+        adapted_minutes: adapted * 30,
+        adapted_meters: adapted * 3500,
+        moved,
+        moved_done: rng.int(Math.floor(moved / 2), moved),
+        plan_b: planB,
+        plan_b_done: rng.int(0, planB),
+      };
+      for (const key of Object.keys(total) as Array<keyof typeof total>) total[key] += row[key];
+      return { participant_code: p.code, ...shape(row) };
+    });
+  return { total: shape(total), participants };
+}
+
+/** Notes fictives : J0 pour les volets A et B, à partir de J14 pour l'application. */
+export function buildEvolution(ps: DemoParticipant[], seed = DEMO_SEED): AdminAnswerEvolution {
+  const rng = createRng(seed + 10);
+  const habits = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'b1', 'b_goals'];
+  const app = ['c1', 'c2a', 'c2b', 'c3', 'c4'];
+  const answers: AdminAnswerEvolution['answers'] = [];
+  for (const p of ps.filter((x) => !x.withdrawnAt)) {
+    for (const item of [...habits, ...app, 'd1']) {
+      const max = item.startsWith('b') || item === 'd1' ? 10 : 5;
+      const falls = ['a4', 'c1', 'c4'].includes(item);
+      let value = falls ? rng.int(2, 4) : rng.int(2, max - 1);
+      for (const [milestone, reached] of [
+        ['J0', p.hasJ0 && habits.includes(item)],
+        ['J14', p.hasMid && item !== 'd1'],
+        ['J28', p.hasFinal],
+        ['J42', p.hasFollowUp && item !== 'd1'],
+      ] as const) {
+        if (!reached) continue;
+        answers.push({ participant_code: p.code, milestone, item, value });
+        const step = rng.chance(0.45) ? 1 : rng.chance(0.2) ? -1 : 0;
+        value = Math.min(max, Math.max(1, value + (falls ? -step : step)));
+      }
+    }
+  }
+  return { answers };
+}
+
+/** Total proche de `buildAdherence`, réparti entre les contextes. */
+export function buildCompany(ps: DemoParticipant[]): AdminCompanyAdherence {
+  const weeks = buildAdherence(ps).weeks;
+  const total = weeks.reduce((n, w) => n + w.active_contract, 0);
+  const people = ps.filter((p) => p.hasJ0 && !p.withdrawnAt && p.daysSinceJ1 >= 7).length;
+  return {
+    contexts: (
+      [
+        ['solo', 0.45, 0.82, 1],
+        ['duo', 0.2, 0.9, 0.6],
+        ['group', 0.12, 0.88, 0.4],
+        ['unknown', 0.23, 0.7, 0.7],
+      ] as const
+    ).map(([key, share, rate, reach]) => {
+      const planned = Math.round(total * share);
+      const done = Math.round(planned * rate);
+      return {
+        key,
+        people: Math.round(people * reach),
+        planned,
+        done,
+        rate: planned > 0 ? done / planned : null,
+      };
+    }),
+  };
 }

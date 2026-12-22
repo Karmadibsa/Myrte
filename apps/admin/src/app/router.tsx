@@ -3,6 +3,7 @@ import { createBrowserRouter, Link, Outlet, useLocation, useNavigate } from 'rea
 import { signOut } from '@myrte/database';
 import {
   AwardIcon,
+  BarChartIcon,
   CalendarCheckIcon,
   ChevronDownIcon,
   ClockIcon,
@@ -35,6 +36,7 @@ import { ParticipantPage } from '../pages/ParticipantPage';
 import { FunnelPage } from '../pages/FunnelPage';
 import { H1Page } from '../pages/H1Page';
 import { ParcoursPage } from '../pages/ParcoursPage';
+import { EvolutionPage } from '../pages/EvolutionPage';
 import { ChallengesPage } from '../pages/ChallengesPage';
 import { ModerationPage } from '../pages/ModerationPage';
 import { WaitlistPage } from '../pages/WaitlistPage';
@@ -79,6 +81,12 @@ const navGroups: ReadonlyArray<{ title: string; items: ReadonlyArray<NavItem> }>
         Icon: HeartHandshakeIcon,
       },
       { to: '/parcours', label: 'Du prévu au réel', access: 'researcher', Icon: TrendingUpIcon },
+      {
+        to: '/evolution',
+        label: 'Réponses dans le temps',
+        access: 'researcher',
+        Icon: BarChartIcon,
+      },
       { to: '/exports', label: 'Exports', access: 'researcher', Icon: DownloadIcon },
     ],
   },
@@ -307,6 +315,14 @@ export const router = createBrowserRouter([
         element: (
           <AdminRoleGate role="researcher_admin">
             <ParcoursPage />
+          </AdminRoleGate>
+        ),
+      },
+      {
+        path: '/evolution',
+        element: (
+          <AdminRoleGate role="researcher_admin">
+            <EvolutionPage />
           </AdminRoleGate>
         ),
       },

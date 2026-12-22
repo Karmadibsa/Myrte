@@ -22,33 +22,20 @@ describe('admin research view helpers', () => {
     });
   });
 
-  it('explains a divergence for a mixed case', () => {
-    const text = h1ReasonFr({
-      participant_code: 'P01',
-      category: 'mixed',
-      unforeseen: true,
-      adjustment_traced: true,
-      c1: 2,
-      c2a: 4,
-      d1: 7,
-      d2: 'none',
-      d3: true,
-    });
-    expect(text).toContain('Divergence');
+  it('explains each case with the rule that decided it', () => {
+    expect(h1ReasonFr({ reason: 'divergence', needs_reading: false, c1: 2 })).toContain('aucun');
+    expect(h1ReasonFr({ reason: 'favorable', needs_reading: false, c1: 2 })).toBe(
+      'Imprévu ajusté, retour positif, saisie légère.',
+    );
   });
 
-  it('explains a favorable case with its traces', () => {
-    const text = h1ReasonFr({
-      participant_code: 'P02',
-      category: 'favorable',
-      unforeseen: true,
-      adjustment_traced: true,
-      c1: 2,
-      c2a: 4,
-      d1: null,
-      d2: 'adjusted',
-      d3: true,
-    });
-    expect(text).toBe('Imprévu rencontré, ajustement tracé.');
+  it('names a heavy entry load when it is what blocks a case', () => {
+    expect(h1ReasonFr({ reason: 'partial', needs_reading: false, c1: 5 })).toContain('trop lourde');
+  });
+
+  it('asks the researcher to read a free comment instead of interpreting it', () => {
+    expect(h1ReasonFr({ reason: 'final_missing', needs_reading: true, c1: null })).toContain(
+      'à lire',
+    );
   });
 });
