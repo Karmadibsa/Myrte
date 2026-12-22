@@ -1,7 +1,10 @@
 import type {
   AdminH1Category,
   AdminH1Classification,
+  AdminH1Reason,
+  AdminH2Mechanism,
   AdminH2Mechanisms,
+  AdminH2Reading,
   AdminStudyFunnel,
 } from '@myrte/database';
 
@@ -35,6 +38,24 @@ export function parseH2(value: unknown): AdminH2Mechanisms {
   return value as unknown as AdminH2Mechanisms;
 }
 
+export const H2_READING_LABEL: Record<AdminH2Reading, string> = {
+  too_few: 'Moins de 3 avis',
+  encouraging: 'Encourageant',
+  not_encouraging: 'Pas encourageant',
+};
+
+/** Ce que devient la lecture sans les interactions du concepteur. */
+export function withoutCreatorNote(
+  m: Pick<
+    AdminH2Mechanism,
+    'effective' | 'effective_without_creator' | 'reading' | 'reading_without_creator'
+  >,
+): string {
+  if (m.effective === m.effective_without_creator) return 'Identique sans vos interactions';
+  const people = m.effective_without_creator;
+  return `Sans vos interactions : ${H2_READING_LABEL[m.reading_without_creator].toLowerCase()}, ${people} ${people > 1 ? 'utilisateurs' : 'utilisateur'}`;
+}
+
 export const H1_CATEGORY_LABEL: Record<AdminH1Category, string> = {
   favorable: 'Cas favorable',
   unfavorable: 'Cas défavorable',
@@ -46,6 +67,7 @@ export const H1_CATEGORY_LABEL: Record<AdminH1Category, string> = {
 export const H1_VERDICT_LABEL: Record<AdminH1Classification['verdict'], string> = {
   supported: 'H1 soutenue',
   not_supported: 'H1 non soutenue',
+  undecided: 'H1 non tranchée',
   insufficient: 'Pas encore assez de cas pour conclure',
 };
 
@@ -86,24 +108,26 @@ export const H1_CATEGORY_ORDER: readonly AdminH1Category[] = [
 
 type H1Participant = AdminH1Classification['participants'][number];
 
+const H1_REASON_FR: Record<AdminH1Reason, string> = {
+  pending: 'Le bilan J28 n’est pas encore clos.',
+  stopped_early: 'Arrêt avant J14, sans lien avec la charge de saisie.',
+  no_unforeseen: 'Aucun imprévu en 28 jours.',
+  favorable: 'Imprévu ajusté, retour positif, saisie légère.',
+  load_stop: 'Arrêt lié à la charge de saisie, sans retour positif.',
+  unmanaged: 'Imprévu sans ajustement, retour négatif.',
+  final_missing: 'Bilan J28 manquant malgré une activité après J14.',
+  divergence: 'L’appli a tracé un imprévu, la personne déclare n’en avoir eu aucun.',
+  conflicting: 'Retours à la fois positifs et négatifs.',
+  partial: 'Aucune règle favorable ou défavorable remplie entièrement.',
+};
+
 /** Phrase lisible qui explique pourquoi une personne est classée ainsi. */
-export function h1ReasonFr(p: H1Participant): string {
-  const unforeseen = p.unforeseen ? 'Imprévu rencontré' : 'Aucun imprévu';
-  const adjust = p.adjustment_traced ? 'ajustement tracé' : 'aucun ajustement tracé';
-  const facts = `${unforeseen}, ${adjust}`;
-  switch (p.category) {
-    case 'pending':
-      return 'Le bilan J28 n’est pas encore dû.';
-    case 'not_evaluable':
-      return p.unforeseen ? 'Arrêt avant le bilan final.' : 'Aucun imprévu en 28 jours.';
-    case 'favorable':
-    case 'unfavorable':
-      return `${facts}.`;
-    case 'mixed':
-      return p.d2 === 'none' && p.adjustment_traced
-        ? 'Divergence : l’appli a tracé un ajustement, la personne déclare aucun imprévu.'
-        : `${facts}, critères partagés ou incomplets.`;
-  }
+export function h1ReasonFr(p: Pick<H1Participant, 'reason' | 'needs_reading' | 'c1'>): string {
+  const reason =
+    p.reason === 'partial' && (p.c1 ?? 0) > 3
+      ? 'Saisie jugée trop lourde (C1 au-dessus de 3), les autres critères ne tranchent pas.'
+      : H1_REASON_FR[p.reason];
+  return p.needs_reading ? `${reason} Motif d’arrêt commenté, à lire.` : reason;
 }
 
 /** États finaux d'une séance liée à un coup de mou (valeurs de la base). */

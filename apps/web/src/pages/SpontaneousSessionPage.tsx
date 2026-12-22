@@ -694,7 +694,9 @@ function AccountSpontaneousSessionPage() {
           intent: 'replace',
           replacement: {
             // Sans aucune saisie, l'activité proposée par défaut n'est pas un choix.
-            activityTypeId: editedRef.current ? formDraft.activityTypeId : '',
+            // Un brouillon repris contient un vrai choix, même si rien n'est retouché ici.
+            activityTypeId:
+              editedRef.current || draftStatus === 'restored' ? formDraft.activityTypeId : '',
             duration: formDraft.duration,
             distance: formDraft.distance,
             feeling: formDraft.feeling,

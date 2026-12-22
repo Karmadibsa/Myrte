@@ -50,13 +50,31 @@ export type AdminStudyFunnel = {
 
 export type AdminH1Category = 'favorable' | 'unfavorable' | 'mixed' | 'not_evaluable' | 'pending';
 
+/** Règle de l'Annexe E.2 du Livrable 2 qui a décidé du classement (migration 0144). */
+export type AdminH1Reason =
+  | 'pending'
+  | 'stopped_early'
+  | 'no_unforeseen'
+  | 'favorable'
+  | 'load_stop'
+  | 'unmanaged'
+  | 'final_missing'
+  | 'divergence'
+  | 'conflicting'
+  | 'partial';
+
 export type AdminH1Classification = {
   counts: Record<AdminH1Category, number>;
+  /** Personnes retirées de l'étude, hors classement. */
+  withdrawn: number;
   evaluable: number;
-  verdict: 'supported' | 'not_supported' | 'insufficient';
+  verdict: 'supported' | 'not_supported' | 'undecided' | 'insufficient';
   participants: Array<{
     participant_code: string;
     category: AdminH1Category;
+    reason: AdminH1Reason;
+    /** Le motif d'arrêt « ne convenait pas » a un commentaire à lire. */
+    needs_reading: boolean;
     unforeseen: boolean;
     adjustment_traced: boolean;
     c1: number | null;
@@ -98,6 +116,9 @@ export async function getAdminParticipantFollowup(client: SupabaseClient) {
   return client.rpc('admin_participant_followup');
 }
 
+/** Lecture du Livrable 2, §3.3 : au moins 3 avis, plus de la moitié aidés, aucune pression. */
+export type AdminH2Reading = 'too_few' | 'encouraging' | 'not_encouraging';
+
 export type AdminH2Mechanism = {
   key: 'circle' | 'support' | 'outings' | 'challenges' | 'community';
   label: string;
@@ -108,6 +129,11 @@ export type AdminH2Mechanism = {
   motivation: Record<string, number>;
   maintenance: Record<string, number>;
   pressure_reported: number;
+  /** Mêmes nombres sans ce que le compte du concepteur a émis (migration 0146). */
+  exposed_without_creator: number | null;
+  effective_without_creator: number;
+  reading: AdminH2Reading;
+  reading_without_creator: AdminH2Reading;
 };
 
 export type AdminH2Mechanisms = {
@@ -363,4 +389,92 @@ export async function setAdminContentHidden(
   hidden: boolean,
 ) {
   return client.rpc('admin_set_content_hidden', { p_kind: kind, p_id: id, p_hidden: hidden });
+}
+
+/** Noms écrits par les participants (migration 0145) : visibles à partir de `min_people` personnes. */
+export type AdminCustomLabels = {
+  min_people: number;
+  cohort_size: number;
+  groups: Array<{
+    kind: 'tags' | 'sports';
+    creators: number;
+    distinct_labels: number;
+    hidden_labels: number;
+    labels: Array<{ label: string; people: number }>;
+  }>;
+};
+
+export async function getAdminCustomLabels(client: SupabaseClient) {
+  return client.rpc('admin_custom_labels');
+}
+
+/** Compte du concepteur ou de test, hors statistiques (migration 0144). */
+export type AdminStatisticsExclusion = { kind: 'creator' | 'test' | null; automatic: boolean };
+
+export async function getAdminStatisticsExclusion(client: SupabaseClient, participantCode: string) {
+  return client.rpc('admin_statistics_exclusion', { p_participant_code: participantCode });
+}
+
+export async function setAdminStatisticsExclusion(
+  client: SupabaseClient,
+  participantCode: string,
+  kind: AdminStatisticsExclusion['kind'],
+) {
+  return client.rpc('admin_set_statistics_exclusion', {
+    p_participant_code: participantCode,
+    p_kind: kind,
+  });
+}
+
+/** KPI 2 du CDC V2 §7.2, sur les semaines terminées (migration 0146). */
+export type AdminAdaptationCounts = {
+  weeks: number;
+  active_contract: number;
+  adapted: number;
+  adapted_minutes: number;
+  adapted_meters: number;
+  moved: number;
+  moved_done: number;
+  plan_b: number;
+  plan_b_done: number;
+  d_adapt: number | null;
+  r_replan: number | null;
+};
+
+export type AdminAdaptationMetrics = {
+  total: AdminAdaptationCounts;
+  participants: Array<AdminAdaptationCounts & { participant_code: string }>;
+};
+
+export async function getAdminAdaptationMetrics(client: SupabaseClient) {
+  return client.rpc('admin_adaptation_metrics');
+}
+
+/** KPI 5 du CDC V2 §7.2 : notes chiffrées seulement, une par personne et par échéance (0147). */
+export type AdminAnswerEvolution = {
+  answers: Array<{
+    participant_code: string;
+    milestone: 'J0' | 'J14' | 'J28' | 'J42';
+    item: string;
+    value: number;
+  }>;
+};
+
+export async function getAdminAnswerEvolution(client: SupabaseClient) {
+  return client.rpc('admin_answer_evolution');
+}
+
+/** Régularité seul, à deux ou en groupe (migration 0146). `unknown` : réponse absente. */
+export type AdminCompanyAdherence = {
+  contexts: Array<{
+    key: 'solo' | 'duo' | 'group' | 'unknown';
+    people: number;
+    planned: number;
+    done: number;
+    rate: number | null;
+  }>;
+};
+
+export async function getAdminCompanyAdherence(client: SupabaseClient) {
+  return client.rpc('admin_company_adherence');
 }

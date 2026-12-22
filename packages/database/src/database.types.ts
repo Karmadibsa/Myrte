@@ -823,6 +823,7 @@ export type Database = {
           id: number;
           is_initial: boolean;
           slot_id: string;
+          source: string;
           user_id: string;
         };
         Insert: {
@@ -832,6 +833,7 @@ export type Database = {
           id?: never;
           is_initial: boolean;
           slot_id: string;
+          source?: string;
           user_id: string;
         };
         Update: {
@@ -841,6 +843,7 @@ export type Database = {
           id?: never;
           is_initial?: boolean;
           slot_id?: string;
+          source?: string;
           user_id?: string;
         };
         Relationships: [];

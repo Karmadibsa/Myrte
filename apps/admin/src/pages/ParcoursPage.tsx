@@ -5,6 +5,8 @@ import {
   type AdminGoalTrajectories,
   type AdminGroupSankey,
 } from '@myrte/database';
+import { AdaptationSection } from './AdaptationSection';
+import { CustomLabels } from './CustomLabels';
 import { Page, ReadState } from '../ui/Page';
 import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
@@ -301,6 +303,8 @@ export function ParcoursPage() {
           </section>
         </>
       ) : null}
+      <AdaptationSection />
+      <CustomLabels />
     </Page>
   );
 }

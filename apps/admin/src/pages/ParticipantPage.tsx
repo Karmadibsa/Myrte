@@ -1,16 +1,19 @@
 import { useCallback } from 'react';
 import { Link, useParams } from 'react-router';
 import {
+  getAdminAnswerEvolution,
   getAdminH1Classification,
   getAdminParticipantFollowup,
   getAdminParticipantSummary,
+  getAdminStatisticsExclusion,
   type AdminH1Classification,
+  type AdminStatisticsExclusion,
 } from '@myrte/database';
 import { ChevronLeftIcon } from '@myrte/ui';
 import { supabase } from '../lib/supabase';
 import { requireMatchingParticipantSummary } from './admin-participant-lookup';
 import { useAdminRead } from '../auth/useAdminRead';
-import { Page, ReadState } from '../ui/Page';
+import { Page, ReadState, TableWrap } from '../ui/Page';
 import { Badge, MilestoneCell } from '../ui/StatusBits';
 import {
   MILESTONE_NAME,
@@ -20,6 +23,14 @@ import {
   studyDayLabel,
   type FollowupParticipant,
 } from './admin-followup-view';
+import {
+  MILESTONES,
+  MILESTONE_LABEL,
+  formatNote,
+  parseEvolution,
+  personRows,
+} from './admin-evolution-view';
+import { StatisticsExclusion } from './StatisticsExclusion';
 import { H1_CATEGORY_LABEL, H1_CATEGORY_TONE, h1ReasonFr, parseH1 } from './admin-research-view';
 
 type Summary = {
@@ -37,7 +48,13 @@ type Summary = {
 };
 
 type H1Entry = AdminH1Classification['participants'][number];
-type Data = { summary: Summary | null; followup: FollowupParticipant | null; h1: H1Entry | null };
+type Data = {
+  summary: Summary | null;
+  followup: FollowupParticipant | null;
+  h1: H1Entry | null;
+  exclusion: AdminStatisticsExclusion | null;
+  notes: ReturnType<typeof personRows>;
+};
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('fr-FR');
 
@@ -45,36 +62,47 @@ export function ParticipantPage() {
   const { participantCode } = useParams();
   const load = useCallback(async (): Promise<Data> => {
     if (!participantCode) throw new Error('admin_participant_code_required');
-    const [summary, followup, h1] = await Promise.all([
+    const [summary, followup, h1, exclusion, evolution] = await Promise.all([
       getAdminParticipantSummary(supabase, participantCode),
       getAdminParticipantFollowup(supabase),
       getAdminH1Classification(supabase),
+      getAdminStatisticsExclusion(supabase, participantCode),
+      getAdminAnswerEvolution(supabase),
     ]);
     if (summary.error) throw summary.error;
     if (followup.error) throw followup.error;
     if (h1.error) throw h1.error;
+    if (exclusion.error) throw exclusion.error;
+    if (evolution.error) throw evolution.error;
     const own = (p: { participant_code: string }) => p.participant_code === participantCode;
     return {
       // Zero/one row and exact identifier. Never display A's details on B.
       summary: requireMatchingParticipantSummary<Summary>(participantCode, summary.data),
       followup: parseFollowup(followup.data).participants.find(own) ?? null,
       h1: parseH1(h1.data).participants.find(own) ?? null,
+      exclusion: exclusion.data as AdminStatisticsExclusion | null,
+      notes: personRows(parseEvolution(evolution.data).answers, participantCode),
     };
   }, [participantCode]);
   const { phase, data, error, retry } = useAdminRead(load, `participant:${participantCode ?? ''}`);
   const summary = phase === 'ready' ? (data?.summary ?? null) : null;
   const followup = phase === 'ready' ? (data?.followup ?? null) : null;
-  const h1 = phase === 'ready' ? (data?.h1 ?? null) : null;
+  const h1 = phase === 'ready' && !data?.exclusion?.kind ? (data?.h1 ?? null) : null;
+
+  const notes = phase === 'ready' && !data?.exclusion?.kind ? (data?.notes ?? []) : [];
+  const exclusion = phase === 'ready' ? (data?.exclusion ?? null) : null;
 
   const state = !summary
     ? null
     : summary.withdrawn_at
       ? 'Retiré de l’étude'
-      : followup
-        ? `${studyDayLabel(followup.study_day)} · ${followupSituation(followup).label}`
-        : summary.study_completed_at
-          ? 'Suivi terminé'
-          : 'Suivi des questionnaires indisponible pour cette personne';
+      : exclusion?.kind
+        ? 'Hors statistiques'
+        : followup
+          ? `${studyDayLabel(followup.study_day)} · ${followupSituation(followup).label}`
+          : summary.study_completed_at
+            ? 'Suivi terminé'
+            : 'Suivi des questionnaires indisponible pour cette personne';
 
   return (
     <Page
@@ -169,14 +197,57 @@ export function ParticipantPage() {
                   {summary.study_version} · {summary.app_version_at_entry}
                 </dd>
               </dl>
-              {!summary.behavioral_data_visible ? (
+              {!summary.behavioral_data_visible && !exclusion?.kind ? (
                 <p className="fine">
                   Données d’usage masquées : la personne s’est retirée ou a désactivé le partage
                   pour la recherche.
                 </p>
               ) : null}
+              {exclusion && participantCode ? (
+                <StatisticsExclusion
+                  participantCode={participantCode}
+                  exclusion={exclusion}
+                  onChanged={retry}
+                />
+              ) : null}
             </section>
           </div>
+          {notes.length > 0 ? (
+            <section aria-labelledby="participant-notes-title">
+              <h2 id="participant-notes-title">Ses réponses dans le temps</h2>
+              <details>
+                <summary>Voir les {notes.length} questions</summary>
+                <TableWrap label="Réponses de cette personne par échéance">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Question</th>
+                        {MILESTONES.map((m) => (
+                          <th key={m} scope="col" className="num">
+                            {MILESTONE_LABEL[m]}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {notes.map((row) => (
+                        <tr key={row.item.id}>
+                          <th scope="row">
+                            {row.item.label} <span className="fine">sur {row.item.max}</span>
+                          </th>
+                          {row.notes.map((note, index) => (
+                            <td key={MILESTONES[index]} className="num">
+                              {note === null ? '—' : formatNote(note)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              </details>
+            </section>
+          ) : null}
         </>
       ) : null}
     </Page>

@@ -57,6 +57,9 @@ describe('remplacer une séance prévue', () => {
     });
     expect(
       replacementPatch({ activityTypeId: 'run', duration: '', distance: '', feeling: '' }, 'run'),
+    ).toEqual({ status: 'completed_adapted', changedActivity: false, actualActivityTypeId: '' });
+    expect(
+      replacementPatch({ activityTypeId: '', duration: '', distance: '', feeling: '' }, 'run'),
     ).toEqual({ status: 'completed_adapted' });
   });
 });
