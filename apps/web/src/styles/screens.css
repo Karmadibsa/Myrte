@@ -1010,7 +1010,7 @@
   gap: 12px;
 }
 
-#main-content .ak-friend > a {
+#main-content .ak-friend > a:first-child {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -1214,4 +1214,168 @@
 /* Au doigt, une ligne touchée répond avant même que l'écran suivant arrive. */
 #main-content a.ak-row:active {
   background: var(--dim);
+}
+
+#main-content .ak-friend > .ak-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.ak-close-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ak-close-title > svg {
+  flex: none;
+  color: var(--now-line);
+}
+
+/* Une ligne par information partagée : ce qui est visible, et le réglage pour cette personne. */
+.ak-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 8px 6px 16px;
+}
+
+.ak-rule > span {
+  display: grid;
+}
+
+.ak-rule small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Cercle sur l'accueil : une ligne par nouvelle, une carte seulement si un proche appelle. */
+#main-content .ak-circle-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--now-wash);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ak-circle-line > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.ak-circle-line > svg {
+  flex: none;
+  color: var(--now-line);
+}
+
+.ak-sos > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ak-sos > h2 > svg {
+  flex: none;
+}
+
+.ak-sos-answers {
+  display: grid;
+  gap: 8px;
+}
+
+#main-content .ak-sos-answers > .btn {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 48px;
+  padding: 10px 16px;
+  text-align: left;
+}
+
+/* Un code QR se lit sombre sur clair, dans les deux thèmes. */
+.ak-code-image {
+  justify-self: center;
+  width: min(100%, 240px);
+  border-radius: 16px;
+  background: #fff;
+  fill: #000;
+}
+
+img.ak-initial {
+  object-fit: cover;
+}
+
+.ak-photo,
+.ak-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ak-photo > .ak-initial {
+  width: 64px;
+  height: 64px;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.ak-photo input:focus-visible + label {
+  outline: 3px solid var(--now);
+  outline-offset: 2px;
+}
+
+#main-content .ak-circle .circle-add > .circle-card + .circle-card {
+  margin-top: 16px;
+}
+
+/* Recherche d'amis par nom. */
+.ak-find-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ak-find-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+
+.ak-find-who small {
+  display: block;
+}
+
+.ak-find-list small {
+  color: var(--soft);
+}
+
+#main-content .ak-find label.ak-switch {
+  padding-inline: 0;
+}
+
+.ak-code .ak-after-actions > button {
+  white-space: nowrap;
+}
+
+.ak-code .ak-after-actions svg {
+  display: inline-block;
+  margin-inline-end: 8px;
+  vertical-align: -3px;
 }

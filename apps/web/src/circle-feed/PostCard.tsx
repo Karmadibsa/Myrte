@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase';
 import { socialErrorMessage } from '../lib/social-errors';
 import { formatWhen, VISIBILITY_LABELS } from './helpers';
 import { PostEditor } from './PostEditor';
+import { PostReactions } from './PostReactions';
 
 const focusOnMount = (field: HTMLTextAreaElement | null) => field?.focus();
 
@@ -157,6 +158,7 @@ export function PostCard({
           ) : null}
         </>
       )}
+      {editing ? null : <PostReactions post={post} />}
       <div className="cf-post-actions">
         <ActionButton variant="plain" size="m" onClick={() => void toggle()} aria-expanded={open}>
           {post.comment_count > 0 ? `Commentaires (${post.comment_count})` : 'Commenter'}

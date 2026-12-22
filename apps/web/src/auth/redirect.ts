@@ -1,8 +1,9 @@
-import { normalizeFriendInviteToken } from '../lib/friend-invite';
+import { normalizeFriendHandle, normalizeFriendInviteToken } from '../lib/friend-invite';
 
 /**
  * History state is untrusted. We only restore same-app paths, and only
- * preserve a URL fragment if it is a valid private Circle invitation.
+ * preserve a URL fragment if it is a valid private Circle invitation
+ * or the exact public handle carried by a personal QR code.
  * Never forward external URLs, protocol-relative paths or arbitrary hashes.
  */
 export function safePostAuthDestination(value: unknown): string {
@@ -37,6 +38,8 @@ export function safePostAuthDestination(value: unknown): string {
       const params = new URLSearchParams(parsed.hash.slice(1));
       const invite = normalizeFriendInviteToken(params.get('invite'));
       if (invite) return '/cercle#invite=' + invite;
+      const friend = normalizeFriendHandle(params.get('ami'));
+      if (friend) return '/cercle#ami=' + friend;
     }
 
     // 'mode=souple' is a known, harmless entry option for Myrte's flexible

@@ -74,7 +74,7 @@ test.describe('social support request lifecycle', () => {
       .locator('li')
       .filter({ hasText: 'Noé Test a demandé un encouragement.' })
       .first();
-    await expect(answeredRequest).toContainText('Réponse : courage.');
+    await expect(answeredRequest).toContainText('Réponse : « Courage »');
 
     await logout(page);
     await login(page, requesterEmail);

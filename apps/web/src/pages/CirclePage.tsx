@@ -1,4 +1,8 @@
-import { LoadingState, useUndo } from '@myrte/ui';
+import { LoadingState, PlusIcon, StarIcon, useUndo } from '@myrte/ui';
+import { Avatar } from '../social/Avatar';
+import { useCirclePhotos } from '../social/circle-photos';
+import { FindPeople } from '../social/FindPeople';
+import { MyCode } from '../social/MyCode';
 import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -12,23 +16,27 @@ import {
   getCircleRelationships,
   getEncouragementInbox,
   getMyProfile,
+  getCloseFriendRequests,
   getSocialReactionCatalog,
   getSocialRecentActivity,
   getSocialPlannedSessions,
   getSupportRequestInbox,
   getMySentSupportRequests,
+  requestFoundFriendship,
   requestFriendship,
   revokeFriendInvite,
   respondFriendship,
   respondSupportRequest,
   sendEncouragement,
   setCloseFriend,
+  type CloseFriendRequest,
 } from '@myrte/database';
+import type { SocialReactionKey } from '@myrte/domain';
 import { formatDayLabel, formatPlannedWeek, hourLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { socialErrorMessage } from '../lib/social-errors';
-import { normalizeFriendInviteToken } from '../lib/friend-invite';
+import { normalizeFriendHandle, normalizeFriendInviteToken } from '../lib/friend-invite';
 import { appUrl } from '../lib/base-path';
 import { useAuth } from '../auth/AuthProvider';
 
@@ -71,7 +79,7 @@ const RESULT_LABEL: Record<string, string> = {
   completed_spontaneous: 'spontanée',
   cancelled: 'annulée',
 };
-type Reaction = { key: 'bravo' | 'courage' | 'bien_joue'; label_fr: string };
+type Reaction = { key: SocialReactionKey; label_fr: string };
 type SupportInbox = {
   support_request_id: string;
   requester_display_name: string;
@@ -101,6 +109,11 @@ function inviteTokenFromHash() {
   );
 }
 
+function friendHandleFromHash() {
+  if (typeof window === 'undefined' || !window.location.hash.startsWith('#')) return '';
+  return normalizeFriendHandle(new URLSearchParams(window.location.hash.slice(1)).get('ami')) ?? '';
+}
+
 export function CirclePage() {
   const { user } = useAuth();
   // React remounts the entire private Circle state immediately for a
@@ -113,6 +126,7 @@ function AccountCircle({ userId }: { userId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [relationships, setRelationships] = useState<Relationship[]>([]);
+  const [closeRequests, setCloseRequests] = useState<CloseFriendRequest[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [plannedSessions, setPlannedSessions] = useState<PlannedSocialSession[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
@@ -136,18 +150,24 @@ function AccountCircle({ userId }: { userId: string }) {
   const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState(inviteTokenFromHash);
   // Une invitation reçue ouvre tout de suite le volet « Ajouter un ami ».
-  const [addOpen, setAddOpen] = useState(() => inviteTokenFromHash() !== '');
+  const [addOpen, setAddOpen] = useState(
+    () => inviteTokenFromHash() !== '' || friendHandleFromHash() !== '',
+  );
+  const [friendHandle, setFriendHandle] = useState(friendHandleFromHash);
   useEffect(() => {
-    if (inviteToken) setAddOpen(true);
-  }, [inviteToken]);
+    if (inviteToken || friendHandle) setAddOpen(true);
+  }, [inviteToken, friendHandle]);
   const [busy, setBusy] = useState(false);
   // null = inconnu (chargement ou échec) : on n'affiche rien plutôt qu'une fausse alerte.
   const [needsHandle, setNeedsHandle] = useState<boolean | null>(null);
+  const [myHandle, setMyHandle] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     getMyProfile(supabase)
       .then((r) => {
-        if (alive && !r.error) setNeedsHandle(!r.data?.social_handle);
+        if (!alive || r.error) return;
+        setNeedsHandle(!r.data?.social_handle);
+        setMyHandle(r.data?.social_handle ?? null);
       })
       .catch(() => undefined);
     return () => {
@@ -155,6 +175,7 @@ function AccountCircle({ userId }: { userId: string }) {
     };
   }, [userId]);
   const undo = useUndo();
+  const photos = useCirclePhotos();
   const [hiddenInviteIds, setHiddenInviteIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const activeRef = useRef(false);
@@ -181,6 +202,7 @@ function AccountCircle({ userId }: { userId: string }) {
         sentSupportResult,
         encouragementResult,
         invitesResult,
+        closeResult,
       ] = await Promise.all([
         getCircleRelationships(supabase),
         getSocialRecentActivity(supabase),
@@ -190,6 +212,7 @@ function AccountCircle({ userId }: { userId: string }) {
         getMySentSupportRequests(supabase),
         getEncouragementInbox(supabase),
         getActiveFriendInvites(supabase),
+        getCloseFriendRequests(supabase),
       ]);
       if (!activeRef.current || version !== refreshVersionRef.current) return false;
       const failed = [
@@ -201,6 +224,7 @@ function AccountCircle({ userId }: { userId: string }) {
         sentSupportResult,
         encouragementResult,
         invitesResult,
+        closeResult,
       ].find((result) => result.error);
       if (failed?.error) {
         setError(publicErrorMessage(failed.error, 'social'));
@@ -209,6 +233,7 @@ function AccountCircle({ userId }: { userId: string }) {
       // Never mix newly loaded records from B with partial/stale records
       // from A. A failed projection blocks the complete private dashboard.
       setRelationships((relationshipResult.data ?? []) as Relationship[]);
+      setCloseRequests((closeResult.data ?? []) as CloseFriendRequest[]);
       setActivity((activityResult.data ?? []) as Activity[]);
       setPlannedSessions((plannedResult.data ?? []) as PlannedSocialSession[]);
       setReactions((reactionResult.data ?? []) as Reaction[]);
@@ -231,9 +256,10 @@ function AccountCircle({ userId }: { userId: string }) {
   useEffect(() => {
     if (!location.hash.startsWith('#')) return;
     const params = new URLSearchParams(location.hash.slice(1));
-    if (!params.has('invite')) return;
-    const incoming = normalizeFriendInviteToken(params.get('invite')) ?? '';
-    setInviteToken(incoming);
+    if (!params.has('invite') && !params.has('ami')) return;
+    if (params.has('invite'))
+      setInviteToken(normalizeFriendInviteToken(params.get('invite')) ?? '');
+    else setFriendHandle(normalizeFriendHandle(params.get('ami')) ?? '');
     navigate(
       { pathname: location.pathname, search: location.search, hash: '' },
       {
@@ -332,14 +358,11 @@ function AccountCircle({ userId }: { userId: string }) {
 
   async function onFriendRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement);
-    const handle = String(form.get('socialHandle') ?? '');
     const succeeded = await runAction(
-      () => requestFriendship(supabase, { socialHandle: handle }),
+      () => requestFriendship(supabase, { socialHandle: friendHandle }),
       'Demande envoyée.',
     );
-    if (succeeded) formElement.reset();
+    if (succeeded) setFriendHandle('');
   }
 
   async function onCreateInvite() {
@@ -510,6 +533,28 @@ function AccountCircle({ userId }: { userId: string }) {
       </section>
     );
 
+  const closeAsked = (relationship: Relationship) =>
+    closeRequests.some(
+      (r) => r.direction === 'outgoing' && r.other_user_id === relationship.other_user_id,
+    );
+  const closeIncoming = accepted.filter((relationship) =>
+    closeRequests.some(
+      (r) => r.direction === 'incoming' && r.other_user_id === relationship.other_user_id,
+    ),
+  );
+  const askClose = (relationship: Relationship, enabled: boolean) => {
+    const answering = closeIncoming.includes(relationship);
+    void runAction(
+      () => setCloseFriend(supabase, relationship.other_user_id, enabled),
+      !answering
+        ? `Demande envoyée à ${relationship.display_name}.`
+        : enabled
+          ? `${relationship.display_name} et vous êtes amis proches.`
+          : 'Vous restez simples amis.',
+    );
+  };
+  // Les réponses à un Coup de mou n'ont de sens que si quelqu'un l'a demandé.
+  const cheers = reactions.filter((reaction) => !reaction.key.startsWith('boost_'));
   const reactionLabel = (key: string) =>
     reactions.find((reaction) => reaction.key === key)?.label_fr ?? key;
   const quiet =
@@ -532,8 +577,8 @@ function AccountCircle({ userId }: { userId: string }) {
         <aside className="circle-card" aria-labelledby="handle-title">
           <h2 id="handle-title">Choisissez votre identifiant</h2>
           <p>
-            Vos proches vous retrouvent grâce à un identifiant exact que vous choisissez. Il n’est
-            demandé qu’ici, à la première utilisation du Cercle, et vous pouvez le changer ensuite.
+            Vos proches vous retrouvent grâce à un identifiant que vous choisissez. Il n’est demandé
+            qu’ici, à la première utilisation du Cercle, et vous pouvez le changer ensuite.
           </p>
           <Link className="btn now" to="/profil">
             Choisir mon identifiant
@@ -542,6 +587,38 @@ function AccountCircle({ userId }: { userId: string }) {
       ) : null}
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
+
+      {closeIncoming.map((relationship) => (
+        <section
+          key={relationship.friendship_id}
+          className="ak-card"
+          aria-label={`${relationship.display_name} vous propose de devenir amis proches`}
+        >
+          <h2 className="h3">{relationship.display_name} vous propose de devenir amis proches</h2>
+          <p>
+            Chacun verra ce que l’autre réserve à ses amis proches, et pourra lui demander un coup
+            de pouce.
+          </p>
+          <div className="ak-after-actions">
+            <button
+              type="button"
+              className="btn now"
+              disabled={busy}
+              onClick={() => askClose(relationship, true)}
+            >
+              Accepter
+            </button>
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy}
+              onClick={() => askClose(relationship, false)}
+            >
+              Refuser
+            </button>
+          </div>
+        </section>
+      ))}
 
       <div className="circle-grid">
         <section className="circle-card" aria-labelledby="friends-title">
@@ -565,40 +642,40 @@ function AccountCircle({ userId }: { userId: string }) {
                 <li key={relationship.friendship_id}>
                   <div className="ak-friend">
                     <Link to={`/cercle/${relationship.friendship_id}`}>
-                      <span className="ak-initial" aria-hidden="true">
-                        {relationship.display_name.trim().charAt(0).toUpperCase()}
-                      </span>
+                      <Avatar
+                        name={relationship.display_name}
+                        photo={photos.get(relationship.other_user_id)}
+                      />
                       {relationship.display_name}
                     </Link>
-                    <button
-                      type="button"
-                      className="ak-pill"
-                      aria-pressed={relationship.is_close_friend}
-                      aria-label={`Ami proche : ${relationship.display_name}`}
-                      disabled={busy}
-                      onClick={() =>
-                        void runAction(
-                          () =>
-                            setCloseFriend(
-                              supabase,
-                              relationship.other_user_id,
-                              !relationship.is_close_friend,
-                            ),
-                          relationship.is_close_friend
-                            ? 'Retiré des Amis proches.'
-                            : 'Ajouté aux Amis proches.',
-                        )
-                      }
-                    >
-                      Ami proche
-                    </button>
+                    {relationship.is_close_friend || closeAsked(relationship) ? (
+                      <Link
+                        to={`/cercle/${relationship.friendship_id}`}
+                        className="ak-pill ak-close"
+                        aria-label={`${relationship.is_close_friend ? 'Ami proche' : 'Demande envoyée'} : gérer avec ${relationship.display_name}`}
+                      >
+                        {relationship.is_close_friend ? <StarIcon size={16} /> : null}
+                        {relationship.is_close_friend ? 'Ami proche' : 'Demande envoyée'}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ak-pill"
+                        aria-label={`Ami proche : proposer à ${relationship.display_name}`}
+                        disabled={busy}
+                        onClick={() => askClose(relationship, true)}
+                      >
+                        <PlusIcon size={16} />
+                        Ami proche
+                      </button>
+                    )}
                   </div>
                   <div
                     className="ak-pills"
                     role="group"
                     aria-label={`Encourager ${relationship.display_name}`}
                   >
-                    {reactions.map((reaction) => (
+                    {cheers.map((reaction) => (
                       <button
                         key={reaction.key}
                         type="button"
@@ -624,6 +701,38 @@ function AccountCircle({ userId }: { userId: string }) {
           onToggle={(event) => setAddOpen(event.currentTarget.open)}
         >
           <summary>Ajouter un ami</summary>
+          {addOpen ? (
+            <FindPeople
+              busy={busy}
+              onAdd={(person) =>
+                runAction(
+                  () => requestFoundFriendship(supabase, person.user_id),
+                  'Demande envoyée.',
+                )
+              }
+            />
+          ) : null}
+          <form className="circle-card" onSubmit={onFriendRequest} aria-busy={busy}>
+            <h2>Ajouter par identifiant exact</h2>
+            <label>
+              Identifiant exact{' '}
+              <input
+                name="socialHandle"
+                value={friendHandle}
+                onChange={(event) => setFriendHandle(event.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+                minLength={3}
+                maxLength={30}
+              />
+            </label>{' '}
+            <button type="submit" disabled={busy}>
+              Envoyer une demande
+            </button>
+          </form>
+          {myHandle ? <MyCode handle={myHandle} /> : null}
           <section className="circle-card" aria-labelledby="private-invite-title">
             <h2 id="private-invite-title">Invitation privée</h2>
             <p>Le lien est privé, sert une seule fois et expire après 7 jours.</p>
@@ -718,16 +827,6 @@ function AccountCircle({ userId }: { userId: string }) {
               </button>
             </form>
           </section>
-
-          <form className="circle-card" onSubmit={onFriendRequest} aria-busy={busy}>
-            <h2>Ajouter par identifiant exact</h2>
-            <label>
-              Identifiant exact <input name="socialHandle" required minLength={3} maxLength={30} />
-            </label>{' '}
-            <button type="submit" disabled={busy}>
-              Envoyer une demande
-            </button>
-          </form>
         </details>
 
         {incoming.length > 0 ? (
@@ -882,7 +981,7 @@ function AccountCircle({ userId }: { userId: string }) {
                 <li key={request.support_request_id}>
                   {request.requester_display_name} a demandé un encouragement.
                   {request.response_reaction_key ? (
-                    ` Réponse : ${reactionLabel(request.response_reaction_key).toLowerCase()}.`
+                    ` Réponse : « ${reactionLabel(request.response_reaction_key)} »`
                   ) : request.closed_at ? (
                     ' Demande fermée.'
                   ) : (
@@ -994,7 +1093,8 @@ function AccountCircle({ userId }: { userId: string }) {
         <p className="muted">Rien de nouveau pour l’instant. Les encouragements arriveront ici.</p>
       ) : null}
       <p className="ak-fine">
-        On vous retrouve seulement avec votre identifiant exact. Personnes bloquées : dans{' '}
+        On vous retrouve avec votre identifiant exact, ou par votre nom seulement si vous
+        l’acceptez. Ce choix et les personnes bloquées : dans{' '}
         <Link to="/parametres/confidentialite">Confidentialité</Link>.
       </p>
     </section>

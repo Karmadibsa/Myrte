@@ -7,6 +7,7 @@ import {
   searchOutings,
   type OutingResult,
 } from '@myrte/database';
+import { Link } from '../app/Link';
 import { hourLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
 import { socialErrorMessage } from '../lib/social-errors';
@@ -24,6 +25,7 @@ export function OutingsTab() {
   const [radius, setRadius] = useState(15);
   const [results, setResults] = useState<OutingResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ text: string; planned: boolean } | null>(null);
   const [adding, setAdding] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -54,12 +56,23 @@ export function OutingsTab() {
   async function toggleJoin(o: OutingResult) {
     if (busyId) return;
     setBusyId(o.id);
-    const { error: err } = o.joined
+    setStatus(null);
+    const { data, error: err } = o.joined
       ? await leaveOuting(supabase, o.id)
       : await joinOuting(supabase, o.id);
     // La liste reste en place pendant la relecture : rien ne saute sous le doigt.
     if (err) setError(socialErrorMessage(err));
-    else await search();
+    else {
+      await search();
+      setStatus({
+        planned: !o.joined && data === true,
+        text: o.joined
+          ? `Vous ne participez plus à « ${o.title} ».`
+          : data === true
+            ? `« ${o.title} » est dans votre semaine-type, chaque ${weekdayLabel(o.weekday).toLowerCase()} à ${hourLabel(o.start_time)}.`
+            : 'Vous participez, mais la sortie n’a pas pu entrer dans votre semaine-type : elle est complète, ou cette activité n’y existe pas.',
+      });
+    }
     setBusyId(null);
   }
 
@@ -115,6 +128,12 @@ export function OutingsTab() {
       </button>
 
       {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
+      {status ? (
+        <p role="status" className="ak-saved" key={status.text}>
+          {status.text}{' '}
+          {status.planned ? <Link to="/objectifs?volet=semaine">Voir ma semaine-type</Link> : null}
+        </p>
+      ) : null}
       {results === null ? <LoadingState label="Recherche des sorties" lines={2} /> : null}
       {visible?.length === 0 && !error ? (
         <EmptyState title="Aucune sortie dans ce rayon">

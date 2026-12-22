@@ -165,6 +165,13 @@ select lives_ok(
   'requester can classify accepted friend as close'
 );
 
+-- Depuis 0149, l'accord de l'autre personne est nécessaire.
+set local request.jwt.claim.sub='22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+do $$ begin
+  perform public.set_close_friend('11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+end $$;
+set local request.jwt.claim.sub='11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
 select lives_ok(
   $$select public.create_support_request_idempotent(
     array['22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid],

@@ -4,7 +4,7 @@ select plan(6);
 select ok(
   position(
     'pg_advisory_xact_lock' in
-    pg_get_functiondef('public.request_friendship_by_handle(text)'::regprocedure)
+    pg_get_functiondef('private.request_friendship(uuid,uuid)'::regprocedure)
   ) > 0,
   'direct friendship requests serialize pair creation'
 );

@@ -1,11 +1,13 @@
-import { LoadingState, useUndo } from '@myrte/ui';
+import { ChevronLeftIcon, LoadingState, StarIcon, useUndo } from '@myrte/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Link } from '../app/Link';
+import { Tabs, tabPanel } from '../app/Tabs';
 import {
   blockUser,
   clearPersonSharingOverride,
   getCircleRelationships,
+  getCloseFriendRequests,
   getEffectiveSharingForPerson,
   getPersonNotificationPreferences,
   getSocialProfileSummary,
@@ -15,11 +17,14 @@ import {
   setPersonNotificationPreference,
   setPersonSharingOverride,
   clearPersonNotificationPreference,
+  type CloseFriendRequest,
   type NotificationCategory,
   type SharingPermissionKey,
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
+import { Avatar } from '../social/Avatar';
+import { useCirclePhotos } from '../social/circle-photos';
 import { visibleRelationState } from '../social/relation-state';
 import { publicErrorMessage } from '../lib/user-errors';
 import { BASE_PATH } from '../lib/base-path';
@@ -38,6 +43,13 @@ const permissions: Array<{ key: SharingPermissionKey; label: string }> = [
   { key: 'reasons', label: 'Raisons d’écart' },
 ];
 
+const TABS = [
+  { id: 'link', label: 'Relation' },
+  { id: 'share', label: 'Partage' },
+  { id: 'alerts', label: 'Alertes' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+
 type Relationship = {
   friendship_id: string;
   other_user_id: string;
@@ -55,6 +67,7 @@ type RelationView = {
   userId: string | null;
   relationId: string | null;
   relationship: Relationship | null;
+  closeRequest: CloseFriendRequest['direction'] | null;
   overrides: Override[];
   effective: Effective[] | null;
   personNotifications: PersonNotificationPreference[];
@@ -70,6 +83,7 @@ function initialView(userId: string | null, relationId: string | null): Relation
     userId,
     relationId,
     relationship: null,
+    closeRequest: null,
     overrides: [],
     effective: null,
     personNotifications: [],
@@ -88,8 +102,10 @@ export function RelationPage() {
   const userId = user?.id ?? null;
   const navigate = useNavigate();
   const undo = useUndo();
+  const photos = useCirclePhotos();
   const [stored, setStored] = useState<RelationView>(() => initialView(null, null));
   const [reload, setReload] = useState(0);
+  const [tab, setTab] = useState<Tab>('link');
   const lifecycleRef = useRef(0);
   const activeOwnerRef = useRef(userId);
   const activeRelationRef = useRef(relationId);
@@ -99,6 +115,7 @@ export function RelationPage() {
   const view = visibleRelationState(stored, userId, relationId, initialView(userId, relationId));
   const {
     relationship,
+    closeRequest,
     overrides,
     effective,
     personNotifications,
@@ -160,25 +177,31 @@ export function RelationPage() {
         return true;
       }
 
-      const [overrideResult, effectiveResult, notificationResult, profileResult] =
+      const [overrideResult, effectiveResult, notificationResult, profileResult, closeResult] =
         await Promise.all([
           getPersonSharingOverrides(supabase, relation.other_user_id),
           getEffectiveSharingForPerson(supabase, relation.other_user_id),
           getPersonNotificationPreferences(supabase, relation.other_user_id),
           getSocialProfileSummary(supabase, relation.other_user_id),
+          getCloseFriendRequests(supabase),
         ]);
 
       const failure =
         overrideResult.error ||
         effectiveResult.error ||
         notificationResult.error ||
-        profileResult.error;
+        profileResult.error ||
+        closeResult.error;
       if (failure) throw failure;
-      // All four projections must be valid together. Never display old
+      // All five projections must be valid together. Never display old
       // effective permissions beside a freshly changed relation.
       commit(owner, requestedId, lifecycle, (previous) => ({
         ...previous,
         relationship: relation,
+        closeRequest:
+          ((closeResult.data ?? []) as CloseFriendRequest[]).find(
+            (request) => request.other_user_id === relation.other_user_id,
+          )?.direction ?? null,
         overrides: (overrideResult.data ?? []) as Override[],
         effective: (effectiveResult.data ?? []) as Effective[],
         personNotifications: (notificationResult.data ?? []) as PersonNotificationPreference[],
@@ -326,12 +349,9 @@ export function RelationPage() {
     );
   }
 
-  function toggleCloseFriend() {
+  function askCloseFriend(enabled: boolean, confirmation: string) {
     if (!relationship) return;
-    void act(
-      () => setCloseFriend(supabase, relationship.other_user_id, !relationship.is_close_friend),
-      'Niveau de relation enregistré.',
-    );
+    void act(() => setCloseFriend(supabase, relationship.other_user_id, enabled), confirmation);
   }
 
   // Droit à l'erreur plutôt que fenêtre de confirmation : on revient au Cercle, l'action
@@ -396,53 +416,136 @@ export function RelationPage() {
       </section>
     );
 
+  const name = relationship.display_name;
+
   return (
-    <section aria-labelledby="relation-title">
-      <h1 id="relation-title">{relationship.display_name}</h1>
-      <p>
-        {relationship.social_handle
-          ? `@${relationship.social_handle}`
-          : 'Aucun identifiant public affiché.'}
-      </p>
-      {socialProfile?.goal_text ? (
-        <section aria-labelledby="shared-goal-title">
-          <h2 id="shared-goal-title">Objectif partagé</h2>
-          <p>{socialProfile.goal_text}</p>
-        </section>
-      ) : null}
-      <p>
-        <Link to="/cercle">Retour au Cercle</Link>
-      </p>
-      {status ? <p role="status">{status}</p> : null}
+    <section className="ak-page" aria-labelledby="relation-title">
+      <header className="ak-head">
+        <Link to="/cercle" className="ak-back">
+          <ChevronLeftIcon size={18} />
+          Retour au Cercle
+        </Link>
+        <div className="ak-person">
+          <Avatar name={name} photo={photos.get(relationship.other_user_id)} />
+          <h1 id="relation-title" className="h1">
+            {name}
+          </h1>
+        </div>
+        <p className="lead">
+          {relationship.social_handle
+            ? `@${relationship.social_handle}`
+            : 'Aucun identifiant public affiché.'}
+        </p>
+      </header>
+      <Tabs
+        name="relation"
+        label="Volets de la relation"
+        items={TABS}
+        value={tab}
+        onChange={setTab}
+      />
       {error ? <p role="alert">{error}</p> : null}
-      <h2>Niveau de relation</h2>
-      <p>
-        Cette information indique uniquement comment <strong>vous</strong> classez cette personne.
-        Myrte ne révèle pas comment elle vous classe.
-      </p>
-      <label>
-        <input
-          type="checkbox"
-          checked={relationship.is_close_friend}
-          disabled={busy}
-          onChange={() => void toggleCloseFriend()}
-        />{' '}
-        Ami proche
-      </label>
-      <h2>Ce que cette personne peut voir</h2>
-      <p>
-        « Hériter » utilise votre réglage général Amis ou Amis proches. La colonne effective montre
-        le résultat calculé côté serveur.
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Information</th>
-            <th scope="col">Exception</th>
-            <th scope="col">Visible actuellement</th>
-          </tr>
-        </thead>
-        <tbody>
+      {status ? (
+        <p role="status" className="ak-saved">
+          {status}
+        </p>
+      ) : null}
+
+      <div {...tabPanel('relation', 'link', tab)}>
+        {socialProfile?.goal_text ? (
+          <section className="ak-card" aria-labelledby="shared-goal-title">
+            <h2 id="shared-goal-title" className="h3">
+              Son objectif
+            </h2>
+            <p>{socialProfile.goal_text}</p>
+          </section>
+        ) : null}
+        <section className="ak-card" aria-labelledby="close-title">
+          <h2 id="close-title" className="h3 ak-close-title">
+            <StarIcon size={20} />
+            <span>
+              {relationship.is_close_friend
+                ? 'Vous êtes amis proches'
+                : closeRequest === 'incoming'
+                  ? `${name} vous propose de devenir amis proches`
+                  : closeRequest === 'outgoing'
+                    ? 'Demande envoyée'
+                    : 'Devenir amis proches'}
+            </span>
+          </h2>
+          <p>
+            {closeRequest === 'outgoing'
+              ? `Rien ne change tant que ${name} n’a pas accepté.`
+              : relationship.is_close_friend
+                ? 'Chacun voit ce que l’autre réserve à ses amis proches, et peut lui demander un coup de pouce.'
+                : 'Il faut l’accord des deux. Chacun verra ce que l’autre réserve à ses amis proches, et pourra lui demander un coup de pouce.'}
+          </p>
+          <div className="ak-after-actions">
+            {relationship.is_close_friend ? (
+              <button
+                type="button"
+                className="btn soft"
+                disabled={busy}
+                onClick={() => askCloseFriend(false, 'Vous êtes redevenus simples amis.')}
+              >
+                Redevenir simples amis
+              </button>
+            ) : closeRequest === 'outgoing' ? (
+              <button
+                type="button"
+                className="btn soft"
+                disabled={busy}
+                onClick={() => askCloseFriend(false, 'Demande retirée.')}
+              >
+                Retirer ma demande
+              </button>
+            ) : closeRequest === 'incoming' ? (
+              <>
+                <button
+                  type="button"
+                  className="btn now"
+                  disabled={busy}
+                  onClick={() => askCloseFriend(true, 'Vous êtes amis proches.')}
+                >
+                  Accepter
+                </button>
+                <button
+                  type="button"
+                  className="btn soft"
+                  disabled={busy}
+                  onClick={() => askCloseFriend(false, 'Vous restez simples amis.')}
+                >
+                  Refuser
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn now"
+                disabled={busy}
+                onClick={() => askCloseFriend(true, 'Demande envoyée.')}
+              >
+                Envoyer la demande
+              </button>
+            )}
+          </div>
+        </section>
+        <div className="ak-after-actions">
+          <button type="button" className="btn soft" disabled={busy} onClick={remove}>
+            Retirer de mes amis
+          </button>
+          <button type="button" className="btn soft ak-danger" disabled={busy} onClick={block}>
+            Bloquer
+          </button>
+        </div>
+      </div>
+
+      <div {...tabPanel('relation', 'share', tab)}>
+        <p className="ak-fine">
+          Ce que {name} voit de vous. « Hériter » suit vos{' '}
+          <Link to="/parametres/confidentialite">réglages de partage</Link>.
+        </p>
+        <ul className="ak-list">
           {permissions.map((permission) => {
             const override = overrideMap.has(permission.key)
               ? overrideMap.get(permission.key)
@@ -450,44 +553,38 @@ export function RelationPage() {
                 : 'deny'
               : 'inherit';
             return (
-              <tr key={permission.key}>
-                <th scope="row">{permission.label}</th>
-                <td>
-                  <select
-                    aria-label={`${permission.label} — exception`}
-                    value={override}
-                    disabled={busy}
-                    onChange={(event) =>
-                      void updateOverride(
-                        permission.key,
-                        event.target.value as 'inherit' | 'allow' | 'deny',
-                      )
-                    }
-                  >
-                    <option value="inherit">Hériter du réglage général</option>
-                    <option value="allow">Autoriser pour cette personne</option>
-                    <option value="deny">Refuser pour cette personne</option>
-                  </select>
-                </td>
-                <td>{effectiveMap.get(permission.key) ? 'Oui' : 'Non'}</td>
-              </tr>
+              <li key={permission.key} className="ak-rule">
+                <span>
+                  {permission.label}
+                  <small>{effectiveMap.get(permission.key) ? 'Visible' : 'Masqué'}</small>
+                </span>
+                <select
+                  aria-label={`${permission.label} — exception`}
+                  value={override}
+                  disabled={busy}
+                  onChange={(event) =>
+                    updateOverride(
+                      permission.key,
+                      event.target.value as 'inherit' | 'allow' | 'deny',
+                    )
+                  }
+                >
+                  <option value="inherit">Hériter</option>
+                  <option value="allow">Toujours montrer</option>
+                  <option value="deny">Ne jamais montrer</option>
+                </select>
+              </li>
             );
           })}
-        </tbody>
-      </table>
-      <h2>Notifications venant de cette personne</h2>
-      <p>
-        Ces réglages modifient uniquement les notifications que vous recevez de cette personne. Ils
-        ne changent ni l’amitié ni ce qu’elle peut voir.
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Type</th>
-            <th scope="col">Réglage</th>
-          </tr>
-        </thead>
-        <tbody>
+        </ul>
+      </div>
+
+      <div {...tabPanel('relation', 'alerts', tab)}>
+        <p className="ak-fine">
+          Les notifications que vous recevez de {name}. Cela ne change ni l’amitié ni ce que vous
+          partagez.
+        </p>
+        <ul className="ak-list">
           {(
             [
               ['encouragement_received', 'Encouragements'],
@@ -500,36 +597,28 @@ export function RelationPage() {
                 : 'deny'
               : 'inherit';
             return (
-              <tr key={category}>
-                <th scope="row">{label}</th>
-                <td>
-                  <select
-                    value={current}
-                    disabled={busy}
-                    onChange={(event) =>
-                      void updatePersonNotification(
-                        category,
-                        event.target.value as 'inherit' | 'allow' | 'deny',
-                      )
-                    }
-                  >
-                    <option value="inherit">Utiliser mon réglage général</option>
-                    <option value="allow">Autoriser pour cette personne</option>
-                    <option value="deny">Désactiver pour cette personne</option>
-                  </select>
-                </td>
-              </tr>
+              <li key={category} className="ak-rule">
+                <span>{label}</span>
+                <select
+                  aria-label={`${label} — notifications`}
+                  value={current}
+                  disabled={busy}
+                  onChange={(event) =>
+                    updatePersonNotification(
+                      category,
+                      event.target.value as 'inherit' | 'allow' | 'deny',
+                    )
+                  }
+                >
+                  <option value="inherit">Mon réglage général</option>
+                  <option value="allow">Toujours recevoir</option>
+                  <option value="deny">Ne pas recevoir</option>
+                </select>
+              </li>
             );
           })}
-        </tbody>
-      </table>
-      <h2>Relation</h2>
-      <button type="button" disabled={busy} onClick={() => void remove()}>
-        Retirer de mes amis
-      </button>{' '}
-      <button type="button" disabled={busy} onClick={() => void block()}>
-        Bloquer
-      </button>
+        </ul>
+      </div>
     </section>
   );
 }

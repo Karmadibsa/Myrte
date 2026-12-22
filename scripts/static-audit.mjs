@@ -483,36 +483,49 @@ for (const [table, revokeStatement] of guardedReadSurfaces) {
   }
 }
 
-function latestPublicFunctionDefinition(functionName) {
+function latestFunctionDefinition(qualifiedName) {
   const lower = combinedMigrations.toLowerCase();
-  const marker = `create or replace function public.${functionName.toLowerCase()}`;
-  const start = lower.lastIndexOf(marker);
+  const start = Math.max(
+    lower.lastIndexOf(`create or replace function ${qualifiedName}(`),
+    lower.lastIndexOf(`create function ${qualifiedName}(`),
+  );
   if (start < 0) return '';
   const end = combinedMigrations.indexOf('$;', start);
   return end < 0 ? combinedMigrations.slice(start) : combinedMigrations.slice(start, end + 3);
 }
 
-for (const functionName of ['request_friendship_by_handle', 'accept_friend_invite']) {
-  const definition = latestPublicFunctionDefinition(functionName);
-  if (!definition || !/pg_advisory_xact_lock/i.test(definition)) {
+// Depuis 0150, les deux portes de la demande d'ami passent par le même corps privé.
+for (const functionName of ['private.request_friendship', 'public.accept_friend_invite']) {
+  if (!/pg_advisory_xact_lock/i.test(latestFunctionDefinition(functionName))) {
     failures.push(
-      `supabase/migrations: latest public.${functionName} must serialize friendship pair creation`,
+      `supabase/migrations: latest ${functionName} must serialize friendship pair creation`,
     );
   }
 }
 
-const latestFriendshipRequest = latestPublicFunctionDefinition('request_friendship_by_handle');
+for (const functionName of ['request_friendship_by_handle', 'request_friendship_found']) {
+  const definition = latestFunctionDefinition(`public.${functionName}`);
+  if (
+    !/private\.request_friendship\(auth\.uid\(\)/i.test(definition) ||
+    /insert\s+into/i.test(definition)
+  ) {
+    failures.push(
+      `supabase/migrations: public.${functionName} must go through private.request_friendship`,
+    );
+  }
+}
+
 if (
   !/blocker_user_id\s*=\s*v_target_id[\s\S]*blocked_user_id\s*=\s*v_user_id[\s\S]*profile_not_found/i.test(
-    latestFriendshipRequest,
+    latestFunctionDefinition('private.request_friendship'),
   )
 ) {
   failures.push(
-    'supabase/migrations: request_friendship_by_handle must preserve incoming block privacy',
+    'supabase/migrations: private.request_friendship must preserve incoming block privacy',
   );
 }
 
-const latestInviteAcceptance = latestPublicFunctionDefinition('accept_friend_invite');
+const latestInviteAcceptance = latestFunctionDefinition('public.accept_friend_invite');
 if (
   !/blocker_user_id\s*=\s*v_invite\.creator_user_id[\s\S]*blocked_user_id\s*=\s*v_user_id[\s\S]*invite_unavailable/i.test(
     latestInviteAcceptance,
@@ -533,7 +546,7 @@ for (const functionName of [
   'send_encouragement_idempotent',
   'create_support_request_idempotent',
 ]) {
-  const definition = latestPublicFunctionDefinition(functionName);
+  const definition = latestFunctionDefinition(`public.${functionName}`);
   if (!definition || !/private\.lock_relationship_pair/i.test(definition)) {
     failures.push(
       `supabase/migrations: latest public.${functionName} must use the relationship pair lock`,

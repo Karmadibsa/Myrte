@@ -2791,7 +2791,7 @@ export type Database = {
         Returns: Json;
       };
       leave_challenge: { Args: { p_challenge_id: string }; Returns: boolean };
-      leave_outing: { Args: { p_outing_id: string }; Returns: boolean };
+      leave_outing: { Args: { p_outing_id: string; p_keep_slot?: boolean }; Returns: boolean };
       leave_waitlist: { Args: { p_token: string }; Returns: Json };
       list_my_challenges: { Args: Record<PropertyKey, never>; Returns: Json };
       list_orphan_post_photos: {

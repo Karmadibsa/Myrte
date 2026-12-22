@@ -6,6 +6,7 @@ import { blankSession, sessionHandlers } from './handlers-sessions';
 import {
   invalid,
   missing,
+  newId,
   numberOrNull,
   text,
   textOrNull,
@@ -13,7 +14,7 @@ import {
   type Args,
   type Handler,
 } from './rpc';
-import type { SessionRow, World } from './world';
+import type { Outing, SessionRow, World } from './world';
 
 const weekOf = (row: SessionRow) =>
   row.origin === 'planned'
@@ -180,3 +181,63 @@ export const routineHandlers: Record<string, Handler> = {
     return { user_id: world.user_id, week_start: week, paused };
   },
 };
+
+/** « Je participe » : la sortie devient un créneau à heure fixe, comme sur le serveur (0150). */
+export function planOuting(world: World, outing: Outing): boolean {
+  const time = outing.start_time.slice(0, 5);
+  const same = (slot: RoutineSlot) =>
+    slot.activity_type_id === outing.activity_type_id &&
+    slot.weekday === outing.weekday &&
+    slot.fixed_time === time;
+  if (world.routine.some(same)) return true;
+  const activity = world.activities.find((row) => row.id === outing.activity_type_id);
+  if (!activity || activity.hidden_at || world.routine.length >= 14) return false;
+  const slot: RoutineSlot = {
+    id: newId(),
+    activity_type_id: activity.id,
+    activity_label: activity.label,
+    weekday: outing.weekday,
+    moment: null,
+    fixed_time: time,
+    planned_duration_minutes: outing.duration_minutes,
+    planned_distance_meters: outing.route_km ? Math.round(outing.route_km * 1000) : null,
+    company: null,
+    plan_b_description: null,
+  };
+  world.routine.push(slot);
+  outing.slot_id = slot.id;
+  fill(world);
+  return true;
+}
+
+export function unplanOuting(world: World, outing: Outing): void {
+  const slot = world.routine.find((row) => row.id === outing.slot_id);
+  outing.slot_id = null;
+  if (!slot) return;
+  // Une autre sortie au même moment reprend le créneau.
+  const other = world.outings.find(
+    (row) =>
+      row !== outing &&
+      row.joined &&
+      !row.cancelled &&
+      row.activity_type_id === outing.activity_type_id &&
+      row.weekday === outing.weekday &&
+      row.start_time.slice(0, 5) === outing.start_time.slice(0, 5),
+  );
+  if (other) {
+    other.slot_id = slot.id;
+    return;
+  }
+  // Un créneau modifié par la personne est devenu le sien.
+  if (
+    slot.activity_type_id !== outing.activity_type_id ||
+    slot.weekday !== outing.weekday ||
+    slot.fixed_time !== outing.start_time.slice(0, 5) ||
+    slot.planned_duration_minutes !== outing.duration_minutes ||
+    slot.company !== null ||
+    slot.plan_b_description !== null
+  )
+    return;
+  release(world, slot.id);
+  world.routine = world.routine.filter((row) => row !== slot);
+}

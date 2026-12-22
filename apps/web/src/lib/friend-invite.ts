@@ -8,3 +8,10 @@ export function normalizeFriendInviteToken(input: unknown): string | null {
   const value = input.trim();
   return /^[0-9a-f]{64}$/.test(value) ? value : null;
 }
+
+/** Identifiant exact porté par un code QR (`#ami=`). Il préremplit le champ, sans rien envoyer. */
+export function normalizeFriendHandle(input: unknown): string | null {
+  if (typeof input !== 'string' || input.length > 64) return null;
+  const value = input.trim();
+  return /^[A-Za-z0-9_-]{3,30}$/.test(value) ? value : null;
+}

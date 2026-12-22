@@ -13,6 +13,7 @@ import {
   textOrNull,
   type Handler,
 } from './rpc';
+import { planOuting, unplanOuting } from './handlers-routine';
 import type { Challenge, Outing, Participant, Person, Post, World } from './world';
 
 const friend = (world: World, userId: unknown): Person => {
@@ -20,6 +21,14 @@ const friend = (world: World, userId: unknown): Person => {
   if (!row) throw missing('profile');
   return row;
 };
+/** Exemple du cahier des charges : quelqu'un qui accepte d'être trouvé, avec deux amis en commun. */
+const FINDABLE = {
+  user_id: 'd0000000-0000-4000-8000-00000000f1d0',
+  display_name: 'Lucas',
+  image_webp: null,
+  mutual_friends: 2,
+};
+
 const nameOf = (world: World, userId: string | null): string =>
   userId === world.user_id
     ? (world.profile?.display_name ?? 'Vous')
@@ -221,6 +230,65 @@ export const socialHandlers: Record<string, Handler> = {
     world.people.push(person);
     return friendshipView(world, person);
   },
+  get_my_name_search: (world) => world.name_search === true,
+  set_my_name_search: (world, args) => {
+    world.name_search = args.p_accepted === true;
+    return world.name_search;
+  },
+  find_people: (world, args) => {
+    const plain = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const words = plain(textOrNull(args.p_query) ?? '')
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean);
+    const relationOf = (person: Person | undefined) =>
+      !person
+        ? 'none'
+        : person.status === 'accepted'
+          ? 'friend'
+          : person.direction === 'incoming'
+            ? 'received'
+            : 'sent';
+    const known = world.people.map((person) => ({
+      user_id: person.user_id,
+      display_name: person.display_name,
+      image_webp: null,
+      mutual_friends: 0,
+      relation: relationOf(person),
+    }));
+    const lucas = {
+      ...FINDABLE,
+      relation: relationOf(world.people.find((row) => row.user_id === FINDABLE.user_id)),
+    };
+    const all = [lucas, ...known.filter((row) => row.user_id !== FINDABLE.user_id)];
+    if (textOrNull(args.p_query) === null)
+      return all.filter((row) => row.mutual_friends > 0 && row.relation === 'none');
+    if (words.join('').length < 2) return [];
+    return all.filter((row) =>
+      words.every((word) =>
+        plain(row.display_name)
+          .split(/[^a-z0-9]+/)
+          .some((part) => part.startsWith(word)),
+      ),
+    );
+  },
+  request_friendship_found: (world, args) => {
+    if (args.p_user_id !== FINDABLE.user_id) throw missing('profile');
+    const known = world.people.find((person) => person.user_id === FINDABLE.user_id);
+    if (known) return friendshipView(world, known);
+    const person: Person = {
+      user_id: FINDABLE.user_id,
+      friendship_id: newId(),
+      display_name: FINDABLE.display_name,
+      social_handle: 'lucas',
+      status: 'pending',
+      direction: 'outgoing',
+      close: false,
+      support: false,
+      goal: null,
+    };
+    world.people.push(person);
+    return friendshipView(world, person);
+  },
   respond_friendship: (world, args) => {
     const person = world.people.find((row) => row.friendship_id === args.p_friendship_id);
     if (!person) throw missing('friendship');
@@ -238,10 +306,24 @@ export const socialHandlers: Record<string, Handler> = {
   },
   set_close_friend: (world, args) => {
     const person = friend(world, args.p_friend_user_id);
-    person.close = Boolean(args.p_enabled);
+    if (!args.p_enabled) {
+      person.close = false;
+      person.close_request = null;
+    } else if (person.close || person.close_request === 'incoming') {
+      person.close = true;
+      person.close_request = null;
+    } else person.close_request = 'outgoing';
     person.support = person.close;
-    return true;
+    return person.close;
   },
+  get_close_friend_requests: (world) =>
+    world.people
+      .filter((person) => person.status === 'accepted' && person.close_request)
+      .map((person) => ({
+        other_user_id: person.user_id,
+        direction: person.close_request,
+        created_at: nowIso(),
+      })),
   block_user: (world, args) => {
     const person = friend(world, args.p_target_user_id);
     world.people = world.people.filter((row) => row !== person);
@@ -333,6 +415,47 @@ export const socialHandlers: Record<string, Handler> = {
         requester_user_id: requester,
         requester_display_name: nameOf(world, requester),
       })),
+  set_my_profile_photo: (world, args) => {
+    world.my_photo = textOrNull(args.p_image_webp);
+    return world.my_photo !== null;
+  },
+  get_circle_photos: (world) =>
+    world.my_photo ? [{ user_id: world.user_id, image_webp: world.my_photo }] : [],
+  get_home_circle: (world, args) => {
+    const since = textOrNull(args.p_since) ?? new Date(Date.now() - 86_400_000).toISOString();
+    const mine = new Set(
+      world.posts.filter((row) => row.author === world.user_id).map((row) => row.id),
+    );
+    const close = world.people.filter((person) => person.close);
+    return {
+      support: world.support_inbox
+        .filter((row) => !row.responded_at && !row.closed_at && isFriend(world, row.requester))
+        .map((row) => ({ id: row.support_request_id, name: nameOf(world, row.requester) })),
+      words: [],
+      active: close.flatMap((person) => {
+        const row = world.friends_activity.find((item) => item.owner === person.user_id);
+        return row
+          ? [
+              {
+                user_id: person.user_id,
+                name: person.display_name,
+                activity_label: row.activity_label,
+              },
+            ]
+          : [];
+      }),
+      cancelled_outings: [],
+      new_comments: world.comments.filter(
+        (row) => mine.has(row.post_id) && row.author !== world.user_id && row.created_at > since,
+      ).length,
+      new_reactions: 0,
+      requests: world.people.filter(
+        (person) =>
+          (person.status === 'pending' && person.direction === 'incoming') ||
+          person.close_request === 'incoming',
+      ).length,
+    };
+  },
   respond_support_request: (world, args) => {
     const row = world.support_inbox.find(
       (item) => item.support_request_id === args.p_support_request_id,
@@ -389,6 +512,13 @@ export const socialHandlers: Record<string, Handler> = {
         created_at: row.created_at,
         edited_at: row.edited_at,
         comment_count: world.comments.filter((comment) => comment.post_id === row.id).length,
+        reactions: row.my_reaction
+          ? {
+              ...row.reactions,
+              [row.my_reaction]: (row.reactions?.[row.my_reaction] ?? 0) + 1,
+            }
+          : (row.reactions ?? {}),
+        my_reaction: row.my_reaction ?? null,
       }));
   },
   create_post: (world, args) => {
@@ -412,6 +542,12 @@ export const socialHandlers: Record<string, Handler> = {
     }
     if (args.p_visibility) row.visibility = text(args.p_visibility) as Post['visibility'];
     return true;
+  },
+  react_to_post: (world, args) => {
+    const row = post(world, args.p_post_id);
+    if (row.author === world.user_id) throw invalid('cannot_react_to_own_post');
+    row.my_reaction = textOrNull(args.p_reaction_key);
+    return row.my_reaction;
   },
   delete_post: (world, args) => {
     const row = ownPost(world, args.p_post_id);
@@ -545,18 +681,24 @@ export const socialHandlers: Record<string, Handler> = {
       cancelled: false,
     };
     world.outings.push(row);
+    planOuting(world, row);
     return row.id;
   },
   join_outing: (world, args) => {
-    outing(world, args.p_outing_id).joined = true;
-    return true;
+    const row = outing(world, args.p_outing_id);
+    row.joined = true;
+    return planOuting(world, row);
   },
   leave_outing: (world, args) => {
-    outing(world, args.p_outing_id).joined = false;
+    const row = outing(world, args.p_outing_id);
+    if (args.p_keep_slot !== true) unplanOuting(world, row);
+    row.joined = false;
     return true;
   },
   cancel_outing: (world, args) => {
-    outing(world, args.p_outing_id).cancelled = true;
+    const row = outing(world, args.p_outing_id);
+    unplanOuting(world, row);
+    row.cancelled = true;
     return true;
   },
 

@@ -50,6 +50,12 @@ select lives_ok(
   'guarded close-friend RPC remains available'
 );
 
+-- Depuis 0149, l'accord de l'autre personne est nécessaire.
+set local request.jwt.claim.sub='bbbbbbbb-7777-4777-8777-777777777772';
+do $$ begin
+  perform public.set_close_friend('bbbbbbbb-7777-4777-8777-777777777771'::uuid,true);
+end $$;
+
 reset role;
 
 select is(

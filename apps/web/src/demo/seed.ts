@@ -430,6 +430,8 @@ function seedPeople(me: Name, close: Name[]): Person[] {
     status: name === 'maxime' ? 'pending' : 'accepted',
     direction: name === 'maxime' ? 'incoming' : 'none',
     close: close.includes(name),
+    // Une demande à accepter, pour voir comment on devient amis proches.
+    close_request: name === 'marie' && !close.includes(name) ? 'incoming' : null,
     support: close.includes(name),
     goal: null,
   }));
@@ -514,6 +516,7 @@ function seedFeed(world: World, close: Name[], me: Name): void {
       photo_path: null,
       created_at: new Date(at).toISOString(),
       edited_at: null,
+      reactions: { motivating: (index % 3) + 1, ...(index % 2 ? { steady: 1 } : {}) },
     };
     world.posts.push(post);
     seed.replies?.forEach((reply, rank) => {

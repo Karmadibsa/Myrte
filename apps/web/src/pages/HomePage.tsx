@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { formatPlanned, formatPlannedWeek, hourLabel } from '../lib/format-planned';
 import { Link } from '../app/Link';
 import {
@@ -9,6 +10,7 @@ import {
   SlidersIcon,
 } from '@myrte/ui';
 import { NotificationNudgeCard } from '../home/NotificationNudgeCard';
+import { HomeCircleCard, loadHomeCircle } from '../home/HomeCircleCard';
 import { HomeWeekStrip } from '../home/HomeWeekStrip';
 import { getHomeSummary } from '@myrte/database';
 import { dayMomentLabel } from '@myrte/domain';
@@ -111,8 +113,14 @@ function NextSession({ session, today }: { session: Planned; today: string }) {
 }
 
 export function HomePage() {
-  const { data, error, phase, retry } = usePrivateRead(loadHome, homeError);
   const { user } = useAuth();
+  const userId = user?.id ?? null;
+  // Ensemble, pour que la carte du Cercle ne décale pas « C'est fait » en arrivant après.
+  const load = useCallback(async () => {
+    const [summary, circle] = await Promise.all([loadHome(), loadHomeCircle(userId)]);
+    return { ...summary, circle };
+  }, [userId]);
+  const { data, error, phase, retry } = usePrivateRead(load, homeError);
   // Compte de moins de 7 jours : pas de bilan de la semaine à proposer tant qu'aucune séance n'existe.
   const isNewAccount =
     user?.created_at && data
@@ -185,6 +193,7 @@ export function HomePage() {
       {data ? (
         <div className="ak-cols">
           <div className="ak-col">
+            {data.circle ? <HomeCircleCard circle={data.circle} /> : null}
             <HomeWeekStrip today={data.today} />
 
             {next ? (

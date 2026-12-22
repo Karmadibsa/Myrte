@@ -74,6 +74,24 @@ export const reactionCatalog = [
   { key: 'bravo', label_fr: 'Bravo', sort_order: 10, active: true },
   { key: 'courage', label_fr: 'Courage', sort_order: 20, active: true },
   { key: 'bien_joue', label_fr: 'Bien joué', sort_order: 30, active: true },
+  {
+    key: 'boost_short',
+    label_fr: 'Même 20 min en EF, ça compte !',
+    sort_order: 110,
+    active: true,
+  },
+  {
+    key: 'boost_first_minutes',
+    label_fr: 'Lance juste les 5 premières minutes !',
+    sort_order: 120,
+    active: true,
+  },
+  {
+    key: 'boost_with_you',
+    label_fr: 'Je suis avec toi. Tu peux aussi adapter la séance si tu en as besoin.',
+    sort_order: 130,
+    active: true,
+  },
 ];
 
 export type Commune = {

@@ -34,6 +34,26 @@ test.describe('Circle invite deep links and first login', () => {
     await expect(page.getByRole('button', { name: 'Accepter l’invitation' })).toBeVisible();
   });
 
+  test('a personal QR code fills the exact handle and sends nothing by itself', async ({
+    page,
+  }) => {
+    let requests = 0;
+    page.on('request', (request) => {
+      if (request.url().endsWith('/rpc/request_friendship_by_handle')) requests += 1;
+    });
+    await page.goto('/cercle#ami=ptest02');
+    await expect(page).toHaveURL(/\/connexion$/);
+    await page.getByLabel('Adresse e-mail').fill('ptest04@myrte.local');
+    await page.getByLabel('Mot de passe').fill(password!);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).toHaveURL(/\/cercle$/);
+    await expect(page.getByLabel('Identifiant exact')).toHaveValue('ptest02');
+    expect(requests).toBe(0);
+
+    await page.getByRole('button', { name: 'Afficher' }).click();
+    await expect(page.getByRole('img', { name: /^Code QR de @/ })).toBeVisible();
+  });
+
   test('a person who still needs onboarding returns to the invite after setup', async ({
     page,
   }) => {

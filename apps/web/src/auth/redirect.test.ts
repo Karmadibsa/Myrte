@@ -46,6 +46,8 @@ describe('safe return after sign-in and first-use onboarding', () => {
   });
 
   it('does not forward any invalid invite secret to a new route', () => {
+    expect(safePostAuthDestination('/cercle#ami=prisca_m')).toBe('/cercle#ami=prisca_m');
+    expect(safePostAuthDestination('/cercle#ami=<script>')).toBe('/cercle');
     expect(safePostAuthDestination('/cercle#invite=' + 'a'.repeat(1000))).toBe('/cercle');
     expect(safePostAuthDestination('/cercle#invite=' + token.toUpperCase())).toBe('/cercle');
   });

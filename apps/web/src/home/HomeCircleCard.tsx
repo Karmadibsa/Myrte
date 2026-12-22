@@ -1,0 +1,152 @@
+import {
+  getHomeCircle,
+  leaveOuting,
+  respondSupportRequest,
+  type HomeCircle,
+} from '@myrte/database';
+import { ChevronRightIcon, StarIcon, ZapIcon } from '@myrte/ui';
+import { useState } from 'react';
+import { Link } from '../app/Link';
+import { weekdayLabel } from '../circle-feed/helpers';
+import { hourLabel } from '../lib/format-planned';
+import { socialErrorMessage } from '../lib/social-errors';
+import { supabase } from '../lib/supabase';
+import { lastCircleVisit } from './circle-visit';
+import { activeSentence, newsSentence } from './circle-sentences';
+
+const BOOSTS = [
+  { key: 'boost_short', label: 'Même 20 min en EF, ça compte !' },
+  { key: 'boost_first_minutes', label: 'Lance juste les 5 premières minutes !' },
+  {
+    key: 'boost_with_you',
+    label: 'Je suis avec toi. Tu peux aussi adapter la séance si tu en as besoin.',
+  },
+] as const;
+
+/** Un complément de l'accueil : si sa lecture échoue, il ne s'affiche pas. */
+export async function loadHomeCircle(userId: string | null): Promise<HomeCircle | null> {
+  try {
+    const { data, error } = await getHomeCircle(supabase, userId ? lastCircleVisit(userId) : null);
+    return error ? null : (data as HomeCircle | null);
+  } catch {
+    return null;
+  }
+}
+
+/** Le Cercle en haut de l'accueil. */
+export function HomeCircleCard({ circle: data }: { circle: HomeCircle }) {
+  const [answered, setAnswered] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const call = data.support.find((request) => !answered.includes(request.id));
+  const cancelled = data.cancelled_outings.find((outing) => !answered.includes(outing.id));
+  const active = activeSentence(data.active);
+  const news = newsSentence(data);
+
+  async function boost(id: string, name: string, key: (typeof BOOSTS)[number]['key']) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await respondSupportRequest(supabase, id, key);
+    setBusy(false);
+    if (err) return setError(socialErrorMessage(err));
+    setAnswered((ids) => [...ids, id]);
+    setStatus(`Message envoyé à ${name}`);
+  }
+
+  async function settle(id: string, keepSlot: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await leaveOuting(supabase, id, keepSlot);
+    setBusy(false);
+    if (err) return setError(socialErrorMessage(err));
+    setAnswered((ids) => [...ids, id]);
+    setStatus(keepSlot ? 'Le créneau reste dans votre semaine.' : 'Créneau retiré.');
+  }
+
+  return (
+    <>
+      {cancelled ? (
+        <section className="ak-card" aria-labelledby="cancelled-outing-title">
+          <h2 id="cancelled-outing-title" className="h3">
+            « {cancelled.title} » est annulée
+          </h2>
+          <p>
+            Votre semaine-type garde le créneau du {weekdayLabel(cancelled.weekday).toLowerCase()} à{' '}
+            {hourLabel(cancelled.start_time)}.
+          </p>
+          <div className="ak-after-actions">
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy}
+              onClick={() => void settle(cancelled.id, false)}
+            >
+              Retirer
+            </button>
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy}
+              onClick={() => void settle(cancelled.id, true)}
+            >
+              Garder
+            </button>
+          </div>
+          {error && !call ? <p role="alert">{error}</p> : null}
+        </section>
+      ) : null}
+      {call ? (
+        <section className="ak-card ak-sos" aria-labelledby="sos-title">
+          <h2 id="sos-title" className="h3">
+            <ZapIcon size={20} />
+            <span>{call.name} a un coup de mou</span>
+          </h2>
+          <div className="ak-sos-answers" role="group" aria-label={`Répondre à ${call.name}`}>
+            {BOOSTS.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                className="btn soft"
+                disabled={busy}
+                onClick={() => void boost(call.id, call.name, key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {error ? <p role="alert">{error}</p> : null}
+        </section>
+      ) : null}
+      {status ? (
+        <p role="status" className="ak-saved" key={answered.length}>
+          {status}
+        </p>
+      ) : null}
+      {data.words[0] ? (
+        <p className="ak-circle-line">
+          <ZapIcon size={18} />
+          <span>
+            {data.words[0].name} : « {data.words[0].label} »
+          </span>
+        </p>
+      ) : null}
+      {active ? (
+        <Link className="ak-circle-line" to="/cercle">
+          <StarIcon size={18} />
+          <span>{active}</span>
+          <ChevronRightIcon size={18} />
+        </Link>
+      ) : null}
+      {news ? (
+        <Link className="ak-circle-line" to={data.requests > 0 ? '/cercle' : '/cercle/fil'}>
+          <span>{news}</span>
+          <ChevronRightIcon size={18} />
+        </Link>
+      ) : null}
+    </>
+  );
+}
