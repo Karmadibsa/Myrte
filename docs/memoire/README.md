@@ -42,6 +42,7 @@ Ce dossier regroupe l’ensemble des livrables académiques, le cahier des charg
   - [`ouvrir-maquette-locale.bat`](livrable-2/ouvrir-maquette-locale.bat) : lanceur local rapide de la maquette interactive pendant la démonstration.
 - **[`CAHIER-DES-CHARGES-FONCTIONNEL-V2.md`](CAHIER-DES-CHARGES-FONCTIONNEL-V2.md) (et [`.docx`](CAHIER-DES-CHARGES-FONCTIONNEL-V2.docx)) :** spécification fonctionnelle, scientifique, UX, sécurité RLS et RGPD/AIPD de référence pour le développement V2.
 - **[`PROTOCOLE-4-SEMAINES.md`](PROTOCOLE-4-SEMAINES.md) :** fiche synthétique du protocole expérimental consolidé.
+- **[`REGISTRE-DECISIONS.md`](REGISTRE-DECISIONS.md) :** registre des décisions du projet, avec la date, les options, la justification et l’écart éventuel avec le Livrable 2.
 - **[`INVENTAIRE.md`](INVENTAIRE.md) :** inventaire des ressources connectées (GitHub, Notion, Figma, Google Drive).
 - **[`references/`](references/) :** sujet officiel MBA2 EPITECH v2.12 (`memoire-project.pdf`), guide méthodologique v1.9 (`memoire-methodological_guide.pdf`), page de garde officielle (`memoire-cover_page.docx`), gabarit note de cadrage v2.0 (`memoire-scoping_note_template.pdf`) et Livrable 1 déposé (`05 — Livrable 1 — Note de cadrage.pdf` et `.docx`).
 - **[`archives/`](archives/) :** versions historiques antérieures conservées pour traçabilité (`L2-v0.70-original-septembre-2026.docx`, `Cahier-des-charges-v0.2-texte.md`, notes pré-Figma d’octobre 2026).
