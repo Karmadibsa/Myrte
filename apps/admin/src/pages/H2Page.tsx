@@ -6,7 +6,13 @@ import { useAdminRead } from '../auth/useAdminRead';
 import { requireAdminRows } from '../auth/admin-read-payload';
 import { Page, ReadState, TableWrap } from '../ui/Page';
 import { StackedBar, type BarSegment } from '../ui/Bars';
-import { SESSION_STATE_LABEL, parseH2 } from './admin-research-view';
+import { Badge } from '../ui/StatusBits';
+import {
+  H2_READING_LABEL,
+  SESSION_STATE_LABEL,
+  parseH2,
+  withoutCreatorNote,
+} from './admin-research-view';
 
 type Row = {
   participant_code: string;
@@ -24,6 +30,8 @@ const EFFECTS = [
   { key: 'neutral', label: 'Neutre', tone: 'rest' },
   { key: 'unfavorable', label: 'Défavorable', tone: 'cancelled' },
 ] as const;
+
+const READING_TONE = { too_few: 'rest', encouraging: 'done', not_encouraging: 'adapted' } as const;
 
 function effectSegments(counts: Record<string, number> | null): BarSegment[] {
   return EFFECTS.map((e) => ({ ...e, value: counts?.[e.key] ?? 0 }));
@@ -126,6 +134,7 @@ function H2Mechanisms() {
                 <th scope="col" className="num">
                   Pression signalée
                 </th>
+                <th scope="col">Lecture</th>
               </tr>
             </thead>
             <tbody>
@@ -144,6 +153,12 @@ function H2Mechanisms() {
                   <td className="num" data-label="Pression signalée">
                     {m.pressure_reported}
                   </td>
+                  <td data-label="Lecture">
+                    <span className="effect">
+                      <Badge tone={READING_TONE[m.reading]}>{H2_READING_LABEL[m.reading]}</Badge>
+                      <span className="fine">{withoutCreatorNote(m)}</span>
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -151,6 +166,16 @@ function H2Mechanisms() {
         </TableWrap>
         <details>
           <summary>Comment lire ce tableau</summary>
+          <p>
+            « Encourageant » suit la règle du Livrable 2 : au moins 3 utilisateurs ont donné leur
+            avis, plus de la moitié se disent aidés sur la motivation ou le maintien sans effet
+            défavorable sur l’autre, et personne ne signale de pression.
+          </p>
+          <p>
+            « Sans vos interactions » retire vos amitiés, vos sorties et vos défis, et les coups de
+            mou envoyés à vous seul. Le défi coopératif reste compté, car il est toujours ouvert
+            depuis cet espace.
+          </p>
           <p>
             « Exposé » : la personne a au moins un ami accepté, elle pouvait donc utiliser le
             mécanisme. Pour les sorties locales et le défi coopératif, il faudrait savoir qui a

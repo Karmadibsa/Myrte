@@ -116,6 +116,9 @@ export async function getAdminParticipantFollowup(client: SupabaseClient) {
   return client.rpc('admin_participant_followup');
 }
 
+/** Lecture du Livrable 2, §3.3 : au moins 3 avis, plus de la moitié aidés, aucune pression. */
+export type AdminH2Reading = 'too_few' | 'encouraging' | 'not_encouraging';
+
 export type AdminH2Mechanism = {
   key: 'circle' | 'support' | 'outings' | 'challenges' | 'community';
   label: string;
@@ -126,6 +129,11 @@ export type AdminH2Mechanism = {
   motivation: Record<string, number>;
   maintenance: Record<string, number>;
   pressure_reported: number;
+  /** Mêmes nombres sans ce que le compte du concepteur a émis (migration 0153). */
+  exposed_without_creator: number | null;
+  effective_without_creator: number;
+  reading: AdminH2Reading;
+  reading_without_creator: AdminH2Reading;
 };
 
 export type AdminH2Mechanisms = {
@@ -416,4 +424,28 @@ export async function setAdminStatisticsExclusion(
     p_participant_code: participantCode,
     p_kind: kind,
   });
+}
+
+/** KPI 2 du CDC V2 §7.2, sur les semaines terminées (migration 0153). */
+export type AdminAdaptationCounts = {
+  weeks: number;
+  active_contract: number;
+  adapted: number;
+  adapted_minutes: number;
+  adapted_meters: number;
+  moved: number;
+  moved_done: number;
+  plan_b: number;
+  plan_b_done: number;
+  d_adapt: number | null;
+  r_replan: number | null;
+};
+
+export type AdminAdaptationMetrics = {
+  total: AdminAdaptationCounts;
+  participants: Array<AdminAdaptationCounts & { participant_code: string }>;
+};
+
+export async function getAdminAdaptationMetrics(client: SupabaseClient) {
+  return client.rpc('admin_adaptation_metrics');
 }

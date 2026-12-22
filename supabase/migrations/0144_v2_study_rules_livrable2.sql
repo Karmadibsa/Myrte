@@ -133,6 +133,19 @@ grant execute on function public.admin_set_statistics_exclusion(text, text) to a
 -- Le motif E1 « ne convenait pas » avec un commentaire n'est pas interprété : le dossier
 -- est signalé (needs_reading), car le Livrable 2 demande de lire ce commentaire.
 
+create or replace function private.is_real_move(e public.session_planning_events)
+returns boolean
+language sql
+immutable
+set search_path = pg_catalog
+as $$
+  select e.event_type = 'moved_to_unscheduled'
+    or (e.event_type = 'rescheduled'
+      and not (e.previous_time is null and e.new_date is not distinct from e.previous_date))
+$$;
+revoke all on function private.is_real_move(public.session_planning_events)
+  from public, anon, authenticated;
+
 -- Règle de verdict, isolée pour être testée seule.
 create or replace function private.h1_verdict(p_fav bigint, p_unfav bigint, p_mixed bigint)
 returns text
@@ -186,11 +199,7 @@ begin
     join public.sessions s on s.user_id = c.user_id
     cross join lateral (
       select exists(select 1 from public.session_planning_events e
-                    where e.session_id = s.id
-                      and (e.event_type = 'moved_to_unscheduled'
-                        or (e.event_type = 'rescheduled'
-                          and not (e.previous_time is null
-                            and e.new_date is not distinct from e.previous_date)))) as moved
+                    where e.session_id = s.id and private.is_real_move(e)) as moved
     ) m
   ),
   -- Changer seulement « avec qui » n'est pas un ajustement de créneau, de plan de secours

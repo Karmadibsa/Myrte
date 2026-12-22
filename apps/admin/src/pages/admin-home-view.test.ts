@@ -27,7 +27,16 @@ describe('admin home view', () => {
   });
 
   it('counts H2 mechanisms that have a trace', () => {
-    const base = { motivation: {}, maintenance: {}, pressure_reported: 0, label: '' };
+    const base = {
+      motivation: {},
+      maintenance: {},
+      pressure_reported: 0,
+      label: '',
+      exposed_without_creator: null,
+      effective_without_creator: 0,
+      reading: 'too_few',
+      reading_without_creator: 'too_few',
+    } as const;
     expect(
       h2MechanismsWithTrace({
         mechanisms: [

@@ -1536,3 +1536,7 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
   gap: 12px;
   overflow-wrap: anywhere;
 }
+
+.effect .badge {
+  justify-self: start;
+}

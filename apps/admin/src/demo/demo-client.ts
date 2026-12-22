@@ -3,6 +3,7 @@ import {
   buildAdherence,
   buildChallenges,
   buildCohortOverview,
+  buildAdaptation,
   buildCustomLabels,
   buildFeedback,
   buildFollowup,
@@ -89,6 +90,7 @@ export function createDemoClient(): SupabaseClient {
       excluded.set(String(a.p_participant_code), kind);
       return ok({ kind, automatic: false });
     },
+    admin_adaptation_metrics: () => ok(buildAdaptation(ps)),
     admin_custom_labels: () => ok(buildCustomLabels(ps)),
     admin_platform_activity: () =>
       ok({

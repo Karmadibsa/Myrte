@@ -2,7 +2,9 @@ import type {
   AdminH1Category,
   AdminH1Classification,
   AdminH1Reason,
+  AdminH2Mechanism,
   AdminH2Mechanisms,
+  AdminH2Reading,
   AdminStudyFunnel,
 } from '@myrte/database';
 
@@ -34,6 +36,24 @@ export function parseH2(value: unknown): AdminH2Mechanisms {
     throw new Error('admin_h2_payload_invalid');
   }
   return value as unknown as AdminH2Mechanisms;
+}
+
+export const H2_READING_LABEL: Record<AdminH2Reading, string> = {
+  too_few: 'Moins de 3 avis',
+  encouraging: 'Encourageant',
+  not_encouraging: 'Pas encourageant',
+};
+
+/** Ce que devient la lecture sans les interactions du concepteur. */
+export function withoutCreatorNote(
+  m: Pick<
+    AdminH2Mechanism,
+    'effective' | 'effective_without_creator' | 'reading' | 'reading_without_creator'
+  >,
+): string {
+  if (m.effective === m.effective_without_creator) return 'Identique sans vos interactions';
+  const people = m.effective_without_creator;
+  return `Sans vos interactions : ${H2_READING_LABEL[m.reading_without_creator].toLowerCase()}, ${people} ${people > 1 ? 'utilisateurs' : 'utilisateur'}`;
 }
 
 export const H1_CATEGORY_LABEL: Record<AdminH1Category, string> = {

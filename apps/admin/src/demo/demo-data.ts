@@ -10,6 +10,7 @@
 import type {
   AdminCommunityChallenge,
   AdminContractAdherence,
+  AdminAdaptationMetrics,
   AdminCustomLabels,
   AdminGoalTrajectories,
   AdminGroupSankey,
@@ -17,6 +18,7 @@ import type {
   AdminH1Classification,
   AdminH1Reason,
   AdminH2Mechanisms,
+  AdminH2Reading,
   AdminParticipantFollowup,
   AdminPendingSocial,
   AdminPlatformActivity,
@@ -270,15 +272,31 @@ export function buildH2(ps: DemoParticipant[], seed = DEMO_SEED): AdminH2Mechani
     exposureKnown = true,
   ) => {
     const effective = rng.int(Math.ceil(reachable / 3), reachable);
+    const motivation = answers(effective);
+    const maintenance = answers(effective);
+    const pressure = rng.int(0, 1);
+    // Le concepteur est l'ami de quelques personnes ; le défi coopératif n'est jamais retiré.
+    const gone = key === 'community' ? 0 : Math.min(2, effective);
+    const read = (users: number): AdminH2Reading =>
+      users < 3
+        ? 'too_few'
+        : motivation.favorable * 2 > users && pressure === 0
+          ? 'encouraging'
+          : 'not_encouraging';
+    const opinions = finals - motivation.unused;
     return {
       key,
       label,
       trace_available: true,
       exposed: exposureKnown ? reachable : null,
       effective,
-      motivation: answers(effective),
-      maintenance: answers(effective),
-      pressure_reported: rng.int(0, 1),
+      motivation,
+      maintenance,
+      pressure_reported: pressure,
+      exposed_without_creator: exposureKnown ? Math.max(0, reachable - gone) : null,
+      effective_without_creator: effective - gone,
+      reading: read(opinions),
+      reading_without_creator: read(Math.max(0, opinions - gone)),
     };
   };
   const sent = rng.int(3, 7);
@@ -727,4 +745,47 @@ export function buildCustomLabels(ps: DemoParticipant[]): AdminCustomLabels {
       },
     ],
   };
+}
+
+/** Mêmes contrats actifs que `buildAdherence`, avec des adaptations fictives. */
+export function buildAdaptation(ps: DemoParticipant[], seed = DEMO_SEED): AdminAdaptationMetrics {
+  const rng = createRng(seed + 9);
+  const shape = (c: Omit<AdminAdaptationMetrics['total'], 'd_adapt' | 'r_replan'>) => ({
+    ...c,
+    d_adapt: c.active_contract > 0 ? c.adapted / c.active_contract : null,
+    r_replan: c.moved > 0 ? c.moved_done / c.moved : null,
+  });
+  const total = {
+    weeks: 0,
+    active_contract: 0,
+    adapted: 0,
+    adapted_minutes: 0,
+    adapted_meters: 0,
+    moved: 0,
+    moved_done: 0,
+    plan_b: 0,
+    plan_b_done: 0,
+  };
+  const participants = ps
+    .filter((p) => p.hasJ0 && !p.withdrawnAt && p.daysSinceJ1 >= 7)
+    .map((p) => {
+      const weeks = Math.min(4, Math.floor(p.daysSinceJ1 / 7));
+      const adapted = rng.chance(0.75) ? 1 : 0;
+      const moved = rng.int(0, weeks);
+      const planB = rng.int(0, 2);
+      const row = {
+        weeks,
+        active_contract: p.contract * weeks,
+        adapted,
+        adapted_minutes: adapted * 30,
+        adapted_meters: adapted * 3500,
+        moved,
+        moved_done: rng.int(Math.floor(moved / 2), moved),
+        plan_b: planB,
+        plan_b_done: rng.int(0, planB),
+      };
+      for (const key of Object.keys(total) as Array<keyof typeof total>) total[key] += row[key];
+      return { participant_code: p.code, ...shape(row) };
+    });
+  return { total: shape(total), participants };
 }
