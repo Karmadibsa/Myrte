@@ -178,6 +178,11 @@ test.describe('planned session results', () => {
     ).toBeVisible();
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('-2');
     await page.getByLabel('Durée réelle (min)').fill('41');
+    // Une distance illisible est signalée, jamais perdue en silence.
+    await page.getByLabel('Distance réelle (km)').fill('7,5555');
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('distance en kilomètres');
+    await page.getByLabel('Distance réelle (km)').fill('');
     await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await expect(page.getByText('Vos réponses sont ajoutées à la séance.')).toBeVisible();
     expect(sent).toHaveLength(0);
