@@ -11,7 +11,7 @@ insert into public.social_reaction_catalog(key,label_fr,sort_order) values
 
 -- Lecture seule. `p_since` vient de l'appareil : le serveur n'enregistre pas quand la personne
 -- a ouvert le Cercle. Le partage de chaque ami est respecté séance par séance.
-create or replace function public.get_home_circle(p_since timestamptz default null)
+create function public.get_home_circle(p_since timestamptz default null)
 returns jsonb
 language sql
 stable
@@ -111,5 +111,82 @@ as $$
 $$;
 revoke all on function public.get_home_circle(timestamptz) from public, anon, authenticated;
 grant execute on function public.get_home_circle(timestamptz) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Photo de profil, facultative, vue des seuls amis (CDC V2, section 9.1).
+-- Une vignette de quelques Ko tient dans la ligne : pas de fichier à part, donc rien à purger.
+-- Elle disparaît avec le compte ou d'un geste.
+-- ---------------------------------------------------------------------------
+create table public.profile_photos (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  -- WebP en base64 : « UklGR » est la signature RIFF, 32 000 caractères font 24 Ko.
+  image_webp text not null,
+  updated_at timestamptz not null default now(),
+  constraint profile_photos_webp
+    check (length(image_webp) between 40 and 32000 and image_webp ~ '^UklGR[A-Za-z0-9+/]+={0,2}$')
+);
+alter table public.profile_photos enable row level security;
+revoke all on public.profile_photos from public, anon, authenticated;
+
+-- null retire la photo.
+create function public.set_my_profile_photo(p_image_webp text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_catalog
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_authenticated' using errcode = '28000'; end if;
+  if p_image_webp is null then
+    delete from public.profile_photos where user_id = v_uid;
+    return false;
+  end if;
+  insert into public.profile_photos(user_id, image_webp)
+  values (v_uid, p_image_webp)
+  on conflict (user_id) do update set image_webp = excluded.image_webp, updated_at = now();
+  return true;
+end;
+$$;
+revoke all on function public.set_my_profile_photo(text) from public, anon, authenticated;
+grant execute on function public.set_my_profile_photo(text) to authenticated;
+
+-- La mienne et celles de mes amis acceptés, personne d'autre.
+create function public.get_circle_photos()
+returns table(user_id uuid, image_webp text)
+language sql
+stable
+security definer
+set search_path = public, private, pg_catalog
+as $$
+  select p.user_id, p.image_webp
+  from public.profile_photos p
+  where auth.uid() is not null
+    and (p.user_id = auth.uid() or private.are_friends(auth.uid(), p.user_id));
+$$;
+revoke all on function public.get_circle_photos() from public, anon, authenticated;
+grant execute on function public.get_circle_photos() to authenticated;
+
+do $patch$
+declare
+  v_old text := pg_get_functiondef('public.export_my_data()'::regprocedure);
+  v_new text;
+begin
+  v_new := regexp_replace(
+    v_old,
+    '(\n\s*)''blocked_users'',\s*coalesce\(\(',
+    E'\\1''profile_photo'',(
+      select jsonb_build_object(''image_webp_base64'',x.image_webp,''updated_at'',x.updated_at)
+      from public.profile_photos x
+      where x.user_id=v_user_id
+    ),\\1''blocked_users'',coalesce(('
+  );
+  if v_new = v_old then
+    raise exception 'export_my_data : point d''insertion introuvable';
+  end if;
+  execute v_new;
+end;
+$patch$;
 
 commit;

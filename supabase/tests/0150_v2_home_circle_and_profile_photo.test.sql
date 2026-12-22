@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(26);
 
 insert into auth.users(id,email) values
  ('11111111-1111-4111-8111-111111110150','hc_a@example.com'),
@@ -64,6 +64,23 @@ select lives_ok($q$select public.create_comment((public.get_feed()->0->>'id')::u
 set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
 select is((public.get_home_circle()->>'new_reactions')::int, 1, 'the author sees the new reaction');
 select is((public.get_home_circle()->>'new_comments')::int, 1, 'the author sees the new comment');
+
+-- Photo de profil : soi et ses amis seulement.
+select throws_ok($q$select * from public.profile_photos$q$, '42501', null, 'photos are not readable directly');
+select throws_ok($q$select public.set_my_profile_photo('PHN2Zz48c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ+PC9zdmc+')$q$, '23514', null, 'only a WebP image is accepted');
+select throws_ok($q$select public.set_my_profile_photo('UklGR'||repeat('A',32000))$q$, '23514', null, 'a heavy image is refused');
+select is(public.set_my_profile_photo('UklGR'||repeat('A',60)), true, 'A sets a photo');
+select is((public.export_my_data()->'profile_photo'->>'image_webp_base64') like 'UklGR%', true, 'the export holds the photo');
+set local request.jwt.claim.sub = '31111111-1111-4111-8111-111111110150';
+select is((select count(*)::int from public.get_circle_photos()), 1, 'a friend sees it');
+reset role;
+update public.friendships set status='removed', ended_at=now()
+where addressee_user_id='31111111-1111-4111-8111-111111110150';
+set local role authenticated;
+select is((select count(*)::int from public.get_circle_photos()), 0, 'someone who is not a friend does not');
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
+select is(public.set_my_profile_photo(null), false, 'A removes it');
+select is((select count(*)::int from public.get_circle_photos()), 0, 'nothing is left');
 
 select * from finish();
 rollback;

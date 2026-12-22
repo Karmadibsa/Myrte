@@ -1,5 +1,6 @@
 import { LoadingState } from '@myrte/ui';
 import { Tabs, tabPanel } from '../app/Tabs';
+import { ProfilePhotoField } from '../social/ProfilePhotoField';
 import { RhythmField } from '../profile/RhythmField';
 import { SITUATIONS } from '../profile/situations';
 import { changeLabel } from '../profile/change-label';
@@ -307,6 +308,7 @@ function ScopedProfilePage() {
       {error ? <p role="alert">{error}</p> : null}
       <form key={formRevision} className="ak-form" onSubmit={onSubmit} aria-busy={busy} noValidate>
         <div {...panel('me')}>
+          <ProfilePhotoField name={profile.display_name} />
           <div className="ak-field">
             <label htmlFor="profile-name">Nom ou pseudo</label>
             <input

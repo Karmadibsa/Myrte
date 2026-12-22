@@ -346,6 +346,12 @@ export const socialHandlers: Record<string, Handler> = {
         requester_user_id: requester,
         requester_display_name: nameOf(world, requester),
       })),
+  set_my_profile_photo: (world, args) => {
+    world.my_photo = textOrNull(args.p_image_webp);
+    return world.my_photo !== null;
+  },
+  get_circle_photos: (world) =>
+    world.my_photo ? [{ user_id: world.user_id, image_webp: world.my_photo }] : [],
   get_home_circle: (world, args) => {
     const since = textOrNull(args.p_since) ?? new Date(Date.now() - 86_400_000).toISOString();
     const mine = new Set(

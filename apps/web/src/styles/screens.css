@@ -1300,3 +1300,30 @@
   background: #fff;
   fill: #000;
 }
+
+img.ak-initial {
+  object-fit: cover;
+}
+
+.ak-photo,
+.ak-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ak-photo > .ak-initial {
+  width: 64px;
+  height: 64px;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.ak-photo input:focus-visible + label {
+  outline: 3px solid var(--now);
+  outline-offset: 2px;
+}
+
+#main-content .ak-circle .circle-add > .circle-card + .circle-card {
+  margin-top: 16px;
+}

@@ -234,6 +234,7 @@ export type World = {
   comments: Comment[];
   comment_mode: CommentMode;
   photos: Record<string, string>;
+  my_photo?: string | null;
   outings: Outing[];
   challenges: Challenge[];
   sharing: Array<{ audience: string; permission_key: string; allowed: boolean }>;

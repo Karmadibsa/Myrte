@@ -23,6 +23,8 @@ import {
 } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
+import { Avatar } from '../social/Avatar';
+import { useCirclePhotos } from '../social/circle-photos';
 import { visibleRelationState } from '../social/relation-state';
 import { publicErrorMessage } from '../lib/user-errors';
 import { BASE_PATH } from '../lib/base-path';
@@ -100,6 +102,7 @@ export function RelationPage() {
   const userId = user?.id ?? null;
   const navigate = useNavigate();
   const undo = useUndo();
+  const photos = useCirclePhotos();
   const [stored, setStored] = useState<RelationView>(() => initialView(null, null));
   const [reload, setReload] = useState(0);
   const [tab, setTab] = useState<Tab>('link');
@@ -422,9 +425,12 @@ export function RelationPage() {
           <ChevronLeftIcon size={18} />
           Retour au Cercle
         </Link>
-        <h1 id="relation-title" className="h1">
-          {name}
-        </h1>
+        <div className="ak-person">
+          <Avatar name={name} photo={photos.get(relationship.other_user_id)} />
+          <h1 id="relation-title" className="h1">
+            {name}
+          </h1>
+        </div>
         <p className="lead">
           {relationship.social_handle
             ? `@${relationship.social_handle}`

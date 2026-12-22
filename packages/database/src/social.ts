@@ -39,6 +39,16 @@ export async function getHomeCircle(client: SupabaseClient, since: string | null
   return client.rpc('get_home_circle', { p_since: since });
 }
 
+/** Vignette WebP en base64, ou null pour la retirer. */
+export async function setMyProfilePhoto(client: SupabaseClient, imageWebp: string | null) {
+  return client.rpc('set_my_profile_photo', { p_image_webp: imageWebp });
+}
+
+/** Ma photo et celles de mes amis. */
+export async function getCirclePhotos(client: SupabaseClient) {
+  return client.rpc('get_circle_photos');
+}
+
 export interface CloseFriendRequest {
   other_user_id: string;
   direction: 'incoming' | 'outgoing';

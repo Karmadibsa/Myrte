@@ -1,4 +1,6 @@
 import { LoadingState, PlusIcon, StarIcon, useUndo } from '@myrte/ui';
+import { Avatar } from '../social/Avatar';
+import { useCirclePhotos } from '../social/circle-photos';
 import { MyCode } from '../social/MyCode';
 import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -170,6 +172,7 @@ function AccountCircle({ userId }: { userId: string }) {
     };
   }, [userId]);
   const undo = useUndo();
+  const photos = useCirclePhotos();
   const [hiddenInviteIds, setHiddenInviteIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const activeRef = useRef(false);
@@ -636,9 +639,10 @@ function AccountCircle({ userId }: { userId: string }) {
                 <li key={relationship.friendship_id}>
                   <div className="ak-friend">
                     <Link to={`/cercle/${relationship.friendship_id}`}>
-                      <span className="ak-initial" aria-hidden="true">
-                        {relationship.display_name.trim().charAt(0).toUpperCase()}
-                      </span>
+                      <Avatar
+                        name={relationship.display_name}
+                        photo={photos.get(relationship.other_user_id)}
+                      />
                       {relationship.display_name}
                     </Link>
                     {relationship.is_close_friend || closeAsked(relationship) ? (

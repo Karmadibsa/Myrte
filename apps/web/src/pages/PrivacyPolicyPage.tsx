@@ -29,13 +29,14 @@ export function PrivacyPolicyPage() {
         </li>
         <li>
           <strong>Cercle choisi :</strong> relations acceptées mutuellement, réglages de partage,
-          encouragements, publications, photos, commentaires, sorties (commune choisie dans une
-          liste) et défis. Base légale : exécution du service (RGPD art. 6.1.b). Aucune
-          géolocalisation GPS n’est collectée. Pour la modération, l’éditeur peut lire le texte des
-          publications et des commentaires partagés, sous un code à la place du nom ; il ne voit ni
-          les contenus que vous gardez pour vous, ni les commentaires réservés à l’auteur d’une
-          publication, ni les photos. Une sortie que vous rendez publique est visible de tous les
-          membres. Conservation : jusqu’à ce que vous supprimiez le contenu ou votre compte.
+          encouragements, photo de profil facultative, publications, réactions, photos,
+          commentaires, sorties (commune choisie dans une liste) et défis. Base légale : exécution
+          du service (RGPD art. 6.1.b). Aucune géolocalisation GPS n’est collectée. Pour la
+          modération, l’éditeur peut lire le texte des publications et des commentaires partagés,
+          sous un code à la place du nom ; il ne voit ni les contenus que vous gardez pour vous, ni
+          les commentaires réservés à l’auteur d’une publication, ni les photos. Une sortie que vous
+          rendez publique est visible de tous les membres. Conservation : jusqu’à ce que vous
+          supprimiez le contenu ou votre compte.
         </li>
         <li>
           <strong>Poids (facultatif) :</strong> poids en kg et date de saisie. C’est une donnée de
