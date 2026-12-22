@@ -1,4 +1,5 @@
 /** Cercle, fil, sorties et défis. */
+import { isDoneResult } from '@myrte/domain';
 import { communes, distanceKm } from './catalog';
 import { nowIso, today } from './dates';
 import {
@@ -63,7 +64,7 @@ function actual(world: World, row: Challenge): number {
       const day = (session.actual_started_at ?? session.planned_date ?? '').slice(0, 10);
       return (
         session.result_status !== null &&
-        session.result_status !== 'cancelled' &&
+        isDoneResult(session.result_status) &&
         day >= row.starts_on &&
         day <= row.ends_on
       );

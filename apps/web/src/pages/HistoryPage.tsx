@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { flip, LoadingState, SegmentedControl, StatusMark, XIcon, type MarkState } from '@myrte/ui';
+import { isDoneResult } from '@myrte/domain';
 import { Link } from '../app/Link';
 import { getSessionHistory, setMySessionCompany, type SessionCompany } from '@myrte/database';
 import { supabase } from '../lib/supabase';
@@ -17,14 +18,14 @@ type ResultFilter = 'all' | 'done' | 'adapted' | 'cancelled';
 const resultFilterLabel: Record<Exclude<ResultFilter, 'all'>, string> = {
   done: 'Réalisées',
   adapted: 'Adaptées',
-  cancelled: 'Annulées',
+  cancelled: 'Non faites',
 };
 
 const resultFilterOptions = [
   { id: 'all', label: 'Toutes' },
   { id: 'done', label: 'Réalisées' },
   { id: 'adapted', label: 'Adaptées' },
-  { id: 'cancelled', label: 'Annulées' },
+  { id: 'cancelled', label: 'Non faites' },
 ] as const;
 
 const weekFormat = new Intl.DateTimeFormat('fr-FR', {
@@ -40,15 +41,19 @@ const dayFormat = new Intl.DateTimeFormat('fr-FR', {
 
 const resultLabels: Record<Row['result_status'], string> = {
   completed_as_planned: 'Comme prévu',
+  completed_plus: 'Plus que prévu',
   completed_adapted: 'Adaptée',
   completed_spontaneous: 'Spontanée',
+  rest_decision: 'Repos choisi',
   cancelled: 'Annulée',
 };
 
 const resultMark: Record<Row['result_status'], MarkState> = {
   completed_as_planned: 'done',
+  completed_plus: 'done',
   completed_adapted: 'adapted',
   completed_spontaneous: 'done',
+  rest_decision: 'rest',
   cancelled: 'cancelled',
 };
 
@@ -115,7 +120,7 @@ export function HistoryPage() {
           (result === 'all' ||
             (result === 'adapted'
               ? row.result_status === 'completed_adapted'
-              : (result === 'cancelled') === (row.result_status === 'cancelled'))) &&
+              : (result === 'cancelled') === !isDoneResult(row.result_status))) &&
           (activity === '' || row.activity_label === activity),
       ),
     [rows, result, activity],
@@ -259,7 +264,7 @@ export function HistoryPage() {
                           ) : null}
                         </span>
                       </Link>
-                      {row.result_status !== 'cancelled' ? (
+                      {isDoneResult(row.result_status) ? (
                         <button
                           type="button"
                           className="ak-with"

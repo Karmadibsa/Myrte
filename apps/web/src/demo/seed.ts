@@ -43,6 +43,8 @@ type Outcome =
   | 'plan_b'
   | 'adapte'
   | 'deplace_fait'
+  | 'plus'
+  | 'repos'
   | 'annule'
   | 'a_noter'
   | 'a_venir'
@@ -254,10 +256,10 @@ const STORY: Array<Pick<Entry, 'outcome' | 'feeling' | 'why' | 'conditions' | 'c
   { outcome: 'plan_b', feeling: 1, conditions: ['late_work'], company: 'solo' },
   { outcome: 'fait', feeling: 4, company: 'group' },
   { outcome: 'adapte', feeling: 1, why: 'schedule_time', company: 'solo' },
-  { outcome: 'fait', feeling: 3, company: 'solo' },
+  { outcome: 'plus', feeling: 3, company: 'solo' },
   { outcome: 'deplace_fait', feeling: 2, company: 'duo' },
   { outcome: 'plan_b', feeling: 2, conditions: ['weather'], company: 'solo' },
-  { outcome: 'fait', feeling: 3, company: 'group' },
+  { outcome: 'repos' },
   { outcome: 'adapte', feeling: 2, why: 'schedule_time', company: 'duo' },
   { outcome: 'fait', feeling: 4, company: 'solo' },
   { outcome: 'fait', feeling: 3, company: 'solo' },
@@ -322,24 +324,35 @@ function addSession(world: World, entry: Entry, index: number): void {
   const time = entry.time ?? '18:30';
   const start = parisInstant(date, time);
   const created = parisInstant(addDays(monday(date), -1), '19:00');
-  const done = !['annule', 'a_noter', 'a_venir', 'deplace_a_venir'].includes(entry.outcome);
+  const done = !['annule', 'repos', 'a_noter', 'a_venir', 'deplace_a_venir'].includes(
+    entry.outcome,
+  );
   const recorded = new Date(
     Math.min(Date.parse(start) + (entry.minutes + 20) * 60_000, Date.now() - 3_600_000 * 2),
   ).toISOString();
   const spontaneous = entry.outcome === 'spontanee';
   const planB = entry.outcome === 'plan_b';
   const shorter = planB || entry.outcome === 'adapte';
-  const minutes = shorter ? Math.max(15, Math.round((entry.minutes * 0.6) / 5) * 5) : entry.minutes;
-  const meters = entry.km ? Math.round((entry.km * 1000 * (shorter ? 0.6 : 1)) / 100) * 100 : null;
+  const minutes = shorter
+    ? Math.max(15, Math.round((entry.minutes * 0.6) / 5) * 5)
+    : entry.minutes + (entry.outcome === 'plus' ? 10 : 0);
+  const meters = entry.km
+    ? Math.round((entry.km * 1000 * (shorter ? 0.6 : entry.outcome === 'plus' ? 1.2 : 1)) / 100) *
+      100
+    : null;
   const resultStatus: SessionRow['result_status'] = !done
     ? entry.outcome === 'annule'
       ? 'cancelled'
-      : null
+      : entry.outcome === 'repos'
+        ? 'rest_decision'
+        : null
     : spontaneous
       ? 'completed_spontaneous'
       : shorter
         ? 'completed_adapted'
-        : 'completed_as_planned';
+        : entry.outcome === 'plus'
+          ? 'completed_plus'
+          : 'completed_as_planned';
   world.sessions.push({
     id,
     user_id: world.user_id,

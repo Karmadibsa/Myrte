@@ -3,8 +3,9 @@
  * Ce fichier est pur : il choisit ce que la carte montre. Le dessin est dans render-card.ts.
  *
  * Vie privée : une carte ne contient jamais le ressenti, les raisons, le poids, un lieu, un ami
- * ni une séance annulée. Le prénom n'y est que si la personne l'écrit.
+ * ni une séance qui n'a pas eu lieu. Le prénom n'y est que si la personne l'écrit.
  */
+import { isDoneResult } from '@myrte/domain';
 import type { HistoryRow } from '../history/read-contract';
 import { addDays, mondayOf } from '../trends/weekly-bars';
 
@@ -49,7 +50,7 @@ const day = (iso: string, options: Intl.DateTimeFormatOptions) =>
     new Date(`${iso}T12:00:00Z`),
   );
 
-export const isShareable = (row: HistoryRow) => row.result_status !== 'cancelled';
+export const isShareable = (row: HistoryRow) => isDoneResult(row.result_status);
 
 export function toneOf(row: HistoryRow): ShareTone {
   if (row.used_plan_b) return 'planb';

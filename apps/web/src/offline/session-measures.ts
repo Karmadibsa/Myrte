@@ -1,5 +1,9 @@
 import type { SessionMeasures } from '@myrte/database';
-import { recordSessionResultSchema, type RecordSessionResultInput } from '@myrte/domain';
+import {
+  isDoneResult,
+  recordSessionResultSchema,
+  type RecordSessionResultInput,
+} from '@myrte/domain';
 import type { OfflineMutation } from './drafts';
 
 /**
@@ -31,7 +35,7 @@ export function withAddedMeasures(
   if (
     !current.success ||
     current.data.sessionId !== sessionId ||
-    current.data.resultStatus === 'cancelled'
+    !isDoneResult(current.data.resultStatus)
   )
     return null;
   // Comme sur le serveur : seuls les champs vides se complètent, rien n'est remplacé.

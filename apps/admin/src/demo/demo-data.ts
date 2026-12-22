@@ -526,11 +526,15 @@ export function buildH1WeeklyMetrics(ps: DemoParticipant[], seed = DEMO_SEED) {
       const planned = p.contract;
       const adapted = rng.int(0, 1);
       const cancelled = rng.chance(0.25) ? 1 : 0;
+      const rest = !cancelled && rng.chance(0.2) ? 1 : 0;
+      const more = planned > adapted + cancelled + rest && rng.chance(0.2) ? 1 : 0;
       return {
         participant_code: p.code,
         planned_count: planned,
-        completed_as_planned_count: Math.max(0, planned - adapted - cancelled),
+        completed_as_planned_count: Math.max(0, planned - adapted - cancelled - rest - more),
+        completed_plus_count: more,
         completed_adapted_count: adapted,
+        rest_decision_count: rest,
         cancelled_count: cancelled,
         spontaneous_count: rng.chance(0.2) ? 1 : 0,
         rescheduled_events_count: rng.int(0, 2),

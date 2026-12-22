@@ -1,11 +1,12 @@
+import { sessionResultSchema, type SessionResult } from '@myrte/domain';
+
 /** The history RPC is a read-only RETURNS TABLE projection. Invalid rows are
  * errors, not proof that a recorded session is absent or completed. */
 export type HistoryRow = {
   session_id: string;
   activity_label: string;
   origin: 'planned' | 'spontaneous';
-  result_status:
-    'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled';
+  result_status: SessionResult;
   display_date: string;
   duration_minutes: number | null;
   distance_meters: number | null;
@@ -51,9 +52,7 @@ export function requireHistoryRows(value: unknown): HistoryRow[] {
       typeof item.activity_label !== 'string' ||
       !item.activity_label.trim() ||
       (item.origin !== 'planned' && item.origin !== 'spontaneous') ||
-      !['completed_as_planned', 'completed_adapted', 'completed_spontaneous', 'cancelled'].includes(
-        String(item.result_status),
-      ) ||
+      !sessionResultSchema.safeParse(item.result_status).success ||
       !actualIsoDay(item.display_date) ||
       !nullablePositiveInteger(item.duration_minutes) ||
       !nullablePositiveInteger(item.distance_meters) ||

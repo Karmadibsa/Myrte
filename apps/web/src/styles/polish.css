@@ -912,6 +912,9 @@ body {
 .wk-adapted {
   background: #d98a0b;
 }
+.wk-rest {
+  background: #5d6885;
+}
 .wk-cancelled {
   background: #e0594d;
 }

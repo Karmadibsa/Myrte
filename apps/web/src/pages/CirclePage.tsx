@@ -72,6 +72,7 @@ type PlannedSocialSession = {
 };
 const RESULT_LABEL: Record<string, string> = {
   completed_as_planned: 'réalisée comme prévu',
+  completed_plus: 'réalisée, et plus que prévu',
   completed_adapted: 'réalisée avec adaptation',
   completed_spontaneous: 'spontanée',
   cancelled: 'annulée',
