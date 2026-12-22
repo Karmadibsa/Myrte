@@ -433,6 +433,8 @@ export type AdminAdaptationCounts = {
   adapted: number;
   adapted_minutes: number;
   adapted_meters: number;
+  /** Dénivelé positif noté comme réalisé (0155), jamais le dénivelé seulement prévu. */
+  adapted_gain_meters: number;
   moved: number;
   moved_done: number;
   plan_b: number;
