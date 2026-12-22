@@ -44,6 +44,7 @@ import {
 } from '@myrte/database';
 import {
   DAY_CONDITIONS,
+  isDoneResult,
   recordSessionResultSchema,
   toggleDayCondition,
   type RecordSessionResultInput,
@@ -98,11 +99,12 @@ type SessionRow = {
   planned_date: string | null;
   planned_time: string | null;
   planned_duration_minutes?: number | null;
+  planned_distance_meters?: number | null;
   plan_b_description?: string | null;
   activity_type_id: string;
 };
 
-/** Les quatre issues enregistrées par l'étude : distinctes, dans cet ordre, sans choix d'avance. */
+/** Les issues enregistrées par l'étude : distinctes, dans cet ordre, sans choix d'avance. */
 const OUTCOMES: readonly {
   value: SessionResultFormDraft['status'];
   label: string;
@@ -116,12 +118,24 @@ const OUTCOMES: readonly {
     mark: 'done',
   },
   {
+    value: 'completed_plus',
+    label: 'J’ai fait plus',
+    hint: 'Plus long ou plus loin que prévu',
+    mark: 'done',
+  },
+  {
     value: 'completed_adapted',
     label: 'Réalisée avec adaptation',
     hint: 'Faite, mais autrement',
     mark: 'adapted',
   },
-  { value: 'moved', label: 'Déplacée / reportée', hint: 'À un autre moment', mark: 'rest' },
+  { value: 'moved', label: 'Déplacée / reportée', hint: 'À un autre moment', mark: 'planned' },
+  {
+    value: 'rest_decision',
+    label: 'Repos choisi',
+    hint: 'Lever le pied fait partie du rythme',
+    mark: 'rest',
+  },
   { value: 'cancelled', label: 'Annulée', hint: 'Elle n’a pas eu lieu', mark: 'cancelled' },
 ];
 
@@ -130,14 +144,37 @@ type Activity = { id: string; label: string };
 
 const resultLabels: Record<Exclude<SessionDetail['result_status'], null>, string> = {
   completed_as_planned: 'Réalisée comme prévu',
+  completed_plus: 'Réalisée, et plus que prévu',
   completed_adapted: 'Réalisée avec adaptation',
   completed_spontaneous: 'Réalisée spontanément',
+  rest_decision: 'Repos choisi',
   cancelled: 'Annulée',
 };
 
 function distanceLabel(meters: number | null) {
   if (meters === null) return null;
   return `${(meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
+}
+
+type Planned = Pick<SessionRow, 'planned_duration_minutes' | 'planned_distance_meters'>;
+
+/** Même règle que le serveur : une mesure dépasse ce qui était prévu, ou rien n'était prévu. */
+function didMoreThanPlanned(input: RecordSessionResultInput, planned: Planned): boolean {
+  const { actualDurationMinutes: minutes, actualDistanceMeters: meters } = input;
+  return (
+    (minutes != null && minutes > (planned.planned_duration_minutes ?? 0)) ||
+    (meters != null && meters > (planned.planned_distance_meters ?? 0))
+  );
+}
+
+function moreThanPlannedHint(planned: Planned): string {
+  const target = [
+    planned.planned_duration_minutes ? `${planned.planned_duration_minutes} min` : null,
+    distanceLabel(planned.planned_distance_meters ?? null),
+  ].filter(Boolean);
+  return target.length > 0
+    ? `C’était prévu : ${target.join(', ')}. Notez une durée ou une distance plus grande.`
+    : 'Notez la durée ou la distance que vous avez faite.';
 }
 
 export function SessionPage() {
@@ -743,6 +780,10 @@ function AccountSessionPage() {
       );
       return;
     }
+    if (draft.status === 'completed_plus' && !didMoreThanPlanned(input, session)) {
+      setError(moreThanPlannedHint(session));
+      return;
+    }
     if (!recordSessionResultSchema.safeParse(input).success) {
       setError(
         'Certaines réponses sont incohérentes ou incomplètes. Vérifiez les raisons, les adaptations et les mesures avant de continuer.',
@@ -1085,9 +1126,11 @@ function AccountSessionPage() {
               state={
                 detail.result_status === 'cancelled'
                   ? 'cancelled'
-                  : detail.result_status === 'completed_adapted'
-                    ? 'adapted'
-                    : 'done'
+                  : detail.result_status === 'rest_decision'
+                    ? 'rest'
+                    : detail.result_status === 'completed_adapted'
+                      ? 'adapted'
+                      : 'done'
               }
             />
             {detail.activity_label}
@@ -1097,6 +1140,7 @@ function AccountSessionPage() {
           </p>
         </header>
         {afterResult &&
+        isDoneResult(detail.result_status) &&
         (detail.feeling_score === null ||
           detail.actual_duration_minutes === null ||
           detail.actual_distance_meters === null) ? (
@@ -1125,7 +1169,7 @@ function AccountSessionPage() {
             </button>
           </div>
         ) : null}
-        {detail.result_status !== 'cancelled' ? (
+        {isDoneResult(detail.result_status) ? (
           <section className="ak-block" aria-labelledby="actual-title">
             <h2 id="actual-title" className="h3">
               Après la séance
@@ -1196,7 +1240,7 @@ function AccountSessionPage() {
           </section>
         ) : null}
 
-        {detail.result_status && detail.result_status !== 'cancelled' ? (
+        {isDoneResult(detail.result_status) ? (
           <>
             <CompanyPills
               label="Avec qui avez-vous fait cette séance ?"
@@ -1215,10 +1259,10 @@ function AccountSessionPage() {
               : detail.planned_week_start
                 ? formatPlannedWeek(detail.planned_week_start)
                 : 'sans date précise'}
-            {detail.result_status === 'cancelled' && detail.planned_duration_minutes !== null
+            {!isDoneResult(detail.result_status) && detail.planned_duration_minutes !== null
               ? `, ${detail.planned_duration_minutes} min`
               : ''}
-            {detail.result_status === 'cancelled' && plannedDistance ? `, ${plannedDistance}` : ''}.
+            {!isDoneResult(detail.result_status) && plannedDistance ? `, ${plannedDistance}` : ''}.
             {detail.was_moved ? ' Déplacée ou replanifiée avant son résultat.' : ''}
             {detail.intention_note ? ` Intention : ${detail.intention_note}` : ''}
           </p>
@@ -1245,6 +1289,7 @@ function AccountSessionPage() {
         draft.feeling !== '' ||
         draft.dayConditions.length > 0));
   const allOutcomes = !answered || outcomesOpen;
+  const withReasons = draft?.status === 'completed_adapted' || draft?.status === 'cancelled';
   const planBAvailable = quickShown && !busy && !fallbackInput && !draft?.potentiallySent;
   const planBFocused = planBAvailable && planBOpen;
   const activityLabel = activities.find((a) => a.id === session.activity_type_id)?.label;
@@ -1545,9 +1590,16 @@ function AccountSessionPage() {
             </fieldset>
           ) : null}
           {/* Avant toute réponse, rien à remplir : après « Fait comme prévu », les repères sont proposés. */}
-          {detailsShown && draft.status !== 'cancelled' && draft.status !== 'moved' ? (
+          {detailsShown && draft.status !== 'moved' && isDoneResult(draft.status) ? (
             <>
-              <h2 className="h3">Quelques repères, si vous voulez</h2>
+              {draft.status === 'completed_plus' ? (
+                <div>
+                  <h2 className="h3">Qu’avez-vous fait ?</h2>
+                  <p className="ak-fine">{moreThanPlannedHint(session)}</p>
+                </div>
+              ) : (
+                <h2 className="h3">Quelques repères, si vous voulez</h2>
+              )}
               <div className="ak-pair">
                 <label>
                   Durée réelle (min)
@@ -1602,7 +1654,7 @@ function AccountSessionPage() {
               </fieldset>
             </>
           ) : null}
-          {draft.status !== 'completed_as_planned' && draft.status !== 'moved' ? (
+          {withReasons ? (
             <p>
               <label>
                 Raison principale{' '}
@@ -1629,6 +1681,7 @@ function AccountSessionPage() {
             <details
               className="more-details"
               open={
+                draft.status === 'rest_decision' ||
                 draft.dayConditions.length > 0 ||
                 draft.secondaryReasons.length > 0 ||
                 draft.reasonFreeText !== ''
@@ -1652,7 +1705,7 @@ function AccountSessionPage() {
                   </label>
                 ))}
               </fieldset>
-              {draft.status !== 'completed_as_planned' ? (
+              {withReasons ? (
                 <>
                   <fieldset className="ak-chips" disabled={locked}>
                     <legend>Raisons secondaires — maximum 2</legend>

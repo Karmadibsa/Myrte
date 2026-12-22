@@ -1,3 +1,4 @@
+import type { SessionResult } from '@myrte/domain';
 import type { CommentMode, GoalRow, PostVisibility } from '@myrte/database';
 import type { ActivityType } from './catalog';
 import { today } from './dates';
@@ -19,8 +20,7 @@ export type SessionRow = {
   planned_distance_meters: number | null;
   intention_note: string | null;
   current_planning_state: 'scheduled' | 'to_place' | 'none';
-  result_status:
-    'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled' | null;
+  result_status: SessionResult | null;
   actual_started_at: string | null;
   actual_duration_minutes: number | null;
   actual_distance_meters: number | null;
