@@ -67,6 +67,7 @@ Les dates sont à l'heure de Paris. Un choix fait après minuit peut donc porter
 | D-46 | 22/12/2026 | Étude        | « Avec qui ? » transmis à l'étude                            | Recommandation validée |
 | D-47 | 22/12/2026 | Données      | Recherche par nom sur accord                                 | Recommandation validée |
 | D-48 | 22/12/2026 | Étude        | Quand le bilan J28 contredit la trace, pour H1               | Recommandation validée |
+| D-49 | 22/12/2026 | Étude        | Une sortie rejointe ne compte que pour H2                    | Recommandation validée |
 
 ## Fiches
 
@@ -223,7 +224,7 @@ _18/12/2026 · Étude_
 - **Choix :** Large : un report compte comme imprévu et ajustement, une raison suffit pour un imprévu, le Plan B seul suffit pour un ajustement. Une séance spontanée ne compte pas.
 - **Justification (recommandation validée) :** Lecture fidèle à l'Annexe E.2 et plus de cas évaluables. L'admin doit montrer pourquoi chaque personne est classée.
 - **Effet sur l'étude ou les données :** Plus de personnes classées « imprévu rencontré ».
-- **Écart avec le Livrable 2 ou le CDC V2 :** À signaler comme limite. D'autres différences de code avec l'Annexe E.2 sont en correction (voir « Points ouverts »).
+- **Écart avec le Livrable 2 ou le CDC V2 :** À signaler comme limite. Les autres différences de code avec l'Annexe E.2 sont corrigées par la migration `0144`. Précisé par D-48 et D-49.
 - **Trace :** [définitions de l'étude](DEFINITIONS-ETUDE-v1.md), [PR 63](https://github.com/Karmadibsa/Myrte/pull/63)
 
 ### D-14 · Chiffres mis en avant
@@ -620,7 +621,7 @@ _22/12/2026 · Étude_
 - **Justification (recommandation validée) :** Le Livrable 2 annonce cette comparaison. La réponse est facultative et aucun participant n'est inscrit.
 - **Effet sur l'étude ou les données :** Une séance sans réponse compte comme « non renseigné », jamais comme « seul ».
 - **Écart avec le Livrable 2 ou le CDC V2 :** Retour au Livrable 2. Remplace le choix initial décrit ligne 19 des [ajustements RGPD](../legal/ajustements-minimisation-rgpd.md).
-- **Trace :** [PR 180](https://github.com/Karmadibsa/Myrte/pull/180) (accord et registre), puis PR de l'admin
+- **Trace :** [PR 180](https://github.com/Karmadibsa/Myrte/pull/180) (accord et registre), [PR 184](https://github.com/Karmadibsa/Myrte/pull/184) (admin)
 
 ### D-47 · Recherche par nom sur accord
 
@@ -644,20 +645,31 @@ _22/12/2026 · Étude_
 - **Justification (recommandation validée) :** Le Livrable 2 accepte trois retours positifs (C2a, D2 ou D3). Avec la lecture stricte, seul D2 compterait.
 - **Effet sur l'étude ou les données :** Une réponse « maintenue » ou « annulée » n'empêche pas un cas favorable. À mentionner avec les limites de H1.
 - **Écart avec le Livrable 2 ou le CDC V2 :** Aucun : le choix précise l'Annexe E.2.
-- **Trace :** [PR 184](https://github.com/Karmadibsa/Myrte/pull/184), migration `0144`, pas encore dans `dev` au moment de l'ajout
+- **Trace :** [PR 184](https://github.com/Karmadibsa/Myrte/pull/184), migration `0144`
+
+### D-49 · Une sortie rejointe ne compte que pour H2
+
+_22/12/2026 · Étude_
+
+- **Question :** Rejoindre une sortie après un imprévu compte-t-il comme un ajustement, pour H1 ?
+- **Options :** Non, seulement pour H2, ou oui, aussi pour H1.
+- **Choix :** Non, la sortie est lue dans H2 seulement.
+- **Justification (recommandation validée) :** H1 teste la semaine-type et H2 l'entourage. Un même geste ne doit pas appuyer les deux hypothèses.
+- **Effet sur l'étude ou les données :** Un imprévu suivi seulement d'une sortie rejointe reste sans ajustement pour H1. À mentionner dans les limites.
+- **Écart avec le Livrable 2 ou le CDC V2 :** L'Annexe E.2 ne prévoit pas ce cas : le choix la complète.
+- **Trace :** [PR 184](https://github.com/Karmadibsa/Myrte/pull/184), migration `0144` (origine du changement), à remplir par la migration `0150`
 
 ## Points ouverts
 
 Ces points restent à trancher ou à terminer avant J0.
 
-| Point                                                           | Où en est-on                                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Alignement du calcul de H1 sur l'Annexe E.2                     | Correction codée, pas encore dans `dev` au 22/12.                                                                                                                                                                                                                                                    |
-| Écarts de code sur A_actif, les séances décalées et le dénivelé | Le CDC V2 (§7.1 et §7.2) fixe ces règles : ce ne sont pas des choix à faire. Le plafond de 100 % par personne et par semaine, et le décalage limité à sa semaine, sont corrigés mais pas encore dans `dev` au 22/12. Le dénivelé n'est pas encore enregistré, donc pas compté dans le volume adapté. |
-| Responsable du traitement                                       | Voir D-43.                                                                                                                                                                                                                                                                                           |
-| Validation de l'AIPD                                            | Axel veut une relecture par d'autres IA, puis un point. Pas encore validée.                                                                                                                                                                                                                          |
-| Définitions de l'étude                                          | À relire avec le directeur de mémoire, puis à dater et figer.                                                                                                                                                                                                                                        |
-| Accord des proches cités dans la démo                           | Voir D-15.                                                                                                                                                                                                                                                                                           |
+| Point                                                           | Où en est-on                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Écarts de code sur A_actif, les séances décalées et le dénivelé | Le CDC V2 (§7.1 et §7.2) fixe ces règles : ce ne sont pas des choix à faire. Le plafond de 100 % par personne et par semaine, et le décalage limité à sa semaine, sont corrigés dans la [PR 184](https://github.com/Karmadibsa/Myrte/pull/184). Le dénivelé n'est pas encore enregistré, donc pas compté dans le volume adapté. |
+| Responsable du traitement                                       | Voir D-43.                                                                                                                                                                                                                                                                                                                      |
+| Validation de l'AIPD                                            | Axel veut une relecture par d'autres IA, puis un point. Pas encore validée.                                                                                                                                                                                                                                                     |
+| Définitions de l'étude                                          | À relire avec le directeur de mémoire, puis à dater et figer.                                                                                                                                                                                                                                                                   |
+| Accord des proches cités dans la démo                           | Voir D-15.                                                                                                                                                                                                                                                                                                                      |
 
 ## Choix techniques sans carte de décision
 
