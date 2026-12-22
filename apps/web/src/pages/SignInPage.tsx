@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormGroup, InlineNotice, TextFieldRow } from '@myrte/ui';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { signInSchema } from '@myrte/domain';
+import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Link } from '../app/Link';
+import { signInProblem } from '@myrte/domain';
 import { signInWithPassword } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
@@ -35,18 +36,17 @@ export function SignInPage() {
     setError(null);
     setEmailError(undefined);
     setPasswordError(undefined);
-    const parsed = signInSchema.safeParse({ email: email.trim(), password });
-    if (!parsed.success) {
-      const badEmail = !signInSchema.shape.email.safeParse(email.trim()).success;
-      if (badEmail) setEmailError('Saisissez une adresse e-mail valide.');
+    const problem = signInProblem(email.trim(), password);
+    if (problem) {
+      if (problem === 'email') setEmailError('Saisissez une adresse e-mail valide.');
       else setPasswordError('Saisissez votre mot de passe.');
-      document.getElementById(badEmail ? 'email' : 'password')?.focus();
+      document.getElementById(problem)?.focus();
       return;
     }
     if (pending) return;
     setPending(true);
     try {
-      const result = await signInWithPassword(supabase, parsed.data);
+      const result = await signInWithPassword(supabase, { email: email.trim(), password });
       if (result.error) {
         if (isEmailNotConfirmed(result.error)) {
           setConfirm('unconfirmed');

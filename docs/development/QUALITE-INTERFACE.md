@@ -19,8 +19,8 @@ Ces contrôles tournent sur chaque PR vers `dev` et après chaque fusion (workfl
 
 Performance :
 
-- **Poids du premier chargement** (`scripts/check-bundle-budget.mjs`, workflow `CI`) : plafond de 270 Ko gzippés, scripts et styles compris. L'objectif du cahier des charges (§11.5) est 150 Ko de JavaScript ; on en est à 240 environ (21/12/2026). Le plafond ne doit que baisser.
-- **Lighthouse** sur la connexion et la bienvenue, médiane de 3 passages : `pnpm audit:lighthouse <dist>`. Accessibilité 100 et bonnes pratiques 95 obligatoires. Performance visée 90, bloquante sous 70 seulement, car la vitesse dépend de la machine.
+- **Poids du premier chargement** (`scripts/check-bundle-budget.mjs`, workflow `CI`) : plafond de 230 Ko gzippés, scripts et styles compris (220 mesurés le 21/12/2026). L'objectif du cahier des charges (§11.5) est 150 Ko de JavaScript ; on en est à 193. Le plafond ne doit que baisser. Le reste vient surtout de React, du routeur, de l'authentification Supabase et de Dexie (base hors ligne, liée à l'effacement des données à la déconnexion). zod et les règles de validation ne doivent pas revenir dans le premier chargement : un écran d'entrée utilise `signInProblem` et `isEmailAddress`.
+- **Lighthouse** sur la connexion et la bienvenue (en profil téléphone, il voit l'écran « Installer Myrte »), médiane de 3 passages : `pnpm audit:lighthouse <dist>`. Accessibilité 100 et bonnes pratiques 95 obligatoires. Performance visée 90, bloquante sous 70 seulement, car la vitesse dépend de la machine.
 
 ## Quand un contrôle échoue
 

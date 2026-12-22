@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { Link } from '../app/Link';
 import { StatusMark, UsersIcon } from '@myrte/ui';
 
 /** Trois idées avant de créer un compte (décision d'Axel du 20/12/2026). */

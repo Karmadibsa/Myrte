@@ -8,8 +8,9 @@ import {
 } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import { HomePlanBCard } from '../home/HomePlanBCard';
-import { formatDayLabel, formatPlanned, formatPlannedWeek, hourLabel } from '../lib/format-planned';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { formatDayLabel, formatPlanned, formatPlannedWeek } from '../lib/format-planned';
+import { useLocation, useNavigate, useParams } from 'react-router';
+import { Link } from '../app/Link';
 
 /** Retour vers l'écran d'origine (Aujourd'hui, Ma semaine, Historique), sinon l'Historique. */
 function originOf(state: unknown): { to: string; label: string } {
@@ -43,6 +44,7 @@ import {
 } from '@myrte/database';
 import {
   DAY_CONDITIONS,
+  isDoneResult,
   recordSessionResultSchema,
   toggleDayCondition,
   type RecordSessionResultInput,
@@ -97,11 +99,12 @@ type SessionRow = {
   planned_date: string | null;
   planned_time: string | null;
   planned_duration_minutes?: number | null;
+  planned_distance_meters?: number | null;
   plan_b_description?: string | null;
   activity_type_id: string;
 };
 
-/** Les quatre issues enregistrées par l'étude : distinctes, dans cet ordre, sans choix d'avance. */
+/** Les issues enregistrées par l'étude : distinctes, dans cet ordre, sans choix d'avance. */
 const OUTCOMES: readonly {
   value: SessionResultFormDraft['status'];
   label: string;
@@ -115,12 +118,24 @@ const OUTCOMES: readonly {
     mark: 'done',
   },
   {
+    value: 'completed_plus',
+    label: 'J’ai fait plus',
+    hint: 'Plus long ou plus loin que prévu',
+    mark: 'done',
+  },
+  {
     value: 'completed_adapted',
     label: 'Réalisée avec adaptation',
     hint: 'Faite, mais autrement',
     mark: 'adapted',
   },
-  { value: 'moved', label: 'Déplacée / reportée', hint: 'À un autre moment', mark: 'rest' },
+  { value: 'moved', label: 'Déplacée / reportée', hint: 'À un autre moment', mark: 'planned' },
+  {
+    value: 'rest_decision',
+    label: 'Repos choisi',
+    hint: 'Lever le pied fait partie du rythme',
+    mark: 'rest',
+  },
   { value: 'cancelled', label: 'Annulée', hint: 'Elle n’a pas eu lieu', mark: 'cancelled' },
 ];
 
@@ -129,14 +144,37 @@ type Activity = { id: string; label: string };
 
 const resultLabels: Record<Exclude<SessionDetail['result_status'], null>, string> = {
   completed_as_planned: 'Réalisée comme prévu',
+  completed_plus: 'Réalisée, et plus que prévu',
   completed_adapted: 'Réalisée avec adaptation',
   completed_spontaneous: 'Réalisée spontanément',
+  rest_decision: 'Repos choisi',
   cancelled: 'Annulée',
 };
 
 function distanceLabel(meters: number | null) {
   if (meters === null) return null;
   return `${(meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
+}
+
+type Planned = Pick<SessionRow, 'planned_duration_minutes' | 'planned_distance_meters'>;
+
+/** Même règle que le serveur : une mesure dépasse ce qui était prévu, ou rien n'était prévu. */
+function didMoreThanPlanned(input: RecordSessionResultInput, planned: Planned): boolean {
+  const { actualDurationMinutes: minutes, actualDistanceMeters: meters } = input;
+  return (
+    (minutes != null && minutes > (planned.planned_duration_minutes ?? 0)) ||
+    (meters != null && meters > (planned.planned_distance_meters ?? 0))
+  );
+}
+
+function moreThanPlannedHint(planned: Planned): string {
+  const target = [
+    planned.planned_duration_minutes ? `${planned.planned_duration_minutes} min` : null,
+    distanceLabel(planned.planned_distance_meters ?? null),
+  ].filter(Boolean);
+  return target.length > 0
+    ? `C’était prévu : ${target.join(', ')}. Notez une durée ou une distance plus grande.`
+    : 'Notez la durée ou la distance que vous avez faite.';
 }
 
 export function SessionPage() {
@@ -742,6 +780,10 @@ function AccountSessionPage() {
       );
       return;
     }
+    if (draft.status === 'completed_plus' && !didMoreThanPlanned(input, session)) {
+      setError(moreThanPlannedHint(session));
+      return;
+    }
     if (!recordSessionResultSchema.safeParse(input).success) {
       setError(
         'Certaines réponses sont incohérentes ou incomplètes. Vérifiez les raisons, les adaptations et les mesures avant de continuer.',
@@ -1071,21 +1113,34 @@ function AccountSessionPage() {
   if (session.result_status && detail) {
     const plannedDistance = distanceLabel(detail.planned_distance_meters);
     const actualDistance = distanceLabel(detail.actual_distance_meters);
+    const planned = detail.origin === 'planned';
     return (
-      <section aria-labelledby="session-detail-title">
-        <h1 id="session-detail-title" className="ak-detail-title">
-          <StatusMark
-            state={
-              detail.result_status === 'cancelled'
-                ? 'cancelled'
-                : detail.result_status === 'completed_adapted'
-                  ? 'adapted'
-                  : 'done'
-            }
-          />
-          {detail.activity_label}
-        </h1>
+      <section className="ak-page ak-result" aria-labelledby="session-detail-title">
+        <header className="ak-head">
+          <Link className="ak-back" to={origin.to}>
+            <ChevronLeftIcon size={18} />
+            {hasOrigin ? origin.label : 'Historique'}
+          </Link>
+          <h1 id="session-detail-title" className="h1 ak-detail-title">
+            <StatusMark
+              state={
+                detail.result_status === 'cancelled'
+                  ? 'cancelled'
+                  : detail.result_status === 'rest_decision'
+                    ? 'rest'
+                    : detail.result_status === 'completed_adapted'
+                      ? 'adapted'
+                      : 'done'
+              }
+            />
+            {detail.activity_label}
+          </h1>
+          <p className="lead">
+            {formatDayLabel(detail.display_date)} · {resultLabels[detail.result_status]}
+          </p>
+        </header>
         {afterResult &&
+        isDoneResult(detail.result_status) &&
         (detail.feeling_score === null ||
           detail.actual_duration_minutes === null ||
           detail.actual_distance_meters === null) ? (
@@ -1114,14 +1169,78 @@ function AccountSessionPage() {
             </button>
           </div>
         ) : null}
-        <p>
-          {formatDayLabel(detail.display_date)} —{' '}
-          {detail.result_status ? resultLabels[detail.result_status] : 'Résultat non renseigné'}
-        </p>
-        {detail.was_moved ? (
-          <p>Cette séance a été déplacée ou replanifiée avant son résultat.</p>
+        {isDoneResult(detail.result_status) ? (
+          <section className="ak-block" aria-labelledby="actual-title">
+            <h2 id="actual-title" className="h3">
+              Après la séance
+            </h2>
+            <dl className="ak-facts">
+              <div>
+                <dt>
+                  Activité
+                  {planned &&
+                  detail.actual_activity_label &&
+                  detail.actual_activity_label !== detail.planned_activity_label ? (
+                    <small>Prévue : {detail.planned_activity_label}</small>
+                  ) : null}
+                </dt>
+                <dd>{detail.actual_activity_label ?? detail.planned_activity_label}</dd>
+              </div>
+              <div>
+                <dt>
+                  Durée
+                  {planned && detail.planned_duration_minutes !== null ? (
+                    <small>Prévue : {detail.planned_duration_minutes} min</small>
+                  ) : null}
+                </dt>
+                <dd>
+                  {detail.actual_duration_minutes !== null
+                    ? `${detail.actual_duration_minutes} min`
+                    : 'Non renseignée'}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  Distance
+                  {planned && plannedDistance ? <small>Prévue : {plannedDistance}</small> : null}
+                </dt>
+                <dd>{actualDistance ?? 'Non renseignée'}</dd>
+              </div>
+              <div>
+                <dt>Ressenti</dt>
+                <dd>{detail.feeling_score !== null ? detail.feeling_score : 'Non renseigné'}</dd>
+              </div>
+            </dl>
+          </section>
         ) : null}
-        {detail.result_status && detail.result_status !== 'cancelled' ? (
+        {detail.primary_reason_label ||
+        detail.secondary_reason_labels.length > 0 ||
+        detail.reason_free_text ? (
+          <section className="ak-block" aria-labelledby="reasons-title">
+            <h2 id="reasons-title" className="h3">
+              Raisons renseignées
+            </h2>
+            {detail.primary_reason_label ? <p>Principale : {detail.primary_reason_label}</p> : null}
+            {detail.secondary_reason_labels.length > 0 ? (
+              <p>Secondaires : {detail.secondary_reason_labels.join(', ')}</p>
+            ) : null}
+            {detail.reason_free_text ? <p>Précision : {detail.reason_free_text}</p> : null}
+          </section>
+        ) : null}
+
+        {detail.adaptation_labels.length > 0 ? (
+          <section className="ak-block" aria-labelledby="adaptations-title">
+            <h2 id="adaptations-title" className="h3">
+              Adaptations renseignées
+            </h2>
+            <p>{detail.adaptation_labels.join(', ')}</p>
+            {detail.adaptation_other_text ? (
+              <p>Précision : {detail.adaptation_other_text}</p>
+            ) : null}
+          </section>
+        ) : null}
+
+        {isDoneResult(detail.result_status) ? (
           <>
             <CompanyPills
               label="Avec qui avez-vous fait cette séance ?"
@@ -1132,84 +1251,24 @@ function AccountSessionPage() {
             {companyError ? <p role="alert">{companyError}</p> : null}
           </>
         ) : null}
-
-        {detail.origin === 'planned' ? (
-          <>
-            <h2>Repères prévus</h2>
-            <dl>
-              <dt>Activité</dt>
-              <dd>{detail.planned_activity_label}</dd>
-              <dt>Date</dt>
-              <dd>
-                {detail.planned_date
-                  ? formatPlanned(detail.planned_date)
-                  : detail.planned_week_start
-                    ? formatPlannedWeek(detail.planned_week_start)
-                    : 'Non précisée'}
-              </dd>
-              <dt>Heure</dt>
-              <dd>{detail.planned_time ? hourLabel(detail.planned_time) : 'Non précisée'}</dd>
-              <dt>Durée</dt>
-              <dd>
-                {detail.planned_duration_minutes !== null
-                  ? `${detail.planned_duration_minutes} min`
-                  : 'Non précisée'}
-              </dd>
-              <dt>Distance</dt>
-              <dd>{plannedDistance ?? 'Non précisée'}</dd>
-            </dl>
-            {detail.intention_note ? <p>Intention : {detail.intention_note}</p> : null}
-          </>
+        {planned ? (
+          <p className="ak-fine">
+            Prévue :{' '}
+            {detail.planned_date
+              ? formatPlanned(detail.planned_date, detail.planned_time)
+              : detail.planned_week_start
+                ? formatPlannedWeek(detail.planned_week_start)
+                : 'sans date précise'}
+            {!isDoneResult(detail.result_status) && detail.planned_duration_minutes !== null
+              ? `, ${detail.planned_duration_minutes} min`
+              : ''}
+            {!isDoneResult(detail.result_status) && plannedDistance ? `, ${plannedDistance}` : ''}.
+            {detail.was_moved ? ' Déplacée ou replanifiée avant son résultat.' : ''}
+            {detail.intention_note ? ` Intention : ${detail.intention_note}` : ''}
+          </p>
         ) : (
-          <p>Activité spontanée, non planifiée auparavant.</p>
+          <p className="ak-fine">Activité spontanée, non planifiée auparavant.</p>
         )}
-
-        {detail.result_status !== 'cancelled' ? (
-          <section aria-labelledby="actual-title">
-            <h2 id="actual-title">Après la séance</h2>
-            <dl>
-              <dt>Activité pratiquée</dt>
-              <dd>{detail.actual_activity_label ?? detail.planned_activity_label}</dd>
-              <dt>Durée renseignée</dt>
-              <dd>
-                {detail.actual_duration_minutes !== null
-                  ? `${detail.actual_duration_minutes} min`
-                  : 'Non renseignée'}
-              </dd>
-              <dt>Distance renseignée</dt>
-              <dd>{actualDistance ?? 'Non renseignée'}</dd>
-              <dt>Ressenti</dt>
-              <dd>{detail.feeling_score !== null ? detail.feeling_score : 'Non renseigné'}</dd>
-            </dl>
-          </section>
-        ) : null}
-
-        {detail.primary_reason_label ||
-        detail.secondary_reason_labels.length > 0 ||
-        detail.reason_free_text ? (
-          <section aria-labelledby="reasons-title">
-            <h2 id="reasons-title">Raisons renseignées</h2>
-            {detail.primary_reason_label ? <p>Principale : {detail.primary_reason_label}</p> : null}
-            {detail.secondary_reason_labels.length > 0 ? (
-              <p>Secondaires : {detail.secondary_reason_labels.join(', ')}</p>
-            ) : null}
-            {detail.reason_free_text ? <p>Précision : {detail.reason_free_text}</p> : null}
-          </section>
-        ) : null}
-
-        {detail.adaptation_labels.length > 0 ? (
-          <section aria-labelledby="adaptations-title">
-            <h2 id="adaptations-title">Adaptations renseignées</h2>
-            <p>{detail.adaptation_labels.join(', ')}</p>
-            {detail.adaptation_other_text ? (
-              <p>Précision : {detail.adaptation_other_text}</p>
-            ) : null}
-          </section>
-        ) : null}
-
-        <p>
-          <Link to={origin.to}>Retour à {origin.label}</Link>
-        </p>
       </section>
     );
   }
@@ -1230,6 +1289,7 @@ function AccountSessionPage() {
         draft.feeling !== '' ||
         draft.dayConditions.length > 0));
   const allOutcomes = !answered || outcomesOpen;
+  const withReasons = draft?.status === 'completed_adapted' || draft?.status === 'cancelled';
   const planBAvailable = quickShown && !busy && !fallbackInput && !draft?.potentiallySent;
   const planBFocused = planBAvailable && planBOpen;
   const activityLabel = activities.find((a) => a.id === session.activity_type_id)?.label;
@@ -1530,9 +1590,16 @@ function AccountSessionPage() {
             </fieldset>
           ) : null}
           {/* Avant toute réponse, rien à remplir : après « Fait comme prévu », les repères sont proposés. */}
-          {detailsShown && draft.status !== 'cancelled' && draft.status !== 'moved' ? (
+          {detailsShown && draft.status !== 'moved' && isDoneResult(draft.status) ? (
             <>
-              <h2 className="h3">Quelques repères, si vous voulez</h2>
+              {draft.status === 'completed_plus' ? (
+                <div>
+                  <h2 className="h3">Qu’avez-vous fait ?</h2>
+                  <p className="ak-fine">{moreThanPlannedHint(session)}</p>
+                </div>
+              ) : (
+                <h2 className="h3">Quelques repères, si vous voulez</h2>
+              )}
               <div className="ak-pair">
                 <label>
                   Durée réelle (min)
@@ -1587,7 +1654,7 @@ function AccountSessionPage() {
               </fieldset>
             </>
           ) : null}
-          {draft.status !== 'completed_as_planned' && draft.status !== 'moved' ? (
+          {withReasons ? (
             <p>
               <label>
                 Raison principale{' '}
@@ -1614,6 +1681,7 @@ function AccountSessionPage() {
             <details
               className="more-details"
               open={
+                draft.status === 'rest_decision' ||
                 draft.dayConditions.length > 0 ||
                 draft.secondaryReasons.length > 0 ||
                 draft.reasonFreeText !== ''
@@ -1637,7 +1705,7 @@ function AccountSessionPage() {
                   </label>
                 ))}
               </fieldset>
-              {draft.status !== 'completed_as_planned' ? (
+              {withReasons ? (
                 <>
                   <fieldset className="ak-chips" disabled={locked}>
                     <legend>Raisons secondaires — maximum 2</legend>

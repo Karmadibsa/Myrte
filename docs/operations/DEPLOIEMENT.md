@@ -3,21 +3,25 @@
 > **Rien n'est en ligne.** La mise en ligne attend le feu vert explicite d'Axel. Ce guide prépare le jour J.
 > Dernière vérification : 18 décembre 2026.
 
-## 1. Trois sites Netlify, un fichier de config chacun
+## 1. Deux sites Netlify
 
-| Site                | Fichier                  | Build                                  | Publication           | Variables d'environnement |
-| ------------------- | ------------------------ | -------------------------------------- | --------------------- | ------------------------- |
-| Maquette (testeurs) | `netlify.prototype.toml` | `pnpm --filter @myrte/prototype build` | `apps/prototype/dist` | voir §2 (liste d'attente) |
-| Appli (`web`)       | `netlify.toml`           | `pnpm --filter @myrte/web build`       | `apps/web/dist`       | voir §2                   |
-| Admin chercheur     | `netlify.admin.toml`     | `pnpm --filter @myrte/admin build`     | `apps/admin/dist`     | voir §2                   |
+L'ordre des étapes et la liste des secrets sont dans [`MISE-EN-LIGNE.md`](MISE-EN-LIGNE.md).
 
-Dans Netlify, pour chaque site : _Site configuration → Build & deploy → Configuration file path_ pointe sur le bon fichier. Node 24.21.0 est fixé dans chaque fichier (`NODE_VERSION`) et dans `.nvmrc`.
+| Site            | Contenu                                       | Fichier                   | Package directory | Publication       |
+| --------------- | --------------------------------------------- | ------------------------- | ----------------- | ----------------- |
+| Site unique     | `/` vitrine, `/demo` maquette, `/app` l'appli | `netlify.toml`            | vide              | `dist-site`       |
+| Admin chercheur | `apps/admin`                                  | `apps/admin/netlify.toml` | `apps/admin`      | `apps/admin/dist` |
 
-**Maquette :** les formulaires « Bug ou idée ? » passent par Netlify Forms (`myrte-feedback`, page de détection `__forms.html`). Après le premier déploiement, vérifier dans _Forms_ que le formulaire est détecté, et régler les notifications e-mail.
+Pour les deux : _Base directory_ vide et branche de production `main`. Netlify ne lit que des fichiers nommés `netlify.toml`, d'abord dans le _Package directory_, puis à la racine ([documentation](https://docs.netlify.com/build/configure-builds/monorepos/)). Sans _Package directory_, l'admin publierait le site unique à sa place.
 
-## 2. Variables d'environnement (web, admin et maquette)
+`netlify.prototype.toml` et `netlify.admin-demo.toml` servent à publier la maquette ou l'admin de démonstration seuls. Ils ne sont pas utilisés par ces deux sites.
 
-La maquette appelle `join_waitlist` sur Supabase depuis la vitrine : elle a besoin de `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (clé publique), et sa CSP autorise `https://*.supabase.co`. Sans ces variables, la liste d'attente ne fonctionne pas.
+- **Pretty URLs** doit rester actif (réglage par défaut) : il ajoute la barre finale à `/app`. Ne jamais écrire une règle `/app` vers `/app/` : elle tourne en boucle.
+- **Formulaires :** activer la détection dans _Forms_, republier, puis vérifier que `myrte-feedback` apparaît et régler la notification par e-mail.
+
+## 2. Variables d'environnement (site unique et admin)
+
+La vitrine appelle la fonction `waitlist` de Supabase : elle a besoin de `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (clé publique), et sa CSP autorise `https://*.supabase.co`. Sans ces variables, la liste d'attente ne fonctionne pas.
 
 À saisir dans Netlify (_Environment variables_), jamais dans le dépôt :
 
@@ -28,13 +32,13 @@ La maquette appelle `join_waitlist` sur Supabase depuis la vitrine : elle a beso
 
 Sans les deux premières, l'appli affiche une page blanche (erreur `Missing VITE_SUPABASE_URL…`). C'est voulu : mieux vaut un échec visible qu'un faux fonctionnement.
 
-La CSP n'autorise que `https://*.supabase.co` en connexion. Si un domaine Supabase personnalisé est utilisé, l'ajouter à `connect-src` dans `netlify.toml` et `netlify.admin.toml`.
+La CSP n'autorise que `https://*.supabase.co` en connexion. Si un domaine Supabase personnalisé est utilisé, l'ajouter à `connect-src` dans `netlify.toml` et `apps/admin/netlify.toml`.
 
 ## 3. Supabase (projet de production, plan gratuit)
 
 **État au 21/12/2026 :** projet créé à Francfort (`eu-central-1`), offre gratuite, migrations 0001 à 0137, sans compte ni donnée. Confirmation d'e-mail active, comptes et étude fermés, purges planifiées. Restent : Resend, les adresses des sites, les fonctions serveur et les migrations suivantes.
 
-- **Pause :** l'offre gratuite met en pause un projet sans activité pendant environ une semaine. La liste d'attente, les comptes et les purges s'arrêtent alors. Vérifier l'état du projet chaque semaine jusqu'à la fin de l'étude.
+- **Pause :** l'offre gratuite met en pause un projet sans activité pendant environ une semaine. La liste d'attente, les comptes et les purges s'arrêtent alors. Ce qui est prévu pour l'éviter, et ses limites : [`MISE-EN-LIGNE.md`](MISE-EN-LIGNE.md).
 - **E-mails en français :** l'offre gratuite refuse nos modèles tant que le SMTP de Resend n'est pas branché. Brancher Resend d'abord, puis envoyer les modèles.
 - **`supabase config push` :** ne jamais la lancer avec un `supabase/config.toml` sans le bloc `[remotes.production]`. L'ancien fichier désactivait la double authentification de l'admin et envoyait les adresses `localhost`. Avec le bloc, la CLI prend les valeurs de production. Toujours lancer `supabase config diff --project-ref <ref>` avant : la première ligne doit citer `[remotes.production]`, et aucune adresse `localhost` ne doit apparaître. Ne jamais utiliser `--yes`, ni viser un autre projet du compte.
 - **Liste d'attente avant les comptes :** fermer la création de comptes ne bloque pas l'inscription à la liste (test pgTAP 0117). Seul l'e-mail « c'est ouvert » est refusé tant que les comptes sont fermés, et c'est voulu.
@@ -45,7 +49,7 @@ La CSP n'autorise que `https://*.supabase.co` en connexion. Si un domaine Supaba
 4. Authentication → URL Configuration : mettre `Site URL` sur l'adresse Netlify de l'appli, et dans `Redirect URLs` les adresses `web` et `admin` (pas de joker `**` large). Ces valeurs figurent aussi dans le bloc `[remotes.production]` de `supabase/config.toml` : corriger les deux ensemble si le domaine change.
 5. Authentication : confirmation d'e-mail **obligatoire** (décision d'Axel du 21/12/2026 ; la liste d'attente, elle, reste en inscription directe), MFA obligatoire pour le compte chercheur, inscriptions ouvertes seulement pendant la fenêtre d'étude.
    6 bis. Compteurs d'installation (migration 0135) : `supabase functions deploy install-event`, puis `supabase secrets set INSTALL_EVENT_ALLOWED_ORIGINS=https://<site-web>` (à défaut, les origines de `WAITLIST_ALLOWED_ORIGINS` sont reprises). Sans ce secret, rien n'est compté, sans erreur visible.
-6. Liste d'attente de la vitrine (PR #63) : `supabase functions deploy waitlist`, puis `supabase secrets set WAITLIST_ALLOWED_ORIGINS=https://<site-maquette>` (les origines de la vitrine **et celle de l'app web**, car la page `/liste-attente/quitter` appelle la même fonction depuis l'app ; séparées par des virgules, sans joker). La CSP de la maquette (`connect-src https://*.supabase.co`, sans chemin) couvre déjà l'appel vers `/functions/v1/...`. Tester depuis le site déployé un envoi réel **et une désinscription par le lien** : si la fonction ne répond pas, l'inscription bascule sans bruit sur Netlify Forms (États-Unis) et la désinscription échoue.
+6. Liste d'attente de la vitrine (PR #63) : `supabase functions deploy waitlist`, puis `supabase secrets set WAITLIST_ALLOWED_ORIGINS=https://<site>` (une seule origine sur le site unique : la vitrine et la page `/app/liste-attente/quitter` partagent la même ; sans barre finale ni joker). Ces deux fonctions ont `verify_jwt = false` dans `config.toml`, car la clé publique n'est pas un JWT. La CSP de la maquette (`connect-src https://*.supabase.co`, sans chemin) couvre déjà l'appel vers `/functions/v1/...`. Tester depuis le site déployé un envoi réel **et une désinscription par le lien** : si la fonction ne répond pas, l'inscription bascule sans bruit sur Netlify Forms (États-Unis) et la désinscription échoue.
 7. Fonction `send-notifications` : `supabase functions deploy send-notifications --no-verify-jwt`, puis secrets : `supabase secrets set VAPID_SUBJECT=… VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… NOTIFICATION_WORKER_SECRET=…` (voir `docs/operations/NOTIFICATION-WORKER.md`). `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont fournis par Supabase.
    7 bis. Fonction `send-emails` : `supabase functions deploy send-emails --no-verify-jwt`, secrets dans `docs/operations/AUTH-EMAIL-SECURITY.md`. Sur le site unique, `APP_BASE_URL` se termine par `/app` (`https://<site>/app`), sinon les liens d'invitation et de désinscription mènent à la vitrine.
    7 ter. Fonction `purge-orphan-photos` : `supabase functions deploy purge-orphan-photos --no-verify-jwt`, à appeler une fois par jour en POST avec l'en-tête `x-myrte-worker-secret`. Elle efface les fichiers photo abandonnés et, en rattrapage, ceux des comptes supprimés.
@@ -66,7 +70,7 @@ La CSP n'autorise que `https://*.supabase.co` en connexion. Si un domaine Supaba
 
 ## 4 bis. Mise en ligne de l'admin chercheur (`apps/admin`)
 
-L'admin est un site Netlify **séparé** (fichier `netlify.admin.toml`), avec ses propres variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (jamais `service_role`). Il n'a pas de clé VAPID.
+L'admin est un site Netlify **séparé** (fichier `apps/admin/netlify.toml`), avec ses propres variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` (jamais `service_role`). Il n'a pas de clé VAPID.
 
 Premier compte chercheur, une fois le projet Supabase de production prêt :
 
@@ -82,7 +86,7 @@ Premier compte chercheur, une fois le projet Supabase de production prêt :
 
 ## 4 ter. Smoke check après déploiement et retour arrière
 
-Smoke check à faire sur chaque site après la première mise en ligne. Les contrôles d'en-têtes sont automatisés : `node scripts/smoke-check.mjs https://<site> [--sw]` (lecture seule, affiche `SMOKE_CHECK_PASS` ou la liste des échecs ; `--sw` pour la maquette et l'appli qui publient `/sw.js`). Le reste se fait à la main, une ligne par contrôle avec la preuve :
+Smoke check à faire sur chaque site après la première mise en ligne. Les contrôles d'en-têtes sont automatisés : `node scripts/smoke-check.mjs https://<site> [--sw] [--app]` (lecture seule, affiche `SMOKE_CHECK_PASS` ou la liste des échecs ; `--sw --app` pour le site unique, rien pour l'admin). Le reste se fait à la main, une ligne par contrôle avec la preuve :
 
 | Contrôle                             | Preuve attendue                                                              |
 | ------------------------------------ | ---------------------------------------------------------------------------- |

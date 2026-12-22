@@ -425,6 +425,14 @@
   }
 }
 
+/* Six réponses tiennent au-dessus de la barre du téléphone (cibles de 52 px). */
+@media (max-width: 599px) {
+  #main-content .ak-outcomes > .ak-choice {
+    min-height: 52px;
+    padding-block: 5px;
+  }
+}
+
 #main-content .ak-choice > input {
   position: absolute;
   inset: 0;
@@ -805,6 +813,7 @@
   --flow-indigo: #8a94e8;
   --flow-amber: #d98a0b;
   --flow-coral: #e0594d;
+  --flow-slate: #5d6885;
   --flow-neutral: #8b8ba3;
 }
 
@@ -825,6 +834,9 @@
 }
 .ak-page .tone-coral {
   --flow: var(--flow-coral);
+}
+.ak-page .tone-slate {
+  --flow: var(--flow-slate);
 }
 .ak-page .tone-neutral {
   --flow: var(--flow-neutral);
@@ -1169,4 +1181,37 @@
 /* Tant que l'écran n'a pas de titre, il se charge : le pied de page attend sous l'écran. */
 #main-content:not(:has(h1)) {
   min-height: 100dvh;
+}
+
+/* ---------- Séance passée : le prévu sous le nom de chaque repère ---------- */
+#main-content .ak-facts > div {
+  align-content: start;
+}
+
+.ak-facts dt small {
+  display: block;
+}
+
+/* ---------- Rappel des notifications ---------- */
+#main-content .ak-nudge {
+  gap: 4px;
+}
+
+#main-content .ak-nudge > :is(p, details) {
+  margin: 0;
+}
+
+/* ---------- Mouvement : ce qui s'ajoute après un geste arrive, il ne surgit pas ---------- */
+.ak-session .ak-form > :nth-child(n + 2) {
+  animation: m-rise-small var(--m-dur-base) var(--m-ease-out) backwards;
+}
+
+.ak-weeks > section,
+.ak-stack > .ak-list > li:nth-child(n + 6) {
+  animation: m-fade-in var(--m-dur-base) var(--m-ease-standard) backwards;
+}
+
+/* Au doigt, une ligne touchée répond avant même que l'écran suivant arrive. */
+#main-content a.ak-row:active {
+  background: var(--dim);
 }

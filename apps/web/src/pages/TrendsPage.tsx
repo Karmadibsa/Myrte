@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
 import {

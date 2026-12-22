@@ -1,3 +1,5 @@
+import { sessionResultSchema, type SessionResult } from '@myrte/domain';
+
 /** Defensive envelope for the read-only get_my_session_detail RETURNS TABLE RPC. */
 export type SessionDetail = {
   session_id: string;
@@ -5,8 +7,7 @@ export type SessionDetail = {
   planned_activity_label: string;
   actual_activity_label: string | null;
   origin: 'planned' | 'spontaneous';
-  result_status:
-    'completed_as_planned' | 'completed_adapted' | 'completed_spontaneous' | 'cancelled';
+  result_status: SessionResult;
   display_date: string;
   planned_date: string | null;
   planned_time: string | null;
@@ -27,12 +28,7 @@ export type SessionDetail = {
   company: 'solo' | 'duo' | 'group' | null;
 };
 
-const statuses = [
-  'completed_as_planned',
-  'completed_adapted',
-  'completed_spontaneous',
-  'cancelled',
-] as const;
+const statuses = sessionResultSchema.options;
 
 const nullableText = (x: unknown): x is string | null => x === null || typeof x === 'string';
 const nullableNumber = (x: unknown): x is number | null =>

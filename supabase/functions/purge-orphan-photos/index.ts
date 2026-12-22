@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
+import { serverKey } from '../_shared/server-key.ts';
 
 // Worker serveur à serveur (migration 0129) : supprime du stockage les photos de
 // posts téléversées mais jamais rattachées (abandon, remplacement). Le stockage
@@ -7,7 +8,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
 // À planifier une fois par jour avec l'en-tête x-myrte-worker-secret.
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const serviceRoleKey = serverKey();
 const workerSecret = Deno.env.get('NOTIFICATION_WORKER_SECRET') ?? '';
 
 const supabase = createClient(supabaseUrl, serviceRoleKey, {

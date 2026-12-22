@@ -1,5 +1,5 @@
 import { LoadingState } from '@myrte/ui';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findOwnWeeklyReviewReceipt, getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
 import type { SubmitWeeklyReviewInput } from '@myrte/domain';

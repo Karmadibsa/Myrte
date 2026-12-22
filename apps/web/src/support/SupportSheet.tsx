@@ -1,7 +1,7 @@
 import { createSupportRequest, getCircleRelationships } from '@myrte/database';
 import { LoadingState, Sheet } from '@myrte/ui';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { supabase } from '../lib/supabase';
 import { usePrivateRead } from '../lib/usePrivateRead';
 import { publicErrorMessage } from '../lib/user-errors';

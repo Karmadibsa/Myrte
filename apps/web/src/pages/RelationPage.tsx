@@ -1,6 +1,7 @@
 import { LoadingState, useUndo } from '@myrte/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
+import { Link } from '../app/Link';
 import {
   blockUser,
   clearPersonSharingOverride,

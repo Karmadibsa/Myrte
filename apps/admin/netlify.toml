@@ -1,5 +1,7 @@
+# Admin chercheur : site Netlify séparé, avec « Package directory » = apps/admin et « Base directory » vide.
+# Les chemins restent relatifs à la racine du dépôt.
 [build]
-command = "pnpm --filter @myrte/admin build"
+command = "pnpm install --frozen-lockfile && pnpm --filter @myrte/admin build"
 publish = "apps/admin/dist"
 
 [build.environment]

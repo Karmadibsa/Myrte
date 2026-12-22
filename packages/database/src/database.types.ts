@@ -1345,9 +1345,11 @@ export type Database = {
           cancelled_count: number;
           completed_adapted_count: number;
           completed_as_planned_count: number;
+          completed_plus_count: number;
           participant_code: string;
           planned_count: number;
           rescheduled_events_count: number;
+          rest_decision_count: number;
           spontaneous_count: number;
           weekly_review_completed: boolean;
         }[];

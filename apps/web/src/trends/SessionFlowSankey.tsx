@@ -59,7 +59,7 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
   const sparse = !!layout && layout.hasData && layout.totalSessions < SPARSE_THRESHOLD;
   const steps = layout ? layout.nodes.filter((node) => node.column === 1) : [];
   // Ce qui est encore à venir ne compte pas contre la personne.
-  const settled = summary ? summary.completed_total + summary.cancelled : 0;
+  const settled = summary ? summary.completed_total + summary.rest + summary.cancelled : 0;
 
   return (
     <section className="sk-card" aria-labelledby="sankey-flow-title">
@@ -98,6 +98,7 @@ export function SessionFlowSankey({ onFilter }: { onFilter?: (filter: SankeyFilt
           <b className="num">{summary.completed_total}</b>
           <span>
             {plural(summary.completed_total, 'séance faite', 'séances faites').replace(/^\d+ /, '')}
+            {summary.rest > 0 ? `, ${plural(summary.rest, 'repos choisi', 'repos choisis')}` : ''}
             {summary.cancelled > 0
               ? `, ${plural(summary.cancelled, 'annulée', 'annulées')}`
               : ''}{' '}

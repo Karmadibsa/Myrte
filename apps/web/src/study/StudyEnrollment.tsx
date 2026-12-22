@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { CalendarCheckIcon, LockIcon } from '@myrte/ui';
 import { joinStudy } from '@myrte/database';
 import { APP_VERSION } from '../lib/app-version';

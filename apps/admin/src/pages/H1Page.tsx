@@ -31,7 +31,9 @@ type WeekRow = {
   participant_code: string;
   planned_count: number;
   completed_as_planned_count: number;
+  completed_plus_count: number;
   completed_adapted_count: number;
+  rest_decision_count: number;
   cancelled_count: number;
   spontaneous_count: number;
   rescheduled_events_count: number;
@@ -230,8 +232,8 @@ function weekSegments(row: WeekRow) {
   return [
     {
       key: 'planned',
-      label: 'Comme prévu',
-      value: row.completed_as_planned_count,
+      label: 'Comme prévu ou plus',
+      value: row.completed_as_planned_count + row.completed_plus_count,
       tone: 'done' as const,
     },
     {
@@ -240,6 +242,7 @@ function weekSegments(row: WeekRow) {
       value: row.completed_adapted_count,
       tone: 'adapted' as const,
     },
+    { key: 'rest', label: 'Repos choisi', value: row.rest_decision_count, tone: 'rest' as const },
     { key: 'cancelled', label: 'Annulées', value: row.cancelled_count, tone: 'cancelled' as const },
   ];
 }
@@ -309,10 +312,13 @@ function H1Week() {
         <>
           <ul className="legend">
             <li>
-              <span className="dot tone-done" aria-hidden="true" /> Comme prévu
+              <span className="dot tone-done" aria-hidden="true" /> Comme prévu ou plus
             </li>
             <li>
               <span className="dot tone-adapted" aria-hidden="true" /> Adaptées
+            </li>
+            <li>
+              <span className="dot tone-rest" aria-hidden="true" /> Repos choisi
             </li>
             <li>
               <span className="dot tone-cancelled" aria-hidden="true" /> Annulées
@@ -333,7 +339,13 @@ function H1Week() {
                     Comme prévu
                   </th>
                   <th scope="col" className="num wide-only">
+                    Fait plus
+                  </th>
+                  <th scope="col" className="num wide-only">
                     Adaptées
+                  </th>
+                  <th scope="col" className="num wide-only">
+                    Repos
                   </th>
                   <th scope="col" className="num wide-only">
                     Annulées
@@ -363,7 +375,9 @@ function H1Week() {
                     </td>
                     <td className="num">{row.planned_count}</td>
                     <td className="num wide-only">{row.completed_as_planned_count}</td>
+                    <td className="num wide-only">{row.completed_plus_count}</td>
                     <td className="num wide-only">{row.completed_adapted_count}</td>
+                    <td className="num wide-only">{row.rest_decision_count}</td>
                     <td className="num wide-only">{row.cancelled_count}</td>
                     <td className="num wide-only">{row.rescheduled_events_count}</td>
                     <td className="num wide-only">{row.spontaneous_count}</td>

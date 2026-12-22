@@ -1,8 +1,45 @@
-# Backup / restauration — gate pré-production Myrte
+# Sauvegarde et restauration de Myrte
 
-Ce document décrit **ce qu'il faut prouver**, pas une sauvegarde déjà validée.
+L'offre gratuite de Supabase ne fournit **aucune sauvegarde**. Myrte a donc la sienne, chiffrée, lancée à la main.
 
-Tant qu'un environnement réel n'a pas été sauvegardé puis restauré avec succès, la capacité de restauration reste **NON VALIDÉE**.
+> **État au 22/12/2026.** Répétition complète réussie en local sur données synthétiques (voir « Preuve du 22/12/2026 »). La même répétition sur un vrai projet Supabase jetable reste à faire avant le premier participant.
+
+## Sauvegarder
+
+Sur le PC d'Axel, Docker démarré et projet Supabase lié : double-cliquer sur `scripts\sauvegarder-production.bat`. Lecture seule sur la base.
+
+- Le fichier va dans `Myrte-sauvegardes`, dans le dossier personnel, hors du dépôt. Il est chiffré (AES-256-GCM) et rien n'est écrit en clair.
+- La **phrase secrète** (12 caractères au moins) se garde dans un gestionnaire de mots de passe, **jamais sur le même ordinateur** que les copies. Perdue, elle rend les sauvegardes illisibles. Toujours utiliser la même.
+- Les fichiers de plus de 30 jours sont supprimés à chaque sauvegarde. **Si les sauvegardes s'arrêtent, rien ne les supprime plus** : 31 jours après la dernière, lancer `node scripts/backup-prod.mjs purge --dir <dossier>`, sans quoi la durée promise aux participants n'est plus tenue.
+- **Rythme conseillé :** une fois par semaine pendant la liste d'attente, chaque jour pendant la collecte, et avant toute migration. L'offre Pro de Supabase le fait seule, chaque jour, avec 7 jours d'historique.
+
+**Contenu :** comptes, double authentification, données de l'app et de l'étude. **Absents :** les fichiers photo (l'app affiche alors une photo manquante), les connexions ouvertes (chacun se reconnecte), les secrets.
+
+## Restaurer après un incident
+
+Toujours vers un **nouveau projet**, jamais par-dessus le projet actif. Avec le feu vert d'Axel.
+
+1. Créer un projet à Francfort, puis `supabase db push` avec les migrations du jour de la sauvegarde. Les migrations recréent les règles d'accès, le stockage et les tâches planifiées, qu'une sauvegarde de données ne contient pas.
+2. `node scripts/backup-prod.mjs open <fichier> | psql "<connexion du nouveau projet>" --single-transaction -v ON_ERROR_STOP=1`. Une erreur annule tout.
+3. **Rejouer les suppressions** demandées depuis la sauvegarde (comptes supprimés, retraits de l'étude), sinon ces données reviendraient.
+4. Refaire les réglages d'authentification et les secrets ([`MISE-EN-LIGNE.md`](MISE-EN-LIGNE.md)), en dernier ceux du coffre : sans eux, aucun e-mail ne peut partir par erreur.
+5. Changer l'adresse et la clé dans Netlify, republier, contrôler, puis seulement supprimer l'ancien projet.
+
+**Retour arrière d'une migration :** écrire la migration inverse avant d'appliquer. Si elle ne suffit pas, restaurer comme ci-dessus.
+
+## Répéter la restauration
+
+`node scripts/restore-drill.mjs --reset-local` : empreinte de chaque table, sauvegarde chiffrée, base locale reconstruite à vide, restauration, comparaison, tests pgTAP. La base locale est effacée.
+
+## Preuve du 22/12/2026
+
+Base locale synthétique, migrations 0001 à 0140, PostgreSQL 17 : `RESTORE_DRILL_PASS`. 79 tables et 35 087 lignes identiques, 140 fichiers et 1 437 tests pgTAP réussis **sur la base restaurée**, restauration en 1 seconde.
+
+**Objectifs proposés, à valider par Axel :** perdre au plus un jour de données pendant la collecte (une semaine avant), et reprendre en moins d'une journée.
+
+---
+
+# Règles d'une preuve valable
 
 ## Périmètre
 
@@ -12,9 +49,7 @@ Tant qu'un environnement réel n'a pas été sauvegardé puis restauré avec suc
 - schéma `auth` et comptes synthétiques nécessaires au test ;
 - fonctions / configuration serveur nécessaires au fonctionnement ;
 - secrets gérés hors base ;
-- éventuel Storage si Myrte en utilise un jour.
-
-Le MVP actuel ne doit pas introduire un stockage de fichiers utilisateurs simplement pour satisfaire cette procédure.
+- photos du bucket privé `post-photos` (non sauvegardées, voir plus haut).
 
 ## Principes
 
@@ -111,10 +146,3 @@ Rejouer un test de restauration après :
 - modification substantielle du schéma ou des extensions ;
 - changement de stratégie Auth/Storage ;
 - incident ayant remis en cause la fiabilité des sauvegardes.
-
-## Statut actuel
-
-À la date du `2026-11-27` :
-
-- **Smoke test de restauration locale isolée (`PASS`) :** exécuté via `pg_dump` sur la base locale synthétique puis restauration dans une base isolée `myrte_restore_verify` et vérification par `node scripts/verify-local-restore.mjs` (commit `0f5b468`) → verdict `RESTORE_SMOKE_PASS` (`db_isolated: true`, `auth_fixture_count: 8`, `profile_fixture_count: 7`, `session_count: 12`, `weekly_review_count: 1`, `foreign_key_count: 65`, `rls_and_core_rpc_present: true`), base temporaire et dump supprimés après contrôle ;
-- **Gate #10 pré-production / production (`OUVERTE` avant `J0`) :** le test complet de sauvegarde/restauration (incluant exécution `pgTAP` post-restauration) reste à rejouer sur le projet Supabase de production réel (créé à Francfort le 21/12/2026) avant l’ouverture `J0`.

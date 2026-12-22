@@ -138,4 +138,36 @@ describe('per-session result draft', () => {
       }),
     ).toThrow('moved_session_uses_reschedule_route');
   });
+
+  it('« Repos choisi » n’envoie que la réponse et les conditions du jour, même après une autre saisie', () => {
+    const input = toSessionResultInput({
+      ...initialSessionResultFormDraft(sessionId, updatedAt),
+      status: 'rest_decision',
+      actualDuration: '31',
+      feeling: '3',
+      primaryReason: String(reasonId),
+      secondaryReasons: [9],
+      reasonFreeText: 'mollet',
+      dayConditions: ['fatigue'],
+    });
+    expect(JSON.parse(JSON.stringify(input))).toEqual({
+      sessionId,
+      expectedUpdatedAt: updatedAt,
+      clientRequestId: input.clientRequestId,
+      resultStatus: 'rest_decision',
+      secondaryReasonIds: [],
+      dayConditions: ['fatigue'],
+    });
+  });
+
+  it('« J’ai fait plus » garde les mesures, jamais une raison', () => {
+    const input = toSessionResultInput({
+      ...initialSessionResultFormDraft(sessionId, updatedAt),
+      status: 'completed_plus',
+      actualDistance: '8000',
+      primaryReason: String(reasonId),
+    });
+    expect(input).toMatchObject({ resultStatus: 'completed_plus', actualDistanceMeters: 8000 });
+    expect(input.primaryReasonId).toBeUndefined();
+  });
 });

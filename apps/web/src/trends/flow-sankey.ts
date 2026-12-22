@@ -1,7 +1,7 @@
 import type { SessionFlowSummary } from '@myrte/database';
 
 /** Mêmes couleurs que les barres par semaine : vert fait, ambre adapté, corail annulé. */
-export type FlowTone = 'plum' | 'mint' | 'sky' | 'indigo' | 'amber' | 'coral' | 'neutral';
+export type FlowTone = 'plum' | 'mint' | 'sky' | 'indigo' | 'amber' | 'coral' | 'slate' | 'neutral';
 
 export interface FlowNode {
   id: string;
@@ -44,6 +44,9 @@ const PAD = 12;
 /** Écart entre deux étapes : la place d'une ligne d'étiquette, même pour une seule séance. */
 const NODE_GAP = 20;
 
+/** Hauteur minimale d'une zone de toucher, dans l'unité du dessin (échelle 1 sur téléphone). */
+const HIT = 46;
+
 type Item = { id: string; label: string; count: number; tone: FlowTone };
 
 function layoutColumn(
@@ -73,12 +76,12 @@ export function buildSessionFlowSankey(
   summary: SessionFlowSummary,
   narrow = false,
 ): FlowSankeyLayout {
-  const { width, height, colX } = SIZES[narrow ? 'narrow' : 'wide'];
+  const { width, height: baseHeight, colX } = SIZES[narrow ? 'narrow' : 'wide'];
   const totalSessions = summary.planned_total + summary.spontaneous_total;
   if (totalSessions <= 0) {
     return {
       width,
-      height,
+      height: baseHeight,
       totalSessions: 0,
       nodes: [],
       links: [],
@@ -93,10 +96,12 @@ export function buildSessionFlowSankey(
 
   const items1: Item[] = [
     { id: 'mid_as_planned', label: 'Comme prévu', count: summary.as_planned, tone: 'mint' },
+    { id: 'mid_plus', label: 'Fait plus', count: summary.plus, tone: 'mint' },
     { id: 'mid_plan_b', label: 'Plan B activé', count: summary.plan_b, tone: 'plum' },
     { id: 'mid_adapted', label: 'Adaptées', count: summary.adapted, tone: 'amber' },
     { id: 'mid_rescheduled', label: 'Déplacées', count: summary.rescheduled, tone: 'indigo' },
     { id: 'mid_pending', label: 'En attente', count: summary.pending, tone: 'neutral' },
+    { id: 'mid_rest', label: 'Repos choisi', count: summary.rest, tone: 'slate' },
     { id: 'mid_cancelled', label: 'Annulées', count: summary.cancelled, tone: 'coral' },
     {
       id: 'mid_spontaneous',
@@ -115,10 +120,13 @@ export function buildSessionFlowSankey(
       count: inProgressCount,
       tone: 'neutral',
     },
+    { id: 'out_rest', label: 'Repos choisi', count: summary.rest, tone: 'slate' },
     { id: 'out_cancelled', label: 'Annulées', count: summary.cancelled, tone: 'coral' },
   ];
 
   const columns = [items0, items1, items2].map((items) => items.filter((i) => i.count > 0));
+  // Beaucoup d'étapes : le schéma s'allonge pour que chacune garde sa zone de toucher.
+  const height = Math.max(baseHeight, HIT * Math.max(...columns.map((items) => items.length)));
   // Une seule échelle pour tout le schéma : l'épaisseur se compare d'une colonne à l'autre.
   const scale = Math.min(
     ...columns.map(
@@ -137,10 +145,12 @@ export function buildSessionFlowSankey(
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const rawEdges: Array<{ from: string; to: string; count: number; tone: FlowTone }> = [
     { from: 'src_planned', to: 'mid_as_planned', count: summary.as_planned, tone: 'mint' },
+    { from: 'src_planned', to: 'mid_plus', count: summary.plus, tone: 'mint' },
     { from: 'src_planned', to: 'mid_plan_b', count: summary.plan_b, tone: 'plum' },
     { from: 'src_planned', to: 'mid_adapted', count: summary.adapted, tone: 'amber' },
     { from: 'src_planned', to: 'mid_rescheduled', count: summary.rescheduled, tone: 'indigo' },
     { from: 'src_planned', to: 'mid_pending', count: summary.pending, tone: 'neutral' },
+    { from: 'src_planned', to: 'mid_rest', count: summary.rest, tone: 'slate' },
     { from: 'src_planned', to: 'mid_cancelled', count: summary.cancelled, tone: 'coral' },
     {
       from: 'src_spontaneous',
@@ -149,11 +159,13 @@ export function buildSessionFlowSankey(
       tone: 'sky',
     },
     { from: 'mid_as_planned', to: 'out_completed', count: summary.as_planned, tone: 'mint' },
+    { from: 'mid_plus', to: 'out_completed', count: summary.plus, tone: 'mint' },
     { from: 'mid_plan_b', to: 'out_completed', count: summary.plan_b, tone: 'plum' },
     { from: 'mid_adapted', to: 'out_completed', count: summary.adapted, tone: 'amber' },
     { from: 'mid_spontaneous', to: 'out_completed', count: summary.spontaneous_total, tone: 'sky' },
     { from: 'mid_rescheduled', to: 'out_in_progress', count: summary.rescheduled, tone: 'indigo' },
     { from: 'mid_pending', to: 'out_in_progress', count: summary.pending, tone: 'neutral' },
+    { from: 'mid_rest', to: 'out_rest', count: summary.rest, tone: 'slate' },
     { from: 'mid_cancelled', to: 'out_cancelled', count: summary.cancelled, tone: 'coral' },
   ];
 
@@ -191,9 +203,6 @@ export function buildSessionFlowSankey(
     hasData: true,
   };
 }
-
-/** Hauteur minimale d'une zone de toucher, dans l'unité du dessin (échelle 1 sur téléphone). */
-const HIT = 46;
 
 /**
  * Zones de toucher des étapes : au moins 44 px de haut, sans chevauchement dans une colonne,
