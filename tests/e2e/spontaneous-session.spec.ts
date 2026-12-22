@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { settle } from './settle';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 const email = 'ptest05@myrte.local';
@@ -81,9 +82,14 @@ test.describe('spontaneous activity', () => {
     await expect(page.getByLabel('Distance réelle (m)')).toHaveValue('');
     await page.getByRole('button', { name: '25 m' }).click();
     await expect(page.getByLabel('Distance réelle (m)')).toHaveValue('1025');
+    // Le brouillon s'enregistre après la dernière saisie, et son message arrive en fondu.
+    await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toBeVisible();
+    await settle(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
     await expect(page).toHaveURL(/\/seances\/[0-9a-f-]+$/i);
-    await expect(page.locator('section[aria-labelledby="actual-title"]')).toContainText(/1\s025 m/);
+    await expect(page.locator('section[aria-labelledby="actual-title"]')).toContainText(
+      /1\s025\sm/,
+    );
   });
 });
