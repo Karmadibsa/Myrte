@@ -60,5 +60,6 @@
 - [x] Texte du consentement `body-metrics-v1` validé par Axel (19/12/2026) et écran d'activation présent dans `apps/web`.
 - [x] Liste d'attente (`TR-09`) ajoutée au §1 et au §3, notice affichée sous le formulaire de la vitrine (résumé et version complète).
 - [ ] Archiver le DPA de Resend, déjà signé par Resend et téléchargeable depuis le compte, avant le premier envoi.
-- [ ] Vérifier en production que les trois purges sont planifiées : `select jobname from cron.job` montre `myrte-purge-waitlist`, `myrte-purge-study-withdrawals` et `myrte-purge-email-outbox`.
-- [ ] Coder ou planifier à la main la suppression après 12 mois d'inactivité et la suppression des données d'étude à l'échéance (voir la note du registre).
+- [ ] Vérifier en production que les cinq tâches sont planifiées : `select jobname from cron.job` montre `myrte-purge-waitlist`, `myrte-purge-study-withdrawals`, `myrte-purge-email-outbox`, `myrte-inactive-accounts` et `myrte-purge-expired-study`.
+- [x] Suppression automatique des comptes inactifs depuis 12 mois, avec avertissement, et des données d'étude à l'échéance (migration 0142, tests pgTAP, voir la note du registre).
+- [ ] Renseigner la date de soutenance dans `private.study_settings.defense_on` dès qu'elle est connue, et effacer à l'échéance les exports de recherche téléchargés.

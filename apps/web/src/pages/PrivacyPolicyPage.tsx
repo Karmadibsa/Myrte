@@ -16,10 +16,12 @@ export function PrivacyPolicyPage() {
       <h2>2. Données collectées, finalités, bases légales et durées</h2>
       <ul>
         <li>
-          <strong>Compte et authentification :</strong> adresse e-mail et identifiants techniques de
-          session. Base légale : exécution du service demandé (RGPD art. 6.1.b). Conservation :
-          durée de vie du compte, puis suppression à la clôture en 1 clic ou après 12 mois
-          d’inactivité totale.
+          <strong>Compte et authentification :</strong> adresse e-mail, identifiants techniques de
+          session et jour de votre dernière activité (un seul jour, sans historique). Base légale :
+          exécution du service demandé (RGPD art. 6.1.b). Conservation : durée de vie du compte,
+          puis suppression à la clôture en 1 clic ou après 12 mois d’inactivité totale. Dans ce
+          dernier cas, un e-mail vous prévient au moins 30 jours avant ; ouvrir Myrte et vous
+          connecter suffit à garder votre compte.
         </li>
         <li>
           <strong>Organisation et suivi d’activité physique :</strong> objectifs, semaine-type,
@@ -74,7 +76,10 @@ export function PrivacyPolicyPage() {
           code, sans vos phrases libres ni l’intitulé de vos objectifs ; sans choix de votre part,
           elles sont supprimées au bout de 30 jours. Conservation : suppression des données
           pseudonymisées de l’étude au plus tard à la première des deux échéances suivantes — 6 mois
-          après la soutenance prévue en septembre 2027, ou 12 mois après la fin de la collecte.
+          après la soutenance prévue en septembre 2027, ou 12 mois après la fin de la collecte. Si
+          votre compte est supprimé pour inactivité avant cette date, vos réponses restent sous leur
+          code, sans vos phrases libres ni l’intitulé de vos objectifs ; si vous supprimez vous-même
+          votre compte, elles sont supprimées avec lui.
         </li>
       </ul>
 
@@ -87,12 +92,13 @@ export function PrivacyPolicyPage() {
         <strong>Supabase Pte. Ltd.</strong> (base de données PostgreSQL isolée par Row Level
         Security et authentification ; base hébergée dans l’Union européenne, à Francfort, encadrée
         par le DPA art. 28). L’envoi de tous les e-mails (confirmation d’adresse, mot de passe
-        oublié, invitation, point d’étape de l’étude, ouverture des inscriptions, retours) passe par{' '}
-        <strong>Resend</strong> (Plus Five Five, Inc.), qui conserve aux États-Unis l’adresse, le
-        contenu et la trace d’envoi pendant 30 jours, sous Clauses Contractuelles Types. Les
-        adresses et le contenu de ces e-mails sont effacés de notre propre file dès l’envoi. La base
-        Supabase reste dans la région européenne choisie ; des journaux techniques, ou un accès du
-        support à notre demande, peuvent être traités hors de cette région, sous les mêmes clauses.
+        oublié, invitation, point d’étape de l’étude, ouverture des inscriptions, avertissement
+        avant la suppression d’un compte inactif, retours) passe par <strong>Resend</strong> (Plus
+        Five Five, Inc.), qui conserve aux États-Unis l’adresse, le contenu et la trace d’envoi
+        pendant 30 jours, sous Clauses Contractuelles Types. Les adresses et le contenu de ces
+        e-mails sont effacés de notre propre file dès l’envoi. La base Supabase reste dans la région
+        européenne choisie ; des journaux techniques, ou un accès du support à notre demande,
+        peuvent être traités hors de cette région, sous les mêmes clauses.
       </p>
 
       <h2>4. Stockage local et traceurs</h2>
