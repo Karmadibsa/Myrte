@@ -61,9 +61,9 @@ jobs:
         env:
           VITE_SUPABASE_URL: http://127.0.0.1:54321
           VITE_SUPABASE_PUBLISHABLE_KEY: cle-fictive-pour-la-mesure
-      # Mesuré à 260 Ko le 21/12/2026. Objectif du CDC §11.5 : 150 Ko. Ce plafond ne doit que baisser.
-      - name: Poids du premier chargement de l'appli (plafond 270 Ko gzippés)
-        run: node scripts/check-bundle-budget.mjs apps/web/dist 270
+      # Mesuré à 220 Ko le 21/12/2026, dont 193 Ko de JavaScript. Objectif du CDC §11.5 : 150 Ko de JavaScript. Ce plafond ne doit que baisser.
+      - name: Poids du premier chargement de l'appli (plafond 230 Ko gzippés)
+        run: node scripts/check-bundle-budget.mjs apps/web/dist 230
 
   database:
     needs: detect-lockfile

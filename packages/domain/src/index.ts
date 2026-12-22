@@ -1,6 +1,7 @@
 export * from './session';
 
 export * from './auth';
+export * from './sign-in-check';
 export * from './session-inputs';
 export * from './onboarding';
 export * from './errors';
