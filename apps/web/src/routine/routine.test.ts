@@ -49,7 +49,7 @@ describe('semaine-type', () => {
     expect(slotWhen(slot)).toBe('Mercredi, après le travail');
     expect(slotWhen({ weekday: 6, moment: null, fixed_time: '19:00' })).toBe('Samedi, 19 h');
     expect(slotWhen({ weekday: null, moment: null, fixed_time: null })).toBe('Jour libre');
-    expect(slotMeasures(slot)).toBe('45 min · 7,5 km');
+    expect(slotMeasures(slot)).toBe('45 min · 7,5\u00a0km');
   });
 
   it('refuse une réponse mal formée au lieu de montrer une semaine vide', () => {

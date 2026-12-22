@@ -28,7 +28,7 @@ const done: DoneSession = {
 describe('mettre à jour la semaine-type après « J’ai fait plus »', () => {
   it('propose seulement la mesure dépassée et garde le reste du créneau', () => {
     const keep = keepMoreOf(routine(slot()), done)!;
-    expect(keep.label).toBe('8 km');
+    expect(keep.label).toBe('8\u00a0km');
     expect(keep.habit).toBe('Course du mardi');
     expect(keep.next).toEqual(slot({ planned_distance_meters: 8000 }));
   });
