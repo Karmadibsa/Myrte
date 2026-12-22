@@ -18,11 +18,12 @@ La mise en ligne se fait en deux temps. La **liste d'attente** (début janvier) 
 ### Un fil, après ce feu vert
 
 1. PR `dev` vers `main`, CI verte, puis fusion. Les tests de nuit et Dependabot démarrent alors tout seuls : GitHub ne les lit que sur `main`.
-2. Base de production : `supabase db push` des migrations manquantes, sans `seed.sql`, sauvegarde faite avant.
-3. Fonctions `waitlist` et `install-event`, puis le secret `WAITLIST_ALLOWED_ORIGINS`.
-4. Clés VAPID, fonctions `send-notifications` et `purge-orphan-photos`, puis les deux secrets du coffre (voir « Secrets »). C'est aussi ce qui évite la pause de la base.
-5. Site Netlify « site unique », branche `main`, réglages du §1 de `DEPLOIEMENT.md`, détection des formulaires activée.
-6. Contrôles : `node scripts/smoke-check.mjs https://myrte-app.axel-momper.fr --sw --app`, une inscription **et** une désinscription réelles à la liste d'attente, un retour « Bug ou idée ? » reçu.
+2. Fonction `send-emails` déployée **avant** les migrations : la 0142 a besoin de sa version à jour pour l'avertissement d'inactivité. Sans ses secrets, elle n'envoie rien.
+3. Base de production : `supabase db push` des migrations manquantes, sans `seed.sql`, sauvegarde faite avant.
+4. Fonctions `waitlist` et `install-event`, puis le secret `WAITLIST_ALLOWED_ORIGINS`.
+5. Clés VAPID, fonctions `send-notifications` et `purge-orphan-photos`, puis les deux secrets du coffre (voir « Secrets »). C'est aussi ce qui évite la pause de la base.
+6. Site Netlify « site unique », branche `main`, réglages du §1 de `DEPLOIEMENT.md`, détection des formulaires activée.
+7. Contrôles : `node scripts/smoke-check.mjs https://myrte-app.axel-momper.fr --sw --app`, une inscription **et** une désinscription réelles à la liste d'attente, un retour « Bug ou idée ? » reçu.
 
 ## Temps 2 : les comptes, puis l'étude
 
@@ -40,7 +41,7 @@ La mise en ligne se fait en deux temps. La **liste d'attente** (début janvier) 
 ### Un fil, après ce feu vert
 
 1. SMTP de Resend dans Supabase (`smtp.resend.com`, port `465`, utilisateur `resend`), puis les deux modèles français. Supabase limite alors à 30 e-mails de compte par heure.
-2. Fonction `send-emails` et ses secrets. Essai réel vers une adresse d'Axel.
+2. Secrets de la fonction `send-emails`. Essai réel vers une adresse d'Axel.
 3. Site Netlify « admin », puis le rôle du compte chercheur (`DEPLOIEMENT.md` §4 bis).
 4. Répétition de la restauration : `node scripts/restore-drill.mjs --reset-local`.
 5. `VITE_SHOW_LOGIN = "true"` dans `netlify.toml`, par PR, puis ouverture des comptes depuis l'admin.

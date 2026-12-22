@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
-import { decrypt, encrypt, expired, isInside, toRestoreSql } from './backup-prod.mjs';
+import { decrypt, encrypt, expired, isInside, purgeDir, toRestoreSql } from './backup-prod.mjs';
 
 const phrase = 'une phrase de test assez longue';
 
@@ -29,6 +32,22 @@ test('seules les sauvegardes Myrte de plus de 30 jours expirent', () => {
     'photo-2020-01-01.jpg',
   ];
   assert.deepEqual(expired(names, new Date('2027-03-01T00:00:00Z')), [names[0]]);
+});
+
+test('la purge seule ne supprime que les copies trop vieilles', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'myrte-purge-'));
+  try {
+    const names = [
+      'myrte-2027-01-01T030000Z.sql.enc',
+      'myrte-2027-02-20T030000Z.sql.enc',
+      'notes.txt',
+    ];
+    for (const n of names) writeFileSync(path.join(dir, n), '');
+    assert.equal(purgeDir(dir, new Date('2027-03-01T00:00:00Z')), 1);
+    assert.deepEqual(readdirSync(dir).sort(), names.slice(1));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test('le dossier du dépôt est reconnu', () => {

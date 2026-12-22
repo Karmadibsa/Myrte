@@ -9,8 +9,8 @@ L'offre gratuite de Supabase ne fournit **aucune sauvegarde**. Myrte a donc la s
 Sur le PC d'Axel, Docker démarré et projet Supabase lié : double-cliquer sur `scripts\sauvegarder-production.bat`. Lecture seule sur la base.
 
 - Le fichier va dans `Myrte-sauvegardes`, dans le dossier personnel, hors du dépôt. Il est chiffré (AES-256-GCM) et rien n'est écrit en clair.
-- La **phrase secrète** (12 caractères au moins) se garde dans un gestionnaire de mots de passe. Perdue, elle rend les sauvegardes illisibles. Toujours utiliser la même.
-- Les fichiers de plus de 30 jours sont supprimés à chaque sauvegarde.
+- La **phrase secrète** (12 caractères au moins) se garde dans un gestionnaire de mots de passe, **jamais sur le même ordinateur** que les copies. Perdue, elle rend les sauvegardes illisibles. Toujours utiliser la même.
+- Les fichiers de plus de 30 jours sont supprimés à chaque sauvegarde. **Si les sauvegardes s'arrêtent, rien ne les supprime plus** : 31 jours après la dernière, lancer `node scripts/backup-prod.mjs purge --dir <dossier>`, sans quoi la durée promise aux participants n'est plus tenue.
 - **Rythme conseillé :** une fois par semaine pendant la liste d'attente, chaque jour pendant la collecte, et avant toute migration. L'offre Pro de Supabase le fait seule, chaque jour, avec 7 jours d'historique.
 
 **Contenu :** comptes, double authentification, données de l'app et de l'étude. **Absents :** les fichiers photo (l'app affiche alors une photo manquante), les connexions ouvertes (chacun se reconnecte), les secrets.

@@ -2,6 +2,7 @@
 
      node scripts/backup-prod.mjs create --linked --dir <dossier hors du dépôt>
      node scripts/backup-prod.mjs create --local  --dir <dossier hors du dépôt>
+     node scripts/backup-prod.mjs purge --dir <dossier>   supprime seulement les copies trop vieilles
      node scripts/backup-prod.mjs open <fichier.sql.enc>      écrit le SQL de restauration sur la sortie
 
    - Lecture seule sur la base. Rien n'est jamais écrit en clair sur le disque.
@@ -113,10 +114,26 @@ function dump(target) {
   });
 }
 
+function argDir(args) {
+  const i = args.indexOf('--dir');
+  return i >= 0 && args[i + 1] ? path.resolve(args[i + 1]) : '';
+}
+
+export function purgeDir(dir, now = new Date()) {
+  const old = expired(readdirSync(dir), now);
+  for (const name of old) rmSync(path.join(dir, name));
+  return old.length;
+}
+
+function purge(args) {
+  const dir = argDir(args);
+  if (!dir || !existsSync(dir)) throw new Error('usage: purge --dir <dossier existant>');
+  console.log(`PURGE_OK ${purgeDir(dir)} ancienne(s) sauvegarde(s) supprimée(s)`);
+}
+
 async function create(args) {
   const target = args.includes('--linked') ? '--linked' : args.includes('--local') ? '--local' : '';
-  const dirIndex = args.indexOf('--dir');
-  const dir = dirIndex >= 0 && args[dirIndex + 1] ? path.resolve(args[dirIndex + 1]) : '';
+  const dir = argDir(args);
   if (!target || !dir) throw new Error('usage: create --linked|--local --dir <dossier>');
   if (isInside(root, dir)) throw new Error('backup_dir_must_be_outside_the_repository');
 
@@ -137,9 +154,7 @@ async function create(args) {
   writeFileSync(file, encrypt(sql, passphrase), { flag: 'wx', mode: 0o600 });
   // Relire le fichier écrit : une sauvegarde illisible doit se voir tout de suite.
   if (!decrypt(readFileSync(file), passphrase).equals(sql)) throw new Error('verification_failed');
-  const old = expired(readdirSync(dir));
-  for (const name of old) rmSync(path.join(dir, name));
-  console.log(`BACKUP_OK ${file} (${old.length} ancienne(s) sauvegarde(s) supprimée(s))`);
+  console.log(`BACKUP_OK ${file} (${purgeDir(dir)} ancienne(s) sauvegarde(s) supprimée(s))`);
 }
 
 async function open([file]) {
@@ -150,9 +165,9 @@ async function open([file]) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2);
-  const run = { create, open }[command];
+  const run = { create, purge, open }[command];
   try {
-    if (!run) throw new Error('usage: create | open (voir le début du fichier)');
+    if (!run) throw new Error('usage: create | purge | open (voir le début du fichier)');
     await run(args);
   } catch (e) {
     console.error(`BACKUP_FAIL: ${e instanceof Error ? e.message : 'unknown'}`);

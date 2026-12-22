@@ -4,15 +4,15 @@
 
 ## Déroulé proposé
 
-| Moment                     | Action                                                                                                                                                            | Qui               |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| 29/03/2027                 | Fermer l'inscription à l'étude depuis l'admin                                                                                                                     | Axel              |
-| 30/04/2027                 | Fin de la collecte. Dernier export pseudonymisé pour le mémoire                                                                                                   | Axel              |
-| Mai 2027                   | Remercier les participants et rappeler leurs droits. Quitter l'offre Pro de Supabase si elle a été prise                                                          | Axel, puis un fil |
-| À la décision d'arrêter    | Annoncer l'arrêt par e-mail et dans l'app, au moins 30 jours avant. Rappeler « Mes données » pour l'export. Fermer les comptes                                    | Axel, puis un fil |
-| Jour de l'arrêt            | Couper les envois : `cron.unschedule` des tâches `myrte-worker-*`, retrait des deux secrets du coffre. Remplacer le site par une page de fin avec le contact RGPD | Un fil            |
-| Dans les 30 jours suivants | Supprimer le projet Supabase, qui contient aussi la correspondance entre comptes et codes, puis les clés Resend, VAPID et Netlify                                 | Axel, en personne |
-| 30 jours plus tard         | Supprimer les dernières sauvegardes chiffrées. Mettre à jour le registre et noter la date, sans donnée personnelle                                                | Axel              |
+| Moment                     | Action                                                                                                                                                                              | Qui               |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| 29/03/2027                 | Fermer l'inscription à l'étude depuis l'admin                                                                                                                                       | Axel              |
+| 30/04/2027                 | Fin de la collecte. Dernier export pseudonymisé pour le mémoire                                                                                                                     | Axel              |
+| Mai 2027                   | Remercier les participants et rappeler leurs droits. Quitter l'offre Pro de Supabase si elle a été prise                                                                            | Axel, puis un fil |
+| À la décision d'arrêter    | Annoncer l'arrêt par e-mail et dans l'app, au moins 30 jours avant. Rappeler « Mes données » pour l'export. Fermer les comptes                                                      | Axel, puis un fil |
+| Jour de l'arrêt            | Couper les envois : `cron.unschedule` des tâches `myrte-worker-*`, retrait des deux secrets du coffre. Remplacer le site par une page de fin avec le contact RGPD                   | Un fil            |
+| Dans les 30 jours suivants | Supprimer le projet Supabase, qui contient aussi la correspondance entre comptes et codes, puis les clés Resend, VAPID et Netlify                                                   | Axel, en personne |
+| 30 jours plus tard         | Supprimer les dernières sauvegardes chiffrées (`backup-prod.mjs purge`, puis vérifier que le dossier est vide). Mettre à jour le registre et noter la date, sans donnée personnelle | Axel              |
 
 Les données de l'étude ont leur propre échéance, au plus tard le 1er mars 2028, même si l'app continue.
 
