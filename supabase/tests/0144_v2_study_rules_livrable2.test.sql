@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(46);
 
 -- Une personne fictive par règle de l'Annexe E.2 du Livrable 2.
 create function pg_temp.add_case(p_n int, p_code text, p_mid jsonb, p_final jsonb, p_pause jsonb,
@@ -104,6 +104,34 @@ from (values
 ) e(n, fields, initial, day)
 join private.study_participants sp on sp.participant_code = 'T151M' || e.n;
 
+-- Séances maintenues : première date, première heure, puis vrais déplacements.
+select pg_temp.add_case(n, 'T151E' || n, '{"c1":2}', '{"c1":2,"c2a":5,"d1":8,"d2":"none","d3":false}', null)
+from generate_series(36, 39) n;
+select pg_temp.add_session(n, 'completed_as_planned', '') from generate_series(36, 39) n;
+insert into public.session_planning_events(session_id, user_id, event_type,
+  previous_precision, previous_date, previous_time, previous_week_start,
+  new_precision, new_date, new_time, new_week_start)
+select s.id, s.user_id, e.kind::public.planning_event_type,
+  e.p1::public.planning_precision, case when e.p1 <> 'week' then s.planned_date + e.shift end,
+  e.t1, case when e.p1 = 'week' then date_trunc('week', s.planned_date)::date end,
+  e.p2::public.planning_precision, case when e.p2 <> 'week' then s.planned_date end,
+  e.t2, case when e.p2 = 'week' then date_trunc('week', s.planned_date)::date end
+from (values
+  (36, 'scheduled_from_unscheduled', 'week', 'date', null::time, null::time, 0),
+  (37, 'rescheduled', 'date', 'datetime', null, '18:00', 0),
+  (38, 'rescheduled', 'datetime', 'datetime', '07:00', '18:00', 0),
+  (39, 'rescheduled', 'date', 'date', null, null, -1)
+) e(n, kind, p1, p2, t1, t2, shift)
+join private.study_participants sp on sp.participant_code = 'T151E' || e.n
+join public.sessions s on s.user_id = sp.user_id;
+
+-- Compte de test, et participant qui devient chercheur.
+select pg_temp.add_case(n, 'T151X' || n, '{"c1":2}', '{"c1":2,"c2a":5,"d1":8,"d2":"adjusted","d3":true}', null)
+from generate_series(40, 41) n;
+select pg_temp.add_session(n, 'completed_adapted', '') from generate_series(40, 41) n;
+insert into private.admin_roles(user_id, role)
+select user_id, 'researcher_admin' from private.study_participants where participant_code = 'T151X41';
+
 -- Retirée de l'étude, et personne dont le bilan J28 est encore ouvert.
 select pg_temp.add_case(19, 'T151W', '{"c1":5}', null, null, now() - interval '40 days', now());
 select pg_temp.add_case(20, 'T151P', '{"c1":2}', null, null, date_trunc('week', now()) - interval '28 days' + interval '12 hours');
@@ -167,7 +195,23 @@ select is(pg_temp.h1('T151W', 'category'), null, 'withdrawn people leave the cla
 select ok((public.admin_h1_classification()->>'withdrawn')::int >= 1, 'withdrawn people are counted apart');
 select is(pg_temp.h1('T151P', 'category'), 'pending', 'nothing is missing while the J28 questionnaire is open');
 
+select is(pg_temp.h1('T151E36', 'reason'), 'no_unforeseen', 'giving a first day to a floating session is not an unforeseen event');
+select is(pg_temp.h1('T151E37', 'reason'), 'no_unforeseen', 'giving a first hour on the same day is not an unforeseen event');
+select is(pg_temp.h1('T151E38', 'reason'), 'divergence', 'changing the hour is still a move');
+select is(pg_temp.h1('T151E39', 'reason'), 'divergence', 'changing the day is still a move');
+
+select is(pg_temp.h1('T151X41', 'category'), null, 'a participant who is a researcher is excluded');
+select is(pg_temp.h1('T151X40', 'category'), 'favorable', 'an ordinary account counts');
+select is(public.admin_set_statistics_exclusion('T151X40', 'test')->>'kind', 'test', 'a test account can be marked');
+select is(pg_temp.h1('T151X40', 'category'), null, 'a marked test account leaves the statistics');
+select public.admin_set_statistics_exclusion('T151X40', null);
+select is(pg_temp.h1('T151X40', 'category'), 'favorable', 'marking can be undone');
+select is(public.admin_set_statistics_exclusion('T151X41', null)->>'kind', 'creator', 'a researcher can never be put back');
+select throws_ok($$select public.admin_set_statistics_exclusion('T151X40', 'other')$$, '22023', 'invalid_exclusion_kind', 'only two reasons are allowed');
+
 reset role;
+select is((select count(*)::int from private.admin_audit_log
+  where action_type = 'research_statistics_exclusion_changed' and target_id = 'T151X40'), 2, 'each change is logged');
 select is(private.h1_verdict(3, 1, 1), 'supported', 'more than half favorable supports H1');
 select is(private.h1_verdict(2, 2, 1), 'not_supported', 'as many unfavorable as favorable does not support H1');
 select is(private.h1_verdict(2, 1, 2), 'undecided', 'no majority and fewer unfavorable cases is undecided');

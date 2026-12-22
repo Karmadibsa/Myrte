@@ -57,6 +57,8 @@ export function createDemoClient(): SupabaseClient {
   const content = buildSocialContent();
   const feedback = buildFeedback();
 
+  // Comptes sortis des statistiques pendant la démo : l'état seul, sans recalcul.
+  const excluded = new Map<string, 'creator' | 'test' | null>();
   const handlers: Record<string, (args: Record<string, unknown>) => Rpc> = {
     get_my_admin_roles: () => ok(['researcher_admin']),
     admin_cohort_overview: () => ok(buildCohortOverview(ps)),
@@ -80,6 +82,13 @@ export function createDemoClient(): SupabaseClient {
     admin_group_sankey: () => ok(buildSankey(ps)),
     admin_goal_trajectories: () => ok(buildGoalTrajectories(ps)),
     admin_contract_adherence: () => ok(buildAdherence(ps)),
+    admin_statistics_exclusion: (a) =>
+      ok({ kind: excluded.get(String(a.p_participant_code)) ?? null, automatic: false }),
+    admin_set_statistics_exclusion: (a) => {
+      const kind = a.p_kind as 'creator' | 'test' | null;
+      excluded.set(String(a.p_participant_code), kind);
+      return ok({ kind, automatic: false });
+    },
     admin_custom_labels: () => ok(buildCustomLabels(ps)),
     admin_platform_activity: () =>
       ok({

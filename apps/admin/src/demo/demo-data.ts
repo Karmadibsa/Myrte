@@ -98,7 +98,7 @@ function firstMondayOnOrAfter(date: Date): Date {
   return new Date(d.getTime() + shift * DAY);
 }
 
-/** Mêmes règles, dans le même ordre, que `admin_h1_classification` (migration 0151).
+/** Mêmes règles, dans le même ordre, que `admin_h1_classification` (migration 0144).
  * La démo n'a ni arrêt lié à la charge en Volet E, ni commentaire à lire. */
 function classify(p: Omit<DemoParticipant, 'reason'>): AdminH1Reason {
   const positive = (p.c2a ?? 0) >= 4 || p.d2 === 'adjusted' || p.d3 === true;
@@ -701,7 +701,7 @@ export function buildFeedback(): FeedbackReportRow[] {
   ];
 }
 
-/** Noms fictifs, avec le même seuil de 3 personnes que la migration 0150. */
+/** Noms fictifs, avec le même seuil de 3 personnes que la migration 0145. */
 export function buildCustomLabels(ps: DemoParticipant[]): AdminCustomLabels {
   return {
     min_people: 3,

@@ -50,7 +50,7 @@ export type AdminStudyFunnel = {
 
 export type AdminH1Category = 'favorable' | 'unfavorable' | 'mixed' | 'not_evaluable' | 'pending';
 
-/** Règle de l'Annexe E.2 du Livrable 2 qui a décidé du classement (migration 0151). */
+/** Règle de l'Annexe E.2 du Livrable 2 qui a décidé du classement (migration 0144). */
 export type AdminH1Reason =
   | 'pending'
   | 'stopped_early'
@@ -383,7 +383,7 @@ export async function setAdminContentHidden(
   return client.rpc('admin_set_content_hidden', { p_kind: kind, p_id: id, p_hidden: hidden });
 }
 
-/** Noms écrits par les participants (migration 0150) : visibles à partir de `min_people` personnes. */
+/** Noms écrits par les participants (migration 0145) : visibles à partir de `min_people` personnes. */
 export type AdminCustomLabels = {
   min_people: number;
   cohort_size: number;
@@ -398,4 +398,22 @@ export type AdminCustomLabels = {
 
 export async function getAdminCustomLabels(client: SupabaseClient) {
   return client.rpc('admin_custom_labels');
+}
+
+/** Compte du concepteur ou de test, hors statistiques (migration 0144). */
+export type AdminStatisticsExclusion = { kind: 'creator' | 'test' | null; automatic: boolean };
+
+export async function getAdminStatisticsExclusion(client: SupabaseClient, participantCode: string) {
+  return client.rpc('admin_statistics_exclusion', { p_participant_code: participantCode });
+}
+
+export async function setAdminStatisticsExclusion(
+  client: SupabaseClient,
+  participantCode: string,
+  kind: AdminStatisticsExclusion['kind'],
+) {
+  return client.rpc('admin_set_statistics_exclusion', {
+    p_participant_code: participantCode,
+    p_kind: kind,
+  });
 }

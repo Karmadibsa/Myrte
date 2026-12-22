@@ -1,6 +1,120 @@
 begin;
 
--- Classement H1 aligné sur l'Annexe E.2 du Livrable 2. Corrige la version 0122 :
+-- 1. Comptes du concepteur et de test hors statistiques (Livrable 2, critères d'exclusion et
+-- Annexe E.2 ; protocole §2). Toutes les lectures de l'étude filtrent déjà sur
+-- research_data_allowed, mais rien ne le retirait à ces comptes.
+alter table private.study_participants
+  add column exclusion_kind text check (exclusion_kind in ('creator', 'test'));
+
+create or replace function private.apply_statistics_exclusion()
+returns trigger
+language plpgsql
+security definer
+set search_path = private, pg_catalog
+as $$
+begin
+  -- Un chercheur, même ancien, ne compte jamais dans sa propre étude.
+  if exists(select 1 from private.admin_roles r
+            where r.user_id = new.user_id and r.role = 'researcher_admin') then
+    new.exclusion_kind := 'creator';
+  end if;
+  if new.exclusion_kind is not null then
+    new.research_data_allowed := false;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.apply_statistics_exclusion() from public, anon, authenticated;
+
+create trigger study_participants_statistics_exclusion
+before insert or update of user_id, exclusion_kind, research_data_allowed
+on private.study_participants
+for each row execute function private.apply_statistics_exclusion();
+
+create or replace function private.exclude_new_researcher()
+returns trigger
+language plpgsql
+security definer
+set search_path = private, pg_catalog
+as $$
+begin
+  if new.role = 'researcher_admin' then
+    update private.study_participants set exclusion_kind = 'creator' where user_id = new.user_id;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function private.exclude_new_researcher() from public, anon, authenticated;
+
+create trigger admin_roles_exclude_researcher
+after insert or update of user_id, role on private.admin_roles
+for each row execute function private.exclude_new_researcher();
+
+update private.study_participants sp set exclusion_kind = 'creator'
+where exists(select 1 from private.admin_roles r
+             where r.user_id = sp.user_id and r.role = 'researcher_admin');
+
+-- Compte personnel du concepteur (sans rôle) et comptes de test : le chercheur les marque.
+create or replace function public.admin_statistics_exclusion(p_participant_code text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = private, pg_catalog
+as $$
+begin
+  if not private.has_active_admin_role('researcher_admin') then
+    raise exception 'admin_forbidden' using errcode = '42501';
+  end if;
+  return (
+    select jsonb_build_object(
+      'kind', sp.exclusion_kind,
+      'automatic', exists(select 1 from private.admin_roles r
+                          where r.user_id = sp.user_id and r.role = 'researcher_admin'))
+    from private.study_participants sp where sp.participant_code = p_participant_code);
+end;
+$$;
+revoke all on function public.admin_statistics_exclusion(text) from public, anon, authenticated;
+grant execute on function public.admin_statistics_exclusion(text) to authenticated;
+
+-- p_kind null remet le compte dans les statistiques. Chaque changement est journalisé.
+create or replace function public.admin_set_statistics_exclusion(
+  p_participant_code text, p_kind text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = private, pg_catalog
+as $$
+declare
+  v_before text;
+begin
+  if not private.has_active_admin_role('researcher_admin') then
+    raise exception 'admin_forbidden' using errcode = '42501';
+  end if;
+  if p_kind is not null and p_kind not in ('creator', 'test') then
+    raise exception 'invalid_exclusion_kind' using errcode = '22023';
+  end if;
+  select exclusion_kind into v_before from private.study_participants
+  where participant_code = p_participant_code for update;
+  if not found then
+    raise exception 'participant_not_found' using errcode = 'P0002';
+  end if;
+
+  if v_before is distinct from p_kind then
+    update private.study_participants
+    set exclusion_kind = p_kind, research_data_allowed = (p_kind is null)
+    where participant_code = p_participant_code;
+    insert into private.admin_audit_log(admin_user_id, action_type, target_type, target_id, metadata)
+    values (auth.uid(), 'research_statistics_exclusion_changed', 'study_participant',
+      p_participant_code, jsonb_build_object('before', v_before, 'after', p_kind));
+  end if;
+  return public.admin_statistics_exclusion(p_participant_code);
+end;
+$$;
+revoke all on function public.admin_set_statistics_exclusion(text, text) from public, anon, authenticated;
+grant execute on function public.admin_set_statistics_exclusion(text, text) to authenticated;
+
+-- 2. Classement H1 aligné sur l'Annexe E.2 du Livrable 2. Corrige la version 0122 :
 --  1. verdict « non tranchée » (undecided) à partir de 5 cas évaluables ;
 --  2. « Repos choisi » compte comme ajustement tracé ;
 --  3. un retour négatif (C2a <= 2 ou D1 < 5) empêche un cas favorable ;
@@ -11,7 +125,10 @@ begin;
 --     retour positif ;
 --  8. une modification de semaine-type (0143) entre l'imprévu et la fin de la semaine
 --     suivante compte comme ajustement ;
---  9. les personnes retirées de l'étude sortent du classement et sont comptées à part.
+--  9. les personnes retirées de l'étude sortent du classement et sont comptées à part ;
+-- 10. donner un jour ou une heure pour la première fois n'est ni un imprévu ni un
+--     ajustement : la « Banque de la semaine » (CDC V2 §3) est faite pour ça, et le Sankey
+--     ne compte déjà que les vrais reports.
 -- Inchangé : la définition large de l'imprévu (décision d'Axel du 18/12/2026).
 -- Le motif E1 « ne convenait pas » avec un commentaire n'est pas interprété : le dossier
 -- est signalé (needs_reading), car le Livrable 2 demande de lire ce commentaire.
@@ -69,7 +186,11 @@ begin
     join public.sessions s on s.user_id = c.user_id
     cross join lateral (
       select exists(select 1 from public.session_planning_events e
-                    where e.session_id = s.id and e.event_type <> 'created') as moved
+                    where e.session_id = s.id
+                      and (e.event_type = 'moved_to_unscheduled'
+                        or (e.event_type = 'rescheduled'
+                          and not (e.previous_time is null
+                            and e.new_date is not distinct from e.previous_date)))) as moved
     ) m
   ),
   -- Changer seulement « avec qui » n'est pas un ajustement de créneau, de plan de secours
@@ -180,7 +301,8 @@ begin
     'counts', jsonb_build_object(
       'favorable', t.fav, 'unfavorable', t.unfav, 'mixed', t.mixed,
       'not_evaluable', t.not_eval, 'pending', t.pending),
-    'withdrawn', (select count(*) from private.study_participants where withdrawn_at is not null),
+    'withdrawn', (select count(*) from private.study_participants
+      where withdrawn_at is not null and exclusion_kind is null),
     'evaluable', t.fav + t.unfav + t.mixed,
     'verdict', private.h1_verdict(t.fav, t.unfav, t.mixed),
     'participants', coalesce((
