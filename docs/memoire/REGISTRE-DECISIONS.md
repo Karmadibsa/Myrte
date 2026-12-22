@@ -68,6 +68,7 @@ Les dates sont à l'heure de Paris. Un choix fait après minuit peut donc porter
 | D-47 | 22/12/2026 | Données      | Recherche par nom sur accord                                 | Recommandation validée |
 | D-48 | 22/12/2026 | Étude        | Quand le bilan J28 contredit la trace, pour H1               | Recommandation validée |
 | D-49 | 22/12/2026 | Étude        | Une sortie rejointe ne compte que pour H2                    | Recommandation validée |
+| D-50 | 22/12/2026 | Interface    | Le logo seul en haut des écrans, sans le nom                 | Axel                   |
 
 ## Fiches
 
@@ -658,6 +659,16 @@ _22/12/2026 · Étude_
 - **Effet sur l'étude ou les données :** Un imprévu suivi seulement d'une sortie rejointe reste sans ajustement pour H1. À mentionner dans les limites.
 - **Écart avec le Livrable 2 ou le CDC V2 :** L'Annexe E.2 ne prévoit pas ce cas : le choix la complète.
 - **Trace :** [PR 184](https://github.com/Karmadibsa/Myrte/pull/184), migration `0144` (origine du changement), à remplir par la migration `0150`
+
+### D-50 · Le logo seul en haut des écrans, sans le nom
+
+- **Question :** Faut-il montrer le logo et le nom « Myrte » en haut de chaque écran ?
+- **Options :** Logo et nom partout, logo seul, ou rien.
+- **Choix :** Logo seul au plus, une fois la personne connectée. Le nom reste sur la vitrine et les écrans de connexion.
+- **Justification (Axel) :** Voir le nom « tout le temps en haut » n'apporte rien. Sur téléphone, la place gagnée revient au contenu : le logo s'efface aussi quand la page a des sous-pages.
+- **Effet sur l'étude ou les données :** Aucun.
+- **Écart avec le Livrable 2 ou le CDC V2 :** Aucun.
+- **Trace :** demande d'Axel du 22/12/2026, `apps/web/src/app/router.tsx`
 
 ## Points ouverts
 

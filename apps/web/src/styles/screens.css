@@ -1110,8 +1110,8 @@
 /* Téléphone : les quatre pages du Bilan tiennent sans défilement latéral. */
 @media (max-width: 480px) {
   .web-subnav ul {
-    gap: 2px;
-    padding-inline: 12px;
+    gap: 0;
+    padding-inline: 8px 4px;
   }
 
   .web-subnav a {
