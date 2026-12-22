@@ -6,6 +6,9 @@ Toutes les évolutions notables de **Myrte** sont consignées ici selon le forma
 
 ### Added
 
+- **Garder un peu plus après « J'ai fait plus » (`apps/web`, CDC V2 §5.2) :** Myrte propose de passer le créneau de la semaine-type à la durée ou à la distance dépassée. Rien ne change sans le choix de la personne.
+- **Remplacer une séance prévue (`apps/web`, CDC V2 §8.2) :** depuis « Activité spontanée », « À la place d'une séance prévue ? » ouvre la séance de la semaine à remplacer avec les valeurs déjà saisies. Elle est notée « Réalisée avec adaptation », donc l'activité ne compte qu'une fois. Aucune mesure de l'étude ne change.
+- **Semaine-type (`apps/web`, migration 0143, CDC V2 §4.1, §4.2, §8.1) :** créneaux fixes ou libres, repères de la journée, Plan B préparé à l'avance, semaine en pause ou allégée.
 - **« J'ai fait plus » et « Repos choisi » (`apps/web`, `apps/admin`, migration 0141, CDC V2 §5.2) :** deux réponses de plus à une séance prévue, lues par le Bilan, l'Historique, les tendances et H1. Un repos n'est jamais montré aux amis et ne compte pas comme une séance manquée.
 - **Aides autour d'une séance et partage (`apps/web`, CDC V2 §5.2, §9.4, §12.1) :** fiches « Comprendre » par sport, « Coup de mou » sur la séance du jour, et cartes à partager (séance, semaine, 4 semaines) créées sur l'appareil, sans ressenti, lieu, ami ni séance annulée. Aucune mesure de l'étude ne change.
 - **Profil & Audit 360° :** ajout de `.agents/profile.md` et du rapport d'audit complet `docs/audit/2026-11-27-rapport.md` (incluant passe visuelle Anti-Slop IA).

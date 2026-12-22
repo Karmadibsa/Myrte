@@ -231,4 +231,56 @@ test.describe('planned session results', () => {
     await expect(page.getByRole('heading', { name: 'Après la séance' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Raisons renseignées' })).toBeVisible();
   });
+
+  test('replaces a planned session instead of counting a second activity', async ({ page }) => {
+    await createPlannedSession(page, 52, `Synthetic replacement ${Date.now()}`);
+    const plannedUrl = page.url();
+    const plannedId = plannedUrl.split('/').pop()!;
+
+    const spontaneousCreations: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/rpc/create_spontaneous_session'))
+        spontaneousCreations.push(request.url());
+    });
+
+    await page.goto('/seances/spontanee');
+    const activity = page.getByRole('combobox', { name: /^Activité/ });
+    await expect(activity).toBeEnabled();
+    await page.getByText('À la place d’une séance prévue ?').click();
+    const choices = page.locator('form ul button');
+    await expect(choices.first()).toBeVisible();
+    // Une activité différente de toutes celles prévues, pour vérifier « Activité ».
+    const planned = await choices.locator('strong').allTextContents();
+    const labels = await activity.locator('option').allTextContents();
+    const other = labels.find((label) => !planned.includes(label.trim()))!;
+    await activity.selectOption({ label: other.trim() });
+    await page.getByLabel('Durée réelle (min)').fill('41');
+
+    // Plusieurs séances peuvent attendre une réponse : on retrouve la nôtre par son adresse.
+    let found = false;
+    for (let index = 0; index < (await choices.count()); index += 1) {
+      await choices.nth(index).click();
+      await expect(
+        page.getByRole('heading', { name: 'Comment s’est passée votre séance ?' }),
+      ).toBeVisible();
+      if (page.url().endsWith(plannedId)) {
+        found = true;
+        break;
+      }
+      await page.goto('/seances/spontanee');
+      await expect(activity).toBeEnabled();
+      await activity.selectOption({ label: other.trim() });
+      await page.getByLabel('Durée réelle (min)').fill('41');
+      await page.getByText('À la place d’une séance prévue ?').click();
+      await expect(choices.first()).toBeVisible();
+    }
+    expect(found).toBe(true);
+
+    await expect(page.getByRole('checkbox', { name: 'Activité' })).toBeChecked();
+    await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('41');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(page.locator('section[aria-labelledby="actual-title"]')).toContainText('41 min');
+    expect(page.url()).toContain(plannedId);
+    expect(spontaneousCreations).toEqual([]);
+  });
 });

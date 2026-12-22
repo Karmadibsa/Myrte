@@ -10,7 +10,13 @@ import {
   getSystemAndOwnActivityTypes,
   getWeekSessions,
 } from '@myrte/database';
-import type { CreatePlannedSessionInput } from '@myrte/domain';
+import {
+  DAY_MOMENTS,
+  dayMomentLabel,
+  type CreatePlannedSessionInput,
+  type DayMoment,
+} from '@myrte/domain';
+import { WeekAdjust } from '../routine/WeekAdjust';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
@@ -1076,10 +1082,13 @@ function AccountWeekPage() {
                                 {activityLabels.get(session.activity_type_id) ?? 'Activité'}
                               </strong>
                               <small>
-                                {session.planned_time
-                                  ? `${hourLabel(session.planned_time)} · `
-                                  : ''}
-                                {mark.label}
+                                {[
+                                  hourLabel(session.planned_time) ||
+                                    dayMomentLabel(session.planned_moment),
+                                  mark.label,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
                               </small>
                             </span>
                             <ChevronRightIcon size={18} />
@@ -1093,6 +1102,8 @@ function AccountWeekPage() {
             })}
           </ul>
         ) : null}
+
+        {!loading && sessionsVerified ? <WeekAdjust weekStart={weekStart} /> : null}
 
         <div className="ak-actions ak-actions-pair">
           {showForm ? null : (
@@ -1270,6 +1281,25 @@ function AccountWeekPage() {
               />
             </label>
           ) : null}
+          {precision === 'date' ? (
+            <label>
+              Moment (facultatif)
+              <select
+                value={draft.plannedMoment ?? ''}
+                disabled={formLocked}
+                onChange={(event) =>
+                  changeDraft({ plannedMoment: event.target.value as DayMoment | '' })
+                }
+              >
+                <option value="">Aucun</option>
+                {DAY_MOMENTS.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <label>
             Durée prévue (min)
             <input
@@ -1295,6 +1325,18 @@ function AccountWeekPage() {
             />
           </label>
         </div>
+        <label>
+          Mon Plan B, si ce n’est pas possible (facultatif)
+          <input
+            name="planB"
+            maxLength={200}
+            autoComplete="off"
+            placeholder="Ex. : 20 min à la maison"
+            value={draft.planB ?? ''}
+            onChange={(event) => changeDraft({ planB: event.target.value })}
+            disabled={formLocked}
+          />
+        </label>
         <label>
           Note d’intention
           <textarea

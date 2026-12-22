@@ -22,11 +22,11 @@ La colonne « Suite » dit quel chantier prend l'écart. Les numéros sont ceux 
 | 3     | Mesures par sport (km, D+/D−, longueurs)                    | Partiel  | Distances saisies en mètres ; ni dénivelé, ni longueurs                                      | Étiquettes, trail |
 | 3     | « Avec qui ? »                                              | Livré    | `CompanyPills.tsx`, `0132`, `0133`                                                           |                   |
 | 3, 12 | Fiches « Comprendre »                                       | Livré    | `src/understand`                                                                             |                   |
-| 4.1   | Semaine-type (jours fixes ou flottants)                     | Absent   | Ni table, ni écran                                                                           | 0143              |
-| 4.1   | Plan de secours préparé à l'avance                          | Partiel  | S'écrit seulement au moment de l'activer (`HomePlanBCard.tsx`)                               | 0143              |
-| 4.2   | Repères relatifs (au réveil, pause midi, après le travail…) | Absent   | Une séance a une heure, une date, ou « à placer dans la semaine »                            | 0143              |
+| 4.1   | Semaine-type (jours fixes ou flottants)                     | Livré    | `RoutinePanel.tsx`, `SlotEditor.tsx`, migration 0143                                         |                   |
+| 4.1   | Plan de secours préparé à l'avance                          | Livré    | Saisi avec le créneau (`SlotEditor.tsx`), repris par `HomePlanBCard.tsx`                     |                   |
+| 4.2   | Repères relatifs (au réveil, pause midi, après le travail…) | Livré    | `day-moments.ts`, `SlotEditor.tsx`, migration 0143                                           |                   |
 | 4.3   | « Fait comme prévu » en un geste, adapté, décalé, annulé    | Livré    | `SessionPage.tsx`, `session-lifecycle.spec.ts`, `session-results.spec.ts`                    |                   |
-| 4.3   | « J'ai fait plus » et « Repos choisi »                      | Absent   | En cours dans une autre branche                                                              | 0141              |
+| 4.3   | « J'ai fait plus » et « Repos choisi »                      | Livré    | `SessionPage.tsx`, migration 0141 ; mise à jour de la semaine-type proposée : `KeepMore.tsx` |                   |
 | 4.3   | Ressenti de −5 à +5, conditions du jour                     | Livré    | `MeasuresAfterResult.tsx`, `0121`, `0138`                                                    |                   |
 | 4.3   | Coup de mou                                                 | Partiel  | Demande et réponses en place ; seulement trois encouragements tout prêts                     | Interface sociale |
 
@@ -60,17 +60,17 @@ La colonne « Suite » dit quel chantier prend l'écart. Les numéros sont ceux 
 
 ## Bilan, chiffres et cas particuliers (CDC §7, §8 et §13)
 
-| §        | Exigence                                         | État    | Preuve ou manque                                               | Suite         |
-| -------- | ------------------------------------------------ | ------- | -------------------------------------------------------------- | ------------- |
-| 7.1, 9.4 | Cartes de chiffres (régularité, volumes, social) | Absent  | `get_my_week_kpis` existe, aucun écran ne l'appelle            | Chiffres clés |
-| 13.1     | Sankey du prévu au réalisé                       | Livré   | `SessionFlowSankey.tsx`                                        |               |
-| 13.2     | Barres des quatre semaines                       | Partiel | Ni repère de l'objectif de la semaine, ni part du Plan B       | Chiffres clés |
-| 13.2     | Courbes des objectifs                            | Livré   | `GoalCurve.tsx`                                                |               |
-| 13.2     | Comparaison solo, à deux, en groupe              | Partiel | Des nombres de séances, pas le taux de maintien                | Chiffres clés |
-| 8.1      | Semaine en pause ou allégée                      | Absent  | `set_my_week_pause` existe, aucun bouton ne l'appelle          | 0143          |
-| 8.2      | Rattrapage et séance bonus                       | Livré   | Lien « Noter » de l'accueil, `SpontaneousSessionPage.tsx`      |               |
-| 8.2      | Remplacer une séance prévue par une autre        | Absent  | Une activité spontanée ne peut pas remplacer une séance prévue | Remplacement  |
-| 8.5      | Notifications sobres, heures calmes              | Livré   | `NotificationSettingsPage.tsx`                                 |               |
+| §        | Exigence                                         | État    | Preuve ou manque                                                                      | Suite         |
+| -------- | ------------------------------------------------ | ------- | ------------------------------------------------------------------------------------- | ------------- |
+| 7.1, 9.4 | Cartes de chiffres (régularité, volumes, social) | Absent  | `get_my_week_kpis` existe, aucun écran ne l'appelle                                   | Chiffres clés |
+| 13.1     | Sankey du prévu au réalisé                       | Livré   | `SessionFlowSankey.tsx`                                                               |               |
+| 13.2     | Barres des quatre semaines                       | Partiel | Ni repère de l'objectif de la semaine, ni part du Plan B                              | Chiffres clés |
+| 13.2     | Courbes des objectifs                            | Livré   | `GoalCurve.tsx`                                                                       |               |
+| 13.2     | Comparaison solo, à deux, en groupe              | Partiel | Des nombres de séances, pas le taux de maintien                                       | Chiffres clés |
+| 8.1      | Semaine en pause ou allégée                      | Livré   | `WeekAdjust.tsx`, `WeekAdjustSheet.tsx`, migration 0143                               |               |
+| 8.2      | Rattrapage et séance bonus                       | Livré   | Lien « Noter » de l'accueil, `SpontaneousSessionPage.tsx`                             |               |
+| 8.2      | Remplacer une séance prévue par une autre        | Livré   | « À la place d’une séance prévue ? » dans l’activité spontanée : `ReplacePlanned.tsx` |               |
+| 8.5      | Notifications sobres, heures calmes              | Livré   | `NotificationSettingsPage.tsx`                                                        |               |
 
 ## Admin chercheur (CDC §7.2)
 
@@ -99,17 +99,16 @@ La colonne « Suite » dit quel chantier prend l'écart. Les numéros sont ceux 
 | 11.5 | Suppressions automatiques aux échéances           | Absent  | En cours                                                                                                        | PR 173 (`0142`)         |
 | 11.5 | AIPD                                              | Partiel | `docs/legal/aipd.md` rédigée, pas encore validée                                                                | Axel                    |
 | 12   | Divulgation progressive, dix règles UX            | Livré   | Refonte du 21/12                                                                                                |                         |
-| 14   | « Bug ou idée ? » avec choix d'un élément         | Partiel | Ciblage, aperçu et envoi livrés ; il manque le champ « Comment reproduire »                                     | À traiter               |
+| 14   | « Bug ou idée ? » avec choix d'un élément         | Livré   | Ciblage, aperçu, envoi, gravité et « Comment reproduire ? » : `WebBugIdeaModal.tsx`                             |                         |
 | 15   | Maquette, vitrine, personnages                    | Livré   | `apps/prototype`, `docs/development/MAQUETTE.md`                                                                |                         |
 | 16.1 | Quatre e-mails                                    | Partiel | `supabase/functions/send-emails`, `0112` ; la planification et le service d'envoi se règlent à la mise en ligne | 0152                    |
 | 16.2 | Modèles de tickets et de PR                       | Livré   | `.github`                                                                                                       |                         |
 
 ## Ce qui reste, dans l'ordre
 
-1. Semaine-type, repères de la journée, Plan B préparé à l'avance, semaine en pause (`0143`).
-2. Chiffres clés du Bilan.
-3. Étiquettes posées sur une séance, trail, dénivelé, distances en kilomètres.
-4. Objectifs modifiables, partage par objectif, idées par sport ; remplacement d'une séance prévue.
-5. En parallèle, dans leurs propres chantiers : manques du social (`0148`, `0149`) et de l'admin (`0150`, `0151`).
+1. Chiffres clés du Bilan (`0151`).
+2. Étiquettes posées sur une séance, trail, dénivelé, distances en kilomètres (`0152`).
+3. Objectifs modifiables, partage par objectif, idées par sport (`0153`).
+4. En parallèle, dans leurs propres chantiers : manques du social (`0149`, `0150`) et de l'admin (`0144` à `0147`).
 
 La matrice est mise à jour dans la PR qui comble chaque ligne.
