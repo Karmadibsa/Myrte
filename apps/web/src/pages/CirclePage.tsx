@@ -35,6 +35,7 @@ import {
 import { formatDayLabel, formatPlannedWeek, hourLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
+import { distanceText } from '../lib/distance';
 import { socialErrorMessage } from '../lib/social-errors';
 import { normalizeFriendHandle, normalizeFriendInviteToken } from '../lib/friend-invite';
 import { appUrl } from '../lib/base-path';
@@ -111,9 +112,7 @@ function activityDetail(item: Activity) {
         ? (RESULT_LABEL[item.result_status] ?? 'résultat enregistré')
         : 'résultat non partagé',
     item.duration_minutes !== null ? `${item.duration_minutes}\u00a0min` : null,
-    item.distance_meters !== null
-      ? `${(item.distance_meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}\u00a0km`
-      : null,
+    item.distance_meters !== null ? distanceText(item.distance_meters, item.activity_label) : null,
     item.feeling_score !== null
       ? `ressenti\u00a0${item.feeling_score > 0 ? '+' : ''}${item.feeling_score}`
       : null,

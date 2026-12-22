@@ -1,5 +1,5 @@
 import type { Routine, RoutineSlot } from '@myrte/database';
-import { metersToKm } from '../lib/distance';
+import { distanceText } from '../lib/distance';
 import { WEEKDAYS } from './routine';
 
 /** Ce qu'il faut savoir d'une séance pour la relier à son créneau. */
@@ -40,7 +40,9 @@ export function keepMoreOf(routine: Routine, done: DoneSession): KeepMore | null
   const meters = more(done.actualMeters, done.plannedMeters);
   const label = [
     minutes !== done.plannedMinutes ? `${minutes} min` : '',
-    meters !== done.plannedMeters ? `${metersToKm(meters)} km` : '',
+    meters !== null && meters !== done.plannedMeters
+      ? distanceText(meters, slot.activity_label)
+      : '',
   ]
     .filter(Boolean)
     .join(' et ');

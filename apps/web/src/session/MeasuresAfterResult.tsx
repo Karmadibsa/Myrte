@@ -1,4 +1,5 @@
-import { KmInput } from '../lib/KmInput';
+import { DistanceField } from '../lib/DistanceField';
+import { unreadDistance } from '../lib/distance';
 import type { SessionMeasures } from '@myrte/database';
 import { ScaleSlider } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -17,10 +18,12 @@ function wholeNumber(value: string, max: number): number | null | undefined {
  * rien n'est rempli d'avance. En cas d'échec, les réponses restent là pour un nouvel essai.
  */
 export function MeasuresAfterResult({
+  activityLabel,
   missing,
   onSave,
   onSkip,
 }: {
+  activityLabel: string | null;
   missing: MissingMeasures;
   /** Renvoie un message d'erreur, ou null une fois les réponses conservées. */
   onSave: (measures: SessionMeasures) => Promise<string | null>;
@@ -42,6 +45,13 @@ export function MeasuresAfterResult({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || empty) return;
+    // Une distance illisible n'est pas gardée par KmInput : la signaler, sinon elle serait perdue.
+    const unread = unreadDistance(event.currentTarget);
+    if (unread) {
+      setError(unread.validationMessage);
+      unread.focus();
+      return;
+    }
     const actualDurationMinutes = wholeNumber(duration, 10080);
     const actualDistanceMeters = wholeNumber(distance, 10000000);
     if (actualDurationMinutes === undefined || actualDistanceMeters === undefined) {
@@ -111,15 +121,14 @@ export function MeasuresAfterResult({
             </label>
           ) : null}
           {missing.distance ? (
-            <label htmlFor="after-distance">
-              Distance réelle (km)
-              <KmInput
-                id="after-distance"
-                value={distance}
-                disabled={busy}
-                onChange={setDistance}
-              />
-            </label>
+            <DistanceField
+              id="after-distance"
+              label="Distance réelle"
+              activityLabel={activityLabel}
+              value={distance}
+              disabled={busy}
+              onChange={setDistance}
+            />
           ) : null}
         </div>
       ) : null}

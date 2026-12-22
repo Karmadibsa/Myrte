@@ -8,7 +8,7 @@ import {
   getSystemAndOwnActivityTypes,
 } from '@myrte/database';
 import type { CreateSpontaneousSessionInput } from '@myrte/domain';
-import { KmInput } from '../lib/KmInput';
+import { DistanceField } from '../lib/DistanceField';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedRpcRow } from '../lib/rpc-confirmation';
@@ -1020,18 +1020,17 @@ function AccountSpontaneousSessionPage() {
                 }
               />
             </label>
-            <label htmlFor="spontaneous-distance">
-              Distance réelle (km){' '}
-              <KmInput
-                id="spontaneous-distance"
-                name="distance"
-                value={formDraft.distance}
-                onChange={(distance) => changeDraft({ distance })}
-                disabled={
-                  busy || queued || Boolean(fallbackInput) || Boolean(formDraft.potentiallySent)
-                }
-              />
-            </label>
+            <DistanceField
+              label="Distance réelle"
+              activityLabel={activities.find((a) => a.id === formDraft.activityTypeId)?.label}
+              id="spontaneous-distance"
+              name="distance"
+              value={formDraft.distance}
+              onChange={(distance) => changeDraft({ distance })}
+              disabled={
+                busy || queued || Boolean(fallbackInput) || Boolean(formDraft.potentiallySent)
+              }
+            />
           </div>
           <fieldset
             className="ak-feeling"

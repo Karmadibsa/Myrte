@@ -6,6 +6,7 @@ Toutes les évolutions notables de **Myrte** sont consignées ici selon le forma
 
 ### Added
 
+- **Natation en mètres ou en longueurs (`apps/web`, CDC V2 §3) :** la distance d'une séance de natation se saisit en mètres, ou en longueurs d'un bassin de 25 ou 50 m. Elle reste enregistrée en mètres. Aucune mesure de l'étude ne change.
 - **Un objectif avant le questionnaire d'arrivée (`apps/web`, CDC V2 §9.2) :** la personne écrit au moins un objectif avant le T0, pour que ses notes aient un point de départ. Aucun nombre de séances n'est donné en exemple, car B1 en demande un juste après. Les questions du T0 ne changent pas.
 - **Garder un peu plus après « J'ai fait plus » (`apps/web`, CDC V2 §5.2) :** Myrte propose de passer le créneau de la semaine-type à la durée ou à la distance dépassée. Rien ne change sans le choix de la personne.
 - **Remplacer une séance prévue (`apps/web`, CDC V2 §8.2) :** depuis « Activité spontanée », « À la place d'une séance prévue ? » ouvre la séance de la semaine à remplacer avec les valeurs déjà saisies. Elle est notée « Réalisée avec adaptation », donc l'activité ne compte qu'une fois. Aucune mesure de l'étude ne change.

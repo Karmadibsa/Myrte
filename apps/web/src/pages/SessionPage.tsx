@@ -54,7 +54,8 @@ import { replacementOf, replacementPatch } from '../session/replace-planned';
 import { SessionHelpLinks } from '../session/SessionHelpLinks';
 import { todayInZone } from '../trends/weekly-bars';
 import { SessionLabels } from '../labels/SessionLabels';
-import { KmInput } from '../lib/KmInput';
+import { DistanceField } from '../lib/DistanceField';
+import { distanceText } from '../lib/distance';
 import { KeepMore } from '../routine/KeepMore';
 import { MeasuresAfterResult } from '../session/MeasuresAfterResult';
 import { supabase } from '../lib/supabase';
@@ -155,9 +156,8 @@ const resultLabels: Record<Exclude<SessionDetail['result_status'], null>, string
   cancelled: 'Annulée',
 };
 
-function distanceLabel(meters: number | null) {
-  if (meters === null) return null;
-  return `${(meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
+function distanceLabel(meters: number | null, activityLabel?: string | null) {
+  return meters === null ? null : distanceText(meters, activityLabel);
 }
 
 type Planned = Pick<SessionRow, 'planned_duration_minutes' | 'planned_distance_meters'>;
@@ -171,10 +171,10 @@ function didMoreThanPlanned(input: RecordSessionResultInput, planned: Planned): 
   );
 }
 
-function moreThanPlannedHint(planned: Planned): string {
+function moreThanPlannedHint(planned: Planned, activityLabel?: string | null): string {
   const target = [
     planned.planned_duration_minutes ? `${planned.planned_duration_minutes}\u00a0min` : null,
-    distanceLabel(planned.planned_distance_meters ?? null),
+    distanceLabel(planned.planned_distance_meters ?? null, activityLabel),
   ].filter(Boolean);
   return target.length > 0
     ? `C’était prévu : ${target.join(', ')}. Notez une durée ou une distance plus grande.`
@@ -791,7 +791,12 @@ function AccountSessionPage() {
       return;
     }
     if (draft.status === 'completed_plus' && !didMoreThanPlanned(input, session)) {
-      setError(moreThanPlannedHint(session));
+      setError(
+        moreThanPlannedHint(
+          session,
+          activities.find((a) => a.id === session.activity_type_id)?.label,
+        ),
+      );
       return;
     }
     if (!recordSessionResultSchema.safeParse(input).success) {
@@ -1121,8 +1126,14 @@ function AccountSessionPage() {
     );
 
   if (session.result_status && detail) {
-    const plannedDistance = distanceLabel(detail.planned_distance_meters);
-    const actualDistance = distanceLabel(detail.actual_distance_meters);
+    const plannedDistance = distanceLabel(
+      detail.planned_distance_meters,
+      detail.planned_activity_label,
+    );
+    const actualDistance = distanceLabel(
+      detail.actual_distance_meters,
+      detail.actual_activity_label ?? detail.planned_activity_label,
+    );
     const planned = detail.origin === 'planned';
     return (
       <section className="ak-page ak-result" aria-labelledby="session-detail-title">
@@ -1155,6 +1166,7 @@ function AccountSessionPage() {
           detail.actual_duration_minutes === null ||
           detail.actual_distance_meters === null) ? (
           <MeasuresAfterResult
+            activityLabel={detail.activity_label}
             missing={{
               feeling: detail.feeling_score === null,
               duration: detail.actual_duration_minutes === null,
@@ -1426,6 +1438,7 @@ function AccountSessionPage() {
 
       {queued && afterResult && draft ? (
         <MeasuresAfterResult
+          activityLabel={activities.find((a) => a.id === session.activity_type_id)?.label ?? null}
           missing={{
             feeling: draft.feeling === '',
             duration: draft.actualDuration === '',
@@ -1620,7 +1633,12 @@ function AccountSessionPage() {
               {draft.status === 'completed_plus' ? (
                 <div>
                   <h2 className="h3">Qu’avez-vous fait ?</h2>
-                  <p className="ak-fine">{moreThanPlannedHint(session)}</p>
+                  <p className="ak-fine">
+                    {moreThanPlannedHint(
+                      session,
+                      activities.find((a) => a.id === session.activity_type_id)?.label,
+                    )}
+                  </p>
                 </div>
               ) : (
                 <h2 className="h3">Quelques repères, si vous voulez</h2>
@@ -1638,15 +1656,21 @@ function AccountSessionPage() {
                     onChange={(event) => editDraft({ actualDuration: event.target.value })}
                   />
                 </label>
-                <label htmlFor="actual-distance">
-                  Distance réelle (km)
-                  <KmInput
-                    id="actual-distance"
-                    value={draft.actualDistance}
-                    disabled={locked}
-                    onChange={(actualDistance) => editDraft({ actualDistance })}
-                  />
-                </label>
+                <DistanceField
+                  label="Distance réelle"
+                  activityLabel={
+                    activities.find(
+                      (a) =>
+                        a.id ===
+                        ((draft.changedActivity && draft.actualActivityTypeId) ||
+                          session.activity_type_id),
+                    )?.label
+                  }
+                  id="actual-distance"
+                  value={draft.actualDistance}
+                  disabled={locked}
+                  onChange={(actualDistance) => editDraft({ actualDistance })}
+                />
               </div>
               <fieldset className="ak-feeling" disabled={locked}>
                 <legend>Ressenti après la séance</legend>

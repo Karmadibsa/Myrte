@@ -10,7 +10,7 @@ import {
   updatePlannedSession,
 } from '@myrte/database';
 import { DAY_MOMENTS, updatePlannedSessionSchema, type DayMoment } from '@myrte/domain';
-import { KmInput } from '../lib/KmInput';
+import { DistanceField } from '../lib/DistanceField';
 import { supabase } from '../lib/supabase';
 import { formatPlanned, formatPlannedWeek } from '../lib/format-planned';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -895,15 +895,14 @@ function ScopedSessionEditPage() {
           onChange={(event) => editDraft({ duration: event.target.value })}
         />
       </label>
-      <label htmlFor="planned-distance">
-        Distance prévue (km)
-        <KmInput
-          id="planned-distance"
-          value={draft.distance}
-          disabled={locked}
-          onChange={(distance) => editDraft({ distance })}
-        />
-      </label>
+      <DistanceField
+        label="Distance prévue"
+        activityLabel={activities.find((a) => a.id === draft.activityTypeId)?.label}
+        id="planned-distance"
+        value={draft.distance}
+        disabled={locked}
+        onChange={(distance) => editDraft({ distance })}
+      />
     </>
   ) : null;
   const planBField = draft ? (

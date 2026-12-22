@@ -4,6 +4,7 @@ import { flip, LoadingState, SegmentedControl, StatusMark, XIcon, type MarkState
 import { isDoneResult } from '@myrte/domain';
 import { Link } from '../app/Link';
 import { getSessionHistory, setMySessionCompany, type SessionCompany } from '@myrte/database';
+import { distanceText } from '../lib/distance';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { usePrivateRead } from '../lib/usePrivateRead';
@@ -243,7 +244,7 @@ export function HistoryPage() {
                   const measures = [
                     row.duration_minutes ? `${row.duration_minutes} min` : null,
                     row.distance_meters
-                      ? `${(row.distance_meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`
+                      ? distanceText(row.distance_meters, row.activity_label)
                       : null,
                     row.feeling_score !== null
                       ? `ressenti ${row.feeling_score > 0 ? '+' : ''}${row.feeling_score}`
