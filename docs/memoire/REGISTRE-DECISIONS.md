@@ -605,9 +605,9 @@ _22/12/2026 · Étude_
 - **Options :** L'imposer, le proposer sans l'imposer, ou laisser comme aujourd'hui.
 - **Choix :** Au moins un objectif, sans rien de prérempli.
 - **Justification (recommandation validée) :** Le Livrable 2 le prévoit. Sans objectif à J0, les questions B2 et B3 n'ont pas de point de départ à comparer.
-- **Effet sur l'étude ou les données :** Une étape de plus à l'arrivée. Une évolution J0, J14, J28 devient possible.
-- **Écart avec le Livrable 2 ou le CDC V2 :** Retour au Livrable 2.
-- **Trace :** PR à venir (état au 22/12)
+- **Effet sur l'étude ou les données :** Une étape de plus à l'arrivée, questions de T0 inchangées. **Limite :** un objectif de régularité seul suffit, donc B2 et B3 peuvent rester sans objet pour certaines personnes.
+- **Écart avec le Livrable 2 ou le CDC V2 :** Retour au Livrable 2 et au CDC V2 (§9.2).
+- **Trace :** codé, pas encore dans `dev` au 22/12. Choix de réalisation, sans arbitrage d'Axel : aucun exemple d'objectif ne cite un nombre de séances, pour ne pas influencer la question B1 posée juste après.
 
 ### D-46 · « Avec qui ? » transmis à l'étude
 
