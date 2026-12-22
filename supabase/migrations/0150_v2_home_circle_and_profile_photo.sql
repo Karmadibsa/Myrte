@@ -124,6 +124,11 @@ as $$
       from public.outing_participants op
       join public.outings o on o.id=op.outing_id
       where op.user_id=me.user_id and op.slot_id is not null and o.cancelled_at is not null
+        and not exists(
+          select 1 from public.outing_participants other
+          join public.outings kept on kept.id=other.outing_id and kept.cancelled_at is null
+          where other.slot_id=op.slot_id and other.user_id=me.user_id
+        )
     ),'[]'::jsonb),
     'requests', (
       select count(*) from public.friendships f
@@ -653,12 +658,20 @@ declare
 begin
   select * into v_outing from public.outings o where o.id = p_outing;
   perform pg_advisory_xact_lock(hashtextextended('routine:' || p_user::text, 0));
-  -- Déjà prévu, par cette sortie ou par la personne elle-même : rien en double.
+  -- Déjà prévu : rien en double. Si le créneau vient d'une autre sortie, les deux le partagent.
   if exists(
     select 1 from public.routine_slots r
     where r.user_id = p_user and r.activity_type_id = v_outing.activity_type_id
       and r.weekday = v_outing.weekday and r.fixed_time = v_outing.start_time
   ) then
+    update public.outing_participants op set slot_id = (
+      select r.id from public.routine_slots r
+      join public.outing_participants other on other.slot_id = r.id and other.user_id = p_user
+      where r.user_id = p_user and r.activity_type_id = v_outing.activity_type_id
+        and r.weekday = v_outing.weekday and r.fixed_time = v_outing.start_time
+      limit 1
+    )
+    where op.outing_id = p_outing and op.user_id = p_user and op.slot_id is null;
     return true;
   end if;
   -- Semaine-Type pleine, ou activité créée par l'organisateur pour lui seul.
@@ -684,7 +697,8 @@ end;
 $$;
 revoke all on function private.plan_outing(uuid,uuid) from public, anon, authenticated;
 
--- Retire le créneau, sauf si la personne l'a changé depuis : il est alors devenu le sien.
+-- Retire le créneau, sauf si la personne l'a changé depuis (il est alors devenu le sien) ou si une
+-- autre sortie rejointe l'utilise encore.
 create function private.unplan_outing(p_user uuid, p_outing uuid)
 returns void
 language plpgsql
@@ -696,11 +710,17 @@ declare
 begin
   select r.id into v_slot
   from public.outing_participants op
-  join public.outings o on o.id = op.outing_id
   join public.routine_slots r on r.id = op.slot_id
   where op.outing_id = p_outing and op.user_id = p_user and r.user_id = p_user
-    and r.activity_type_id = o.activity_type_id
-    and r.weekday = o.weekday and r.fixed_time = o.start_time;
+    and not exists(
+      select 1 from public.routine_events e
+      where e.user_id = p_user and e.slot_id = r.id and e.source = 'manual'
+    )
+    and not exists(
+      select 1 from public.outing_participants other
+      join public.outings o on o.id = other.outing_id and o.cancelled_at is null
+      where other.slot_id = r.id and other.user_id = p_user and other.outing_id <> p_outing
+    );
   if v_slot is not null then
     perform public.delete_my_routine_slot(v_slot);
     update public.routine_events e set source = 'outing'

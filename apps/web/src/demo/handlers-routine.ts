@@ -214,6 +214,30 @@ export function unplanOuting(world: World, outing: Outing): void {
   const slot = world.routine.find((row) => row.id === outing.slot_id);
   outing.slot_id = null;
   if (!slot) return;
+  // Une autre sortie au même moment reprend le créneau.
+  const other = world.outings.find(
+    (row) =>
+      row !== outing &&
+      row.joined &&
+      !row.cancelled &&
+      row.activity_type_id === outing.activity_type_id &&
+      row.weekday === outing.weekday &&
+      row.start_time.slice(0, 5) === outing.start_time.slice(0, 5),
+  );
+  if (other) {
+    other.slot_id = slot.id;
+    return;
+  }
+  // Un créneau modifié par la personne est devenu le sien.
+  if (
+    slot.activity_type_id !== outing.activity_type_id ||
+    slot.weekday !== outing.weekday ||
+    slot.fixed_time !== outing.start_time.slice(0, 5) ||
+    slot.planned_duration_minutes !== outing.duration_minutes ||
+    slot.company !== null ||
+    slot.plan_b_description !== null
+  )
+    return;
   release(world, slot.id);
   world.routine = world.routine.filter((row) => row !== slot);
 }

@@ -1,5 +1,5 @@
 begin;
-select plan(75);
+select plan(82);
 
 insert into auth.users(id,email) values
  ('11111111-1111-4111-8111-111111110150','hc_a@example.com'),
@@ -191,6 +191,19 @@ select is(public.leave_outing((select v from public.zz_out where k='run'), true)
 select is(jsonb_array_length(public.get_my_routine()->'slots') || ' ' || jsonb_array_length(public.get_home_circle()->'cancelled_outings'), '1 0', 'the slot stays and the message goes');
 select lives_ok($q$select public.delete_my_routine_slot((public.get_my_routine()->'slots'->0->>'id')::uuid)$q$, 'B then removes the slot by hand');
 select is(public.export_my_data()->'routine_events'->-1->>'source', 'manual', 'which is an ordinary change, and the export shows the origin');
+
+-- Deux sorties au même moment partagent un créneau ; un créneau modifié devient celui de la personne.
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
+insert into public.zz_out select k, public.create_outing('Sortie '||k,'54329',5::smallint,'12:15',(select id from public.activity_types where canonical_key='running'),40::smallint) from (values ('one'),('two')) x(k);
+set local request.jwt.claim.sub = '21111111-1111-4111-8111-111111110150';
+select is((select bool_and(public.join_outing(v)) from public.zz_out where k in ('one','two')), true, 'B joins two outings at the same time');
+select is(jsonb_array_length(public.get_my_routine()->'slots'), 1, 'they share one slot');
+select lives_ok($q$select public.leave_outing((select v from public.zz_out where k='one'))$q$, 'B leaves the first');
+select is(jsonb_array_length(public.get_my_routine()->'slots'), 1, 'the slot stays for the second');
+select lives_ok($q$select public.save_my_routine_slot(id,activity_type_id,weekday,null,fixed_time,60,null,null,null)
+  from jsonb_to_record(public.get_my_routine()->'slots'->0) as x(id uuid,activity_type_id uuid,weekday smallint,fixed_time time)$q$, 'B makes it longer by hand');
+select lives_ok($q$select public.leave_outing((select v from public.zz_out where k='two'))$q$, 'B leaves the second');
+select is(public.get_my_routine()->'slots'->0->>'planned_duration_minutes', '60', 'the customised slot is theirs');
 
 select * from finish();
 rollback;
