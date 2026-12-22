@@ -1503,3 +1503,13 @@ img.ak-initial {
 .ak-draft[open] > summary::after {
   transform: rotate(-135deg) translateY(-2px);
 }
+
+/* Qui voit cette séance : trois choix sur une ligne, puis une phrase. */
+.ak-audience {
+  display: grid;
+  gap: 8px;
+}
+
+#main-content .ak-audience > p {
+  margin: 0;
+}

@@ -1,5 +1,6 @@
 import type { SocialReactionKey } from '@myrte/domain';
 import { useId, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from '../app/Link';
 import { Avatar } from './Avatar';
 
@@ -29,6 +30,7 @@ export function PersonRow({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [allWords, setAllWords] = useState(false);
   const who = (
     <>
       <Avatar name={name} photo={photo} />
@@ -63,7 +65,7 @@ export function PersonRow({
       </div>
       {open ? (
         <div id={id} className="ak-pills ak-unfold" role="group" aria-label={`Un mot pour ${name}`}>
-          {cheers.map((reaction) => (
+          {cheers.slice(0, allWords ? undefined : 4).map((reaction) => (
             <button
               key={reaction.key}
               type="button"
@@ -76,6 +78,20 @@ export function PersonRow({
               {reaction.label_fr}
             </button>
           ))}
+          {allWords || cheers.length <= 4 ? null : (
+            <button
+              type="button"
+              className="link"
+              onClick={(event) => {
+                // Le bouton disparaît : le focus passe au premier mot qui arrive à sa place.
+                const list = event.currentTarget.parentElement;
+                flushSync(() => setAllWords(true));
+                list?.querySelectorAll('button')[4]?.focus();
+              }}
+            >
+              D’autres mots
+            </button>
+          )}
         </div>
       ) : null}
     </li>

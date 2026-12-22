@@ -723,6 +723,7 @@ function emptyWorld(persona: DemoPersona, userId: string): World {
     encouragements: [],
     encouragements_sent: [],
     session_details: {},
+    session_visibility: {},
     slot_details: {},
     invites: [],
     posts: [],

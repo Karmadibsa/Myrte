@@ -617,6 +617,10 @@ function AccountCircle({ userId }: { userId: string }) {
   };
   // Les réponses à un Coup de mou n'ont de sens que si quelqu'un l'a demandé.
   const cheers = reactions.filter((reaction) => !reaction.key.startsWith('boost_'));
+  // À un Coup de mou, on répond d'abord par un mot qui allège ; « Bravo » n'y a pas de sens.
+  const answers = reactions.filter(
+    (reaction) => reaction.key === 'courage' || reaction.key.startsWith('boost_'),
+  );
   const reactionLabel = (key: string) =>
     reactions.find((reaction) => reaction.key === key)?.label_fr ?? key;
   const friends = [...accepted].sort(
@@ -766,7 +770,7 @@ function AccountCircle({ userId }: { userId: string }) {
                       photo={undefined}
                       title={`${request.requester_display_name} a demandé un encouragement.`}
                       action="Répondre"
-                      cheers={reactions}
+                      cheers={answers}
                       busy={busy}
                       onCheer={(key) =>
                         runAction(
