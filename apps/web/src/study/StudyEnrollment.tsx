@@ -105,7 +105,8 @@ export function StudyEnrollment({
         sportifs et repères de bien-être.
       </li>
       <li>
-        Vos séances (prévu, fait, adapté, décalé, raisons, ressenti), vos bilans et vos tendances.
+        Vos séances (prévu, fait, adapté, décalé, raisons, ressenti, et seul, à deux ou en groupe si
+        vous l’indiquez), vos bilans et vos tendances.
       </li>
       <li>
         Le nombre de vos relations, encouragements et appels « Coup de mou », et votre participation
@@ -201,8 +202,8 @@ export function StudyEnrollment({
             </>
           ) : null}
           <p className="prose">
-            Dans l’étude, un code remplace votre nom et votre e-mail. Vous pouvez arrêter à tout
-            moment depuis cette page, et votre compte reste ouvert. Vous choisissez alors de
+            Un code remplace votre nom et votre e-mail, même dans les fichiers exportés. Vous pouvez
+            arrêter à tout moment ici, et votre compte reste ouvert. Vous choisissez alors de
             supprimer vos réponses ou de les laisser à l’étude sous un code, sans vos phrases libres
             ; sans choix de votre part, elles sont supprimées au bout de 30 jours. Destinataires,
             durées de conservation et droits :{' '}
