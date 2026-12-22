@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(18);
 
 insert into auth.users(id,email) values
  ('a1111111-1111-4111-8111-111111110152','goal_a@example.com'),
@@ -35,6 +35,8 @@ select is(public.get_friend_goals('a1111111-1111-4111-8111-111111110152'),'[]'::
 set local request.jwt.claim.sub = 'a1111111-1111-4111-8111-111111110152';
 select lives_ok($q$select public.set_close_friend('b1111111-1111-4111-8111-111111110152',true)$q$,'A marks B as close');
 set local request.jwt.claim.sub = 'b1111111-1111-4111-8111-111111110152';
+-- Depuis la 0149, un ami proche se choisit à deux.
+select lives_ok($q$select public.set_close_friend('a1111111-1111-4111-8111-111111110152',true)$q$,'B accepts');
 select is(public.get_friend_goals('a1111111-1111-4111-8111-111111110152')->0->>'title','Courir 12 km','a close friend sees it');
 select ok(not (public.get_friend_goals('a1111111-1111-4111-8111-111111110152')->0 ? 'entries'),'the history of values is not shared');
 set local request.jwt.claim.sub = 'a1111111-1111-4111-8111-111111110152';
