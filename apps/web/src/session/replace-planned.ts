@@ -50,10 +50,13 @@ export function replacementPatch(
   plannedActivityId: string,
 ): Partial<SessionResultFormDraft> {
   const { activityTypeId, duration, distance, feeling } = replacement;
-  const otherActivity = activityTypeId !== '' && activityTypeId !== plannedActivityId;
+  const changedActivity = activityTypeId !== plannedActivityId;
   return {
     status: 'completed_adapted',
-    ...(otherActivity ? { changedActivity: true, actualActivityTypeId: activityTypeId } : {}),
+    // Choix explicite : il remplace aussi une activité gardée dans un ancien brouillon.
+    ...(activityTypeId
+      ? { changedActivity, actualActivityTypeId: changedActivity ? activityTypeId : '' }
+      : {}),
     ...(duration ? { actualDuration: duration } : {}),
     ...(distance ? { actualDistance: distance } : {}),
     ...(feeling ? { feeling } : {}),
