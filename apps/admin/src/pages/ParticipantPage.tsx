@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Link, useParams } from 'react-router';
 import {
+  getAdminAnswerEvolution,
   getAdminH1Classification,
   getAdminParticipantFollowup,
   getAdminParticipantSummary,
@@ -12,7 +13,7 @@ import { ChevronLeftIcon } from '@myrte/ui';
 import { supabase } from '../lib/supabase';
 import { requireMatchingParticipantSummary } from './admin-participant-lookup';
 import { useAdminRead } from '../auth/useAdminRead';
-import { Page, ReadState } from '../ui/Page';
+import { Page, ReadState, TableWrap } from '../ui/Page';
 import { Badge, MilestoneCell } from '../ui/StatusBits';
 import {
   MILESTONE_NAME,
@@ -22,6 +23,13 @@ import {
   studyDayLabel,
   type FollowupParticipant,
 } from './admin-followup-view';
+import {
+  MILESTONES,
+  MILESTONE_LABEL,
+  formatNote,
+  parseEvolution,
+  personRows,
+} from './admin-evolution-view';
 import { StatisticsExclusion } from './StatisticsExclusion';
 import { H1_CATEGORY_LABEL, H1_CATEGORY_TONE, h1ReasonFr, parseH1 } from './admin-research-view';
 
@@ -45,6 +53,7 @@ type Data = {
   followup: FollowupParticipant | null;
   h1: H1Entry | null;
   exclusion: AdminStatisticsExclusion | null;
+  notes: ReturnType<typeof personRows>;
 };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('fr-FR');
@@ -53,16 +62,18 @@ export function ParticipantPage() {
   const { participantCode } = useParams();
   const load = useCallback(async (): Promise<Data> => {
     if (!participantCode) throw new Error('admin_participant_code_required');
-    const [summary, followup, h1, exclusion] = await Promise.all([
+    const [summary, followup, h1, exclusion, evolution] = await Promise.all([
       getAdminParticipantSummary(supabase, participantCode),
       getAdminParticipantFollowup(supabase),
       getAdminH1Classification(supabase),
       getAdminStatisticsExclusion(supabase, participantCode),
+      getAdminAnswerEvolution(supabase),
     ]);
     if (summary.error) throw summary.error;
     if (followup.error) throw followup.error;
     if (h1.error) throw h1.error;
     if (exclusion.error) throw exclusion.error;
+    if (evolution.error) throw evolution.error;
     const own = (p: { participant_code: string }) => p.participant_code === participantCode;
     return {
       // Zero/one row and exact identifier. Never display A's details on B.
@@ -70,6 +81,7 @@ export function ParticipantPage() {
       followup: parseFollowup(followup.data).participants.find(own) ?? null,
       h1: parseH1(h1.data).participants.find(own) ?? null,
       exclusion: exclusion.data as AdminStatisticsExclusion | null,
+      notes: personRows(parseEvolution(evolution.data).answers, participantCode),
     };
   }, [participantCode]);
   const { phase, data, error, retry } = useAdminRead(load, `participant:${participantCode ?? ''}`);
@@ -77,6 +89,7 @@ export function ParticipantPage() {
   const followup = phase === 'ready' ? (data?.followup ?? null) : null;
   const h1 = phase === 'ready' && !data?.exclusion?.kind ? (data?.h1 ?? null) : null;
 
+  const notes = phase === 'ready' && !data?.exclusion?.kind ? (data?.notes ?? []) : [];
   const exclusion = phase === 'ready' ? (data?.exclusion ?? null) : null;
 
   const state = !summary
@@ -199,6 +212,42 @@ export function ParticipantPage() {
               ) : null}
             </section>
           </div>
+          {notes.length > 0 ? (
+            <section aria-labelledby="participant-notes-title">
+              <h2 id="participant-notes-title">Ses réponses dans le temps</h2>
+              <details>
+                <summary>Voir les {notes.length} questions</summary>
+                <TableWrap label="Réponses de cette personne par échéance">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Question</th>
+                        {MILESTONES.map((m) => (
+                          <th key={m} scope="col" className="num">
+                            {MILESTONE_LABEL[m]}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {notes.map((row) => (
+                        <tr key={row.item.id}>
+                          <th scope="row">
+                            {row.item.label} <span className="fine">sur {row.item.max}</span>
+                          </th>
+                          {row.notes.map((note, index) => (
+                            <td key={MILESTONES[index]} className="num">
+                              {note === null ? '—' : formatNote(note)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              </details>
+            </section>
+          ) : null}
         </>
       ) : null}
     </Page>

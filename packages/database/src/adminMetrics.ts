@@ -129,7 +129,7 @@ export type AdminH2Mechanism = {
   motivation: Record<string, number>;
   maintenance: Record<string, number>;
   pressure_reported: number;
-  /** Mêmes nombres sans ce que le compte du concepteur a émis (migration 0153). */
+  /** Mêmes nombres sans ce que le compte du concepteur a émis (migration 0146). */
   exposed_without_creator: number | null;
   effective_without_creator: number;
   reading: AdminH2Reading;
@@ -426,7 +426,7 @@ export async function setAdminStatisticsExclusion(
   });
 }
 
-/** KPI 2 du CDC V2 §7.2, sur les semaines terminées (migration 0153). */
+/** KPI 2 du CDC V2 §7.2, sur les semaines terminées (migration 0146). */
 export type AdminAdaptationCounts = {
   weeks: number;
   active_contract: number;
@@ -448,4 +448,18 @@ export type AdminAdaptationMetrics = {
 
 export async function getAdminAdaptationMetrics(client: SupabaseClient) {
   return client.rpc('admin_adaptation_metrics');
+}
+
+/** KPI 5 du CDC V2 §7.2 : notes chiffrées seulement, une par personne et par échéance (0147). */
+export type AdminAnswerEvolution = {
+  answers: Array<{
+    participant_code: string;
+    milestone: 'J0' | 'J14' | 'J28' | 'J42';
+    item: string;
+    value: number;
+  }>;
+};
+
+export async function getAdminAnswerEvolution(client: SupabaseClient) {
+  return client.rpc('admin_answer_evolution');
 }

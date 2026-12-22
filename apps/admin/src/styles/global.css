@@ -1531,7 +1531,7 @@ main#main-content:not(.admin-main):not(.admin-auth-card) {
 
 .label-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(5.5em, auto);
   align-items: center;
   gap: 12px;
   overflow-wrap: anywhere;

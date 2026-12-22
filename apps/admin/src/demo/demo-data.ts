@@ -11,6 +11,7 @@ import type {
   AdminCommunityChallenge,
   AdminContractAdherence,
   AdminAdaptationMetrics,
+  AdminAnswerEvolution,
   AdminCustomLabels,
   AdminGoalTrajectories,
   AdminGroupSankey,
@@ -788,4 +789,31 @@ export function buildAdaptation(ps: DemoParticipant[], seed = DEMO_SEED): AdminA
       return { participant_code: p.code, ...shape(row) };
     });
   return { total: shape(total), participants };
+}
+
+/** Notes fictives : J0 pour les volets A et B, à partir de J14 pour l'application. */
+export function buildEvolution(ps: DemoParticipant[], seed = DEMO_SEED): AdminAnswerEvolution {
+  const rng = createRng(seed + 10);
+  const habits = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'b1', 'b_goals'];
+  const app = ['c1', 'c2a', 'c2b', 'c3', 'c4'];
+  const answers: AdminAnswerEvolution['answers'] = [];
+  for (const p of ps.filter((x) => !x.withdrawnAt)) {
+    for (const item of [...habits, ...app, 'd1']) {
+      const max = item.startsWith('b') || item === 'd1' ? 10 : 5;
+      const falls = ['a4', 'c1', 'c4'].includes(item);
+      let value = falls ? rng.int(2, 4) : rng.int(2, max - 1);
+      for (const [milestone, reached] of [
+        ['J0', p.hasJ0 && habits.includes(item)],
+        ['J14', p.hasMid && item !== 'd1'],
+        ['J28', p.hasFinal],
+        ['J42', p.hasFollowUp && item !== 'd1'],
+      ] as const) {
+        if (!reached) continue;
+        answers.push({ participant_code: p.code, milestone, item, value });
+        const step = rng.chance(0.45) ? 1 : rng.chance(0.2) ? -1 : 0;
+        value = Math.min(max, Math.max(1, value + (falls ? -step : step)));
+      }
+    }
+  }
+  return { answers };
 }

@@ -12,7 +12,7 @@ export function adaptationRows(t: AdminAdaptationCounts) {
   return [
     {
       key: 'adapted',
-      label: 'Séances du contrat faites en version adaptée',
+      label: 'Séances adaptées',
       short: 'Adaptées',
       value: t.adapted,
       total: t.active_contract,
@@ -20,7 +20,7 @@ export function adaptationRows(t: AdminAdaptationCounts) {
     },
     {
       key: 'moved',
-      label: 'Séances déplacées, puis faites dans la semaine',
+      label: 'Déplacées, puis faites',
       short: 'Faites',
       value: t.moved_done,
       total: t.moved,
@@ -28,7 +28,7 @@ export function adaptationRows(t: AdminAdaptationCounts) {
     },
     {
       key: 'plan_b',
-      label: 'Plans B activés, puis faits dans la semaine',
+      label: 'Plans B, puis faits',
       short: 'Faits',
       value: t.plan_b_done,
       total: t.plan_b,

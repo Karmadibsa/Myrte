@@ -5,6 +5,7 @@ import {
   buildCohortOverview,
   buildAdaptation,
   buildCustomLabels,
+  buildEvolution,
   buildFeedback,
   buildFollowup,
   buildFunnel,
@@ -91,6 +92,7 @@ export function createDemoClient(): SupabaseClient {
       return ok({ kind, automatic: false });
     },
     admin_adaptation_metrics: () => ok(buildAdaptation(ps)),
+    admin_answer_evolution: () => ok(buildEvolution(ps)),
     admin_custom_labels: () => ok(buildCustomLabels(ps)),
     admin_platform_activity: () =>
       ok({
