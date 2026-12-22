@@ -255,7 +255,7 @@ export function HistoryPage() {
                       <Link
                         className="ak-row"
                         to={`/seances/${row.session_id}`}
-                        state={{ from: { to: '/suivi/historique', label: 'l’historique' } }}
+                        state={{ from: { to: '/suivi/historique', label: 'Historique' } }}
                       >
                         <StatusMark state={resultMark[row.result_status]} />
                         <span>

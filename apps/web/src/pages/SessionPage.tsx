@@ -23,7 +23,7 @@ function originOf(state: unknown): { to: string; label: string } {
     typeof from.label === 'string'
   )
     return { to: from.to, label: from.label };
-  return { to: '/suivi/historique', label: 'l’historique' };
+  return { to: '/suivi/historique', label: 'Historique' };
 }
 
 type Intent = 'done' | 'planb' | 'replace' | null;
@@ -51,6 +51,7 @@ import {
 } from '@myrte/domain';
 import { CompanyPills } from '../session/CompanyPills';
 import { replacementOf, replacementPatch } from '../session/replace-planned';
+import { SessionAudience } from '../session/SessionAudience';
 import { SessionHelpLinks } from '../session/SessionHelpLinks';
 import { todayInZone } from '../trends/weekly-bars';
 import { SessionLabels } from '../labels/SessionLabels';
@@ -1284,6 +1285,7 @@ function AccountSessionPage() {
               onChoose={(company) => void chooseCompany(detail.session_id, company)}
             />
             {companyError ? <p role="alert">{companyError}</p> : null}
+            <SessionAudience sessionId={session.id} />
           </>
         ) : null}
         {planned ? (
@@ -1826,6 +1828,7 @@ function AccountSessionPage() {
             </div>
           ) : null}
           <SessionLabels sessionId={session.id} />
+          <SessionAudience sessionId={session.id} />
           <SessionHelpLinks
             activityLabel={activityLabel ?? null}
             isToday={session.planned_date === todayInZone()}

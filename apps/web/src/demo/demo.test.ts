@@ -14,6 +14,7 @@ import { requireHistoryRows } from '../history/read-contract';
 import { requireHomeSummary } from '../home/summary-contract';
 import { normalizeFriendInviteToken } from '../lib/friend-invite';
 import { requireNotificationPreferences } from '../notifications/preferences-read';
+import { requireSessionVisibility } from '../session/session-audience';
 import { requireSharingPresets } from '../privacy/sharing-preset';
 import {
   requireOwnPracticeProfile,
@@ -127,6 +128,52 @@ describe.each(SEEDED)('monde de %s', (persona) => {
           await call('get_trend_evidence_details', { p_trend_id: trend.id }),
         ),
       ).toHaveLength(trend.numerator!);
+  });
+
+  it('garde qui voit une séance et propose des équipes équilibrées', async () => {
+    const world = seedWorld(persona);
+    const { call } = open(world);
+    const session = world.sessions[0];
+    if (session) {
+      const first = requireSessionVisibility(
+        await call('get_my_session_visibility', { p_session_id: session.id }),
+        session.id,
+      );
+      expect(first.level).toBeNull();
+      const args = { p_session_id: session.id, p_level: 'close_friends' };
+      expect(
+        requireSessionVisibility(await call('set_my_session_visibility', args), session.id).level,
+      ).toBe('close_friends');
+    }
+    const friends = world.people.filter((person) => person.status === 'accepted').slice(0, 3);
+    if (friends.length < 3) return;
+    const id = await call('create_challenge', {
+      p_format: 'team_vs_team',
+      p_title: 'Nord contre Sud',
+      p_starts_on: today(),
+      p_ends_on: addDays(today(), 6),
+      p_metric: 'sessions',
+      p_mode: 'duel',
+      p_target_value: 3,
+    });
+    for (const person of friends)
+      await call('invite_to_challenge', {
+        p_challenge_id: id,
+        p_user_id: person.user_id,
+        p_team: 1,
+      });
+    const teams = (await call('suggest_challenge_teams', {
+      p_challenge_id: id,
+      p_affinity: 'any',
+    })) as { user_id: string; team: number }[];
+    expect(teams.map((row) => row.team).sort()).toEqual([1, 1, 2, 2]);
+    await call('apply_challenge_teams', {
+      p_challenge_id: id,
+      p_user_ids: teams.map((row) => row.user_id),
+      p_teams: teams.map((row) => row.team),
+    });
+    const places = world.challenges.find((row) => row.id === id)!.participants;
+    expect(places.filter((row) => row.team === 1)).toHaveLength(2);
   });
 
   it('ne contient ni poids, ni nom de famille, ni adresse réelle', () => {

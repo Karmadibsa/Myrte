@@ -34,6 +34,7 @@ export function PrivacyPolicyPage() {
         </li>
         <li>
           <strong>Cercle choisi :</strong> relations acceptées mutuellement, réglages de partage,
+          choix de qui voit chaque séance (rien n’est montré tant que vous ne partagez rien),
           encouragements, photo de profil facultative, publications, réactions, photos, accord
           facultatif pour être trouvé par son nom (vos recherches ne sont pas enregistrées),
           commentaires, sorties (commune choisie dans une liste) et défis. Base légale : exécution

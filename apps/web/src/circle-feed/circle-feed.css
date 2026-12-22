@@ -354,3 +354,23 @@ input:focus-visible + .cf-file-btn,
 #main-content .ak-page .cf-post-actions > button {
   padding-inline: 8px;
 }
+#main-content ul.cf-teams:not(.raw-list) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#main-content .cf-teams > li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* Sans pourcentage à montrer, le nom et l'état prennent toute la ligne. */
+.cf-participant > span:only-child {
+  grid-column: 1 / -1;
+}

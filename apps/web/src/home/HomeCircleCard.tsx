@@ -6,6 +6,7 @@ import {
 } from '@myrte/database';
 import { ChevronRightIcon, ZapIcon } from '@myrte/ui';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from '../app/Link';
 import { weekdayLabel } from '../circle-feed/helpers';
 import { hourLabel } from '../lib/format-planned';
@@ -21,6 +22,14 @@ const BOOSTS = [
     key: 'boost_with_you',
     label: 'Je suis avec toi. Tu peux aussi adapter la séance si tu en as besoin.',
   },
+  { key: 'boost_walk', label: 'Une marche tranquille, ça compte aussi.' },
+  { key: 'boost_together', label: 'On la fait ensemble cette semaine ?' },
+  { key: 'boost_other_day', label: 'Et si tu la décalais à un jour plus calme ?' },
+  {
+    key: 'boost_rest',
+    label: 'Si tu as besoin de souffler, repose-toi. Ça fait partie du rythme.',
+  },
+  { key: 'boost_listen', label: 'Prends ton temps. Je suis là si tu veux en parler.' },
 ] as const;
 
 /** Un complément de l'accueil : si sa lecture échoue, il ne s'affiche pas. */
@@ -33,10 +42,11 @@ export async function loadHomeCircle(userId: string | null): Promise<HomeCircle 
   }
 }
 
-/** Un proche a un coup de mou : une ligne, les trois réponses se déplient. */
+/** Un proche a un coup de mou : une ligne, les réponses toutes prêtes se déplient. */
 export function HomeSos({ support }: { support: HomeCircle['support'] }) {
   const [answered, setAnswered] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
+  const [allWords, setAllWords] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +89,7 @@ export function HomeSos({ support }: { support: HomeCircle['support'] }) {
               role="group"
               aria-label={`Un mot pour ${call.name}`}
             >
-              {BOOSTS.map(({ key, label }) => (
+              {BOOSTS.slice(0, allWords ? undefined : 3).map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
@@ -90,6 +100,20 @@ export function HomeSos({ support }: { support: HomeCircle['support'] }) {
                   {label}
                 </button>
               ))}
+              {allWords ? null : (
+                <button
+                  type="button"
+                  className="link ak-aside"
+                  onClick={(event) => {
+                    // Le bouton disparaît : le focus passe au premier mot qui arrive à sa place.
+                    const list = event.currentTarget.parentElement;
+                    flushSync(() => setAllWords(true));
+                    list?.querySelectorAll('button')[3]?.focus();
+                  }}
+                >
+                  D’autres mots
+                </button>
+              )}
             </div>
           ) : null}
           {error ? <p role="alert">{error}</p> : null}

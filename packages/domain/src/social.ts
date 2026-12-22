@@ -4,10 +4,15 @@ export const socialReactionKeySchema = z.enum([
   'bravo',
   'courage',
   'bien_joue',
-  // Réponses toutes prêtes à un Coup de mou (0150).
+  // Réponses toutes prêtes à un Coup de mou (0150 et 0156).
   'boost_short',
   'boost_first_minutes',
   'boost_with_you',
+  'boost_walk',
+  'boost_together',
+  'boost_other_day',
+  'boost_rest',
+  'boost_listen',
 ]);
 export type SocialReactionKey = z.infer<typeof socialReactionKeySchema>;
 
