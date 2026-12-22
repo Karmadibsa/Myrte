@@ -674,6 +674,9 @@ begin
     v_slot, v_outing.activity_type_id, v_outing.weekday, null, v_outing.start_time,
     v_outing.duration_minutes, nullif(round(v_outing.distance_km * 1000)::integer, 0), null, null
   );
+  -- Origine de la ligne (colonne de 0144) : l'étude ne la confond pas avec un ajustement.
+  update public.routine_events e set source = 'outing'
+  where e.user_id = p_user and e.slot_id = v_slot;
   update public.outing_participants op set slot_id = v_slot
   where op.outing_id = p_outing and op.user_id = p_user;
   return true;
@@ -700,6 +703,8 @@ begin
     and r.weekday = o.weekday and r.fixed_time = o.start_time;
   if v_slot is not null then
     perform public.delete_my_routine_slot(v_slot);
+    update public.routine_events e set source = 'outing'
+    where e.user_id = p_user and e.slot_id = v_slot and e.change_type = 'removed';
   end if;
 end;
 $$;

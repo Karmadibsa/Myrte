@@ -1,5 +1,5 @@
 begin;
-select plan(72);
+select plan(75);
 
 insert into auth.users(id,email) values
  ('11111111-1111-4111-8111-111111110150','hc_a@example.com'),
@@ -177,6 +177,7 @@ select is(public.join_outing((select v from public.zz_out where k='own')), false
 select is(public.leave_outing((select v from public.zz_out where k='run')), true, 'B leaves');
 select is(jsonb_array_length(public.get_my_routine()->'slots'), 0, 'the week follows again');
 reset role;
+select is((select string_agg(change_type||':'||source,' ' order by id) from public.routine_events where user_id='21111111-1111-4111-8111-111111110150'), 'added:outing removed:outing', 'the journal says the outing did it');
 select is((select count(*)::int from public.sessions s where s.user_id='21111111-1111-4111-8111-111111110150' and s.origin='planned'), 0, 'no session is left behind');
 set local role authenticated;
 select lives_ok($q$select public.join_outing((select v from public.zz_out where k='run'))$q$, 'B joins again');
@@ -188,6 +189,8 @@ select is(jsonb_array_length(public.get_my_routine()->'slots'), 1, 'B''s week is
 select is(public.get_home_circle()->'cancelled_outings'->0->>'title', 'Footing du midi', 'the home page tells B');
 select is(public.leave_outing((select v from public.zz_out where k='run'), true), true, 'B keeps the slot');
 select is(jsonb_array_length(public.get_my_routine()->'slots') || ' ' || jsonb_array_length(public.get_home_circle()->'cancelled_outings'), '1 0', 'the slot stays and the message goes');
+select lives_ok($q$select public.delete_my_routine_slot((public.get_my_routine()->'slots'->0->>'id')::uuid)$q$, 'B then removes the slot by hand');
+select is(public.export_my_data()->'routine_events'->-1->>'source', 'manual', 'which is an ordinary change, and the export shows the origin');
 
 select * from finish();
 rollback;
