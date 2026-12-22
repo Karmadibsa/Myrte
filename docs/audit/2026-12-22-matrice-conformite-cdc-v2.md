@@ -74,13 +74,13 @@ La colonne « Suite » dit quel chantier prend l'écart. Les numéros sont ceux 
 
 ## Admin chercheur (CDC §7.2)
 
-| §   | Exigence                                              | État    | Preuve ou manque                                                        | Suite |
-| --- | ----------------------------------------------------- | ------- | ----------------------------------------------------------------------- | ----- |
-| 7.2 | Entonnoir, H1 en quatre catégories, H2 par mécanisme  | Livré   | `FunnelPage.tsx`, `H1Page.tsx`, `H2Page.tsx`                            | 0151  |
-| 7.2 | Sankey de groupe, trajectoires des objectifs, exports | Livré   | `ParcoursPage.tsx`, `ExportsPage.tsx`                                   |       |
-| 7.2 | Modération, tri des retours, liste d'attente          | Livré   | `ModerationPage.tsx`, `FeedbackTriagePage.tsx`, `WaitlistPage.tsx`      |       |
-| 7.2 | Adhérence selon solo, à deux ou en groupe             | Partiel | L'admin répond `context_breakdown_available: false`                     | 0145  |
-| 7.2 | Étiquettes et sports créés par les participants       | Livré   | Nom visible dès trois participants consentants : `admin-labels-view.ts` | 0145  |
+| §   | Exigence                                              | État  | Preuve ou manque                                                        | Suite |
+| --- | ----------------------------------------------------- | ----- | ----------------------------------------------------------------------- | ----- |
+| 7.2 | Entonnoir, H1 en quatre catégories, H2 par mécanisme  | Livré | `FunnelPage.tsx`, `H1Page.tsx`, `H2Page.tsx`                            | 0151  |
+| 7.2 | Sankey de groupe, trajectoires des objectifs, exports | Livré | `ParcoursPage.tsx`, `ExportsPage.tsx`                                   |       |
+| 7.2 | Modération, tri des retours, liste d'attente          | Livré | `ModerationPage.tsx`, `FeedbackTriagePage.tsx`, `WaitlistPage.tsx`      |       |
+| 7.2 | Adhérence selon solo, à deux ou en groupe             | Livré | `CompanySection.tsx`                                                    | 0146  |
+| 7.2 | Étiquettes et sports créés par les participants       | Livré | Nom visible dès trois participants consentants : `admin-labels-view.ts` | 0145  |
 
 ## Identité, accès, qualité et exploitation (CDC §9 à §12, §14 à §16)
 
