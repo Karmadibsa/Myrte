@@ -1,3 +1,4 @@
+import { KmInput } from '../lib/KmInput';
 import type { SessionMeasures } from '@myrte/database';
 import { ScaleSlider } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -110,20 +111,14 @@ export function MeasuresAfterResult({
             </label>
           ) : null}
           {missing.distance ? (
-            <label>
-              Distance réelle (m)
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={10000000}
+            <label htmlFor="after-distance">
+              Distance réelle (km)
+              <KmInput
+                id="after-distance"
                 value={distance}
                 disabled={busy}
-                onChange={(event) => setDistance(event.target.value)}
+                onChange={setDistance}
               />
-              {Number(distance) >= 1000 ? (
-                <small>soit {(Number(distance) / 1000).toLocaleString('fr-FR')} km</small>
-              ) : null}
             </label>
           ) : null}
         </div>

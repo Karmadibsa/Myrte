@@ -118,6 +118,16 @@ function exportData(world: World) {
     feedback_reports: mine(world.feedback),
     routine_slots: mine(world.routine),
     routine_events: [],
+    session_details: Object.entries(world.session_details).map(([session_id, row]) => ({
+      session_id,
+      user_id: world.user_id,
+      ...row,
+    })),
+    routine_slot_details: Object.entries(world.slot_details).map(([slot_id, row]) => ({
+      slot_id,
+      user_id: world.user_id,
+      ...row,
+    })),
     weekly_contracts: mine(world.week_choices),
     session_result_reasons: world.reasons,
     planning_event_reasons: [],
@@ -489,6 +499,11 @@ export const accountHandlers: Record<string, Handler> = {
   },
   delete_custom_tag: (world, args) => {
     world.tags = world.tags.filter((tag) => tag.id !== args.p_tag_id);
+    for (const row of [
+      ...Object.values(world.session_details),
+      ...Object.values(world.slot_details),
+    ])
+      row.custom_tag_ids = row.custom_tag_ids.filter((id) => id !== args.p_tag_id);
     return { deleted_id: args.p_tag_id };
   },
 

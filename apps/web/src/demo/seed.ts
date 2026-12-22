@@ -384,6 +384,14 @@ function addSession(world: World, entry: Entry, index: number): void {
     counterfactual_answer: planB ? 'cancelled' : null,
     company: resultStatus && done ? (entry.company ?? null) : null,
   });
+  if (entry.sport === 'walking_hiking' && entry.km && resultStatus !== null)
+    world.session_details[id] = {
+      label_keys: ['hike'],
+      custom_tag_ids: [],
+      elevation_gain_meters: entry.km * 20,
+      elevation_loss_meters: null,
+      from_routine: false,
+    };
   if (done && entry.feeling !== undefined) world.feelings[id] = entry.feeling;
   if (entry.why && resultStatus)
     world.reasons.push({
@@ -416,6 +424,7 @@ function seedGoals(goals: Goal[]): GoalRow[] {
     flexible_period: goal.period ?? null,
     due_on: null,
     status: 'active',
+    visibility: index === 2 ? 'friends' : 'private',
     created_at: parisInstant(start, '19:00'),
     entries: goal.values.map((value, rank) => ({ value, recorded_on: dates[rank]! })),
   }));
@@ -434,6 +443,19 @@ function seedPeople(me: Name, close: Name[]): Person[] {
     close_request: name === 'marie' && !close.includes(name) ? 'incoming' : null,
     support: close.includes(name),
     goal: null,
+    goals: close.includes(name)
+      ? [
+          {
+            id: demoId(22, index + 1),
+            category: 'sport_cap',
+            title: 'Faire une sortie de 50 km à vélo',
+            unit: 'km',
+            current_value: 35,
+            target_value: 50,
+            status: 'active',
+          },
+        ]
+      : [],
   }));
 }
 
@@ -700,6 +722,8 @@ function emptyWorld(persona: DemoPersona, userId: string): World {
     support_sent: [],
     encouragements: [],
     encouragements_sent: [],
+    session_details: {},
+    slot_details: {},
     invites: [],
     posts: [],
     comments: [],
@@ -843,6 +867,7 @@ export function seedWorld(persona: DemoPersona): World {
       responded_at: null,
     },
   ];
+  world.encouragements_sent = [demoId(21, 1), demoId(21, 2), demoId(21, 3)];
   world.encouragements = [
     {
       id: demoId(14, 1),

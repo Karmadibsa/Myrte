@@ -54,6 +54,8 @@ function fill(world: World): void {
         company: slot.company,
       };
       world.sessions.push(row);
+      const details = world.slot_details[slot.id];
+      if (details) world.session_details[row.id] = { ...details, from_routine: true };
       world.routine_weeks.push({
         slot_id: slot.id,
         week_start: week,

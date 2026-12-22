@@ -1,15 +1,28 @@
 import { useRef, useState } from 'react';
+import { labelGroupOf } from '@myrte/domain';
 import { ChevronRightIcon, LoadingState, PlusIcon, useUndo } from '@myrte/ui';
 import {
   deleteMyRoutineSlot,
+  getMyCustomTags,
   getMyRoutine,
+  getMyRoutineDetails,
   getSystemAndOwnActivityTypes,
   saveMyRoutineSlot,
+  setMyRoutineSlotDetails,
+  type CustomTagRow,
   type Routine,
   type RoutineSlot,
+  type RoutineSlotDetails,
+  type SessionDetailsInput,
 } from '@myrte/database';
 import { SubView } from '../circle-feed/SubView';
-import { cachedActivityCatalogSchema } from '../offline/activity-catalog';
+import { requireCustomTags } from '../activities/custom-tags';
+import {
+  describeLabels,
+  draftFromDetails,
+  emptyLabels,
+  requireRoutineDetails,
+} from '../labels/labels';
 import { formatDayLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -19,25 +32,35 @@ import {
   MAX_SLOTS,
   newSlotDraft,
   requireRoutine,
+  routineActivitiesSchema,
   slotMeasures,
   slotWhen,
+  type RoutineActivity,
   type SlotDraft,
 } from './routine';
 import { SlotEditor } from './SlotEditor';
 import './routine.css';
 
-type Loaded = Routine & { activities: { id: string; label: string }[] };
+type Loaded = Routine & {
+  activities: RoutineActivity[];
+  details: RoutineSlotDetails[];
+  tags: CustomTagRow[];
+};
 
 async function loadRoutine(): Promise<Loaded> {
-  const [routine, activities] = await Promise.all([
+  const [routine, activities, details, tags] = await Promise.all([
     getMyRoutine(supabase),
     getSystemAndOwnActivityTypes(supabase),
+    getMyRoutineDetails(supabase),
+    getMyCustomTags(supabase),
   ]);
   if (routine.error) throw routine.error;
-  if (activities.error) throw activities.error;
+  for (const result of [activities, details, tags]) if (result.error) throw result.error;
   return {
     ...requireRoutine(routine.data),
-    activities: cachedActivityCatalogSchema.parse(activities.data),
+    activities: routineActivitiesSchema.parse(activities.data),
+    details: requireRoutineDetails(details.data),
+    tags: requireCustomTags(tags.data),
   };
 }
 const routineError = (cause: unknown) => publicErrorMessage(cause, 'session');
@@ -64,13 +87,16 @@ export function RoutinePanel({ onEditing }: { onEditing: (editing: boolean) => v
     onEditing(next !== null);
   }
 
-  async function save(slot: Omit<RoutineSlot, 'activity_label'>) {
+  async function save(slot: Omit<RoutineSlot, 'activity_label'>, details: SessionDetailsInput) {
     if (busy) return;
     setBusy(true);
     setActionError(null);
     try {
       const result = await saveMyRoutineSlot(supabase, slot);
       if (result.error) throw result.error;
+      // Un second envoi remplace le premier : réessayer après une coupure ne double rien.
+      const precise = await setMyRoutineSlotDetails(supabase, slot.id, details);
+      if (precise.error) throw precise.error;
       setSports((list) => list.filter((id) => id !== slot.activity_type_id));
       edit(null);
       setStatus('Créneau enregistré.');
@@ -115,6 +141,7 @@ export function RoutinePanel({ onEditing }: { onEditing: (editing: boolean) => v
 
   if (draft) {
     const existing = shown.slots.find((slot) => slot.id === draft.id);
+    const details = shown.details.find((row) => row.slot_id === draft.id);
     return (
       <SubView
         back="Ma semaine-type"
@@ -125,15 +152,24 @@ export function RoutinePanel({ onEditing }: { onEditing: (editing: boolean) => v
         <SlotEditor
           key={draft.id}
           initial={draft}
+          initialLabels={details ? draftFromDetails(details) : emptyLabels}
+          tags={shown.tags}
           activities={shown.activities}
           busy={busy}
-          onSave={(slot) => void save(slot)}
+          onSave={(slot, details) => void save(slot, details)}
           onDelete={existing ? () => remove(existing) : undefined}
         />
       </SubView>
     );
   }
 
+  const labelsOfSlot = (slot: RoutineSlot) => {
+    const row = shown.details.find((item) => item.slot_id === slot.id);
+    const sport = shown.activities.find((item) => item.id === slot.activity_type_id);
+    return row
+      ? describeLabels(draftFromDetails(row), labelGroupOf(sport?.canonical_key), shown.tags)
+      : '';
+  };
   const slots = shown.slots.filter((slot) => !hidden.includes(slot.id));
   const waiting = shown.activities.filter((activity) => sports.includes(activity.id));
 
@@ -156,7 +192,11 @@ export function RoutinePanel({ onEditing }: { onEditing: (editing: boolean) => v
               >
                 <span>
                   <strong>{slot.activity_label}</strong>
-                  <small>{[slotWhen(slot), slotMeasures(slot)].filter(Boolean).join(' · ')}</small>
+                  <small>
+                    {[slotWhen(slot), slotMeasures(slot), labelsOfSlot(slot)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
                   {slot.plan_b_description ? (
                     <small className="ak-slot-planb">Plan B : {slot.plan_b_description}</small>
                   ) : null}

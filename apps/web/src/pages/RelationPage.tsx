@@ -21,6 +21,7 @@ import {
   type NotificationCategory,
   type SharingPermissionKey,
 } from '@myrte/database';
+import { FriendGoals } from '../goals/FriendGoals';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { Avatar } from '../social/Avatar';
@@ -460,6 +461,7 @@ export function RelationPage() {
             <p>{socialProfile.goal_text}</p>
           </section>
         ) : null}
+        <FriendGoals ownerId={relationship.other_user_id} />
         <section className="ak-card" aria-labelledby="close-title">
           <h2 id="close-title" className="h3 ak-close-title">
             <StarIcon size={20} />

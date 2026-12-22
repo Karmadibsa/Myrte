@@ -2,12 +2,14 @@ import { BookOpenIcon, LoadingState, SendIcon } from '@myrte/ui';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useBlocker } from 'react-router';
 import { Link } from '../app/Link';
-import { submitMyQuestionnaire } from '@myrte/database';
+import { getMyGoals, submitMyQuestionnaire } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { APP_VERSION } from '../lib/app-version';
 import { supabase } from '../lib/supabase';
 import { usePrivateRead } from '../lib/usePrivateRead';
 import { loadStudyOverview, studyError } from '../study/overview';
+import { requireGoals } from '../goals/goals';
+import { GoalFirst } from '../study/GoalFirst';
 import { QuestionField } from '../study/QuestionField';
 import {
   buildAnswers,
@@ -30,9 +32,25 @@ interface Draft {
 const emptyDraft: Draft = { owner: null, milestone: null, index: -1, answers: {} };
 const AUTO_ADVANCE_MS = 260;
 
+/**
+ * Avant le T0, au moins un objectif (Livrable 2, CDC V2 §9.2 étape 3) : sans lui, B2 et B3
+ * n'ont pas de point de départ. Un objectif de régularité suffit, B1 en parle.
+ */
+async function loadQuestionnaire() {
+  const overview = await loadStudyOverview();
+  if (overview.due?.kind !== 'initial' || (overview.targets?.goals.length ?? 0) > 0)
+    return { ...overview, needsGoal: false };
+  const goals = await getMyGoals(supabase);
+  if (goals.error) throw goals.error;
+  return {
+    ...overview,
+    needsGoal: !requireGoals(goals.data).some((goal) => goal.status === 'active'),
+  };
+}
+
 export function StudyQuestionnairePage() {
   const { user } = useAuth();
-  const { data, error, phase, retry } = usePrivateRead(loadStudyOverview, studyError);
+  const { data, error, phase, retry } = usePrivateRead(loadQuestionnaire, studyError);
   // Lives in the page, not in the loaded data: a token refresh reloads the
   // overview but must never erase the answers. Kept in memory only.
   const [stored, setStored] = useState<Draft>(emptyDraft);
@@ -40,6 +58,8 @@ export function StudyQuestionnairePage() {
   const [busy, setBusy] = useState(false);
   const [showMissing, setShowMissing] = useState(false);
   const [sentFor, setSentFor] = useState<string | null>(null);
+  // Garde l'étape ouverte pendant un rechargement : l'objectif en cours de saisie n'est pas perdu.
+  const [goalFor, setGoalFor] = useState<string | null>(null);
   const lock = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -51,6 +71,10 @@ export function StudyQuestionnairePage() {
     due && stored.owner === owner && stored.milestone === due.milestone
       ? stored
       : { ...emptyDraft, owner, milestone: due?.milestone ?? null };
+  const needsGoal = Boolean(data?.needsGoal);
+  useEffect(() => {
+    if (needsGoal) setGoalFor(owner);
+  }, [needsGoal, owner]);
   const dirty = !sent && Object.keys(draft.answers).length > 0;
 
   // The phone's back gesture goes to the previous question, never out of the form.
@@ -103,6 +127,15 @@ export function StudyQuestionnairePage() {
           Retourner à l’accueil
         </Link>
       </section>
+    );
+  if (needsGoal || (owner !== null && goalFor === owner))
+    return (
+      <GoalFirst
+        onDone={() => {
+          setGoalFor(null);
+          retry();
+        }}
+      />
     );
   if (phase === 'loading') return <LoadingState label="Chargement du questionnaire…" />;
   if (error || !data)

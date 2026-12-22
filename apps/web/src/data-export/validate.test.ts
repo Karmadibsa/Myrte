@@ -19,6 +19,8 @@ const valid = {
   custom_tags: [],
   routine_slots: [],
   routine_events: [],
+  routine_slot_details: [],
+  session_details: [],
   weekly_contracts: [],
   feedback_reports: [],
   session_result_reasons: [],

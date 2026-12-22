@@ -53,6 +53,8 @@ import { CompanyPills } from '../session/CompanyPills';
 import { replacementOf, replacementPatch } from '../session/replace-planned';
 import { SessionHelpLinks } from '../session/SessionHelpLinks';
 import { todayInZone } from '../trends/weekly-bars';
+import { SessionLabels } from '../labels/SessionLabels';
+import { KmInput } from '../lib/KmInput';
 import { KeepMore } from '../routine/KeepMore';
 import { MeasuresAfterResult } from '../session/MeasuresAfterResult';
 import { supabase } from '../lib/supabase';
@@ -1231,6 +1233,7 @@ function AccountSessionPage() {
                 <dd>{detail.feeling_score !== null ? detail.feeling_score : 'Non renseigné'}</dd>
               </div>
             </dl>
+            <SessionLabels sessionId={session.id} />
           </section>
         ) : null}
         {detail.primary_reason_label ||
@@ -1633,22 +1636,14 @@ function AccountSessionPage() {
                     onChange={(event) => editDraft({ actualDuration: event.target.value })}
                   />
                 </label>
-                <label>
-                  Distance réelle (m)
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={10000000}
+                <label htmlFor="actual-distance">
+                  Distance réelle (km)
+                  <KmInput
+                    id="actual-distance"
                     value={draft.actualDistance}
                     disabled={locked}
-                    onChange={(event) => editDraft({ actualDistance: event.target.value })}
+                    onChange={(actualDistance) => editDraft({ actualDistance })}
                   />
-                  {Number(draft.actualDistance) >= 1000 ? (
-                    <small>
-                      soit {(Number(draft.actualDistance) / 1000).toLocaleString('fr-FR')} km
-                    </small>
-                  ) : null}
                 </label>
               </div>
               <fieldset className="ak-feeling" disabled={locked}>
@@ -1804,6 +1799,7 @@ function AccountSessionPage() {
               </button>
             </div>
           ) : null}
+          <SessionLabels sessionId={session.id} />
           <SessionHelpLinks
             activityLabel={activityLabel ?? null}
             isToday={session.planned_date === todayInZone()}

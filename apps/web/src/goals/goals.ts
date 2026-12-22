@@ -1,5 +1,12 @@
 /** Goals shown in the Objectifs screen (CDC V2 section 2). */
-import type { GoalCategory, GoalFlexiblePeriod, GoalInput, GoalRow } from '@myrte/database';
+import type {
+  FriendGoal,
+  GoalCategory,
+  GoalFlexiblePeriod,
+  GoalInput,
+  GoalRow,
+  GoalVisibility,
+} from '@myrte/database';
 
 export const MAX_ACTIVE_GOALS = 6;
 
@@ -13,6 +20,7 @@ export const GOAL_IDEAS: Record<GoalCategory, readonly { title: string; unit?: s
   regularity: [
     { title: 'Tenir 2 séances par semaine', unit: 'séances' },
     { title: 'Faire 12 séances ce mois-ci', unit: 'séances' },
+    { title: 'Bouger 3 heures par semaine', unit: 'heures' },
     { title: 'Garder une séance de renforcement par semaine', unit: 'séances' },
   ],
   sport_cap: [
@@ -26,6 +34,73 @@ export const GOAL_IDEAS: Record<GoalCategory, readonly { title: string; unit?: s
     { title: 'Finir ma journée de travail avec encore de l’énergie' },
   ],
 };
+
+/**
+ * Idées de régularité avant le questionnaire d'arrivée : aucun nombre de séances, car la
+ * question B1 en demande un juste après et un exemple chiffré l'influencerait.
+ */
+export const RHYTHM_IDEAS: readonly { title: string }[] = [
+  { title: 'Garder un rythme qui me convient' },
+  { title: 'Bouger même les semaines chargées' },
+];
+
+/** Idées de cap par sport (CDC V2 §2) : montrées seulement une fois le sport choisi. */
+export const SPORT_IDEAS: readonly {
+  sport: string;
+  ideas: readonly { title: string; unit: string }[];
+}[] = [
+  {
+    sport: 'Course',
+    ideas: [
+      { title: 'Courir 5 km en une sortie', unit: 'km' },
+      { title: 'Courir 10 km en une sortie', unit: 'km' },
+      { title: 'Cumuler 40 km ce mois-ci', unit: 'km' },
+    ],
+  },
+  {
+    sport: 'Trail',
+    ideas: [
+      { title: 'Boucler une sortie de 12 km et 400 m de D+', unit: 'km' },
+      { title: 'Cumuler 1 000 m de D+ ce mois-ci', unit: 'm D+' },
+    ],
+  },
+  {
+    sport: 'Vélo',
+    ideas: [
+      { title: 'Faire une sortie de 50 km', unit: 'km' },
+      { title: 'Cumuler 200 km ce mois-ci', unit: 'km' },
+      { title: 'Cumuler 1 500 m de D+ ce mois-ci', unit: 'm D+' },
+    ],
+  },
+  {
+    sport: 'Natation',
+    ideas: [
+      { title: 'Nager 1 000 m en une séance', unit: 'm' },
+      { title: 'Nager 20 longueurs sans pause', unit: 'longueurs' },
+    ],
+  },
+  {
+    sport: 'Marche',
+    ideas: [
+      { title: 'Faire une randonnée de 12 km', unit: 'km' },
+      { title: 'Marcher 3 fois par semaine', unit: 'marches' },
+    ],
+  },
+  {
+    sport: 'Renforcement',
+    ideas: [
+      { title: 'Passer 3 tractions', unit: 'tractions' },
+      { title: 'Faire 25 pompes', unit: 'pompes' },
+      { title: 'Tenir 2 min de gainage', unit: 'min' },
+    ],
+  },
+];
+
+export const GOAL_VISIBILITIES: readonly { id: GoalVisibility; label: string }[] = [
+  { id: 'private', label: 'Privé' },
+  { id: 'close_friends', label: 'Amis proches' },
+  { id: 'friends', label: 'Tous mes amis' },
+];
 
 export const FLEXIBLE_PERIODS: readonly { id: GoalFlexiblePeriod; label: string }[] = [
   { id: 'this_month', label: 'Ce mois-ci' },
@@ -55,6 +130,7 @@ function isGoal(value: unknown): value is GoalRow {
     isNullableText(value.flexible_period) &&
     isNullableText(value.due_on) &&
     ['active', 'achieved', 'archived'].includes(String(value.status)) &&
+    GOAL_VISIBILITIES.some((item) => item.id === value.visibility) &&
     Array.isArray(value.entries) &&
     value.entries.every(
       (entry: unknown) =>
@@ -68,6 +144,32 @@ export function requireGoals(data: unknown): GoalRow[] {
   if (!Array.isArray(data) || !data.every(isGoal)) throw new Error('goals_read_unconfirmed');
   return data;
 }
+
+export function requireFriendGoals(data: unknown): FriendGoal[] {
+  const valid = (value: unknown) =>
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    GOAL_CATEGORIES.some((category) => category.id === value.category) &&
+    isNullableText(value.unit) &&
+    isNullableNumber(value.current_value) &&
+    isNullableNumber(value.target_value) &&
+    (value.status === 'active' || value.status === 'achieved');
+  if (!Array.isArray(data) || !data.every(valid)) throw new Error('friend_goals_unconfirmed');
+  return data as FriendGoal[];
+}
+
+/** La saisie de départ quand on modifie un objectif. */
+export const draftFromGoal = (goal: GoalRow): GoalDraft => ({
+  category: goal.category,
+  title: goal.title,
+  unit: goal.unit ?? '',
+  current: '',
+  target: goal.target_value === null ? '' : String(goal.target_value).replace('.', ','),
+  deadlineMode: goal.deadline_mode,
+  flexiblePeriod: goal.flexible_period,
+  dueOn: goal.due_on ?? '',
+});
 
 /** Reads "7,5" or "7.5"; returns undefined when the text is not a usable number. */
 export function parseGoalNumber(text: string): number | null | undefined {
@@ -102,7 +204,7 @@ export const emptyGoalDraft: GoalDraft = {
 
 export function readGoalDraft(
   draft: GoalDraft,
-): { input: GoalInput; error: null } | { input: null; error: string } {
+): { input: Required<GoalInput>; error: null } | { input: null; error: string } {
   const fail = (error: string) => ({ input: null, error });
   const title = draft.title.trim();
   if (title.length < 3 || title.length > 120)

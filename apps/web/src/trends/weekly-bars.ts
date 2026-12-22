@@ -8,6 +8,8 @@ export type WeekBar = {
   done: number;
   spontaneous: number;
   adapted: number;
+  /** Adaptées grâce au Plan B préparé, comptées à part. */
+  planB: number;
   rest: number;
   cancelled: number;
 };
@@ -36,6 +38,7 @@ export function buildWeeklyBars(rows: readonly HistoryRow[], today: string, week
       done: 0,
       spontaneous: 0,
       adapted: 0,
+      planB: 0,
       rest: 0,
       cancelled: 0,
     });
@@ -46,7 +49,8 @@ export function buildWeeklyBars(rows: readonly HistoryRow[], today: string, week
     if (!bar) continue;
     if (row.result_status === 'cancelled') bar.cancelled += 1;
     else if (row.result_status === 'rest_decision') bar.rest += 1;
-    else if (row.result_status === 'completed_adapted') bar.adapted += 1;
+    else if (row.result_status === 'completed_adapted')
+      bar[row.used_plan_b ? 'planB' : 'adapted'] += 1;
     else if (row.result_status === 'completed_spontaneous') bar.spontaneous += 1;
     else bar.done += 1;
   }

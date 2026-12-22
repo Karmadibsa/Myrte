@@ -244,6 +244,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      close_friend_requests: {
+        Row: {
+          created_at: string;
+          recipient_user_id: string;
+          requester_user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          recipient_user_id: string;
+          requester_user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          recipient_user_id?: string;
+          requester_user_id?: string;
+        };
+        Relationships: [];
+      };
       comments: {
         Row: {
           author_user_id: string;
@@ -435,6 +453,21 @@ export type Database = {
         };
         Relationships: [];
       };
+      name_search_consents: {
+        Row: {
+          accepted_at: string;
+          user_id: string;
+        };
+        Insert: {
+          accepted_at?: string;
+          user_id: string;
+        };
+        Update: {
+          accepted_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       notification_person_preferences: {
         Row: {
           category: Database['public']['Enums']['notification_category'];
@@ -490,16 +523,19 @@ export type Database = {
         Row: {
           joined_at: string;
           outing_id: string;
+          slot_id: string | null;
           user_id: string;
         };
         Insert: {
           joined_at?: string;
           outing_id: string;
+          slot_id?: string | null;
           user_id: string;
         };
         Update: {
           joined_at?: string;
           outing_id?: string;
+          slot_id?: string | null;
           user_id?: string;
         };
         Relationships: [
@@ -508,6 +544,13 @@ export type Database = {
             columns: ['outing_id'];
             isOneToOne: false;
             referencedRelation: 'outings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'outing_participants_slot_id_fkey';
+            columns: ['slot_id'];
+            isOneToOne: false;
+            referencedRelation: 'routine_slots';
             referencedColumns: ['id'];
           },
         ];
@@ -614,6 +657,35 @@ export type Database = {
           },
         ];
       };
+      post_reactions: {
+        Row: {
+          created_at: string;
+          post_id: string;
+          reaction_key: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          post_id: string;
+          reaction_key: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          post_id?: string;
+          reaction_key?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'post_reactions_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       posts: {
         Row: {
           author_user_id: string;
@@ -707,6 +779,24 @@ export type Database = {
           updated_at?: string;
           user_id?: string;
           why_text?: string | null;
+        };
+        Relationships: [];
+      };
+      profile_photos: {
+        Row: {
+          image_webp: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          image_webp: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          image_webp?: string;
+          updated_at?: string;
+          user_id?: string;
         };
         Relationships: [];
       };
@@ -848,6 +938,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      routine_slot_details: {
+        Row: {
+          custom_tag_ids: string[];
+          elevation_gain_meters: number | null;
+          elevation_loss_meters: number | null;
+          label_keys: string[];
+          slot_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          custom_tag_ids?: string[];
+          elevation_gain_meters?: number | null;
+          elevation_loss_meters?: number | null;
+          label_keys?: string[];
+          slot_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          custom_tag_ids?: string[];
+          elevation_gain_meters?: number | null;
+          elevation_loss_meters?: number | null;
+          label_keys?: string[];
+          slot_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'routine_slot_details_slot_id_fkey';
+            columns: ['slot_id'];
+            isOneToOne: true;
+            referencedRelation: 'routine_slots';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       routine_slots: {
         Row: {
           activity_type_id: string;
@@ -935,6 +1063,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'session_adaptations_session_id_fkey';
+            columns: ['session_id'];
+            isOneToOne: true;
+            referencedRelation: 'sessions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      session_details: {
+        Row: {
+          custom_tag_ids: string[];
+          elevation_gain_meters: number | null;
+          elevation_loss_meters: number | null;
+          from_routine: boolean;
+          label_keys: string[];
+          session_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          custom_tag_ids?: string[];
+          elevation_gain_meters?: number | null;
+          elevation_loss_meters?: number | null;
+          from_routine?: boolean;
+          label_keys?: string[];
+          session_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          custom_tag_ids?: string[];
+          elevation_gain_meters?: number | null;
+          elevation_loss_meters?: number | null;
+          from_routine?: boolean;
+          label_keys?: string[];
+          session_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'session_details_session_id_fkey';
             columns: ['session_id'];
             isOneToOne: true;
             referencedRelation: 'sessions';
@@ -1620,6 +1789,7 @@ export type Database = {
           unit: string | null;
           updated_at: string;
           user_id: string;
+          visibility: Database['public']['Enums']['post_visibility'];
         };
         Insert: {
           category: string;
@@ -1636,6 +1806,7 @@ export type Database = {
           unit?: string | null;
           updated_at?: string;
           user_id: string;
+          visibility?: Database['public']['Enums']['post_visibility'];
         };
         Update: {
           category?: string;
@@ -1652,6 +1823,7 @@ export type Database = {
           unit?: string | null;
           updated_at?: string;
           user_id?: string;
+          visibility?: Database['public']['Enums']['post_visibility'];
         };
         Relationships: [];
       };
@@ -1810,6 +1982,8 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_adaptation_metrics: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_answer_evolution: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_cancel_community_challenge: { Args: { p_challenge_id: string }; Returns: boolean };
       admin_cancel_friend_request: { Args: { p_request_id: string }; Returns: boolean };
       admin_cohort_overview: {
@@ -1825,6 +1999,7 @@ export type Database = {
           weekly_reviews_last_7_days_count: number;
         }[];
       };
+      admin_company_adherence: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_contract_adherence: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_create_community_challenge: {
         Args: {
@@ -1835,6 +2010,7 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_custom_labels: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_export_research: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_get_account_signup_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       admin_goal_trajectories: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1943,7 +2119,12 @@ export type Database = {
         Returns: boolean;
       };
       admin_set_enrollment_open: { Args: { p_open: boolean }; Returns: boolean };
+      admin_set_statistics_exclusion: {
+        Args: { p_kind: string; p_participant_code: string };
+        Returns: Json;
+      };
       admin_set_waitlist_retention: { Args: { p_days: number }; Returns: number };
+      admin_statistics_exclusion: { Args: { p_participant_code: string }; Returns: Json };
       admin_study_funnel: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_study_status: {
         Args: Record<PropertyKey, never>;
@@ -2459,6 +2640,16 @@ export type Database = {
             };
           };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
+      find_people: {
+        Args: { p_query?: string };
+        Returns: {
+          display_name: string;
+          image_webp: string;
+          mutual_friends: number;
+          relation: string;
+          user_id: string;
+        }[];
+      };
       get_active_friend_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2470,6 +2661,13 @@ export type Database = {
         }[];
       };
       get_challenge: { Args: { p_challenge_id: string }; Returns: Json };
+      get_circle_photos: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          image_webp: string;
+          user_id: string;
+        }[];
+      };
       get_circle_relationships: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2482,6 +2680,14 @@ export type Database = {
           request_direction: string;
           social_handle: string;
           updated_at: string;
+        }[];
+      };
+      get_close_friend_requests: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          direction: string;
+          other_user_id: string;
         }[];
       };
       get_effective_sharing_for_person: {
@@ -2504,8 +2710,12 @@ export type Database = {
         }[];
       };
       get_feed: { Args: { p_before?: string; p_limit?: number }; Returns: Json };
+      get_friend_goals: { Args: { p_owner_user_id: string }; Returns: Json };
+      get_home_circle: { Args: { p_since?: string }; Returns: Json };
       get_home_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_admin_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
+      get_my_bilan_elevation: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_bilan_kpis: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_blocked_users: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2518,6 +2728,7 @@ export type Database = {
       get_my_custom_tags: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_feedback_reports: { Args: { p_limit?: number }; Returns: Json };
       get_my_goals: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_name_search: { Args: Record<PropertyKey, never>; Returns: boolean };
       get_my_notification_preferences: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2553,6 +2764,7 @@ export type Database = {
         }[];
       };
       get_my_routine: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_routine_details: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_sent_support_requests: {
         Args: { p_limit?: number };
         Returns: {
@@ -2658,6 +2870,7 @@ export type Database = {
       get_my_week_kpis: { Args: { p_week_start: string }; Returns: Json };
       get_my_withdrawal_status: { Args: Record<PropertyKey, never>; Returns: Json };
       get_post_comments: { Args: { p_post_id: string }; Returns: Json };
+      get_session_details: { Args: { p_session_id: string }; Returns: Json };
       get_social_planned_sessions: {
         Args: { p_limit?: number };
         Returns: {
@@ -2791,7 +3004,7 @@ export type Database = {
         Returns: Json;
       };
       leave_challenge: { Args: { p_challenge_id: string }; Returns: boolean };
-      leave_outing: { Args: { p_outing_id: string; p_keep_slot?: boolean }; Returns: boolean };
+      leave_outing: { Args: { p_keep_slot?: boolean; p_outing_id: string }; Returns: boolean };
       leave_waitlist: { Args: { p_token: string }; Returns: Json };
       list_my_challenges: { Args: Record<PropertyKey, never>; Returns: Json };
       list_orphan_post_photos: {
@@ -2807,6 +3020,7 @@ export type Database = {
       purge_unanswered_study_withdrawals: { Args: Record<PropertyKey, never>; Returns: number };
       purge_waitlist: { Args: Record<PropertyKey, never>; Returns: number };
       queue_circle_invite_email: { Args: { p_email: string; p_token: string }; Returns: Json };
+      react_to_post: { Args: { p_post_id: string; p_reaction_key?: string }; Returns: string };
       record_install_event: { Args: { p_event: string }; Returns: undefined };
       record_my_body_metric: {
         Args: { p_metric: string; p_recorded_on?: string; p_value: number };
@@ -2995,6 +3209,25 @@ export type Database = {
       remove_post_photo: { Args: { p_post_id: string }; Returns: string };
       request_friendship_by_handle: {
         Args: { p_social_handle: string };
+        Returns: {
+          addressee_user_id: string;
+          created_at: string;
+          ended_at: string | null;
+          id: string;
+          requester_user_id: string;
+          responded_at: string | null;
+          status: Database['public']['Enums']['friendship_status'];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'friendships';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      request_friendship_found: {
+        Args: { p_user_id: string };
         Returns: {
           addressee_user_id: string;
           created_at: string;
@@ -3201,6 +3434,18 @@ export type Database = {
       };
       set_comment_mode: { Args: { p_mode: string }; Returns: string };
       set_my_goal_status: { Args: { p_goal_id: string; p_status: string }; Returns: Json };
+      set_my_name_search: { Args: { p_accepted: boolean }; Returns: boolean };
+      set_my_profile_photo: { Args: { p_image_webp: string }; Returns: boolean };
+      set_my_routine_slot_details: {
+        Args: {
+          p_custom_tag_ids?: string[];
+          p_elevation_gain_meters?: number;
+          p_elevation_loss_meters?: number;
+          p_label_keys?: string[];
+          p_slot_id: string;
+        };
+        Returns: undefined;
+      };
       set_my_session_company: {
         Args: { p_company: Database['public']['Enums']['session_company']; p_session_id: string };
         Returns: undefined;
@@ -3269,6 +3514,16 @@ export type Database = {
       set_post_photo: { Args: { p_photo_path: string; p_post_id: string }; Returns: string };
       set_session_day_conditions: {
         Args: { p_conditions: string[]; p_session_id: string };
+        Returns: Json;
+      };
+      set_session_details: {
+        Args: {
+          p_custom_tag_ids?: string[];
+          p_elevation_gain_meters?: number;
+          p_elevation_loss_meters?: number;
+          p_label_keys?: string[];
+          p_session_id: string;
+        };
         Returns: Json;
       };
       set_session_plan_b: {
@@ -3402,6 +3657,19 @@ export type Database = {
           };
       unblock_user: { Args: { p_target_user_id: string }; Returns: boolean };
       update_comment: { Args: { p_body: string; p_comment_id: string }; Returns: boolean };
+      update_my_goal: {
+        Args: {
+          p_deadline_mode?: string;
+          p_due_on?: string;
+          p_flexible_period?: string;
+          p_goal_id: string;
+          p_target_value?: number;
+          p_title: string;
+          p_unit?: string;
+          p_visibility?: string;
+        };
+        Returns: Json;
+      };
       update_planned_session: {
         Args: {
           p_activity_type_id: string;

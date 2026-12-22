@@ -1,6 +1,6 @@
 # Mise en ligne de Myrte : qui fait quoi, dans l'ordre
 
-> **Rien n'est en ligne.** Chaque étape attend le feu vert d'Axel. Préparé et essayé en local le 22/12/2026.
+> **Rien n'est en ligne, et rien ne part sur internet sans l'accord d'Axel.** Il regarde et critique d'abord tout en local (`scripts\launch-site.bat`). Préparé et essayé en local le 22/12/2026.
 > Détails techniques : [`DEPLOIEMENT.md`](DEPLOIEMENT.md). Sauvegardes : [`BACKUP-RESTORE.md`](BACKUP-RESTORE.md).
 
 La mise en ligne se fait en deux temps. La **liste d'attente** (début janvier) n'a besoin ni de Resend, ni d'e-mail, ni de compte. L'**ouverture des comptes et de l'étude** vient plus tard.
@@ -9,8 +9,8 @@ La mise en ligne se fait en deux temps. La **liste d'attente** (début janvier) 
 
 ### Axel, en personne
 
-1. **Accord des proches.** La démo publique montre leurs vrais prénoms. Leur demander avant.
-2. **Compte Netlify** (gratuit) : le créer sur netlify.com avec GitHub, autoriser le seul dépôt `Myrte`.
+1. **Regarder tout en local** et dire ce qui ne va pas. Les vrais prénoms restent dans la démo (décision du 22/12/2026).
+2. **Compte Netlify** : il existe déjà, sur l'offre gratuite d'origine (« legacy »). Rien à créer. Ne pas accepter le passage à la nouvelle offre à crédits, il est définitif.
 3. **Relire la notice** de la liste d'attente (`docs/legal/notice-liste-attente.md`).
 4. **Donner le feu vert**, en une phrase : mise à jour de `main`, site en ligne, fonction de la liste d'attente.
 5. **Domaine** : une fois le site créé, ajouter chez l'hébergeur de `axel-momper.fr` une ligne `CNAME`, nom `myrte-app`, valeur `<nom-du-site>.netlify.app`. La propagation peut prendre jusqu'à un jour.
@@ -22,7 +22,7 @@ La mise en ligne se fait en deux temps. La **liste d'attente** (début janvier) 
 3. Base de production : `supabase db push` des migrations manquantes, sans `seed.sql`, sauvegarde faite avant.
 4. Fonctions `waitlist` et `install-event`, puis le secret `WAITLIST_ALLOWED_ORIGINS`.
 5. Clés VAPID, fonctions `send-notifications` et `purge-orphan-photos`, puis les deux secrets du coffre (voir « Secrets »). C'est aussi ce qui évite la pause de la base.
-6. Site Netlify « site unique », branche `main`, réglages du §1 de `DEPLOIEMENT.md`, détection des formulaires activée.
+6. Site Netlify « site unique », réglages du §1 de `DEPLOIEMENT.md`, détection des formulaires activée. **Publication à la main seulement** (voir « Aucune publication automatique »).
 7. Contrôles : `node scripts/smoke-check.mjs https://myrte-app.axel-momper.fr --sw --app`, une inscription **et** une désinscription réelles à la liste d'attente, un retour « Bug ou idée ? » reçu.
 
 ## Temps 2 : les comptes, puis l'étude
@@ -83,6 +83,20 @@ Supabase met en pause un projet gratuit qui reçoit trop peu de requêtes pendan
 - **Filet :** Supabase prévient par e-mail environ une semaine avant. Il suffit alors d'ouvrir le projet dans le tableau de bord. Une base en pause se relance d'un clic pendant un an.
 - **Seule garantie :** l'offre Pro, à partir de 25 $ par mois, sans pause et avec 7 jours de sauvegardes quotidiennes. **Conseil :** rester gratuit pour la liste d'attente, passer en Pro du premier participant à la fin de la collecte (30/04/2027).
 
-## Offre gratuite de Netlify
+## Aucune publication automatique
 
-300 crédits par mois, 15 par mise en ligne, 20 par Go servi. Une fois les crédits épuisés, **tous les sites sont coupés jusqu'au mois suivant** ([documentation](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/credit-based-pricing-plans/)). Les deux sites se publient donc depuis `main` seulement, jamais depuis `dev`, qui reçoit plusieurs fusions par jour.
+Contrôle du 22/12/2026, en lecture seule :
+
+- aucun workflow GitHub, script ou fichier du dépôt ne publie sur Netlify ni n'écrit sur la base de production ;
+- aucun déploiement, statut ou commentaire de Netlify ou de Render trouvé sur le dépôt.
+
+Les applications GitHub de Netlify et de Render ont toutefois accès au dépôt. Seules, elles ne publient rien. Mais si un site Netlify est **relié** au dépôt, chaque fusion dans sa branche le publie, et chaque PR peut créer une adresse d'aperçu publique. Donc :
+
+- ne pas relier de site au dépôt avant le feu vert ;
+- le jour venu, publier par une commande lancée à la main, d'abord en brouillon. Si le site est relié malgré tout, couper dans ses réglages la publication automatique, les aperçus de PR et les autres branches.
+
+## Limites de l'offre Netlify d'Axel (gratuite, « legacy »)
+
+Par mois : 100 Go servis, 300 minutes de construction, 100 envois de formulaire par site ([documentation](https://docs.netlify.com/manage/billing/billing-for-legacy-plans/legacy-pricing-plans/)). Pas de crédits, jamais de facture.
+
+**Point à surveiller : les formulaires.** Une limite atteinte met en pause **tous les sites du compte**, y compris ceux sans rapport avec Myrte, jusqu'au passage à une offre payante ([documentation](https://docs.netlify.com/manage/billing/billing-for-legacy-plans/billing-faq-for-legacy-plans)). La documentation ne dit pas si les formulaires font exception ; par prudence, on considère que non. Chaque retour « Bug ou idée ? » et chaque fin de test compte pour un envoi. Netlify prévient par e-mail à 50, 75 et 90 %. À 75 %, publier une version du site sans les formulaires Netlify, puis désactiver leur détection. Désactiver la détection seule ne suffit pas : le réglage n'agit qu'à la publication suivante, et seulement sur les formulaires nouveaux ou modifiés ([documentation](https://docs.netlify.com/manage/forms/setup/)). La liste d'attente passe par Supabase et n'utilise un formulaire qu'en secours.

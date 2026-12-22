@@ -1,5 +1,12 @@
 import type { SessionResult } from '@myrte/domain';
-import type { CommentMode, GoalRow, PostVisibility, RoutineSlot } from '@myrte/database';
+import type {
+  CommentMode,
+  FriendGoal,
+  GoalRow,
+  PostVisibility,
+  RoutineSlot,
+  SessionDetailsInput,
+} from '@myrte/database';
 import type { ActivityType } from './catalog';
 import { today } from './dates';
 
@@ -38,6 +45,8 @@ export type SessionRow = {
   counterfactual_answer: string | null;
   company: 'solo' | 'duo' | 'group' | null;
 };
+/** Étiquettes et dénivelé (migration 0152). `from_routine` : repris d'un créneau, non modifié. */
+export type DetailsRow = SessionDetailsInput & { from_routine: boolean };
 export type ReasonRow = {
   session_id: string;
   reason_id: number;
@@ -61,6 +70,8 @@ export type Person = {
   /** Accepte de recevoir une demande de coup de mou. */
   support: boolean;
   goal: string | null;
+  /** Objectifs que cette personne montre. */
+  goals?: FriendGoal[];
 };
 export type Post = {
   id: string;
@@ -240,6 +251,8 @@ export type World = {
   }>;
   encouragements: Array<{ id: string; sender: string; reaction_key: string; created_at: string }>;
   encouragements_sent: string[];
+  session_details: Record<string, DetailsRow>;
+  slot_details: Record<string, Omit<DetailsRow, 'from_routine'>>;
   invites: Array<{ id: string; token: string; expires_at: string; created_at: string }>;
   posts: Post[];
   comments: Comment[];
@@ -307,6 +320,9 @@ export function loadWorld(persona: DemoPersona): World | null {
     const raw = localStorage.getItem(storageKey(persona));
     if (!raw) return null;
     const world = JSON.parse(raw) as World;
+    // Un parcours commencé avant l'arrivée des étiquettes n'a pas encore ces deux champs.
+    world.session_details ??= {};
+    world.slot_details ??= {};
     return persona === 'new_user' || world.seeded_on === today() ? world : null;
   } catch {
     return null;
