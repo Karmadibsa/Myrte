@@ -1,3 +1,4 @@
+import { isDoneResult } from '@myrte/domain';
 import type { HistoryRow } from '../history/read-contract';
 
 export type CompanyKey = 'solo' | 'duo' | 'group';
@@ -36,7 +37,7 @@ export function buildCompanyComparison(
   from.setUTCDate(from.getUTCDate() - days);
   const fromDay = from.toISOString().slice(0, 10);
   const done = rows.filter(
-    (r) => r.result_status !== 'cancelled' && r.display_date >= fromDay && r.display_date <= today,
+    (r) => isDoneResult(r.result_status) && r.display_date >= fromDay && r.display_date <= today,
   );
   const stats = (Object.keys(LABELS) as CompanyKey[]).map((key) => {
     const own = done.filter((r) => r.company === key);

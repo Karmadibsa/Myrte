@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EmptyState, InlineNotice, LoadingState, PlusIcon } from '@myrte/ui';
-import { joinOuting, leaveOuting, searchOutings, type OutingResult } from '@myrte/database';
+import { EmptyState, InlineNotice, LoadingState, PlusIcon, useUndo } from '@myrte/ui';
+import {
+  cancelOuting,
+  joinOuting,
+  leaveOuting,
+  searchOutings,
+  type OutingResult,
+} from '@myrte/database';
 import { hourLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
 import { socialErrorMessage } from '../lib/social-errors';
@@ -21,6 +27,8 @@ export function OutingsTab() {
   const [adding, setAdding] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [removedId, setRemovedId] = useState<string | null>(null);
+  const undo = useUndo();
   const latest = useRef(0);
 
   const search = useCallback(async () => {
@@ -55,6 +63,21 @@ export function OutingsTab() {
     setBusyId(null);
   }
 
+  /** Droit à l'erreur : la sortie disparaît tout de suite, l'annulation part après 5 s. */
+  function cancel(o: OutingResult) {
+    setRemovedId(o.id);
+    undo({
+      message: 'Sortie annulée',
+      onUndo: () => setRemovedId(null),
+      commit: async () => {
+        const { error: err } = await cancelOuting(supabase, o.id);
+        if (err) setError(socialErrorMessage(err));
+        else await search();
+        setRemovedId(null);
+      },
+    });
+  }
+
   if (adding)
     return (
       <SubView back="Sorties" onBack={() => setAdding(false)} title="Proposer une sortie">
@@ -68,7 +91,8 @@ export function OutingsTab() {
       </SubView>
     );
 
-  const shown = showAll ? results : results?.slice(0, FIRST);
+  const visible = results?.filter((o) => o.id !== removedId) ?? null;
+  const shown = showAll ? visible : visible?.slice(0, FIRST);
   return (
     <div className="ak-stack">
       <section className="ak-search" aria-label="Chercher une sortie">
@@ -92,7 +116,7 @@ export function OutingsTab() {
 
       {error ? <InlineNotice tone="error">{error}</InlineNotice> : null}
       {results === null ? <LoadingState label="Recherche des sorties" lines={2} /> : null}
-      {results?.length === 0 && !error ? (
+      {visible?.length === 0 && !error ? (
         <EmptyState title="Aucune sortie dans ce rayon">
           Élargissez le rayon ou proposez la vôtre.
         </EmptyState>
@@ -124,13 +148,23 @@ export function OutingsTab() {
               >
                 Je participe
               </button>
+              {o.is_mine ? (
+                <button
+                  type="button"
+                  className="link ak-danger"
+                  aria-label={`Annuler la sortie : ${o.title}`}
+                  onClick={() => cancel(o)}
+                >
+                  Annuler la sortie
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>
       ) : null}
-      {!showAll && results && results.length > FIRST ? (
+      {!showAll && visible && visible.length > FIRST ? (
         <button type="button" className="link ak-aside" onClick={() => setShowAll(true)}>
-          Voir les {results.length - FIRST} autres sorties
+          Voir les {visible.length - FIRST} autres sorties
         </button>
       ) : null}
     </div>

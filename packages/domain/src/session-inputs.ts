@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { dayConditionsSchema } from './day-conditions';
 import { dayMomentSchema } from './day-moments';
-import { feelingScaleSchema, sessionResultSchema } from './session';
+import { feelingScaleSchema, isDoneResult, sessionResultSchema } from './session';
 
 const durationMinutes = z.number().int().min(1).max(10080);
 const distanceMeters = z.number().int().min(1).max(10000000);
@@ -199,7 +199,10 @@ export const recordSessionResultSchema = z
       });
     }
 
-    if (value.resultStatus === 'completed_as_planned' && hasReasons) {
+    if (
+      (value.resultStatus === 'completed_as_planned' || value.resultStatus === 'completed_plus') &&
+      hasReasons
+    ) {
       ctx.addIssue({
         code: 'custom',
         message: 'Reasons are not allowed for an as-planned result',
@@ -207,10 +210,32 @@ export const recordSessionResultSchema = z
       });
     }
 
-    if (value.resultStatus === 'cancelled' && value.feelingScore != null) {
+    // Repos choisi : ni raison ni texte libre, ils pourraient dire l'état de santé. Les conditions
+    // du jour (liste fermée, facultative) restent possibles : H1 s'en sert (Livrable 2, Annexe E.2).
+    if (value.resultStatus === 'rest_decision' && hasReasons) {
       ctx.addIssue({
         code: 'custom',
-        message: 'No feeling score for a cancelled session',
+        message: 'No reason is collected for a chosen rest',
+        path: ['primaryReasonId'],
+      });
+    }
+
+    if (
+      value.resultStatus === 'completed_plus' &&
+      value.actualDurationMinutes == null &&
+      value.actualDistanceMeters == null
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Doing more requires an actual duration or distance',
+        path: ['actualDurationMinutes'],
+      });
+    }
+
+    if (!isDoneResult(value.resultStatus) && value.feelingScore != null) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'No feeling score for a session that did not happen',
         path: ['feelingScore'],
       });
     }

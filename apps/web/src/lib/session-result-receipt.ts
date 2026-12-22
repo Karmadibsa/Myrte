@@ -1,3 +1,4 @@
+import type { RecordSessionResultInput } from '@myrte/domain';
 import { confirmedRpcRow } from './rpc-confirmation';
 
 /**
@@ -12,7 +13,7 @@ export function confirmedOwnSessionResultReceipt(
   userId: string,
   sessionId: string,
   clientRequestId: string,
-  resultStatus: 'completed_as_planned' | 'completed_adapted' | 'cancelled',
+  resultStatus: RecordSessionResultInput['resultStatus'],
 ): { id: string } | null {
   if (!userId || !sessionId || !clientRequestId) return null;
   const row = confirmedRpcRow(data) as (Record<string, unknown> & { id: string }) | null;

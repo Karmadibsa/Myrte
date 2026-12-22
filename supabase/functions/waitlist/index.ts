@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
+import { serverKey } from '../_shared/server-key.ts';
 
 // Liste d'attente publique (migration 0117). Appelée par le navigateur avec la clé
 // publique ; la fonction utilise le rôle de service pour appeler les RPC, car
@@ -8,7 +9,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
 // Aucune adresse n'est écrite dans les journaux.
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const serviceRoleKey = serverKey();
 const allowedOrigins = (Deno.env.get('WAITLIST_ALLOWED_ORIGINS') ?? '')
   .split(',')
   .map((o) => o.trim())
@@ -31,7 +32,7 @@ function corsHeaders(origin: string | null) {
   const allowed = origin && allowedOrigins.includes(origin) ? origin : (allowedOrigins[0] ?? '');
   return {
     'access-control-allow-origin': allowed,
-    'access-control-allow-headers': 'authorization, apikey, content-type',
+    'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
     'access-control-allow-methods': 'POST, OPTIONS',
     vary: 'origin',
   };

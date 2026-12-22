@@ -7,7 +7,8 @@ import {
   CREATABLE,
   FORMAT_HINTS,
   FORMAT_LABELS,
-  localIsoDate,
+  challengePeriod,
+  rangeLabel,
   type CreatableFormat,
 } from './challenge-labels';
 
@@ -17,12 +18,13 @@ export function ChallengeForm({ onCreated }: { onCreated: (id: string | null) =>
   const [form, setForm] = useState(() => ({
     format: 'relative_effort' as CreatableFormat,
     title: '',
-    startsOn: localIsoDate(new Date()),
-    endsOn: localIsoDate(new Date(Date.now() + 6 * 864e5)),
+    start: 'now' as 'now' | 'monday',
+    weeks: '1' as '1' | '4',
     metric: 'km' as 'km' | 'minutes',
     target: '',
     goal: '',
   }));
+  const period = challengePeriod(form.start, Number(form.weeks) as 1 | 4);
   const measured = form.format === 'relative_effort' || form.format === 'team_vs_team';
   const counted = measured || form.format === 'week_contract';
 
@@ -33,8 +35,8 @@ export function ChallengeForm({ onCreated }: { onCreated: (id: string | null) =>
     const { data, error: err } = await createChallenge(supabase, {
       format: form.format,
       title: form.title,
-      startsOn: form.startsOn,
-      endsOn: form.endsOn,
+      startsOn: period.startsOn,
+      endsOn: period.endsOn,
       metric: measured ? form.metric : 'sessions',
       targetValue: counted && form.target ? Number(form.target) : null,
       goalLabel: form.format === 'crossed_caps' && form.goal.trim() ? form.goal.trim() : null,
@@ -79,23 +81,30 @@ export function ChallengeForm({ onCreated }: { onCreated: (id: string | null) =>
       <div className="ak-pair">
         <label className="cf-field">
           <span>Début</span>
-          <input
-            type="date"
-            required
-            value={form.startsOn}
-            onChange={(e) => setForm({ ...form, startsOn: e.target.value })}
-          />
+          <select
+            value={form.start}
+            aria-describedby="defi-periode"
+            onChange={(e) => setForm({ ...form, start: e.target.value as typeof form.start })}
+          >
+            <option value="now">Aujourd’hui</option>
+            <option value="monday">Lundi prochain</option>
+          </select>
         </label>
         <label className="cf-field">
-          <span>Fin</span>
-          <input
-            type="date"
-            required
-            min={form.startsOn}
-            value={form.endsOn}
-            onChange={(e) => setForm({ ...form, endsOn: e.target.value })}
-          />
+          <span>Durée</span>
+          <select
+            value={form.weeks}
+            aria-describedby="defi-periode"
+            onChange={(e) => setForm({ ...form, weeks: e.target.value as typeof form.weeks })}
+          >
+            <option value="1">1 semaine</option>
+            <option value="4">4 semaines</option>
+          </select>
         </label>
+        <p className="ak-fine ak-wide" id="defi-periode">
+          {rangeLabel(period.startsOn, period.endsOn)}.
+          {form.start === 'now' ? ' Les séances faites depuis lundi comptent.' : ''}
+        </p>
       </div>
       {measured ? (
         <div className="ak-pair">

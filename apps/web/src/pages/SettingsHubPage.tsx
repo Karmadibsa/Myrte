@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { getMyProfile } from '@myrte/database';
 import {
   BellIcon,
@@ -72,7 +72,7 @@ export function SettingsHubPage() {
       <h1 id="hub-title" className="h1">
         Profil
       </h1>
-      <Link to="/profil" className="ak-me" viewTransition>
+      <Link to="/profil" className="ak-me">
         <span className="ak-me-initial" aria-hidden="true">
           {(name ?? 'Moi').slice(0, 1).toLocaleUpperCase('fr-FR')}
         </span>
@@ -90,7 +90,7 @@ export function SettingsHubPage() {
           <ul className="ak-list">
             {group.rows.map((row) => (
               <li key={row.to}>
-                <Link to={row.to} className="ak-row" viewTransition>
+                <Link to={row.to} className="ak-row">
                   <span className="ak-row-ic" aria-hidden="true">
                     {row.icon}
                   </span>

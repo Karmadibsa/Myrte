@@ -14,10 +14,14 @@ export function sessionMark(
   switch (session.result_status) {
     case 'completed_as_planned':
       return { state: 'done', label: 'Réalisée comme prévu' };
+    case 'completed_plus':
+      return { state: 'done', label: 'Réalisée, et plus que prévu' };
     case 'completed_adapted':
       return { state: 'adapted', label: 'Réalisée avec adaptation' };
     case 'completed_spontaneous':
       return { state: 'done', label: 'Spontanée' };
+    case 'rest_decision':
+      return { state: 'rest', label: 'Repos choisi' };
     case 'cancelled':
       return { state: 'cancelled', label: 'Annulée' };
   }

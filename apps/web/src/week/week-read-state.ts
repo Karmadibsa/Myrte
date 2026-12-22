@@ -81,6 +81,8 @@ export function requireWeekSessions(value: unknown): WeekSessionRow[] {
       ![
         null,
         'completed_as_planned',
+        'completed_plus',
+        'rest_decision',
         'completed_adapted',
         'completed_spontaneous',
         'cancelled',

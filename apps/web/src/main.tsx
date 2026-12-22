@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router';
 import { router } from './app/router';
 import { AuthProvider } from './auth/AuthProvider';
 import { ErrorBoundary } from './app/ErrorBoundary';
+import { keepNavTapsDuringTransitions } from './app/nav-tap';
 import '@myrte/ui/tokens.css';
 import '@myrte/ui/primitives.css';
 import '@myrte/ui/myrte.css';
@@ -13,6 +14,8 @@ import './styles/shell.css';
 import './styles/polish.css';
 import './styles/screens.css';
 import './styles/account.css';
+
+keepNavTapsDuringTransitions();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>

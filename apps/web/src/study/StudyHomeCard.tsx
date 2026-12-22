@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { usePrivateRead } from '../lib/usePrivateRead';
 import { loadStudyOverview, studyError } from './overview';
 import { QUESTIONNAIRE_LABEL } from './questionnaire';
