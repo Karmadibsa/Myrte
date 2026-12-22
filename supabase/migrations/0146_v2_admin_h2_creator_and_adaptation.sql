@@ -235,10 +235,16 @@ begin
       and private.study_j1(sp.enrolled_at) + 7 * n + 7 <= v_today
   ),
   planned as (
-    select w.participant_code, w.week_index, s.result_status::text as status, s.used_plan_b,
-      s.actual_duration_minutes as minutes, s.actual_distance_meters as meters,
-      exists(select 1 from public.session_planning_events e
-             where e.session_id = s.id and private.is_real_move(e)) as moved,
+    select w.participant_code, w.week_index, s.result_status::text as status,
+      s.actual_duration_minutes as minutes, s.actual_distance_meters as meters
+    from weeks w
+    join public.sessions s on s.user_id = w.user_id and s.origin = 'planned'
+     and private.session_week_start(s.origin, s.planned_date, s.planned_week_start) = w.week_start
+  ),
+  -- R compte chaque séance dans sa semaine d'origine : un report de S4 vers S5 reste au
+  -- dénominateur, sans être une réussite.
+  replanned as (
+    select w.participant_code, w.week_index, s.used_plan_b, m.moved_from is not null as moved,
       coalesce(s.result_status::text in
           ('completed_as_planned', 'completed_plus', 'completed_adapted')
         and s.result_recorded_at < ((w.week_start + 7)::timestamp at time zone 'Europe/Paris')
@@ -246,11 +252,13 @@ begin
         as done_in_week
     from weeks w
     join public.sessions s on s.user_id = w.user_id and s.origin = 'planned'
-     and private.session_week_start(s.origin, s.planned_date, s.planned_week_start) = w.week_start
+    cross join lateral (select private.first_moved_from(s.id) as moved_from) m
+    where w.week_start = coalesce(date_trunc('week', m.moved_from)::date,
+      private.session_week_start(s.origin, s.planned_date, s.planned_week_start))
   ),
   per_week as (
     select w.participant_code, w.week_index,
-      greatest(coalesce(wc.revised_count, x.planned) - x.rest, 0) as active_contract, x.*
+      greatest(coalesce(wc.revised_count, x.planned) - x.rest, 0) as active_contract, x.*, r.*
     from weeks w
     left join public.weekly_contracts wc on wc.user_id = w.user_id and wc.week_start = w.week_start
     cross join lateral (
@@ -258,15 +266,19 @@ begin
         count(*) filter (where status = 'rest_decision') as rest,
         count(*) filter (where status = 'completed_adapted') as adapted,
         coalesce(sum(minutes) filter (where status = 'completed_adapted'), 0) as adapted_minutes,
-        coalesce(sum(meters) filter (where status = 'completed_adapted'), 0) as adapted_meters,
-        count(*) filter (where moved) as moved,
-        count(*) filter (where moved and done_in_week) as moved_done,
-        count(*) filter (where used_plan_b) as plan_b,
-        count(*) filter (where used_plan_b and done_in_week) as plan_b_done
+        coalesce(sum(meters) filter (where status = 'completed_adapted'), 0) as adapted_meters
       from planned p
       where p.participant_code = w.participant_code and p.week_index = w.week_index
     ) x
-    where wc.user_id is not null or x.planned > 0
+    cross join lateral (
+      select count(*) filter (where moved) as moved,
+        count(*) filter (where moved and done_in_week) as moved_done,
+        count(*) filter (where used_plan_b) as plan_b,
+        count(*) filter (where used_plan_b and done_in_week) as plan_b_done
+      from replanned p
+      where p.participant_code = w.participant_code and p.week_index = w.week_index
+    ) r
+    where wc.user_id is not null or x.planned > 0 or r.moved > 0
   ),
   -- Une ligne par personne, puis la ligne de la cohorte (code absent).
   summed as (

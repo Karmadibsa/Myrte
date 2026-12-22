@@ -142,7 +142,9 @@ as $$
   select case e.event_type
     when 'moved_to_unscheduled' then true
     when 'rescheduled' then
-      not (e.previous_time is null and e.new_date is not distinct from e.previous_date)
+      -- Une séance sans jour peut aussi changer de semaine : c'est un report.
+      not (e.previous_time is null and e.new_date is not distinct from e.previous_date
+        and e.new_week_start is not distinct from e.previous_week_start)
     -- Choisir un jour dans la semaine prévue n'est pas un report ; en sortir en est un.
     when 'scheduled_from_unscheduled' then
       date_trunc('week', e.new_date)::date is distinct from e.previous_week_start
@@ -150,6 +152,22 @@ as $$
 $$;
 revoke all on function private.is_real_move(public.session_planning_events)
   from public, anon, authenticated;
+
+-- Jour (ou lundi, si aucun jour n'était choisi) prévu avant le premier vrai report. Vide si la
+-- séance n'a jamais été reportée. Un report de S4 vers S5 reste ainsi un fait de S4.
+create or replace function private.first_moved_from(p_session uuid)
+returns date
+language sql
+stable
+security definer
+set search_path = public, pg_catalog
+as $$
+  select coalesce(e.previous_date, e.previous_week_start)
+  from public.session_planning_events e
+  where e.session_id = p_session and private.is_real_move(e)
+  order by e.occurred_at, e.id limit 1
+$$;
+revoke all on function private.first_moved_from(uuid) from public, anon, authenticated;
 
 -- Règle de verdict, isolée pour être testée seule.
 create or replace function private.h1_verdict(p_fav bigint, p_unfav bigint, p_mixed bigint)
@@ -165,6 +183,11 @@ as $$
     else 'undecided' end
 $$;
 revoke all on function private.h1_verdict(bigint, bigint, bigint) from public, anon, authenticated;
+
+-- Rejoindre ou quitter une sortie modifie aussi la semaine-type (0150). Cette origine est
+-- gardée à part : la sortie est déjà lue dans H2, elle n'est pas un ajustement pour H1.
+alter table public.routine_events add column source text not null default 'manual'
+  check (source in ('manual', 'outing'));
 
 create or replace function public.admin_h1_classification()
 returns jsonb
@@ -191,7 +214,8 @@ begin
   traces as (
     select c.id, c.user_id,
       s.result_status::text as status,
-      coalesce(s.planned_date, (s.actual_started_at at time zone 'Europe/Paris')::date) as day,
+      coalesce(private.first_moved_from(s.id), d.current_day) as day,
+      d.current_day,
       c.day0,
       (s.result_status in ('cancelled', 'completed_adapted')
         or cardinality(s.day_conditions) > 0
@@ -203,6 +227,10 @@ begin
     from cohort c
     join public.sessions s on s.user_id = c.user_id
     cross join lateral (
+      select coalesce(s.planned_date, (s.actual_started_at at time zone 'Europe/Paris')::date,
+        s.planned_week_start) as current_day
+    ) d
+    cross join lateral (
       select exists(select 1 from public.session_planning_events e
                     where e.session_id = s.id and private.is_real_move(e)) as moved
     ) m
@@ -213,7 +241,7 @@ begin
     select t.*,
       t.adjusted or (t.unforeseen and exists(
         select 1 from public.routine_events e
-        where e.user_id = t.user_id and not e.is_initial
+        where e.user_id = t.user_id and not e.is_initial and e.source = 'manual'
           and (e.change_type <> 'updated' or e.changed_fields <> array['company']::text[])
           and (e.changed_at at time zone 'Europe/Paris')::date
               between t.day and date_trunc('week', t.day)::date + 13
@@ -226,7 +254,7 @@ begin
       coalesce(bool_or(handled) filter (where day < day0 + 28), false) as adjust_trace,
       coalesce(bool_or(status = 'cancelled' and not handled)
         filter (where day < day0 + 28), false) as unmanaged_trace,
-      coalesce(bool_or(status is not null and day >= day0 + 14), false) as active_after_j14
+      coalesce(bool_or(status is not null and current_day >= day0 + 14), false) as active_after_j14
     from handled
     where day >= day0
     group by id

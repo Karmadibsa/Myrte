@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(35);
 
 -- Personnes 1 à 4 suivies, 5 = compte personnel du concepteur, 6 = amie hors étude.
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
@@ -159,6 +159,24 @@ select is(pg_temp.adapt('moved'), '2', 'a first placement is not a move');
 select is(pg_temp.adapt('r_replan'), '0.5000', 'R is moved sessions done in the week over moved sessions');
 select is(pg_temp.adapt('plan_b') || '/' || pg_temp.adapt('plan_b_done'), '1/0', 'a result recorded after Sunday is not done in the week');
 select ok((public.admin_adaptation_metrics()->'total'->>'adapted')::int >= 2, 'the total covers the cohort');
+
+-- Séance de S4 reportée en S5, hors des 4 semaines de suivi.
+reset role;
+insert into public.sessions(id, user_id, activity_type_id, origin, planning_precision, planned_date,
+  current_planning_state)
+select 'cccccccc-0000-4000-8000-000000001531', pg_temp.u(4),
+  (select id from public.activity_types where canonical_key = 'running'), 'planned', 'date',
+  private.study_j1(enrolled_at) + 29, 'scheduled'
+from private.study_participants where participant_code = 'T1534';
+insert into public.session_planning_events(session_id, user_id, event_type, previous_precision,
+  previous_date, new_precision, new_date)
+select 'cccccccc-0000-4000-8000-000000001531', pg_temp.u(4), 'rescheduled', 'date',
+  private.study_j1(enrolled_at) + 23, 'date', private.study_j1(enrolled_at) + 29
+from private.study_participants where participant_code = 'T1534';
+set local role authenticated;
+select is(pg_temp.adapt('moved'), '3', 'a move out of the fourth week stays in its original week');
+select is(pg_temp.adapt('r_replan'), '0.3333', 'a move out of the week is never a success');
+select is(pg_temp.adapt('adapted') || '/' || pg_temp.adapt('active_contract'), '2/4', 'the move changes neither D_adapt nor the contract');
 
 reset role;
 select is(private.h2_reading(2, 2, 0), 'too_few', 'fewer than 3 users gives no reading');

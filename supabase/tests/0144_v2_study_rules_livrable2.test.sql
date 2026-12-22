@@ -1,5 +1,5 @@
 begin;
-select plan(56);
+select plan(62);
 
 -- Une personne fictive par règle de l'Annexe E.2 du Livrable 2.
 create function pg_temp.add_case(p_n int, p_code text, p_mid jsonb, p_final jsonb, p_pause jsonb,
@@ -125,6 +125,32 @@ from (values
 join private.study_participants sp on sp.participant_code = 'T151E' || e.n
 join public.sessions s on s.user_id = sp.user_id;
 
+-- 42 : séance sans jour qui change de semaine. 43 : séance de S4 reportée en S5.
+-- 44 : semaine-type modifiée en rejoignant une sortie après une séance annulée.
+select pg_temp.add_case(n, 'T151E' || n, '{"c1":2}', '{"c1":2,"c2a":5,"d1":8,"d2":"adjusted","d3":true}', null)
+from generate_series(42, 44) n;
+insert into public.sessions(user_id, activity_type_id, origin, planning_precision, planned_week_start,
+  current_planning_state)
+select sp.user_id, (select id from public.activity_types where canonical_key = 'running'),
+  'planned', 'week', private.study_j1(sp.enrolled_at) + 7, 'to_place'
+from private.study_participants sp where sp.participant_code = 'T151E42';
+insert into public.session_planning_events(session_id, user_id, event_type,
+  previous_precision, previous_week_start, new_precision, new_week_start)
+select s.id, s.user_id, 'rescheduled', 'week', s.planned_week_start - 7, 'week', s.planned_week_start
+from public.sessions s join private.study_participants sp on sp.user_id = s.user_id
+where sp.participant_code = 'T151E42';
+select pg_temp.add_session(43, null, '', 29);
+insert into public.session_planning_events(session_id, user_id, event_type,
+  previous_precision, previous_date, new_precision, new_date)
+select s.id, s.user_id, 'rescheduled', 'date', s.planned_date - 6, 'date', s.planned_date
+from public.sessions s join private.study_participants sp on sp.user_id = s.user_id
+where sp.participant_code = 'T151E43';
+select pg_temp.add_session(44, 'cancelled', '');
+insert into public.routine_events(user_id, slot_id, change_type, is_initial, changed_at, source)
+select sp.user_id, gen_random_uuid(), 'added', false,
+  (private.study_j1(sp.enrolled_at) + 5) + time '12:00', 'outing'
+from private.study_participants sp where sp.participant_code = 'T151E44';
+
 -- Compte de test, et participant qui devient chercheur.
 select pg_temp.add_case(n, 'T151X' || n, '{"c1":2}', '{"c1":2,"c2a":5,"d1":8,"d2":"adjusted","d3":true}', null)
 from generate_series(40, 41) n;
@@ -199,12 +225,16 @@ select is(pg_temp.h1('T151E36', 'reason'), 'no_unforeseen', 'giving a first day 
 select is(pg_temp.h1('T151E37', 'reason'), 'no_unforeseen', 'giving a first hour on the same day is not an unforeseen event');
 select is(pg_temp.h1('T151E38', 'reason'), 'divergence', 'changing the hour is still a move');
 select is(pg_temp.h1('T151E39', 'reason'), 'divergence', 'changing the day is still a move');
+select is(pg_temp.h1('T151E42', 'category'), 'favorable', 'moving a floating session to another week is a move');
+select is(pg_temp.h1('T151E43', 'category'), 'favorable', 'a move from the fourth week to the fifth belongs to the fourth');
+select is(pg_temp.h1('T151E44', 'category'), 'mixed', 'joining an outing is not an adjustment of the routine');
 
 create function pg_temp.reports(p_code text) returns bigint language sql as $$
   select rescheduled_events_count from public.admin_h1_weekly_metrics(date_trunc('week', now())::date)
   where participant_code = p_code
 $$;
 select is(pg_temp.reports('T151E36'), 0::bigint, 'a first placement is not a move in the weekly table');
+select is(pg_temp.reports('T151E42'), 1::bigint, 'a change of week without a day is one move in the weekly table');
 select is(pg_temp.reports('T151E38'), 1::bigint, 'a real move is one in the weekly table');
 
 select is(pg_temp.h1('T151X41', 'category'), null, 'a participant who is a researcher is excluded');
@@ -259,6 +289,8 @@ values ('cccccccc-0000-4000-8000-000000000143', '33333333-3333-4333-8333-0000000
     'date', '2027-03-03', null, 'date', '2027-03-05'),
   ('cccccccc-0000-4000-8000-000000000144', '33333333-3333-4333-8333-000000000144', 'scheduled_from_unscheduled',
     'week', null, '2027-03-01', 'date', '2027-03-10');
+select is(private.first_moved_from('cccccccc-0000-4000-8000-000000000144'), date '2027-03-01', 'a floating session is attached to its planned Monday');
+select is(private.first_moved_from('cccccccc-0000-4000-8000-000000000141'), null, 'a session never moved has no earlier day');
 select ok(not private.left_its_week('cccccccc-0000-4000-8000-000000000143'), 'a move inside the week stays in it');
 select ok(private.left_its_week('cccccccc-0000-4000-8000-000000000144'), 'a move to the next week leaves it');
 select ok((select private.is_real_move(e) from public.session_planning_events e
