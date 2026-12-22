@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(32);
 
 -- Personnes 1 à 4 suivies, 5 = compte personnel du concepteur, 6 = amie hors étude.
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
@@ -79,6 +79,12 @@ begin
 end;
 $$;
 
+-- État de la base avant de renseigner « Avec qui ? » : les attentes portent sur les écarts.
+create temp table company_base as select null::jsonb as r;
+grant all on company_base to authenticated;
+create function pg_temp.ctx(p jsonb, p_key text, p_field text) returns int language sql as $$
+  select (c->>p_field)::int from jsonb_array_elements(p->'contexts') c where c->>'key' = p_key
+$$;
 create function pg_temp.mech(p_key text, p_field text) returns text language sql as $$
   select m->>p_field from jsonb_array_elements(public.admin_h2_mechanisms()->'mechanisms') m
   where m->>'key' = p_key
@@ -108,6 +114,30 @@ select is(pg_temp.mech('community', 'effective'), pg_temp.mech('community', 'eff
 select is(pg_temp.mech('circle', 'reading'), 'encouraging', 'three helped users without pressure are encouraging');
 select is(pg_temp.mech('circle', 'reading_without_creator'), 'too_few', 'one user left is too few to read');
 select is(pg_temp.mech('outings', 'exposed'), null, 'outings exposure is still not measured');
+
+update company_base set r = public.admin_company_adherence();
+reset role;
+update public.sessions set company = 'duo'
+where user_id = pg_temp.u(4) and result_status = 'completed_adapted';
+update public.sessions set company = 'group'
+where user_id = pg_temp.u(4) and result_status = 'rest_decision';
+set local role authenticated;
+select is((select pg_temp.ctx(public.admin_company_adherence(), 'duo', 'planned') - pg_temp.ctx(r, 'duo', 'planned') from company_base), 2,
+  'planned sessions are counted in their context');
+select is((select pg_temp.ctx(public.admin_company_adherence(), 'duo', 'people') - pg_temp.ctx(r, 'duo', 'people') from company_base), 1,
+  'each person counts once per context');
+select is((select pg_temp.ctx(public.admin_company_adherence(), 'group', 'planned') - pg_temp.ctx(r, 'group', 'planned') from company_base), 0,
+  'a chosen rest leaves the denominator');
+select is((select pg_temp.ctx(r, 'unknown', 'planned') - pg_temp.ctx(public.admin_company_adherence(), 'unknown', 'planned') from company_base), 2,
+  'sessions without an answer are counted apart, never as solo');
+select is((select count(*)::int from jsonb_array_elements(public.admin_export_research()->'participants') p,
+    jsonb_array_elements(p->'sessions') x
+  where p->>'participant_code' = 'T1534' and x->>'company' = 'duo'), 2, 'the export carries the choice of each session');
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-000000153001';
+set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-000000153001","role":"authenticated","aal":"aal2"}';
+select throws_ok($$select public.admin_company_adherence()$$, '42501', 'admin_forbidden', 'a member cannot read the contexts');
+set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222220153';
+set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222220153","role":"authenticated","aal":"aal2"}';
 
 create function pg_temp.marked(p_code text, p_field text) returns text language sql as $$
   select p->'h2'->'from_creator'->>p_field

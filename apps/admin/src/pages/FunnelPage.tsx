@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase';
 import { useAdminRead } from '../auth/useAdminRead';
 import { Page, ReadState, TableWrap } from '../ui/Page';
 import { StackedBar } from '../ui/Bars';
+import { CompanySection } from './CompanySection';
 import { parseFunnel } from './admin-research-view';
 import { biggestGap, funnelRows, parseFollowup, type FunnelRow } from './admin-followup-view';
 
@@ -215,6 +216,7 @@ export function FunnelPage() {
         ) : null}
       </section>
       <AdherenceSection />
+      <CompanySection />
     </Page>
   );
 }

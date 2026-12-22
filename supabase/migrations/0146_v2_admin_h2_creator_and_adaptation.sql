@@ -304,6 +304,60 @@ $$;
 revoke all on function public.admin_adaptation_metrics() from public, anon, authenticated;
 grant execute on function public.admin_adaptation_metrics() to authenticated;
 
+-- KPI 1 par contexte (CDC V2 §7.2) : « Avec qui ? » entre dans l'étude, décision d'Axel par
+-- carte le 22/12/2026. Le contrat hebdomadaire est un nombre global : ici, le dénominateur est
+-- le nombre de séances prévues dans chaque contexte, sans les repos choisis. Une séance sans
+-- réponse compte à part (unknown), jamais comme « seul ». Aucun nom de proche n'est lu.
+create or replace function public.admin_company_adherence()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog
+as $$
+declare
+  v_today date := (now() at time zone 'Europe/Paris')::date;
+  v_result jsonb;
+begin
+  if not private.has_active_admin_role('researcher_admin') then
+    raise exception 'admin_forbidden' using errcode = '42501';
+  end if;
+
+  insert into private.admin_audit_log(admin_user_id, action_type, target_type)
+  values (auth.uid(), 'research_company_adherence_viewed', 'study_cohort');
+
+  with weeks as (
+    select sp.user_id, (private.study_j1(sp.enrolled_at) + 7 * n)::date as week_start
+    from private.study_participants sp cross join generate_series(0, 3) n
+    where sp.research_data_allowed and sp.withdrawn_at is null
+      and private.study_j1(sp.enrolled_at) + 7 * n + 7 <= v_today
+  ),
+  planned as (
+    select s.user_id, coalesce(s.company::text, 'unknown') as company,
+      s.result_status::text as status
+    from weeks w
+    join public.sessions s on s.user_id = w.user_id and s.origin = 'planned'
+     and private.session_week_start(s.origin, s.planned_date, s.planned_week_start) = w.week_start
+    where s.result_status is distinct from 'rest_decision'
+  )
+  select jsonb_build_object('contexts', jsonb_agg(jsonb_build_object(
+    'key', k.key, 'people', t.people, 'planned', t.planned, 'done', t.done,
+    'rate', case when t.planned > 0 then round(t.done::numeric / t.planned, 4) end
+  ) order by k.ord))
+  into v_result
+  from (values ('solo', 1), ('duo', 2), ('group', 3), ('unknown', 4)) k(key, ord)
+  cross join lateral (
+    select count(distinct user_id) as people, count(*) as planned,
+      count(*) filter (where status in
+        ('completed_as_planned', 'completed_plus', 'completed_adapted')) as done
+    from planned p where p.company = k.key
+  ) t;
+
+  return v_result;
+end;
+$$;
+revoke all on function public.admin_company_adherence() from public, anon, authenticated;
+grant execute on function public.admin_company_adherence() to authenticated;
+
 -- Livrable 2 §4 : « les interactions émises par ce compte restent marquées dans l'export ».
 -- Des nombres seulement, jamais l'identité du compte.
 create or replace function private.creator_interactions(p_user uuid)
@@ -348,7 +402,14 @@ declare
           'from_creator',private.creator_interactions(sp.user_id),$b$);
 begin
   if v_new = v_old then
-    raise exception 'admin_export_research : point d''insertion introuvable';
+    raise exception 'admin_export_research : point d''insertion introuvable (h2)';
+  end if;
+  v_old := v_new;
+  v_new := replace(v_old, $a$'has_plan_b',s.plan_b_description is not null,$a$,
+    $b$'company',s.company,
+              'has_plan_b',s.plan_b_description is not null,$b$);
+  if v_new = v_old then
+    raise exception 'admin_export_research : point d''insertion introuvable (company)';
   end if;
   execute v_new;
 end;

@@ -463,3 +463,18 @@ export type AdminAnswerEvolution = {
 export async function getAdminAnswerEvolution(client: SupabaseClient) {
   return client.rpc('admin_answer_evolution');
 }
+
+/** Régularité seul, à deux ou en groupe (migration 0146). `unknown` : réponse absente. */
+export type AdminCompanyAdherence = {
+  contexts: Array<{
+    key: 'solo' | 'duo' | 'group' | 'unknown';
+    people: number;
+    planned: number;
+    done: number;
+    rate: number | null;
+  }>;
+};
+
+export async function getAdminCompanyAdherence(client: SupabaseClient) {
+  return client.rpc('admin_company_adherence');
+}

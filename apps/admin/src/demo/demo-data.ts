@@ -12,6 +12,7 @@ import type {
   AdminContractAdherence,
   AdminAdaptationMetrics,
   AdminAnswerEvolution,
+  AdminCompanyAdherence,
   AdminCustomLabels,
   AdminGoalTrajectories,
   AdminGroupSankey,
@@ -820,4 +821,31 @@ export function buildEvolution(ps: DemoParticipant[], seed = DEMO_SEED): AdminAn
     }
   }
   return { answers };
+}
+
+/** Total proche de `buildAdherence`, réparti entre les contextes. */
+export function buildCompany(ps: DemoParticipant[]): AdminCompanyAdherence {
+  const weeks = buildAdherence(ps).weeks;
+  const total = weeks.reduce((n, w) => n + w.active_contract, 0);
+  const people = ps.filter((p) => p.hasJ0 && !p.withdrawnAt && p.daysSinceJ1 >= 7).length;
+  return {
+    contexts: (
+      [
+        ['solo', 0.45, 0.82, 1],
+        ['duo', 0.2, 0.9, 0.6],
+        ['group', 0.12, 0.88, 0.4],
+        ['unknown', 0.23, 0.7, 0.7],
+      ] as const
+    ).map(([key, share, rate, reach]) => {
+      const planned = Math.round(total * share);
+      const done = Math.round(planned * rate);
+      return {
+        key,
+        people: Math.round(people * reach),
+        planned,
+        done,
+        rate: planned > 0 ? done / planned : null,
+      };
+    }),
+  };
 }
