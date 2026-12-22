@@ -12,7 +12,7 @@ L'ordre des étapes et la liste des secrets sont dans [`MISE-EN-LIGNE.md`](MISE-
 | Site unique     | `/` vitrine, `/demo` maquette, `/app` l'appli | `netlify.toml`            | vide              | `dist-site`       |
 | Admin chercheur | `apps/admin`                                  | `apps/admin/netlify.toml` | `apps/admin`      | `apps/admin/dist` |
 
-Pour les deux : _Base directory_ vide et branche de production `main`. Netlify ne lit que des fichiers nommés `netlify.toml`, d'abord dans le _Package directory_, puis à la racine ([documentation](https://docs.netlify.com/build/configure-builds/monorepos/)). Sans _Package directory_, l'admin publierait le site unique à sa place.
+Pour les deux : _Base directory_ vide et code de `main`, publié à la main ([`MISE-EN-LIGNE.md`](MISE-EN-LIGNE.md), « Aucune publication automatique »). Netlify ne lit que des fichiers nommés `netlify.toml`, d'abord dans le _Package directory_, puis à la racine ([documentation](https://docs.netlify.com/build/configure-builds/monorepos/)). Sans _Package directory_, l'admin publierait le site unique à sa place.
 
 `netlify.prototype.toml` et `netlify.admin-demo.toml` servent à publier la maquette ou l'admin de démonstration seuls. Ils ne sont pas utilisés par ces deux sites.
 
