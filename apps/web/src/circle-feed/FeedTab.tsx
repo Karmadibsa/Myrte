@@ -151,7 +151,8 @@ export function FeedTab() {
             id="cf-photo"
             onChange={(e) => void pickPhoto(e.target.files?.[0])}
           />
-          <label htmlFor="cf-photo" className="cf-file-btn">
+          {/* Le libellé ne prend pas le focus : sans cela, le clic refermerait le bloc avant d'agir. */}
+          <label htmlFor="cf-photo" className="cf-file-btn" onMouseDown={(e) => e.preventDefault()}>
             {photoName ? `Photo : ${photoName}` : 'Ajouter une photo'}
           </label>
           <ActionButton
