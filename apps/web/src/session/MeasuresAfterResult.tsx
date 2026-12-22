@@ -42,6 +42,13 @@ export function MeasuresAfterResult({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || empty) return;
+    // Une distance illisible n'est pas gardée par KmInput : la signaler, sinon elle serait perdue.
+    const unread = event.currentTarget.querySelector<HTMLInputElement>('#after-distance');
+    if (unread?.validity.customError) {
+      setError(unread.validationMessage);
+      unread.focus();
+      return;
+    }
     const actualDurationMinutes = wholeNumber(duration, 10080);
     const actualDistanceMeters = wholeNumber(distance, 10000000);
     if (actualDurationMinutes === undefined || actualDistanceMeters === undefined) {
