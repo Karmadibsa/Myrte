@@ -34,7 +34,8 @@ export function FriendGoals({ ownerId }: { ownerId: string }) {
       <ul className="ak-friends">
         {data.map((goal) => (
           <li key={goal.id}>
-            <strong>{goal.title}</strong> · {figures(goal)}
+            <strong>{goal.title}</strong>
+            <p className="ak-fine">{figures(goal)}</p>
           </li>
         ))}
       </ul>
