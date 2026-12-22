@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { flip, LoadingState, SegmentedControl, StatusMark, XIcon, type MarkState } from '@myrte/ui';
 import { isDoneResult } from '@myrte/domain';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { getSessionHistory, setMySessionCompany, type SessionCompany } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';

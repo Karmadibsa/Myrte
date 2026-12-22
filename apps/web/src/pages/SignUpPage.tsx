@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormGroup, InlineNotice, SendIcon, TextFieldRow } from '@myrte/ui';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
+import { Link } from '../app/Link';
 import { signUpSchema } from '@myrte/domain';
 import { signUpWithPassword } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';

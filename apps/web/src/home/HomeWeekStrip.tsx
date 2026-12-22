@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { StatusMark } from '@myrte/ui';
 import { getMyProfile, getWeekSessions } from '@myrte/database';
 import { supabase } from '../lib/supabase';

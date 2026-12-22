@@ -1,4 +1,5 @@
-import { Link, NavLink, useLocation } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
+import { Link } from './Link';
 import {
   BarChartIcon,
   ChevronLeftIcon,
@@ -148,7 +149,6 @@ export function AppNavigation() {
                     (« Aujourd'hui » sur /semaine), alors que l'onglet reste celui de la rubrique. */}
                 <Link
                   to={to}
-                  viewTransition
                   {...(active ? { className: 'is-active', 'aria-current': 'page' as const } : {})}
                 >
                   {active ? <span className="web-nav-pill" aria-hidden="true" /> : null}
@@ -162,7 +162,7 @@ export function AppNavigation() {
       </nav>
       {current?.id === 'profil' && pathname !== '/reglages' ? (
         <nav className="web-subnav web-back" aria-label="Retour aux réglages">
-          <Link to="/reglages" viewTransition>
+          <Link to="/reglages">
             <ChevronLeftIcon size={18} />
             <span>Profil</span>
           </Link>

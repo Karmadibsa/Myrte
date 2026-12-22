@@ -1,6 +1,7 @@
 import { BookOpenIcon, LoadingState, SendIcon } from '@myrte/ui';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { Link, useBlocker } from 'react-router';
+import { useBlocker } from 'react-router';
+import { Link } from '../app/Link';
 import { submitMyQuestionnaire } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { APP_VERSION } from '../lib/app-version';

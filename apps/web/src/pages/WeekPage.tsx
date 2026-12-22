@@ -1,7 +1,8 @@
 import { ChevronLeftIcon, ChevronRightIcon, LoadingState, PlusIcon, StatusMark } from '@myrte/ui';
 import { hourLabel } from '../lib/format-planned';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import { Link } from '../app/Link';
 import {
   createPlannedSession,
   findOwnSessionReceipt,

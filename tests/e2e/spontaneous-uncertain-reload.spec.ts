@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { localDatabaseReady } from './settle';
+import { openDraftTools } from './draft-tools';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -117,6 +118,7 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
     await page.goto('/seances/spontanee');
     await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await page.getByLabel('Durée réelle (min)').fill('31');
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     const initial = await readDraft(page);
     expect(initial?.payload.clientRequestId).toBeTruthy();
@@ -136,6 +138,7 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
 
     await page.reload();
     await expect(page.getByRole('button', { name: 'Enregistrer l’activité' })).toBeDisabled();
+    await openDraftTools(page);
     await expect(
       page.getByRole('button', { name: 'Conserver cette tentative sur cet appareil' }),
     ).toBeVisible();
@@ -165,6 +168,7 @@ test.describe('spontaneous dispatch write-ahead safety', () => {
     await page.goto('/seances/spontanee');
     await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await page.getByLabel('Durée réelle (min)').fill('31');
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     const initial = await readDraft(page);
     expect(initial?.payload.clientRequestId).toBeTruthy();

@@ -229,7 +229,7 @@
   background: var(--off);
   /* Visible when off, also on the dark card. */
   box-shadow: inset 0 0 0 1px var(--line);
-  transition: background-color 200ms var(--ease);
+  transition: background-color var(--m-dur-base) var(--m-ease-out);
 }
 .mv .k-toggle-track::after {
   content: '';
@@ -243,7 +243,7 @@
   box-shadow:
     0 1px 3px var(--dim),
     0 0 0 1px var(--line);
-  transition: transform 200ms var(--ease);
+  transition: transform var(--m-dur-base) var(--m-ease-out);
 }
 .mv .k-toggle[aria-checked='true'] .k-toggle-track {
   background: var(--now);
