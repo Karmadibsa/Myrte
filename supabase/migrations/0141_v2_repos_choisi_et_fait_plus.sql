@@ -546,8 +546,8 @@ end;
 $$;
 
 -- 5. H1 : un repos choisi est un ajustement tracé (Livrable 2, Annexe E.2 : « état Adapté,
---    Décalé ou Repos choisi, Plan B activé »). Il est aussi un imprévu tracé, comme une séance
---    adaptée ou annulée dans la version large du 18/12/2026.
+--    Décalé ou Repos choisi, Plan B activé »). À lui seul il
+--    n'est pas un imprévu : il faut aussi une condition du jour, une raison, un report ou D2.
 create or replace function public.admin_h1_classification()
 returns jsonb
 language plpgsql
@@ -585,7 +585,7 @@ begin
       case when jsonb_typeof(f.answers->'d3') = 'boolean'
            then (f.answers->>'d3')::boolean end as d3,
       (select coalesce(bool_or(
-          s.result_status in ('cancelled', 'rest_decision', 'completed_adapted')
+          s.result_status in ('cancelled', 'completed_adapted')
           or cardinality(s.day_conditions) > 0
           or s.used_plan_b
           or exists(select 1 from public.session_result_reasons rr

@@ -87,7 +87,7 @@ set local role authenticated;
 select is(
   (select p->>'unforeseen' from jsonb_array_elements(public.admin_h1_classification()->'participants') p
     where p->>'participant_code' = 'T141A'),
-  'true', 'H1 : un repos choisi est un imprévu tracé'
+  'false', 'H1 : un repos choisi, sans condition du jour, n''est pas un imprévu'
 );
 select is(
   (select p->>'adjustment_traced' from jsonb_array_elements(public.admin_h1_classification()->'participants') p
