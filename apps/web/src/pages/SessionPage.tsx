@@ -48,6 +48,8 @@ import {
   type RecordSessionResultInput,
 } from '@myrte/domain';
 import { CompanyPills } from '../session/CompanyPills';
+import { SessionHelpLinks } from '../session/SessionHelpLinks';
+import { todayInZone } from '../trends/weekly-bars';
 import { MeasuresAfterResult } from '../session/MeasuresAfterResult';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -1714,6 +1716,10 @@ function AccountSessionPage() {
               </button>
             </div>
           ) : null}
+          <SessionHelpLinks
+            activityLabel={activityLabel ?? null}
+            isToday={session.planned_date === todayInZone()}
+          />
           <Link className="link ak-aside" to={`/seances/${session.id}/modifier`}>
             Modifier les détails de la séance
           </Link>

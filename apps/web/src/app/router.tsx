@@ -112,6 +112,8 @@ function Shell() {
             </nav>
           </footer>
         )}
+        {/* Les tiroirs s'ouvrent ici, hors de l'écran, pour couvrir aussi la barre d'onglets. */}
+        <div id="mv-sheet-host" />
       </UndoProvider>
     </div>
   );

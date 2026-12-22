@@ -92,4 +92,38 @@ test.describe('téléphone', () => {
     await expect(app(page).getByRole('button', { name: 'Suivant' })).toBeVisible();
     await expect(page.locator('.demobar')).toHaveCount(0);
   });
+
+  test('la séance du jour ouvre « Comprendre » et « Coup de mou » sans quitter l’accueil', async ({
+    page,
+  }) => {
+    const frame = await openDemo(page);
+    const dialog = frame.getByRole('dialog');
+    await frame.getByRole('button', { name: 'Comprendre' }).click();
+    await expect(dialog).toContainText('Le repère');
+    await dialog.getByRole('button', { name: 'Progressivité' }).click();
+    await expect(dialog.getByRole('heading', { name: 'Progressivité' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(frame.getByRole('button', { name: 'Comprendre' })).toBeFocused();
+
+    await frame.getByRole('button', { name: 'Coup de mou' }).click();
+    await dialog.getByRole('button', { name: 'Prisca' }).click();
+    await dialog.getByRole('button', { name: 'Envoyer la demande' }).click();
+    await expect(dialog.getByRole('status')).toContainText('Demande envoyée à');
+    await expect(dialog.getByRole('status')).not.toContainText('Prisca');
+  });
+
+  test('le bilan se partage en image, dans un fichier ou dans le fil', async ({ page }) => {
+    const frame = await openDemo(page);
+    await goTo(frame, 'Bilan');
+    await frame.getByRole('button', { name: 'Partager' }).click();
+    const dialog = frame.getByRole('dialog');
+    await dialog.getByText('4 semaines', { exact: true }).click();
+    await expect(dialog.getByRole('img', { name: /Quatre semaines/ })).toBeVisible();
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Télécharger' }).click();
+    expect((await download).suggestedFilename()).toBe('myrte-quatre-semaines-story.png');
+    await dialog.getByRole('button', { name: 'Publier dans le fil de mes amis' }).click();
+    await expect(dialog.getByText('Publié dans le fil')).toBeVisible();
+  });
 });

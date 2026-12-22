@@ -16,6 +16,7 @@ import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
 import { usePrivateRead } from '../lib/usePrivateRead';
 import { StudyHomeCard } from '../study/StudyHomeCard';
+import { SessionHelpLinks } from '../session/SessionHelpLinks';
 import { requireHomeSummary, type HomeSummary } from '../home/summary-contract';
 
 async function loadHome(): Promise<HomeSummary> {
@@ -94,6 +95,7 @@ function NextSession({ session, today }: { session: Planned; today: string }) {
           Adapter
         </Link>
       </div>
+      <SessionHelpLinks activityLabel={session.activity_label ?? null} isToday={isToday} />
     </section>
   );
 }
