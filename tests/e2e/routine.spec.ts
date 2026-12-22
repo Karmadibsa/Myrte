@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -34,6 +35,7 @@ test.describe('semaine-type', () => {
       await page.getByRole('button', { name: day }).click();
       await page.getByRole('button', { name: 'Après le travail' }).click();
       await page.getByLabel(/Mon Plan B/).fill('Une marche');
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.getByRole('button', { name: 'Enregistrer ce créneau' }).click();
       await expect(page.getByRole('button', { name: new RegExp(`Course ${day}`) })).toBeVisible();
     }
@@ -51,6 +53,7 @@ test.describe('semaine-type', () => {
     await page.getByRole('button', { name: /Garder la semaine prévue/ }).click();
     await expect(page.getByText(/Semaine allégée/)).toHaveCount(0);
 
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     // Retirer un créneau retire aussi ses séances à venir que personne n'a touchées.
     await page.getByRole('link', { name: 'Ma semaine-type' }).click();
     for (const day of ['Mardi', 'Vendredi']) {
