@@ -214,7 +214,7 @@ function SportsChoice({
       <h2 id="routine-sports" className="h2">
         Quels sports voulez-vous planifier&nbsp;?
       </h2>
-      <p>Vous choisirez ensuite les jours et les moments, à votre rythme.</p>
+      <p>Vous choisirez ensuite les jours et les moments.</p>
       <div className="ak-pills" role="group" aria-labelledby="routine-sports">
         {activities.map((activity) => (
           <button
