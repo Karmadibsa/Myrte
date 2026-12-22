@@ -77,10 +77,11 @@ function move(world: World, row: SessionRow, next: ReturnType<typeof schedule>):
         ? 'moved_to_unscheduled'
         : 'rescheduled';
   Object.assign(row, next);
+  if (next.planning_precision !== 'date') row.planned_moment = null;
   world.moves.push({ session_id: row.id, event_type });
 }
 
-function blankSession(world: World, activityTypeId: string, clientRequestId: string | null) {
+export function blankSession(world: World, activityTypeId: string, clientRequestId: string | null) {
   const now = nowIso();
   return {
     id: newId(),
@@ -89,6 +90,7 @@ function blankSession(world: World, activityTypeId: string, clientRequestId: str
     planning_precision: null,
     planned_date: null,
     planned_time: null,
+    planned_moment: null,
     planned_week_start: null,
     planned_duration_minutes: null,
     planned_distance_meters: null,
@@ -162,6 +164,7 @@ export const sessionHandlers: Record<string, Handler> = {
       activity_label: activityLabel(world, row.activity_type_id),
       planned_date: row.planned_date,
       planned_time: row.planned_time,
+      planned_moment: row.planned_moment,
       planned_week_start: row.planned_week_start,
       planning_precision: row.planning_precision,
       plan_b_description: row.plan_b_description,

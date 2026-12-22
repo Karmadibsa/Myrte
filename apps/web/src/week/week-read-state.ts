@@ -5,6 +5,7 @@ export type WeekSessionRow = {
   planning_precision: 'datetime' | 'date' | 'week' | null;
   planned_date: string | null;
   planned_time: string | null;
+  planned_moment?: string | null;
   planned_week_start: string | null;
   actual_started_at: string | null;
   result_status: string | null;
