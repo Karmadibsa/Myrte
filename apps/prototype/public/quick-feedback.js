@@ -6,7 +6,16 @@
   if (window.__myrteQuickFeedback) return;
   window.__myrteQuickFeedback = true;
 
-  var isLocal = ['localhost', '127.0.0.1', '[::1]'].indexOf(location.hostname) !== -1;
+  /* Serveur local : boucle locale, adresse du réseau privé (téléphone en Wi-Fi) ou nom en .local. */
+  var host = location.hostname;
+  var isLocal =
+    ['localhost', '127.0.0.1', '[::1]'].indexOf(host) !== -1 ||
+    /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) ||
+    /\.local$/.test(host);
+  /* Sur le site publié, seulement quand l'application de la maquette est à l'écran : jamais sur la vitrine. */
+  function allowedHere() {
+    return isLocal || document.querySelector('.demo-app') !== null;
+  }
   var ROOT_ID = 'myrte-qf-root';
   var state = { picking: false, target: null, shot: '', sentCount: 0, hover: null };
 
@@ -72,6 +81,12 @@
     fab.setAttribute('aria-label', 'Laisser un retour (' + getCount() + ' déjà envoyés)');
   }
   paintFab();
+  function syncVisibility() {
+    fab.style.display = allowedHere() ? '' : 'none';
+    if (!allowedHere()) panel.classList.remove('open');
+  }
+  syncVisibility();
+  setInterval(syncVisibility, 700);
   var hl = el('div', { class: 'qf-hl' });
   var banner = el('div', { class: 'qf-banner', role: 'status' });
   var bannerText = el('span', { text: 'Touchez l’élément concerné' });
@@ -175,14 +190,20 @@
         'button,a,[role="button"],[role="tab"],input,select,textarea,label,summary,h1,h2,h3,img,svg',
       ) || node;
     var kind = inter.tagName.toLowerCase();
-    var label = clip(
-      inter.getAttribute('aria-label') ||
-        inter.textContent ||
-        inter.getAttribute('placeholder') ||
-        '',
-      70,
-    );
-    var zone = sectionName(inter);
+    /* Contenu saisi par la personne : jamais son texte, seulement « Contenu personnel ». */
+    var personal = inter.closest('[data-user-content],[data-myrte-private]');
+    var label = personal
+      ? 'Contenu personnel'
+      : kind === 'input' || kind === 'textarea' || kind === 'select'
+        ? clip(inter.getAttribute('aria-label') || 'Champ', 70)
+        : clip(
+            inter.getAttribute('aria-label') ||
+              inter.textContent ||
+              inter.getAttribute('placeholder') ||
+              '',
+            70,
+          );
+    var zone = personal ? '' : sectionName(inter);
     var r = pageRect(inter);
     return {
       element_kind: kind,
@@ -472,6 +493,16 @@
       theme: p.theme,
       user_agent: p.userAgent,
       element: t || null,
+      /* Mêmes champs que les anciens retours : la vue chercheur (onglet Tests) les lit. */
+      description: msg,
+      feedback_type: 'idea',
+      details: '',
+      severity: 'Retour rapide',
+      target_screen: p.zone + ' · ' + p.url + ' · ' + p.screen,
+      target_type: t ? t.element_kind : 'general',
+      target_label: t ? t.element_label || t.element_kind : 'Retour général',
+      viewport_mode: p.viewport,
+      app_version: 'maquette · retour rapide',
       target_breadcrumb:
         p.zone + ' → ' + p.screen + (t ? ' → ' + (t.element_label || t.element_kind) : ''),
     };
