@@ -13,6 +13,7 @@ import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { BlockedPeople } from '../social/BlockedPeople';
+import { NameSearchSwitch } from '../social/NameSearchSwitch';
 import {
   requireSharingPresets,
   resolvedSharingPermission,
@@ -340,6 +341,12 @@ function ScopedPrivacySettingsPage() {
         </p>
       ) : null}
       <div {...tabPanel('privacy', 'rules', tab)}>
+        <section className="ak-block" aria-labelledby="name-search-title">
+          <h2 id="name-search-title" className="h3">
+            Recherche par nom
+          </h2>
+          <NameSearchSwitch />
+        </section>
         <BlockedPeople />
         <section className="ak-block" aria-labelledby="rules-title">
           <h2 id="rules-title" className="h3">

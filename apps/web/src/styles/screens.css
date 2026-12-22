@@ -1339,3 +1339,43 @@ img.ak-initial {
 #main-content .ak-circle .circle-add > .circle-card + .circle-card {
   margin-top: 16px;
 }
+
+/* Recherche d'amis par nom. */
+.ak-find-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ak-find-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+
+.ak-find-who small {
+  display: block;
+}
+
+.ak-find-list small {
+  color: var(--soft);
+}
+
+#main-content .ak-find label.ak-switch {
+  padding-inline: 0;
+}
+
+.ak-code .ak-after-actions > button {
+  white-space: nowrap;
+}
+
+.ak-code .ak-after-actions svg {
+  display: inline-block;
+  margin-inline-end: 8px;
+  vertical-align: -3px;
+}

@@ -80,7 +80,9 @@ export function ProfilePhotoField({ name }: { name: string }) {
             </button>
           ) : null}
         </div>
-        <p className="ak-fine">Facultative. Vue de vos amis seulement.</p>
+        <p className="ak-fine">
+          Facultative. Vue de vos amis, et de ceux qui vous cherchent si vous l’acceptez.
+        </p>
         {message ? (
           <p role="status" className="ak-saved" key={message}>
             {message}

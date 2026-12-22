@@ -348,4 +348,272 @@ begin
 end;
 $patch$;
 
+-- ---------------------------------------------------------------------------
+-- Recherche par nom et amis en commun (CDC V2, section 5.2), décision d'Axel du 22/12 : seules
+-- les personnes qui l'ont accepté apparaissent. Rien n'est accepté d'avance et rien n'est gardé
+-- de ce qui est cherché. Une ligne = un accord ; le retirer efface la ligne.
+-- ---------------------------------------------------------------------------
+create table public.name_search_consents (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  accepted_at timestamptz not null default now()
+);
+alter table public.name_search_consents enable row level security;
+revoke all on public.name_search_consents from public, anon, authenticated;
+
+create function public.get_my_name_search()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_catalog
+as $$
+  select exists(select 1 from public.name_search_consents c where c.user_id = auth.uid());
+$$;
+revoke all on function public.get_my_name_search() from public, anon, authenticated;
+grant execute on function public.get_my_name_search() to authenticated;
+
+create function public.set_my_name_search(p_accepted boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_catalog
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_authenticated' using errcode = '28000'; end if;
+  if coalesce(p_accepted, false) then
+    insert into public.name_search_consents(user_id) values (v_uid)
+    on conflict (user_id) do nothing;
+    return true;
+  end if;
+  delete from public.name_search_consents where user_id = v_uid;
+  return false;
+end;
+$$;
+revoke all on function public.set_my_name_search(boolean) from public, anon, authenticated;
+grant execute on function public.set_my_name_search(boolean) to authenticated;
+
+create function private.name_words(p_name text)
+returns text[]
+language sql
+stable
+set search_path = extensions, pg_catalog
+as $$
+  select array_remove(
+    regexp_split_to_array(lower(extensions.unaccent(coalesce(p_name, ''))), '[^a-z0-9]+'), ''
+  );
+$$;
+revoke all on function private.name_words(text) from public, anon, authenticated;
+
+-- Avec un texte : chaque mot tapé doit commencer un mot du nom. Sans texte : les personnes avec
+-- qui on a des amis en commun. On donne le nombre d'amis en commun, jamais leurs noms.
+create function public.find_people(p_query text default null)
+returns table(
+  user_id uuid, display_name text, image_webp text, mutual_friends integer, relation text
+)
+language sql
+stable
+security definer
+set search_path = public, private, pg_catalog
+as $$
+  with input as (
+    select private.name_words(left(p_query, 60)) as words,
+      nullif(trim(coalesce(p_query, '')), '') is null as suggest
+  ),
+  my_friends as (
+    select case when f.requester_user_id = auth.uid()
+      then f.addressee_user_id else f.requester_user_id end as id
+    from public.friendships f
+    where f.status = 'accepted' and auth.uid() in (f.requester_user_id, f.addressee_user_id)
+  ),
+  candidates as (
+    select p.user_id, p.display_name,
+      (select count(*)::integer from my_friends m where private.are_friends(m.id, p.user_id))
+        as mutual,
+      (select f.status::text || case when f.requester_user_id = auth.uid() then ':me' else '' end
+       from public.friendships f
+       where least(f.requester_user_id, f.addressee_user_id) = least(auth.uid(), p.user_id)
+         and greatest(f.requester_user_id, f.addressee_user_id) = greatest(auth.uid(), p.user_id)
+      ) as link
+    from public.name_search_consents c
+    join public.profiles p on p.user_id = c.user_id
+    cross join input i
+    where auth.uid() is not null
+      and p.user_id <> auth.uid()
+      and (i.suggest or (
+        length(array_to_string(i.words, '')) >= 2
+        and not exists(
+          select 1 from unnest(i.words) q
+          where not exists(
+            select 1 from unnest(private.name_words(p.display_name)) n where starts_with(n, q)
+          )
+        )
+      ))
+      and not exists(
+        select 1 from public.user_blocks b
+        where (b.blocker_user_id = auth.uid() and b.blocked_user_id = p.user_id)
+           or (b.blocker_user_id = p.user_id and b.blocked_user_id = auth.uid())
+      )
+  )
+  select c.user_id, c.display_name, ph.image_webp, c.mutual,
+    case
+      when c.link like 'accepted%' then 'friend'
+      when c.link = 'pending:me' then 'sent'
+      when c.link = 'pending' then 'received'
+      else 'none'
+    end
+  from candidates c
+  cross join input i
+  left join public.profile_photos ph on ph.user_id = c.user_id
+  -- Une relation refusée ou terminée n'est jamais suggérée.
+  where not i.suggest or (c.link is null and c.mutual > 0)
+  order by c.mutual desc, c.display_name, c.user_id
+  limit case when (select suggest from input) then 3 else 10 end;
+$$;
+revoke all on function public.find_people(text) from public, anon, authenticated;
+grant execute on function public.find_people(text) to authenticated;
+
+-- Le corps de la demande d'ami sert maintenant à deux portes : l'identifiant exact et la recherche.
+create function private.request_friendship(v_user_id uuid, v_target_id uuid)
+returns public.friendships
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_friendship public.friendships;
+begin
+  if v_user_id is null then
+    raise exception 'not_authenticated' using errcode='28000';
+  end if;
+  if v_target_id is null then
+    raise exception 'profile_not_found' using errcode='P0002';
+  end if;
+  if v_target_id=v_user_id then
+    raise exception 'cannot_friend_self' using errcode='23514';
+  end if;
+
+  perform pg_advisory_xact_lock(
+    hashtextextended(
+      least(v_user_id,v_target_id)::text || ':' ||
+      greatest(v_user_id,v_target_id)::text,
+      13
+    )
+  );
+
+  if exists(
+    select 1
+    from public.user_blocks b
+    where b.blocker_user_id=v_user_id
+      and b.blocked_user_id=v_target_id
+  ) then
+    raise exception 'relationship_blocked' using errcode='42501';
+  end if;
+
+  if exists(
+    select 1
+    from public.user_blocks b
+    where b.blocker_user_id=v_target_id
+      and b.blocked_user_id=v_user_id
+  ) then
+    raise exception 'profile_not_found' using errcode='P0002';
+  end if;
+
+  select * into v_friendship
+  from public.friendships f
+  where least(f.requester_user_id,f.addressee_user_id)=least(v_user_id,v_target_id)
+    and greatest(f.requester_user_id,f.addressee_user_id)=greatest(v_user_id,v_target_id)
+  for update;
+
+  if found then
+    if v_friendship.status='accepted' then
+      return v_friendship;
+    elsif v_friendship.status<>'pending' then
+      update public.friendships
+      set requester_user_id=v_user_id,
+          addressee_user_id=v_target_id,
+          status='pending',
+          responded_at=null,
+          ended_at=null
+      where id=v_friendship.id
+      returning * into v_friendship;
+    end if;
+  else
+    insert into public.friendships(requester_user_id,addressee_user_id,status)
+    values(v_user_id,v_target_id,'pending')
+    returning * into v_friendship;
+  end if;
+
+  if v_friendship.status='pending'
+     and v_friendship.requester_user_id=v_user_id
+     and exists(
+       select 1 from public.notification_preferences np
+       where np.user_id=v_friendship.addressee_user_id
+         and np.category='friendship_action'
+         and np.enabled
+     ) then
+    insert into private.notification_jobs(
+      user_id,category,source_user_id,friendship_id,due_at,idempotency_key
+    ) values (
+      v_friendship.addressee_user_id,
+      'friendship_action',
+      v_friendship.requester_user_id,
+      v_friendship.id,
+      now(),
+      'friendship-action:'||v_friendship.id::text||':'||v_friendship.updated_at::text
+    )
+    on conflict(idempotency_key) do nothing;
+  end if;
+
+  return v_friendship;
+end;
+$$;
+revoke all on function private.request_friendship(uuid,uuid) from public, anon, authenticated;
+
+create or replace function public.request_friendship_by_handle(p_social_handle text)
+returns public.friendships
+language sql
+security definer
+set search_path = public, private
+as $$
+  select private.request_friendship(auth.uid(), (
+    select p.user_id from public.profiles p
+    where lower(p.social_handle) = lower(trim(p_social_handle))
+  ));
+$$;
+
+-- Seulement vers une personne qui accepte encore d'être trouvée au moment du geste.
+create function public.request_friendship_found(p_user_id uuid)
+returns public.friendships
+language sql
+security definer
+set search_path = public, private
+as $$
+  select private.request_friendship(auth.uid(), (
+    select c.user_id from public.name_search_consents c where c.user_id = p_user_id
+  ));
+$$;
+revoke all on function public.request_friendship_found(uuid) from public, anon, authenticated;
+grant execute on function public.request_friendship_found(uuid) to authenticated;
+
+do $patch$
+declare
+  v_old text := pg_get_functiondef('public.export_my_data()'::regprocedure);
+  v_new text;
+begin
+  v_new := regexp_replace(
+    v_old,
+    '(\n\s*)''blocked_users'',\s*coalesce\(\(',
+    E'\\1''name_search_accepted_at'',(
+      select x.accepted_at from public.name_search_consents x where x.user_id=v_user_id
+    ),\\1''blocked_users'',coalesce(('
+  );
+  if v_new = v_old then
+    raise exception 'export_my_data : point d''insertion introuvable';
+  end if;
+  execute v_new;
+end;
+$patch$;
+
 commit;

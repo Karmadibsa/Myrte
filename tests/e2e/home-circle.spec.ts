@@ -86,4 +86,41 @@ test.describe('le Cercle sur l’accueil', () => {
     expect((await removed).ok()).toBe(true);
     await expect(field.locator('img')).toHaveCount(0);
   });
+
+  test('on ne trouve par son nom qu’une personne qui l’a accepté', async ({ page, browser }) => {
+    const other = await browser.newContext();
+    const theirs = await other.newPage();
+    await login(theirs, 'ptest05@myrte.local');
+    await theirs.goto('/parametres/confidentialite');
+    await theirs.getByRole('tab', { name: 'Règles et blocages' }).click();
+    const agree = theirs.getByRole('checkbox', { name: 'On peut me trouver par mon nom' });
+    await expect(agree).toBeEnabled();
+    // Un essai interrompu peut l'avoir laissé coché. Le défaut (rien) est vérifié en base (0150).
+    if (await agree.isChecked()) {
+      await agree.uncheck();
+      await expect(theirs.getByText('Votre nom n’apparaît plus.')).toBeVisible();
+    }
+    const name = 'Inès Test';
+
+    await login(page, 'ptest04@myrte.local');
+    await page.goto('/cercle');
+    await page.getByText('Ajouter un ami', { exact: true }).click();
+    const search = page.getByRole('searchbox', { name: 'Prénom ou nom' });
+    await search.fill(name);
+    await expect(page.getByText(/^Personne à ce nom/)).toBeVisible();
+
+    await agree.check();
+    await expect(theirs.getByText('On peut maintenant vous trouver par votre nom.')).toBeVisible();
+    await search.fill('');
+    await search.fill(name);
+    const list = page.locator('.ak-find-list');
+    await expect(list.getByText(name)).toBeVisible();
+
+    await agree.uncheck();
+    await expect(theirs.getByText('Votre nom n’apparaît plus.')).toBeVisible();
+    await search.fill('');
+    await search.fill(name);
+    await expect(page.getByText(/^Personne à ce nom/)).toBeVisible();
+    await other.close();
+  });
 });

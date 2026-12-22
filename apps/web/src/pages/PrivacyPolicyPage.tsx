@@ -29,7 +29,8 @@ export function PrivacyPolicyPage() {
         </li>
         <li>
           <strong>Cercle choisi :</strong> relations acceptées mutuellement, réglages de partage,
-          encouragements, photo de profil facultative, publications, réactions, photos,
+          encouragements, photo de profil facultative, publications, réactions, photos, accord
+          facultatif pour être trouvé par son nom (vos recherches ne sont pas enregistrées),
           commentaires, sorties (commune choisie dans une liste) et défis. Base légale : exécution
           du service (RGPD art. 6.1.b). Aucune géolocalisation GPS n’est collectée. Pour la
           modération, l’éditeur peut lire le texte des publications et des commentaires partagés,

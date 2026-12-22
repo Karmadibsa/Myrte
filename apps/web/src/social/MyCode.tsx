@@ -65,7 +65,7 @@ export function MyCode({ handle }: { handle: string }) {
         {open ? null : (
           <ActionButton variant="secondary" onClick={() => setOpen(true)}>
             <QrCodeIcon size={18} />
-            Afficher mon code
+            Afficher
           </ActionButton>
         )}
         <ActionButton variant="secondary" onClick={() => void copy()}>

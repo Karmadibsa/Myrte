@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(54);
 
 insert into auth.users(id,email) values
  ('11111111-1111-4111-8111-111111110150','hc_a@example.com'),
@@ -118,6 +118,42 @@ select is((select count(*)::int from public.get_circle_photos()), 0, 'someone wh
 set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
 select is(public.set_my_profile_photo(null), false, 'A removes it');
 select is((select count(*)::int from public.get_circle_photos()), 0, 'nothing is left');
+
+-- Recherche par nom : seulement les personnes qui l'ont accepté.
+reset role;
+insert into auth.users(id,email) values ('71111111-1111-4111-8111-111111110150','hc_d@example.com');
+insert into public.profiles(user_id,display_name) values ('71111111-1111-4111-8111-111111110150','Éloïse Du-Pré');
+insert into public.friendships(requester_user_id,addressee_user_id,status,responded_at) values
+ ('71111111-1111-4111-8111-111111110150','21111111-1111-4111-8111-111111110150','accepted',now());
+set local role authenticated;
+select is((select count(*)::int from public.find_people('Éloïse')), 0, 'nobody is found by default');
+select is((select count(*)::int from public.find_people()), 0, 'nor suggested by default');
+select throws_ok($q$select public.request_friendship_found('71111111-1111-4111-8111-111111110150')$q$, 'P0002', null, 'nor requested without the handle');
+select throws_ok($q$select * from public.name_search_consents$q$, '42501', null, 'consents are not readable directly');
+set local request.jwt.claim.sub = '71111111-1111-4111-8111-111111110150';
+select is(public.get_my_name_search(), false, 'nothing is accepted in advance');
+select is(public.set_my_name_search(true), true, 'D accepts to be found');
+select is(public.export_my_data()->>'name_search_accepted_at' is not null, true, 'the export holds the agreement');
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
+select is((select display_name||' '||mutual_friends||' '||relation from public.find_people('eloi')), 'Éloïse Du-Pré 1 none', 'accents and case do not matter');
+select is((select count(*)::int from public.find_people('pre  ELO')), 1, 'words match in any order');
+select is((select count(*)::int from public.find_people('loise')), 0, 'the middle of a word does not match');
+select is((select count(*)::int from public.find_people('e')) + (select count(*)::int from public.find_people('%%')), 0, 'one letter or a wildcard lists nobody');
+select is((select count(*)::int from public.find_people()), 1, 'a mutual friend makes a suggestion');
+select is((public.request_friendship_found('71111111-1111-4111-8111-111111110150')).status::text, 'pending', 'A sends a request');
+select is((select relation from public.find_people('eloise')), 'sent', 'the result says so');
+select is((select count(*)::int from public.find_people()), 0, 'and the suggestion goes away');
+set local request.jwt.claim.sub = '71111111-1111-4111-8111-111111110150';
+select is((select count(*)::int from public.find_people('Alix')), 0, 'being asked does not make A findable');
+select is(public.set_my_name_search(false), false, 'D changes their mind');
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
+select is((select count(*)::int from public.find_people('eloise')), 0, 'D is no longer found');
+reset role;
+insert into public.name_search_consents(user_id) values ('71111111-1111-4111-8111-111111110150');
+insert into public.user_blocks(blocker_user_id,blocked_user_id) values ('71111111-1111-4111-8111-111111110150','11111111-1111-4111-8111-111111110150');
+set local role authenticated;
+select is((select count(*)::int from public.find_people('eloise')), 0, 'someone who blocked A is not found');
+select throws_ok($q$select public.request_friendship_found('71111111-1111-4111-8111-111111110150')$q$, 'P0002', null, 'nor requested, without a hint');
 
 select * from finish();
 rollback;

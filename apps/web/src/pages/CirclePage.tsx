@@ -1,6 +1,7 @@
 import { LoadingState, PlusIcon, StarIcon, useUndo } from '@myrte/ui';
 import { Avatar } from '../social/Avatar';
 import { useCirclePhotos } from '../social/circle-photos';
+import { FindPeople } from '../social/FindPeople';
 import { MyCode } from '../social/MyCode';
 import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,6 +22,7 @@ import {
   getSocialPlannedSessions,
   getSupportRequestInbox,
   getMySentSupportRequests,
+  requestFoundFriendship,
   requestFriendship,
   revokeFriendInvite,
   respondFriendship,
@@ -575,8 +577,8 @@ function AccountCircle({ userId }: { userId: string }) {
         <aside className="circle-card" aria-labelledby="handle-title">
           <h2 id="handle-title">Choisissez votre identifiant</h2>
           <p>
-            Vos proches vous retrouvent grâce à un identifiant exact que vous choisissez. Il n’est
-            demandé qu’ici, à la première utilisation du Cercle, et vous pouvez le changer ensuite.
+            Vos proches vous retrouvent grâce à un identifiant que vous choisissez. Il n’est demandé
+            qu’ici, à la première utilisation du Cercle, et vous pouvez le changer ensuite.
           </p>
           <Link className="btn now" to="/profil">
             Choisir mon identifiant
@@ -699,6 +701,17 @@ function AccountCircle({ userId }: { userId: string }) {
           onToggle={(event) => setAddOpen(event.currentTarget.open)}
         >
           <summary>Ajouter un ami</summary>
+          {addOpen ? (
+            <FindPeople
+              busy={busy}
+              onAdd={(person) =>
+                runAction(
+                  () => requestFoundFriendship(supabase, person.user_id),
+                  'Demande envoyée.',
+                )
+              }
+            />
+          ) : null}
           <form className="circle-card" onSubmit={onFriendRequest} aria-busy={busy}>
             <h2>Ajouter par identifiant exact</h2>
             <label>
@@ -1080,7 +1093,8 @@ function AccountCircle({ userId }: { userId: string }) {
         <p className="muted">Rien de nouveau pour l’instant. Les encouragements arriveront ici.</p>
       ) : null}
       <p className="ak-fine">
-        On vous retrouve seulement avec votre identifiant exact. Personnes bloquées : dans{' '}
+        On vous retrouve avec votre identifiant exact, ou par votre nom seulement si vous
+        l’acceptez. Ce choix et les personnes bloquées : dans{' '}
         <Link to="/parametres/confidentialite">Confidentialité</Link>.
       </p>
     </section>

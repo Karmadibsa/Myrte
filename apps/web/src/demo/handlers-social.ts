@@ -20,6 +20,14 @@ const friend = (world: World, userId: unknown): Person => {
   if (!row) throw missing('profile');
   return row;
 };
+/** Exemple du cahier des charges : quelqu'un qui accepte d'être trouvé, avec deux amis en commun. */
+const FINDABLE = {
+  user_id: 'd0000000-0000-4000-8000-00000000f1d0',
+  display_name: 'Lucas',
+  image_webp: null,
+  mutual_friends: 2,
+};
+
 const nameOf = (world: World, userId: string | null): string =>
   userId === world.user_id
     ? (world.profile?.display_name ?? 'Vous')
@@ -212,6 +220,65 @@ export const socialHandlers: Record<string, Handler> = {
       friendship_id: newId(),
       display_name: handle.charAt(0).toUpperCase() + handle.slice(1),
       social_handle: handle,
+      status: 'pending',
+      direction: 'outgoing',
+      close: false,
+      support: false,
+      goal: null,
+    };
+    world.people.push(person);
+    return friendshipView(world, person);
+  },
+  get_my_name_search: (world) => world.name_search === true,
+  set_my_name_search: (world, args) => {
+    world.name_search = args.p_accepted === true;
+    return world.name_search;
+  },
+  find_people: (world, args) => {
+    const plain = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const words = plain(textOrNull(args.p_query) ?? '')
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean);
+    const relationOf = (person: Person | undefined) =>
+      !person
+        ? 'none'
+        : person.status === 'accepted'
+          ? 'friend'
+          : person.direction === 'incoming'
+            ? 'received'
+            : 'sent';
+    const known = world.people.map((person) => ({
+      user_id: person.user_id,
+      display_name: person.display_name,
+      image_webp: null,
+      mutual_friends: 0,
+      relation: relationOf(person),
+    }));
+    const lucas = {
+      ...FINDABLE,
+      relation: relationOf(world.people.find((row) => row.user_id === FINDABLE.user_id)),
+    };
+    const all = [lucas, ...known.filter((row) => row.user_id !== FINDABLE.user_id)];
+    if (textOrNull(args.p_query) === null)
+      return all.filter((row) => row.mutual_friends > 0 && row.relation === 'none');
+    if (words.join('').length < 2) return [];
+    return all.filter((row) =>
+      words.every((word) =>
+        plain(row.display_name)
+          .split(/[^a-z0-9]+/)
+          .some((part) => part.startsWith(word)),
+      ),
+    );
+  },
+  request_friendship_found: (world, args) => {
+    if (args.p_user_id !== FINDABLE.user_id) throw missing('profile');
+    const known = world.people.find((person) => person.user_id === FINDABLE.user_id);
+    if (known) return friendshipView(world, known);
+    const person: Person = {
+      user_id: FINDABLE.user_id,
+      friendship_id: newId(),
+      display_name: FINDABLE.display_name,
+      social_handle: 'lucas',
       status: 'pending',
       direction: 'outgoing',
       close: false,

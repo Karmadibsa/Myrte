@@ -42,8 +42,8 @@ La colonne « Suite » dit quel chantier prend l'écart. Les numéros sont ceux 
 | 5.3       | Équipes équilibrées                         | Partiel | Aucune proposition d'équilibrage                                                                            | 0148-0149         |
 | 5.3       | Sorties par ville et rayon, sans GPS        | Partiel | Recherche livrée (`0127`, `0131`) ; participer n'ajoute pas la séance à la semaine                          | 0148-0149         |
 | 10.1      | Cycle de vie d'un défi ou d'une sortie      | Partiel | Pas de bouton pour annuler, ni de choix de durée et de départ                                               | 0148-0149         |
-| 8.3       | Lien, code et e-mail d'invitation           | Livré   | `InviteByEmail.tsx`, `circle-invite-entry.spec.ts`                                                          |                   |
-| 8.3       | Recherche par nom, QR code, amis en commun  | Absent  | Recherche par identifiant exact seulement                                                                   | 0148-0149         |
+| 8.3       | Recherche par nom, QR code, amis en commun  | Livré   | Recherche et amis en commun limités à ceux qui l'ont accepté (décision du 22/12) ; code QR personnel        | 0150              |
+| 8.3       | Recherche par nom, QR code, amis en commun  | Livré   | Recherche et amis en commun limités à ceux qui l'ont accepté (décision du 22/12) ; code QR personnel        | 0150              |
 | 8.4       | Visibilité par publication                  | Livré   | Trois niveaux dans le fil                                                                                   |                   |
 | 8.4       | Visibilité par séance                       | Partiel | Fonctions en base, aucun réglage sur la séance ; les réglages généraux existent (`PrivacySettingsPage.tsx`) | Interface sociale |
 | 8.4       | Visibilité par objectif                     | Absent  | Les objectifs restent tous privés                                                                           | Objectifs         |

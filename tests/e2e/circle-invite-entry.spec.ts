@@ -50,7 +50,7 @@ test.describe('Circle invite deep links and first login', () => {
     await expect(page.getByLabel('Identifiant exact')).toHaveValue('ptest02');
     expect(requests).toBe(0);
 
-    await page.getByRole('button', { name: 'Afficher mon code' }).click();
+    await page.getByRole('button', { name: 'Afficher' }).click();
     await expect(page.getByRole('img', { name: /^Code QR de @/ })).toBeVisible();
   });
 

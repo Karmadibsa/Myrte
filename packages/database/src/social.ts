@@ -10,6 +10,32 @@ export async function requestFriendship(client: SupabaseClient, input: RequestFr
   return client.rpc('request_friendship_by_handle', { p_social_handle: input.socialHandle });
 }
 
+export interface FoundPerson {
+  user_id: string;
+  display_name: string;
+  image_webp: string | null;
+  mutual_friends: number;
+  relation: 'none' | 'friend' | 'sent' | 'received';
+}
+
+/** Personnes qui acceptent d'être trouvées ; sans texte, celles avec des amis en commun. */
+export async function findPeople(client: SupabaseClient, query: string | null) {
+  return client.rpc('find_people', { p_query: query });
+}
+
+/** Demande d'ami vers une personne trouvée par la recherche. */
+export async function requestFoundFriendship(client: SupabaseClient, userId: string) {
+  return client.rpc('request_friendship_found', { p_user_id: userId });
+}
+
+export async function getMyNameSearch(client: SupabaseClient) {
+  return client.rpc('get_my_name_search');
+}
+
+export async function setMyNameSearch(client: SupabaseClient, accepted: boolean) {
+  return client.rpc('set_my_name_search', { p_accepted: accepted });
+}
+
 export async function respondFriendship(
   client: SupabaseClient,
   friendshipId: string,
