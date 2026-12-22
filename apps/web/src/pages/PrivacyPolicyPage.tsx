@@ -68,18 +68,19 @@ export function PrivacyPolicyPage() {
         </li>
         <li>
           <strong>Étude pilote de 4 semaines (facultative et séparée du compte) :</strong> données
-          d’usage, réponses aux questionnaires, intitulé des objectifs concernés et jour de la
-          dernière visite, sous un code qui remplace votre nom. Base légale : consentement explicite
-          distinct (RGPD art. 6.1.a et 9.2.a). Le retrait de l’étude est possible à tout moment sans
-          perdre votre compte et arrête aussitôt l’utilisation de vos données pour l’étude. Vous
-          choisissez alors de supprimer vos réponses aux questionnaires ou de les laisser sous un
-          code, sans vos phrases libres ni l’intitulé de vos objectifs ; sans choix de votre part,
-          elles sont supprimées au bout de 30 jours. Conservation : suppression des données
-          pseudonymisées de l’étude au plus tard à la première des deux échéances suivantes — 6 mois
-          après la soutenance prévue en septembre 2027, ou 12 mois après la fin de la collecte. Si
-          votre compte est supprimé pour inactivité avant cette date, vos réponses restent sous leur
-          code, sans vos phrases libres ni l’intitulé de vos objectifs ; si vous supprimez vous-même
-          votre compte, elles sont supprimées avec lui.
+          d’usage, réponses aux questionnaires, intitulé des objectifs concernés, noms des
+          étiquettes et des sports créés (lisibles seulement si trois participants ont créé le même)
+          et jour de la dernière visite, sous un code qui remplace votre nom. Base légale :
+          consentement explicite distinct (RGPD art. 6.1.a et 9.2.a). Le retrait de l’étude est
+          possible à tout moment sans perdre votre compte et arrête aussitôt l’utilisation de vos
+          données pour l’étude. Vous choisissez alors de supprimer vos réponses aux questionnaires
+          ou de les laisser sous un code, sans vos phrases libres ni l’intitulé de vos objectifs ;
+          sans choix de votre part, elles sont supprimées au bout de 30 jours. Conservation :
+          suppression des données pseudonymisées de l’étude au plus tard à la première des deux
+          échéances suivantes — 6 mois après la soutenance prévue en septembre 2027, ou 12 mois
+          après la fin de la collecte. Si votre compte est supprimé pour inactivité avant cette
+          date, vos réponses restent sous leur code, sans vos phrases libres ni l’intitulé de vos
+          objectifs ; si vous supprimez vous-même votre compte, elles sont supprimées avec lui.
         </li>
       </ul>
 
