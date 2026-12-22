@@ -549,12 +549,33 @@ export const sessionHandlers: Record<string, Handler> = {
       flexible_period: textOrNull(args.p_flexible_period) as GoalRow['flexible_period'],
       due_on: textOrNull(args.p_due_on),
       status: 'active',
+      visibility: 'private',
       created_at: nowIso(),
       entries: [],
     };
     world.goals.push(row);
     const current = numberOrNull(args.p_current_value);
     return current === null ? row : recordGoalValue(world, row.id, current);
+  },
+  update_my_goal: (world, args) => {
+    const row = goal(world, args.p_goal_id);
+    const [title, unit] = [text(args.p_title), textOrNull(args.p_unit)];
+    if (row.entries.length > 0 && (title !== row.title || unit !== row.unit))
+      throw invalid('goal_wording_locked');
+    Object.assign(row, {
+      title,
+      unit,
+      target_value: numberOrNull(args.p_target_value),
+      deadline_mode: text(args.p_deadline_mode),
+      flexible_period: textOrNull(args.p_flexible_period),
+      due_on: textOrNull(args.p_due_on),
+      visibility: text(args.p_visibility),
+    });
+    return row;
+  },
+  get_friend_goals: (world, args) => {
+    const person = world.people.find((row) => row.user_id === args.p_owner_user_id);
+    return person?.status === 'accepted' ? (person.goals ?? []) : [];
   },
   record_my_goal_progress: (world, args) =>
     recordGoalValue(world, args.p_goal_id, Number(args.p_value)),

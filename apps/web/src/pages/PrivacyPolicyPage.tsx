@@ -25,9 +25,10 @@ export function PrivacyPolicyPage() {
         </li>
         <li>
           <strong>Organisation et suivi d’activité physique :</strong> objectifs, semaine-type,
-          séances réalisées ou adaptées, ressenti et raisons de contexte. Base légale : exécution du
-          service (RGPD art. 6.1.b). Les brouillons hors-ligne stockés sur votre appareil expirent
-          automatiquement au bout de 7 jours et sont effacés à la déconnexion.
+          séances réalisées ou adaptées avec leur type, leur durée, leur distance et leur dénivelé,
+          ressenti et raisons de contexte. Base légale : exécution du service (RGPD art. 6.1.b). Les
+          brouillons hors-ligne stockés sur votre appareil expirent automatiquement au bout de 7
+          jours et sont effacés à la déconnexion.
         </li>
         <li>
           <strong>Cercle choisi :</strong> relations acceptées mutuellement, réglages de partage,

@@ -19,8 +19,8 @@ select has_table('private','technical_events','technical_events is private');
 
 select is(
   (select count(*)::integer from public.activity_types where is_system),
-  11,
-  '11 initial system activities are seeded'
+  12,
+  '12 system activities are seeded, Trail included (0152)'
 );
 select is(
   (select count(*)::integer from public.reason_catalog where active),

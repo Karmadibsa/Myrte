@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { dayMomentLabel, dayMomentSchema, type DayMoment } from '@myrte/domain';
 import type { Routine, RoutineSlot, SessionCompany, WeekContract } from '@myrte/database';
 import { hourLabel } from '../lib/format-planned';
@@ -14,6 +15,18 @@ export const WEEKDAYS = [
 ] as const;
 
 export const MAX_SLOTS = 14;
+
+/** Le sport d'un créneau ; sa clé, absente d'un sport créé, donne les étiquettes proposées. */
+export const routineActivitiesSchema = z
+  .array(
+    z.object({
+      id: z.string().uuid(),
+      label: z.string().min(1).max(200),
+      canonical_key: z.string().nullish(),
+    }),
+  )
+  .max(500);
+export type RoutineActivity = z.infer<typeof routineActivitiesSchema>[number];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

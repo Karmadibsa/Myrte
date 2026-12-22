@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  draftFromGoal,
   emptyGoalDraft,
   goalProgress,
   parseGoalNumber,
   readGoalDraft,
+  requireFriendGoals,
   requireGoals,
 } from './goals';
 
@@ -19,11 +21,28 @@ const goal = {
   flexible_period: null,
   due_on: null,
   status: 'active',
+  visibility: 'private',
   created_at: '2026-12-18T10:00:00Z',
   entries: [{ value: 7, recorded_on: '2026-12-18' }],
 };
 
 describe('goals', () => {
+  it('relit un objectif sans rien changer, et refuse une visibilité inconnue', () => {
+    const [row] = requireGoals([{ ...goal, target_value: 7.5 }]);
+    expect(readGoalDraft(draftFromGoal(row!)).input).toMatchObject({
+      title: 'Courir 10 km',
+      unit: 'km',
+      targetValue: 7.5,
+      deadlineMode: 'own_pace',
+    });
+    expect(() => requireGoals([{ ...goal, visibility: 'public' }])).toThrow();
+  });
+
+  it('ne lit chez un ami que des objectifs en cours ou atteints', () => {
+    expect(requireFriendGoals([goal])).toHaveLength(1);
+    expect(() => requireFriendGoals([{ ...goal, status: 'archived' }])).toThrow();
+  });
+
   it('refuses a malformed read instead of showing an empty list', () => {
     expect(requireGoals([goal])).toHaveLength(1);
     expect(requireGoals([])).toEqual([]);

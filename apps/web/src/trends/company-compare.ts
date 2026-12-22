@@ -10,7 +10,13 @@ export type CompanyStat = {
   count: number;
   /** Ressenti moyen (-5 à +5) sur les séances qui en ont un, sinon null. */
   feeling: number | null;
+  /** Séances prévues avec ce mode et arrivées à échéance, puis celles qui ont été tenues. */
+  due: number;
+  kept: number;
 };
+
+/** Séances prévues et tenues par mode, calculées par la base (CDC V2 §13.2). */
+export type CompanyKept = ReadonlyArray<{ company: CompanyKey; due: number; done: number }>;
 
 export type CompanyComparison = {
   stats: CompanyStat[];
@@ -32,6 +38,7 @@ export function buildCompanyComparison(
   rows: readonly HistoryRow[],
   days: number,
   today: string,
+  planned: CompanyKept = [],
 ): CompanyComparison {
   const from = new Date(`${today}T12:00:00Z`);
   from.setUTCDate(from.getUTCDate() - days);
@@ -42,6 +49,7 @@ export function buildCompanyComparison(
   const stats = (Object.keys(LABELS) as CompanyKey[]).map((key) => {
     const own = done.filter((r) => r.company === key);
     const scores = own.map((r) => r.feeling_score).filter((v): v is number => v !== null);
+    const mode = planned.find((p) => p.company === key);
     return {
       key,
       label: LABELS[key],
@@ -49,6 +57,8 @@ export function buildCompanyComparison(
       feeling: scores.length
         ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10
         : null,
+      due: mode?.due ?? 0,
+      kept: mode?.done ?? 0,
     };
   });
   const labelled = stats.reduce((sum, s) => sum + s.count, 0);

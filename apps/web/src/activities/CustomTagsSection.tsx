@@ -137,8 +137,8 @@ export function CustomTagsSection() {
     <details className="more-details">
       <summary>Mes tags personnels{tags.length > 0 ? ` (${tags.length})` : ''}</summary>
       <p>
-        Vos propres repères, avec vos mots : en douceur, avant le travail, genou sensible. Ils
-        restent privés.
+        Vos propres repères, à poser sur vos séances : en douceur, avant le travail. Vos amis ne les
+        voient pas. Le chercheur ne lit un nom que si trois participants à l’étude ont créé le même.
       </p>
 
       {loading ? <LoadingState label="Chargement de vos tags personnels…" /> : null}

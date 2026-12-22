@@ -13,3 +13,4 @@ export * from './day-conditions';
 export * from './social-posts';
 export * from './challenge-scoring';
 export * from './day-moments';
+export * from './session-labels';

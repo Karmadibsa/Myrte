@@ -1,26 +1,35 @@
 import { useState, type FormEvent } from 'react';
-import { DAY_MOMENTS } from '@myrte/domain';
-import type { RoutineSlot } from '@myrte/database';
+import { DAY_MOMENTS, labelGroupOf } from '@myrte/domain';
+import type { CustomTagRow, RoutineSlot, SessionDetailsInput } from '@myrte/database';
+import { LabelPicker } from '../labels/LabelPicker';
+import { describeLabels, ELEVATION_ERROR, readLabels, type LabelsDraft } from '../labels/labels';
 import { CompanyPills, companyOptions } from '../session/CompanyPills';
-import { readSlotDraft, WEEKDAYS, type SlotDraft } from './routine';
+import { readSlotDraft, WEEKDAYS, type RoutineActivity, type SlotDraft } from './routine';
 
 const PLAN_B_IDEAS = ['20 min à la maison', 'Une marche', 'Le lendemain matin'];
 
 /** Un créneau : quoi, quel jour, quel moment, et le repli préparé. Rien n'est choisi d'avance. */
 export function SlotEditor({
   initial,
+  initialLabels,
+  tags,
   activities,
   busy,
   onSave,
   onDelete,
 }: {
   initial: SlotDraft;
-  activities: readonly { id: string; label: string }[];
+  initialLabels: LabelsDraft;
+  tags: readonly CustomTagRow[];
+  activities: readonly RoutineActivity[];
   busy: boolean;
-  onSave: (slot: Omit<RoutineSlot, 'activity_label'>) => void;
+  onSave: (slot: Omit<RoutineSlot, 'activity_label'>, details: SessionDetailsInput) => void;
   onDelete?: (() => void) | undefined;
 }) {
   const [draft, setDraft] = useState(initial);
+  const [labels, setLabels] = useState(initialLabels);
+  const activity = activities.find((item) => item.id === draft.activityTypeId);
+  const group = labelGroupOf(activity?.canonical_key);
   const [error, setError] = useState<string | null>(null);
   const patch = (change: Partial<SlotDraft>) => {
     setError(null);
@@ -30,8 +39,9 @@ export function SlotEditor({
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     const read = readSlotDraft(draft);
-    setError(read.error);
-    if (read.slot) onSave(read.slot);
+    const details = readLabels(labels, group);
+    setError(read.error ?? (details ? null : ELEVATION_ERROR));
+    if (read.slot && details) onSave(read.slot, details);
   }
 
   const company = companyOptions.find((option) => option.id === draft.company)?.label;
@@ -39,6 +49,7 @@ export function SlotEditor({
     draft.duration && `${draft.duration} min`,
     draft.distance && `${draft.distance} km`,
     company,
+    describeLabels(labels, group, tags),
   ].filter(Boolean);
 
   return (
@@ -143,7 +154,9 @@ export function SlotEditor({
 
       <details className="more-details">
         <summary>
-          {details.length > 0 ? details.join(' · ') : 'Durée, distance, avec qui (facultatif)'}
+          {details.length > 0
+            ? details.join(' · ')
+            : 'Durée, distance, type, avec qui (facultatif)'}
         </summary>
         <div className="ak-pair">
           <div className="ak-field">
@@ -169,6 +182,18 @@ export function SlotEditor({
             />
           </div>
         </div>
+
+        {activity ? (
+          <LabelPicker
+            group={group}
+            tags={tags}
+            value={labels}
+            onChange={(change) => {
+              setError(null);
+              setLabels((current) => ({ ...current, ...change }));
+            }}
+          />
+        ) : null}
 
         <CompanyPills
           label="Avec qui, d’habitude ?"

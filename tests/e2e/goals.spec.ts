@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -32,6 +33,21 @@ test.describe('personal goals', () => {
     await card.getByLabel('Où en êtes-vous aujourd’hui ?').fill('8');
     await card.getByRole('button', { name: 'Mettre à jour' }).click();
     await expect(card).toContainText('8 km sur 10 km · départ à 6,5 km');
+
+    // L'intitulé est figé, le but et la visibilité restent libres.
+    await card.getByRole('button', { name: 'Noter', exact: true }).click();
+    await card.getByRole('button', { name: 'Modifier' }).click();
+    await expect(page.getByLabel('Objectif', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Privé' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByLabel('Visé (km)').fill('12');
+    await page.getByRole('button', { name: 'Amis proches' }).click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(card).toContainText('8 km sur 12 km');
+    await expect(card).toContainText('Visible : amis proches');
 
     await card.getByRole('button', { name: 'Noter', exact: true }).click();
     await card.getByRole('button', { name: 'Mettre de côté' }).click();

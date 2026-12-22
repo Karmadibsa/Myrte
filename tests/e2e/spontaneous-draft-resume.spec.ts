@@ -53,7 +53,7 @@ test.describe('resumable spontaneous activity', () => {
     await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
 
     await page.getByLabel('Durée réelle (min)').fill('29');
-    await page.getByLabel('Distance réelle (m)').fill('6400');
+    await page.getByLabel('Distance réelle (km)').fill('6,4');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('3');
     // Force a durable save before an immediate page reload.
     await openDraftTools(page);
@@ -97,7 +97,7 @@ test.describe('resumable spontaneous activity', () => {
       page.getByText('Votre brouillon d’activité a été récupéré sur cet appareil.'),
     ).toBeVisible();
     await expect(page.getByLabel('Durée réelle (min)')).toHaveValue('29');
-    await expect(page.getByLabel('Distance réelle (m)')).toHaveValue('6400');
+    await expect(page.getByLabel('Distance réelle (km)')).toHaveValue('6,4');
     await expect(page.getByLabel('Ressenti après la séance (-5 à +5)')).toHaveValue('3');
     expect((await readDraft())?.payload.clientRequestId).toBe(originalRequestId);
 

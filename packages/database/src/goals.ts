@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export type GoalCategory = 'regularity' | 'sport_cap' | 'wellbeing';
 export type GoalStatus = 'active' | 'achieved' | 'archived';
 export type GoalDeadlineMode = 'own_pace' | 'flexible_period' | 'fixed_date';
+/** Qui peut voir un objectif : personne par défaut (migration 0153). */
+export type GoalVisibility = 'private' | 'close_friends' | 'friends';
 export type GoalFlexiblePeriod = 'this_month' | 'three_months' | 'six_months' | 'this_summer';
 
 export interface GoalRow {
@@ -17,6 +19,7 @@ export interface GoalRow {
   flexible_period: GoalFlexiblePeriod | null;
   due_on: string | null;
   status: GoalStatus;
+  visibility: GoalVisibility;
   created_at: string;
   entries: { value: number; recorded_on: string }[];
 }
@@ -30,6 +33,34 @@ export interface GoalInput {
   deadlineMode?: GoalDeadlineMode;
   flexiblePeriod?: GoalFlexiblePeriod | null;
   dueOn?: string | null;
+}
+
+/** Ce qu'un ami a choisi de montrer : jamais l'historique des valeurs. */
+export type FriendGoal = Pick<
+  GoalRow,
+  'id' | 'category' | 'title' | 'unit' | 'current_value' | 'target_value' | 'status'
+>;
+
+export async function getFriendGoals(client: SupabaseClient, ownerUserId: string) {
+  return client.rpc('get_friend_goals', { p_owner_user_id: ownerUserId });
+}
+
+/** Intitulé et unité ne changent plus dès qu'une valeur est notée. */
+export async function updateMyGoal(
+  client: SupabaseClient,
+  goalId: string,
+  input: Omit<GoalInput, 'category' | 'currentValue'> & { visibility: GoalVisibility },
+) {
+  return client.rpc('update_my_goal', {
+    p_goal_id: goalId,
+    p_title: input.title,
+    p_unit: input.unit ?? null,
+    p_target_value: input.targetValue ?? null,
+    p_deadline_mode: input.deadlineMode ?? 'own_pace',
+    p_flexible_period: input.flexiblePeriod ?? null,
+    p_due_on: input.dueOn ?? null,
+    p_visibility: input.visibility,
+  });
 }
 
 /** Lists the goals of the signed-in person, with their progress entries. */

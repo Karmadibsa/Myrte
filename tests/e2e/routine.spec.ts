@@ -36,9 +36,17 @@ test.describe('semaine-type', () => {
       await page.getByRole('button', { name: day }).click();
       await page.getByRole('button', { name: 'Après le travail' }).click();
       await page.getByLabel(/Mon Plan B/).fill('Une marche');
+      await page.getByText('Durée, distance, type, avec qui (facultatif)').click();
+      await expect(page.getByRole('button', { name: 'Sortie longue' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      await page.getByRole('button', { name: 'Sortie longue' }).click();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       await page.getByRole('button', { name: 'Enregistrer ce créneau' }).click();
-      await expect(page.getByRole('button', { name: new RegExp(`Course ${day}`) })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: new RegExp(`Course ${day}.*Sortie longue`) }),
+      ).toBeVisible();
     }
 
     await page.goto('/semaine');
@@ -92,7 +100,7 @@ test.describe('semaine-type', () => {
     await page.getByLabel('Activité').selectOption({ label: 'Course' });
     await page.getByRole('button', { name: 'Mercredi' }).click();
     await page.getByRole('button', { name: 'Après le travail' }).click();
-    await page.getByText(/^Durée, distance/).click();
+    await page.getByText('Durée, distance, type, avec qui (facultatif)').click();
     await page.getByLabel(/^Durée/).fill('33');
     await page.getByRole('button', { name: 'Enregistrer ce créneau' }).click();
     await expect(page.getByRole('button', { name: /Course Mercredi.*33 min/ })).toBeVisible();

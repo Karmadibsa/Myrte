@@ -33,7 +33,7 @@ select ok(
   not has_table_privilege('authenticated','public.sessions','UPDATE'),
   'authenticated cannot bypass session mutation RPCs with direct UPDATE'
 );
-select is((select count(*)::int from public.activity_types where is_system),11,'system activities remain readable');
+select is((select count(*)::int from public.activity_types where is_system),12,'system activities remain readable');
 select ok(not public.resolve_social_permission(
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',null,'goal_text'

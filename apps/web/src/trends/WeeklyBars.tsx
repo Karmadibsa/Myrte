@@ -2,26 +2,46 @@ import type { WeekBar } from './weekly-bars';
 
 const fr = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 
-const LEGEND = [
-  ['done', 'Comme prévu ou plus'],
-  ['spontaneous', 'Spontanée'],
-  ['adapted', 'Adaptée'],
-  ['rest', 'Repos choisi'],
-  ['cancelled', 'Annulée'],
+/** De gauche à droite : ce qui tient la semaine prévue, puis les séances en plus et le reste. */
+const SEGMENTS = [
+  { key: 'done', tone: 'done', label: 'Comme prévu ou plus', one: 'réalisée', many: 'réalisées' },
+  { key: 'adapted', tone: 'adapted', label: 'Adaptée', one: 'adaptée', many: 'adaptées' },
+  { key: 'planB', tone: 'planb', label: 'Plan B', one: 'par Plan B', many: 'par Plan B' },
+  {
+    key: 'spontaneous',
+    tone: 'spontaneous',
+    label: 'Spontanée',
+    one: 'spontanée',
+    many: 'spontanées',
+  },
+  { key: 'rest', tone: 'rest', label: 'Repos choisi', one: 'repos choisi', many: 'repos choisis' },
+  { key: 'cancelled', tone: 'cancelled', label: 'Annulée', one: 'annulée', many: 'annulées' },
 ] as const;
 
-/** Barres empilées (pas de camembert). Chaque barre a un libellé texte : la couleur ne porte jamais seule le sens. */
-export function WeeklyBars({ bars }: { bars: WeekBar[] }) {
-  const max = Math.max(
-    1,
-    ...bars.map((b) => b.done + b.spontaneous + b.adapted + b.rest + b.cancelled),
-  );
+const totalOf = (bar: WeekBar) => SEGMENTS.reduce((sum, { key }) => sum + bar[key], 0);
+
+/** Barres empilées (pas de camembert). Chaque barre a un libellé texte : la couleur ne porte jamais seule le sens.
+ * `targets` : séances prévues par semaine (clé : le lundi), pour le repère vertical. */
+export function WeeklyBars({
+  bars,
+  targets,
+}: {
+  bars: WeekBar[];
+  targets?: ReadonlyMap<string, number>;
+}) {
+  const targetOf = (bar: WeekBar) => targets?.get(bar.weekStart) ?? 0;
+  const max = Math.max(1, ...bars.map(totalOf), ...bars.map(targetOf));
+  const share = (count: number) => `${(count / max) * 100}%`;
   return (
     <figure aria-labelledby="weekly-bars-title" className="wk-bars">
       <figcaption id="weekly-bars-title">Séances par semaine</figcaption>
       <ul>
         {bars.map((b) => {
-          const total = b.done + b.spontaneous + b.adapted + b.rest + b.cancelled;
+          const target = targetOf(b);
+          const parts = SEGMENTS.map(
+            ({ key, one, many }) => `${b[key]} ${b[key] > 1 ? many : one}`,
+          );
+          if (target > 0) parts.push(`${target} prévue${target > 1 ? 's' : ''} dans la semaine`);
           return (
             <li key={b.weekStart}>
               <span className="wk-bars-label">
@@ -31,32 +51,31 @@ export function WeeklyBars({ bars }: { bars: WeekBar[] }) {
               <span
                 className="wk-bars-track"
                 role="img"
-                aria-label={`${b.label} : ${b.done} réalisée${b.done > 1 ? 's' : ''}, ${b.spontaneous} spontanée${b.spontaneous > 1 ? 's' : ''}, ${b.adapted} adaptée${b.adapted > 1 ? 's' : ''}, ${b.rest} repos choisi${b.rest > 1 ? 's' : ''}, ${b.cancelled} annulée${b.cancelled > 1 ? 's' : ''}`}
+                aria-label={`${b.label} : ${parts.join(', ')}`}
               >
-                <i className="wk-seg wk-done" style={{ width: `${(b.done / max) * 100}%` }} />
-                <i
-                  className="wk-seg wk-spontaneous"
-                  style={{ width: `${(b.spontaneous / max) * 100}%` }}
-                />
-                <i className="wk-seg wk-adapted" style={{ width: `${(b.adapted / max) * 100}%` }} />
-                <i className="wk-seg wk-rest" style={{ width: `${(b.rest / max) * 100}%` }} />
-                <i
-                  className="wk-seg wk-cancelled"
-                  style={{ width: `${(b.cancelled / max) * 100}%` }}
-                />
+                {SEGMENTS.map(({ key, tone }) => (
+                  <i key={key} className={`wk-seg wk-${tone}`} style={{ width: share(b[key]) }} />
+                ))}
+                {target > 0 ? <i className="wk-target" style={{ left: share(target) }} /> : null}
               </span>
-              <span className="wk-bars-total">{total}</span>
+              <span className="wk-bars-total">{totalOf(b)}</span>
             </li>
           );
         })}
       </ul>
       <ul className="wk-legend" aria-label="Légende">
-        {LEGEND.map(([tone, label]) => (
+        {SEGMENTS.map(({ tone, label }) => (
           <li key={tone}>
             <i className={`wk-${tone}`} aria-hidden="true" />
             {label}
           </li>
         ))}
+        {bars.some((bar) => targetOf(bar) > 0) ? (
+          <li>
+            <i className="wk-target" aria-hidden="true" />
+            Séances prévues
+          </li>
+        ) : null}
       </ul>
     </figure>
   );

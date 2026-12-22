@@ -9,6 +9,7 @@ import { requireCustomTags } from '../activities/custom-tags';
 import { parseBodyMetricsState } from '../body-metrics/read-contract';
 import { isValidPersonalExport } from '../data-export/validate';
 import { requireGoals } from '../goals/goals';
+import { regularityOf, requireBilanKpis, volumeOf } from '../kpis/bilan-kpis';
 import { requireHistoryRows } from '../history/read-contract';
 import { requireHomeSummary } from '../home/summary-contract';
 import { normalizeFriendInviteToken } from '../lib/friend-invite';
@@ -153,6 +154,11 @@ describe.each(SEEDED)('monde de %s', (persona) => {
     ];
     expect(parts.reduce((sum, key) => sum + flow[key]!, 0)).toBe(flow.planned_total);
     expect(flow.plan_b).toBeGreaterThan(0);
+    const kpis = requireBilanKpis(await call('get_my_bilan_kpis'));
+    const regularity = regularityOf(kpis);
+    expect(regularity.done).toBeGreaterThan(0);
+    expect(regularity.done).toBeLessThanOrEqual(regularity.contract);
+    expect(volumeOf(kpis, null).sessions).toBeGreaterThanOrEqual(regularity.done);
   });
 });
 
