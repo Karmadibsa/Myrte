@@ -105,8 +105,8 @@ export function StudyEnrollment({
         sportifs et repères de bien-être.
       </li>
       <li>
-        Vos séances (prévu, fait, adapté, décalé, raisons, ressenti, et seul, à deux ou en groupe si
-        vous l’indiquez), vos bilans et vos tendances.
+        Vos séances (prévu, fait, durée, distance, dénivelé, adapté, décalé, raisons, ressenti, et
+        seul, à deux ou en groupe si vous l’indiquez), vos bilans et vos tendances.
       </li>
       <li>
         Le nombre de vos relations, encouragements et appels « Coup de mou », et votre participation

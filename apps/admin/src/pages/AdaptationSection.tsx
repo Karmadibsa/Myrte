@@ -67,6 +67,9 @@ export function AdaptationSection() {
                     <th scope="col" className="num">
                       Minutes adaptées
                     </th>
+                    <th scope="col" className="num">
+                      D+ adapté (m)
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -83,6 +86,7 @@ export function AdaptationSection() {
                         {p.plan_b_done} / {p.plan_b}
                       </td>
                       <td className="num">{p.adapted_minutes}</td>
+                      <td className="num">{p.adapted_gain_meters}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -90,7 +94,8 @@ export function AdaptationSection() {
             </TableWrap>
             <p className="fine">
               Semaines terminées uniquement. « Faite » veut dire validée avant le dimanche 23 h 59.
-              Le contrat est celui de la semaine, sans les repos choisis.
+              Le contrat est celui de la semaine, sans les repos choisis. Le D+ compte s’il a été
+              noté le jour de la séance ou après, jamais s’il était seulement prévu.
             </p>
           </details>
         </>
