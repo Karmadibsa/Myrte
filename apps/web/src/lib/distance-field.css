@@ -1,0 +1,15 @@
+.ak-lengths > .ak-pair {
+  margin-top: 8px;
+}
+.ak-lengths [role='group'] {
+  display: grid;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.ak-lengths > .ak-fine {
+  margin-top: 8px;
+}
+.ak-lengths > .ak-fine:empty {
+  margin: 0;
+}

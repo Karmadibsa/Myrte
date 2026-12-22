@@ -19,7 +19,7 @@ La colonne « Suite » dit quel chantier prend l'écart. Les numéros sont ceux 
 | 3     | Les sept sports                                             | Livré    | 12 activités système, dont le trail (`0152`) ; les sports créés suivent « Autre »            |                   |
 | 3     | Étiquettes de séance (EF, fractionné, sortie longue…)       | Livré    | `src/labels`, `0152` : sur une séance et sur un créneau de la semaine-type                   |                   |
 | 3     | Étiquettes personnalisées                                   | Livré    | Créées dans les réglages, posées avec les étiquettes du sport ; vue du chercheur dans `0145` |                   |
-| 3     | Mesures par sport (km, D+/D−, longueurs)                    | Partiel  | Kilomètres, D+ et D− livrés ; la natation se saisit en kilomètres, pas en longueurs          | Mineur            |
+| 3     | Mesures par sport (km, D+/D−, longueurs)                    | Livré    | Kilomètres, D+ et D−, natation en mètres ou en longueurs de 25 ou 50 m : `DistanceField.tsx` |                   |
 | 3     | « Avec qui ? »                                              | Livré    | `CompanyPills.tsx`, `0132`, `0133`                                                           |                   |
 | 3, 12 | Fiches « Comprendre »                                       | Livré    | `src/understand`                                                                             |                   |
 | 4.1   | Semaine-type (jours fixes ou flottants)                     | Livré    | `RoutinePanel.tsx`, `SlotEditor.tsx`, migration 0143                                         |                   |
@@ -107,7 +107,6 @@ La colonne « Suite » dit quel chantier prend l'écart. Les numéros sont ceux 
 ## Ce qui reste
 
 1. Interface sociale : visibilité d'une séance précise, équilibrage proposé des équipes, plus d'encouragements tout prêts pour un Coup de mou.
-2. Natation en longueurs (mineur).
-3. Revue au lecteur d'écran, validation de l'AIPD par Axel, réglages d'envoi à la mise en ligne.
+2. Revue au lecteur d'écran, validation de l'AIPD par Axel, réglages d'envoi à la mise en ligne.
 
 La matrice est mise à jour dans la PR qui comble chaque ligne.

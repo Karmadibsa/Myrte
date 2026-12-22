@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -65,5 +66,24 @@ test.describe('spontaneous activity', () => {
     await expect(actual).toContainText('35 min');
     await expect(actual).toContainText('Ressenti');
     await expect(actual).toContainText('4');
+  });
+
+  test('compte la natation en longueurs et garde des mètres', async ({ page }) => {
+    await login(page);
+    await page.goto('/seances/spontanee');
+    const activity = page.getByRole('combobox', { name: 'Activité' });
+    await expect(activity).toBeEnabled();
+    await activity.selectOption({ label: 'Natation' });
+    await page.getByText('Compter en longueurs').click();
+    // Le bassin n'est jamais choisi d'avance.
+    await expect(page.getByRole('button', { name: '25 m', pressed: false })).toBeVisible();
+    await page.getByLabel('Nombre de longueurs').fill('41');
+    await expect(page.getByLabel('Distance réelle (m)')).toHaveValue('');
+    await page.getByRole('button', { name: '25 m' }).click();
+    await expect(page.getByLabel('Distance réelle (m)')).toHaveValue('1025');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole('button', { name: 'Enregistrer l’activité' }).click();
+    await expect(page).toHaveURL(/\/seances\/[0-9a-f-]+$/i);
+    await expect(page.locator('section[aria-labelledby="actual-title"]')).toContainText(/1\s025 m/);
   });
 });

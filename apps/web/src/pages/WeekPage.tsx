@@ -17,7 +17,7 @@ import {
   type DayMoment,
 } from '@myrte/domain';
 import { WeekAdjust } from '../routine/WeekAdjust';
-import { KmInput } from '../lib/KmInput';
+import { DistanceField } from '../lib/DistanceField';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { confirmedOwnSessionReceipt } from '../lib/read-only-receipt';
@@ -1313,16 +1313,15 @@ function AccountWeekPage() {
               disabled={formLocked}
             />
           </label>
-          <label htmlFor="planned-distance">
-            Distance prévue (km)
-            <KmInput
-              id="planned-distance"
-              name="distance"
-              value={draft.distance}
-              onChange={(distance) => changeDraft({ distance })}
-              disabled={formLocked}
-            />
-          </label>
+          <DistanceField
+            label="Distance prévue"
+            activityLabel={activities.find((a) => a.id === draft.activityTypeId)?.label}
+            id="planned-distance"
+            name="distance"
+            value={draft.distance}
+            onChange={(distance) => changeDraft({ distance })}
+            disabled={formLocked}
+          />
         </div>
         <label>
           Mon Plan B, si ce n’est pas possible (facultatif)
