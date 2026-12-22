@@ -92,7 +92,7 @@ test.describe('semaine-type', () => {
     await page.getByLabel('Activité').selectOption({ label: 'Course' });
     await page.getByRole('button', { name: 'Mercredi' }).click();
     await page.getByRole('button', { name: 'Après le travail' }).click();
-    await page.getByText('Durée, distance, type, avec qui (facultatif)').click();
+    await page.getByText(/^Durée, distance/).click();
     await page.getByLabel(/^Durée/).fill('33');
     await page.getByRole('button', { name: 'Enregistrer ce créneau' }).click();
     await expect(page.getByRole('button', { name: /Course Mercredi.*33 min/ })).toBeVisible();
