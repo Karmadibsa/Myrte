@@ -64,12 +64,15 @@ export function ChallengeDetail({
   onChanged,
   onLeft,
   onLeave,
+  onStop,
 }: {
   id: string;
   onChanged: () => void;
   /** L'invitation a été refusée : retour à la liste. */
   onLeft: () => void;
   onLeave: () => void;
+  /** Le créateur arrête le défi pour tous. */
+  onStop: () => void;
 }) {
   const { user } = useAuth();
   const userId = user?.id;
@@ -289,7 +292,7 @@ export function ChallengeDetail({
         invitable.length > 0 ? (
           <InviteFriend
             friends={invitable}
-            withTeams={detail.format === 'team_vs_team'}
+            teams={detail.format === 'team_vs_team' ? (detail.participants ?? []) : null}
             busy={busy}
             onInvite={(friend, team) => void run(inviteToChallenge(supabase, id, friend, team))}
           />
@@ -305,6 +308,11 @@ export function ChallengeDetail({
       (mine?.status === 'accepted' && !detail.is_creator) ? (
         <button type="button" className="link ak-aside" disabled={busy} onClick={onLeave}>
           Quitter le défi
+        </button>
+      ) : null}
+      {detail.is_creator && !detail.cancelled ? (
+        <button type="button" className="link ak-aside ak-danger" disabled={busy} onClick={onStop}>
+          Arrêter le défi pour tout le monde
         </button>
       ) : null}
     </div>
@@ -393,25 +401,30 @@ function CapProgress({
 
 function InviteFriend({
   friends,
-  withTeams,
+  teams,
   busy,
   onInvite,
 }: {
   friends: Friend[];
-  withTeams: boolean;
+  /** Participants déjà placés, ou null si le défi n'a pas d'équipes. */
+  teams: { team: number | null }[] | null;
   busy: boolean;
   onInvite: (friendId: string, team: number | null) => void;
 }) {
   const [friend, setFriend] = useState('');
-  const [team, setTeam] = useState('1');
+  // Équipes équilibrées : la moins nombreuse est proposée, le créateur peut choisir l'autre.
+  const size = (n: number) => teams?.filter((p) => p.team === n).length ?? 0;
+  const [picked, setPicked] = useState<string | null>(null);
+  const team = picked ?? (size(2) < size(1) ? '2' : '1');
   return (
     <form
       className="cf-invite"
       onSubmit={(e) => {
         e.preventDefault();
         if (!friend) return;
-        onInvite(friend, withTeams ? Number(team) : null);
+        onInvite(friend, teams ? Number(team) : null);
         setFriend('');
+        setPicked(null);
       }}
     >
       <label className="cf-field">
@@ -425,12 +438,12 @@ function InviteFriend({
           ))}
         </select>
       </label>
-      {withTeams ? (
+      {teams ? (
         <label className="cf-field">
           <span>Équipe</span>
-          <select value={team} onChange={(e) => setTeam(e.target.value)}>
-            <option value="1">Équipe 1</option>
-            <option value="2">Équipe 2</option>
+          <select value={team} onChange={(e) => setPicked(e.target.value)}>
+            <option value="1">Équipe 1 ({size(1)})</option>
+            <option value="2">Équipe 2 ({size(2)})</option>
           </select>
         </label>
       ) : null}

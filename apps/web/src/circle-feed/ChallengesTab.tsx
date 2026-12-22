@@ -7,7 +7,12 @@ import {
   PlusIcon,
   useUndo,
 } from '@myrte/ui';
-import { leaveChallenge, listMyChallenges, type ChallengeSummary } from '@myrte/database';
+import {
+  cancelChallenge,
+  leaveChallenge,
+  listMyChallenges,
+  type ChallengeSummary,
+} from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { socialErrorMessage } from '../lib/social-errors';
 import { ChallengeDetail } from './ChallengeDetail';
@@ -69,15 +74,15 @@ export function ChallengesTab() {
     void load();
   }, [load]);
 
-  /** Droit à l'erreur : le défi disparaît tout de suite, le départ n'est envoyé qu'après 5 s. */
-  function leave(id: string) {
+  /** Droit à l'erreur : le défi disparaît tout de suite, le départ ou l'arrêt n'est envoyé qu'après 5 s. */
+  function leave(id: string, stop: boolean) {
     setLeavingId(id);
     setView({ kind: 'list' });
     undo({
-      message: 'Vous avez quitté le défi',
+      message: stop ? 'Défi arrêté pour tout le monde' : 'Vous avez quitté le défi',
       onUndo: () => setLeavingId(null),
       commit: async () => {
-        const { error: err } = await leaveChallenge(supabase, id);
+        const { error: err } = await (stop ? cancelChallenge : leaveChallenge)(supabase, id);
         await load();
         setLeavingId(null);
         if (err) setError(socialErrorMessage(err));
@@ -109,7 +114,8 @@ export function ChallengesTab() {
             void load();
             toList();
           }}
-          onLeave={() => leave(view.id)}
+          onLeave={() => leave(view.id, false)}
+          onStop={() => leave(view.id, true)}
         />
       </SubView>
     );

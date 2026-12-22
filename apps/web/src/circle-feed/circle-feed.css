@@ -277,3 +277,18 @@ input:focus-visible + .cf-file-btn,
   width: 100%;
   min-height: 44px;
 }
+
+.cf-comment-actions {
+  display: flex;
+  flex: none;
+  gap: 4px 12px;
+}
+.cf-outing > .ak-danger {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* Le champ ouvert ne reste pas caché sous l'en-tête fixe. */
+.cf-editor textarea {
+  scroll-margin-block: 160px 120px;
+}
