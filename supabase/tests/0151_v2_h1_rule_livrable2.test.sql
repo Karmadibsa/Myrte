@@ -1,0 +1,179 @@
+begin;
+select plan(34);
+
+-- Une personne fictive par règle de l'Annexe E.2 du Livrable 2.
+create function pg_temp.add_case(p_n int, p_code text, p_mid jsonb, p_final jsonb, p_pause jsonb,
+  p_enrolled timestamptz default now() - interval '40 days', p_withdrawn timestamptz default null)
+returns void language plpgsql as $$
+declare
+  v_user uuid := ('11111111-1111-4111-8111-' || lpad((151000 + p_n)::text, 12, '0'))::uuid;
+  v_sp uuid := ('aaaaaaaa-0000-4000-8000-' || lpad((151000 + p_n)::text, 12, '0'))::uuid;
+begin
+  insert into auth.users(id, email) values (v_user, 'h1_' || p_n || '_0151@example.com');
+  insert into public.profiles(user_id, display_name, social_handle)
+  values (v_user, 'H1 0151', 'h1_0151_' || p_n) on conflict (user_id) do nothing;
+  insert into private.study_participants(id, participant_code, user_id, study_version,
+    app_version_at_entry, enrolled_at, withdrawn_at)
+  values (v_sp, p_code, v_user, 't', 't', p_enrolled, p_withdrawn);
+  insert into private.study_questionnaire_responses(study_participant_id, milestone, kind,
+    study_day, answers, targets, app_version)
+  select v_sp, q.milestone, q.kind, q.study_day, q.answers, '{}', 't'
+  from (values
+    ('J14', 'mid', 14, p_mid), ('J28', 'final', 28, p_final),
+    ('E-' || to_char(private.study_j1(p_enrolled) + 7, 'YYYY-MM-DD'), 'pause', 22, p_pause)
+  ) q(milestone, kind, study_day, answers)
+  where q.answers is not null;
+end;
+$$;
+
+-- Séance le jour J1 + p_day.
+create function pg_temp.add_session(p_n int, p_status text, p_condition text, p_day int default 3)
+returns void language sql as $$
+  insert into public.sessions(user_id, activity_type_id, origin, planning_precision, planned_date,
+    current_planning_state, result_status, result_recorded_at, day_conditions)
+  select sp.user_id, (select id from public.activity_types where canonical_key = 'running'),
+    'planned', 'date', private.study_j1(sp.enrolled_at) + p_day, 'scheduled',
+    p_status::public.session_result_status, now(),
+    case when p_condition = '' then '{}'::text[] else array[p_condition] end
+  from private.study_participants sp
+  where sp.id = ('aaaaaaaa-0000-4000-8000-' || lpad((151000 + p_n)::text, 12, '0'))::uuid
+$$;
+
+do $$
+declare
+  v_res uuid := '22222222-2222-4222-8222-222222220151';
+begin
+  insert into auth.users(id, email) values (v_res, 'h1_res_0151@example.com');
+  insert into public.profiles(user_id, display_name, social_handle)
+  values (v_res, 'Res 0151', 'res_0151') on conflict (user_id) do nothing;
+  insert into private.admin_roles(user_id, role, active, revoked_at)
+  values (v_res, 'researcher_admin', true, null) on conflict do nothing;
+end;
+$$;
+
+select pg_temp.add_case(1, 'T151R2', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":4,"d1":7,"d2":"adjusted","d3":false}', null);
+select pg_temp.add_session(1, 'rest_decision', 'fatigue');
+select pg_temp.add_case(2, 'T151R4', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":2,"d1":7,"d2":"kept","d3":true}', null);
+select pg_temp.add_session(2, 'completed_adapted', '');
+select pg_temp.add_case(3, 'T151R4B', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":5,"d1":4,"d2":"adjusted","d3":true}', null);
+select pg_temp.add_session(3, 'completed_adapted', '');
+select pg_temp.add_case(4, 'T151R5', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":3,"d1":7,"d2":"adjusted","d3":false}', null);
+select pg_temp.add_session(4, 'completed_adapted', '');
+select pg_temp.add_case(5, 'T151R5B', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":"unused","d1":7,"d2":"kept","d3":false}', null);
+select pg_temp.add_session(5, 'completed_adapted', '');
+select pg_temp.add_case(6, 'T151R5C', '{"c1":2,"c2a":3}', '{"c1":4,"c2a":5,"d1":8,"d2":"adjusted","d3":true}', null);
+select pg_temp.add_session(6, 'completed_adapted', '');
+select pg_temp.add_case(7, 'T151R6', null, null, '{"e1":["too_long"]}');
+select pg_temp.add_session(7, 'cancelled', '');
+select pg_temp.add_case(8, 'T151R6B', '{"c1":4,"c2a":3}', null, null);
+select pg_temp.add_session(8, 'cancelled', '');
+select pg_temp.add_case(9, 'T151R6C', '{"c1":2,"c2a":3}', null, '{"e1":["not_suitable"],"e1_text":"Trop de champs"}');
+select pg_temp.add_session(9, 'cancelled', '');
+select pg_temp.add_case(10, 'T151R6D', '{"c1":5,"c2a":5}', null, null);
+select pg_temp.add_session(10, 'cancelled', '');
+select pg_temp.add_case(11, 'T151R8', '{"c1":2,"c2a":3}', null, null);
+select pg_temp.add_session(11, 'cancelled', '');
+select pg_temp.add_case(12, 'T151R8B', null, null, null);
+select pg_temp.add_session(12, 'cancelled', '');
+select pg_temp.add_session(12, 'completed_as_planned', '', 20);
+select pg_temp.add_case(13, 'T151R8C', null, null, null);
+select pg_temp.add_session(13, 'cancelled', '');
+select pg_temp.add_case(14, 'T151R9', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":2,"d1":4,"d2":"kept","d3":false}', null);
+select pg_temp.add_session(14, 'completed_as_planned', 'weather');
+select pg_temp.add_case(15, 'T151R9B', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":2,"d1":4,"d2":"cancelled","d3":false}', null);
+select pg_temp.add_session(15, 'cancelled', '');
+select pg_temp.add_session(15, 'completed_adapted', '');
+select pg_temp.add_case(16, 'T151R9C', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":2,"d1":4,"d2":"cancelled","d3":true}', null);
+select pg_temp.add_session(16, 'cancelled', '');
+select pg_temp.add_case(17, 'T151R10', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":5,"d1":8,"d2":"none","d3":true}', null);
+select pg_temp.add_session(17, 'completed_adapted', '');
+select pg_temp.add_case(18, 'T151R11', '{"c1":2,"c2a":3}', '{"c1":2,"c2a":5,"d1":8,"d2":"none","d3":true}', null);
+select pg_temp.add_session(18, 'completed_as_planned', '');
+-- Repos sans imprévu, et modifications de semaine-type après une séance annulée (jour J1 + 3).
+select pg_temp.add_case(31, 'T151N', '{"c1":2}', '{"c1":2,"c2a":5,"d1":8,"d2":"none","d3":false}', null);
+select pg_temp.add_session(31, 'rest_decision', '');
+select pg_temp.add_case(n, 'T151M' || n, '{"c1":2}', '{"c1":2,"c2a":5,"d1":8,"d2":"cancelled","d3":true}', null)
+from generate_series(32, 35) n;
+select pg_temp.add_session(n, 'cancelled', '') from generate_series(32, 35) n;
+insert into public.routine_events(user_id, slot_id, change_type, changed_fields, is_initial, changed_at)
+select sp.user_id, gen_random_uuid(), 'updated', e.fields, e.initial,
+  (private.study_j1(sp.enrolled_at) + e.day) + time '12:00'
+from (values
+  (32, array['timing'], false, 13), (33, array['timing'], false, 14),
+  (34, array['timing'], true, 5), (35, array['company'], false, 5)
+) e(n, fields, initial, day)
+join private.study_participants sp on sp.participant_code = 'T151M' || e.n;
+
+-- Retirée de l'étude, et personne dont le bilan J28 est encore ouvert.
+select pg_temp.add_case(19, 'T151W', '{"c1":5}', null, null, now() - interval '40 days', now());
+select pg_temp.add_case(20, 'T151P', '{"c1":2}', null, null, date_trunc('week', now()) - interval '28 days' + interval '12 hours');
+
+create function pg_temp.h1(p_code text, p_field text) returns text language sql as $$
+  select p->>p_field from jsonb_array_elements(public.admin_h1_classification()->'participants') p
+  where p->>'participant_code' = p_code
+$$;
+
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-000000151001';
+set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-000000151001","role":"authenticated","aal":"aal2"}';
+select throws_ok($$select public.admin_h1_classification()$$, '42501', 'admin_forbidden', 'a member cannot read the H1 classification');
+
+set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222220151';
+set local request.jwt.claims = '{"sub":"22222222-2222-4222-8222-222222220151","role":"authenticated","aal":"aal2"}';
+
+select is(pg_temp.h1('T151R2', 'category') || '/' || pg_temp.h1('T151R2', 'reason'), 'favorable/favorable',
+  'a chosen rest after an unforeseen event is an adjustment');
+select is(pg_temp.h1('T151R4', 'category') || '/' || pg_temp.h1('T151R4', 'reason'), 'mixed/conflicting',
+  'a negative feedback prevents a favorable case even when D3 is yes');
+select is(pg_temp.h1('T151R4B', 'category') || '/' || pg_temp.h1('T151R4B', 'reason'), 'mixed/conflicting',
+  'an overall note under 5 is a negative feedback');
+select is(pg_temp.h1('T151R5', 'category') || '/' || pg_temp.h1('T151R5', 'reason'), 'favorable/favorable',
+  'D2 adjusted alone is a positive feedback');
+select is(pg_temp.h1('T151R5B', 'category') || '/' || pg_temp.h1('T151R5B', 'reason'), 'mixed/partial',
+  'a neutral feedback without any positive one is mixed');
+select is(pg_temp.h1('T151R5C', 'category') || '/' || pg_temp.h1('T151R5C', 'reason'), 'mixed/partial',
+  'a heavy entry load prevents a favorable case');
+select is(pg_temp.h1('T151R6', 'category') || '/' || pg_temp.h1('T151R6', 'reason'), 'unfavorable/load_stop',
+  'E1 too long makes an early stop unfavorable');
+select is(pg_temp.h1('T151R6B', 'category') || '/' || pg_temp.h1('T151R6B', 'reason'), 'unfavorable/load_stop',
+  'C1 of 4 or more at the last point makes a stop unfavorable');
+select is(pg_temp.h1('T151R6C', 'category') || '/' || pg_temp.h1('T151R6C', 'reason'), 'mixed/final_missing',
+  'E1 not suitable is flagged, never interpreted');
+select is(pg_temp.h1('T151R6D', 'category') || '/' || pg_temp.h1('T151R6D', 'reason'), 'mixed/final_missing',
+  'a load stop with a positive feedback is mixed');
+select is(pg_temp.h1('T151R8', 'category') || '/' || pg_temp.h1('T151R8', 'reason'), 'mixed/final_missing',
+  'a missing J28 after J14 is mixed even without an adjustment');
+select is(pg_temp.h1('T151R8B', 'category') || '/' || pg_temp.h1('T151R8B', 'reason'), 'mixed/final_missing',
+  'sessions after J14 count as activity after J14');
+select is(pg_temp.h1('T151R8C', 'category') || '/' || pg_temp.h1('T151R8C', 'reason'), 'not_evaluable/stopped_early',
+  'a stop before J14 for another reason is not evaluable');
+select is(pg_temp.h1('T151R9', 'category') || '/' || pg_temp.h1('T151R9', 'reason'), 'mixed/partial',
+  'a kept session is not an unmanaged event');
+select is(pg_temp.h1('T151R9B', 'category') || '/' || pg_temp.h1('T151R9B', 'reason'), 'unfavorable/unmanaged',
+  'one unmanaged event with only negative feedback is unfavorable');
+select is(pg_temp.h1('T151R9C', 'category') || '/' || pg_temp.h1('T151R9C', 'reason'), 'mixed/conflicting',
+  'a positive feedback prevents an unfavorable case');
+select is(pg_temp.h1('T151R10', 'category') || '/' || pg_temp.h1('T151R10', 'reason'), 'mixed/divergence',
+  'an adjustment that D2 denies is a divergence');
+select is(pg_temp.h1('T151R11', 'category') || '/' || pg_temp.h1('T151R11', 'reason'), 'not_evaluable/no_unforeseen',
+  'four weeks without any unforeseen event are not evaluable');
+select is(pg_temp.h1('T151N', 'reason'), 'no_unforeseen', 'a chosen rest alone is not an unforeseen event');
+select is(pg_temp.h1('T151M32', 'category'), 'favorable', 'a routine change by the end of the next week is an adjustment');
+select is(pg_temp.h1('T151M33', 'category'), 'mixed', 'a routine change after the next week comes too late');
+select is(pg_temp.h1('T151M34', 'category'), 'mixed', 'creating the routine is not an adjustment');
+select is(pg_temp.h1('T151M35', 'category'), 'mixed', 'changing only the company is not an adjustment');
+select is(pg_temp.h1('T151R6C', 'needs_reading'), 'true', 'the free comment is left for the researcher to read');
+select is(pg_temp.h1('T151W', 'category'), null, 'withdrawn people leave the classification');
+select ok((public.admin_h1_classification()->>'withdrawn')::int >= 1, 'withdrawn people are counted apart');
+select is(pg_temp.h1('T151P', 'category'), 'pending', 'nothing is missing while the J28 questionnaire is open');
+
+reset role;
+select is(private.h1_verdict(3, 1, 1), 'supported', 'more than half favorable supports H1');
+select is(private.h1_verdict(2, 2, 1), 'not_supported', 'as many unfavorable as favorable does not support H1');
+select is(private.h1_verdict(2, 1, 2), 'undecided', 'no majority and fewer unfavorable cases is undecided');
+select is(private.h1_verdict(0, 0, 5), 'undecided', 'only mixed cases is undecided, never refuted');
+select is(private.h1_verdict(3, 0, 3), 'undecided', 'exactly half favorable is not a majority');
+select is(private.h1_verdict(4, 0, 0), 'insufficient', 'fewer than 5 evaluable cases gives no verdict');
+
+select * from finish();
+rollback;

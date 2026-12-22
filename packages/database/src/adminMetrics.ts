@@ -50,13 +50,31 @@ export type AdminStudyFunnel = {
 
 export type AdminH1Category = 'favorable' | 'unfavorable' | 'mixed' | 'not_evaluable' | 'pending';
 
+/** Règle de l'Annexe E.2 du Livrable 2 qui a décidé du classement (migration 0151). */
+export type AdminH1Reason =
+  | 'pending'
+  | 'stopped_early'
+  | 'no_unforeseen'
+  | 'favorable'
+  | 'load_stop'
+  | 'unmanaged'
+  | 'final_missing'
+  | 'divergence'
+  | 'conflicting'
+  | 'partial';
+
 export type AdminH1Classification = {
   counts: Record<AdminH1Category, number>;
+  /** Personnes retirées de l'étude, hors classement. */
+  withdrawn: number;
   evaluable: number;
-  verdict: 'supported' | 'not_supported' | 'insufficient';
+  verdict: 'supported' | 'not_supported' | 'undecided' | 'insufficient';
   participants: Array<{
     participant_code: string;
     category: AdminH1Category;
+    reason: AdminH1Reason;
+    /** Le motif d'arrêt « ne convenait pas » a un commentaire à lire. */
+    needs_reading: boolean;
     unforeseen: boolean;
     adjustment_traced: boolean;
     c1: number | null;

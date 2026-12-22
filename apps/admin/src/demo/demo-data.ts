@@ -14,6 +14,7 @@ import type {
   AdminGroupSankey,
   AdminH1Category,
   AdminH1Classification,
+  AdminH1Reason,
   AdminH2Mechanisms,
   AdminParticipantFollowup,
   AdminPendingSocial,
@@ -64,8 +65,6 @@ export const CIRCLE_FIRST_NAMES = [
   'Maxime',
 ] as const;
 
-type Reading = 'favorable' | 'unfavorable' | 'mixed' | 'not_evaluable' | 'pending';
-
 export type DemoParticipant = {
   code: string;
   persona: string;
@@ -88,7 +87,7 @@ export type DemoParticipant = {
   d1: number | null;
   d2: 'kept' | 'adjusted' | 'cancelled' | 'none' | null;
   d3: boolean | null;
-  category: Reading;
+  reason: AdminH1Reason;
   contract: number;
 };
 
@@ -98,17 +97,34 @@ function firstMondayOnOrAfter(date: Date): Date {
   return new Date(d.getTime() + shift * DAY);
 }
 
-/** Mêmes règles, dans le même ordre, que `admin_h1_classification` (migration 0122). */
-function classify(p: Omit<DemoParticipant, 'category'>): Reading {
-  if (!p.hasFinal && !p.withdrawnAt && p.daysSinceJ1 < 28) return 'pending';
-  if (!p.hasMid && !p.hasFinal) return 'not_evaluable';
-  if (p.hasFinal && !p.unforeseen) return 'not_evaluable';
-  if (!p.hasFinal) return p.adjustmentTraced ? 'mixed' : 'not_evaluable';
-  if (p.d2 === 'none' && p.adjustmentTraced) return 'mixed';
-  if (p.adjustmentTraced && ((p.c2a ?? 0) >= 4 || p.d3) && (p.c1 ?? 6) <= 3) return 'favorable';
-  if (!p.adjustmentTraced && ((p.c2a ?? 6) <= 2 || (p.d1 ?? 11) < 5)) return 'unfavorable';
-  return 'mixed';
+/** Mêmes règles, dans le même ordre, que `admin_h1_classification` (migration 0151).
+ * La démo n'a ni arrêt lié à la charge en Volet E, ni commentaire à lire. */
+function classify(p: Omit<DemoParticipant, 'reason'>): AdminH1Reason {
+  const positive = (p.c2a ?? 0) >= 4 || p.d2 === 'adjusted' || p.d3 === true;
+  const negative = (p.c2a ?? 6) <= 2 || (p.d1 ?? 11) < 5;
+  if (!p.hasFinal && p.daysSinceJ1 <= 31) return 'pending';
+  if (!p.hasFinal && !p.hasMid && p.activeWeeks < 3) return 'stopped_early';
+  if (!p.unforeseen) return 'no_unforeseen';
+  if (!p.hasFinal) return 'final_missing';
+  if (p.adjustmentTraced && positive && !negative && p.d2 !== 'none' && (p.c1 ?? 6) <= 3)
+    return 'favorable';
+  if (!p.adjustmentTraced && p.d2 === 'cancelled' && negative && !positive) return 'unmanaged';
+  if (p.d2 === 'none') return 'divergence';
+  return positive && negative ? 'conflicting' : 'partial';
 }
+
+const CATEGORY_OF: Record<AdminH1Reason, AdminH1Category> = {
+  pending: 'pending',
+  stopped_early: 'not_evaluable',
+  no_unforeseen: 'not_evaluable',
+  favorable: 'favorable',
+  load_stop: 'unfavorable',
+  unmanaged: 'unfavorable',
+  final_missing: 'mixed',
+  divergence: 'mixed',
+  conflicting: 'mixed',
+  partial: 'mixed',
+};
 
 export function buildDemoParticipants(seed = DEMO_SEED, reference = DEMO_REFERENCE_DATE) {
   const rng = createRng(seed);
@@ -155,7 +171,7 @@ export function buildDemoParticipants(seed = DEMO_SEED, reference = DEMO_REFEREN
       d3: hasFinal ? rng.chance(0.6) : null,
       contract: rng.int(2, 4),
     };
-    return { ...base, category: classify(base) };
+    return { ...base, reason: classify(base) };
   });
 }
 
@@ -198,21 +214,29 @@ export function buildH1(ps: DemoParticipant[]): AdminH1Classification {
     not_evaluable: 0,
     pending: 0,
   };
-  for (const p of ps) counts[p.category] += 1;
-  const evaluable = counts.favorable + counts.unfavorable + counts.mixed;
+  const withdrawn = ps.filter((p) => p.withdrawnAt).length;
+  ps = ps.filter((p) => !p.withdrawnAt);
+  for (const p of ps) counts[CATEGORY_OF[p.reason]] += 1;
+  const { favorable, unfavorable, mixed } = counts;
+  const evaluable = favorable + unfavorable + mixed;
   const verdict: AdminH1Classification['verdict'] =
     evaluable < 5
       ? 'insufficient'
-      : counts.favorable * 2 > evaluable
+      : favorable * 2 > evaluable
         ? 'supported'
-        : 'not_supported';
+        : unfavorable >= 1 && unfavorable >= favorable
+          ? 'not_supported'
+          : 'undecided';
   return {
     counts,
+    withdrawn,
     evaluable,
     verdict,
     participants: ps.map((p) => ({
       participant_code: p.code,
-      category: p.category,
+      category: CATEGORY_OF[p.reason],
+      reason: p.reason,
+      needs_reading: false,
       unforeseen: p.unforeseen,
       adjustment_traced: p.adjustmentTraced,
       c1: p.c1,

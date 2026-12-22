@@ -123,11 +123,17 @@ function H1Classification() {
         <details className="verdict-rule">
           <summary>Comment H1 est décidée</summary>
           <p>
-            H1 est soutenue si au moins {H1_REQUIRED} cas sont évaluables et que plus de la moitié
-            sont favorables. Un cas est favorable avec un imprévu, un ajustement tracé, un retour
-            positif (C2a d’au moins 4, ou D3) et une charge de saisie (C1) de 3 au plus. Il est
-            défavorable sans ajustement tracé avec C2a de 2 au plus ou D1 sous 5, ou en cas d’arrêt
-            lié à une charge d’au moins 4. Les autres dossiers évaluables sont mixtes.
+            À partir de {H1_REQUIRED} cas évaluables, H1 est soutenue si plus de la moitié sont
+            favorables, et non soutenue si les cas défavorables sont au moins aussi nombreux que les
+            favorables. Sinon, elle n’est pas tranchée.
+          </p>
+          <p>
+            Un cas est favorable avec un imprévu, un ajustement tracé (adaptée, décalée, repos
+            choisi ou Plan B), un retour positif (C2a d’au moins 4, D2 « adaptée » ou D3 « oui »),
+            une charge de saisie (C1) de 3 au plus et aucun retour négatif. Il est défavorable avec
+            un imprévu sans ajustement et un retour négatif (C2a de 2 au plus ou D1 sous 5), ou avec
+            un arrêt lié à la charge de saisie, sans aucun retour positif. Les autres dossiers
+            évaluables sont mixtes.
           </p>
         </details>
       </section>
@@ -200,8 +206,16 @@ function H1Classification() {
             ) : null}
             {pending.length > 0 && categories.size === 0 ? (
               <p className="fine">
-                Encore en cours, bilan J28 pas encore dû :{' '}
+                Encore en cours, bilan J28 pas encore clos :{' '}
                 {joinFr(pending.map((p) => p.participant_code))}.
+              </p>
+            ) : null}
+            {data.withdrawn > 0 ? (
+              <p className="fine">
+                {data.withdrawn}{' '}
+                {data.withdrawn > 1
+                  ? 'personnes retirées de l’étude, comptées à part.'
+                  : 'personne retirée de l’étude, comptée à part.'}
               </p>
             ) : null}
           </>
