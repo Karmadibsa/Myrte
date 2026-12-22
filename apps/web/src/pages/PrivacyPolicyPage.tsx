@@ -83,6 +83,12 @@ export function PrivacyPolicyPage() {
           objectifs ; si vous supprimez vous-même votre compte, elles sont supprimées avec lui.
         </li>
       </ul>
+      <p>
+        <strong>Sauvegardes :</strong> pour réparer une panne, l’éditeur garde des copies chiffrées
+        de la base sur son ordinateur, pendant 30 jours au plus. Une donnée supprimée de Myrte peut
+        donc y rester jusqu’à 30 jours. Si une copie doit être restaurée, les suppressions faites
+        entre-temps sont appliquées de nouveau.
+      </p>
 
       <h2>3. Destinataires et sous-traitants</h2>
       <p>
