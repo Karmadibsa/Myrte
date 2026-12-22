@@ -1,4 +1,4 @@
-import { LoadingState } from '@myrte/ui';
+import { ChevronRightIcon, LoadingState } from '@myrte/ui';
 import { Link } from '../app/Link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findOwnWeeklyReviewReceipt, getWeeklyReviews, submitWeeklyReview } from '@myrte/database';
@@ -1136,7 +1136,7 @@ function AccountWeeklyReviewsPage() {
           brouillon de chaque semaine peut être repris sans écraser les autres.
         </p>
       </form>
-      <h2>Bilans enregistrés</h2>
+      <h2 className="h3">Bilans enregistrés</h2>
       {reviewsLoading ? <LoadingState label="Chargement des bilans enregistrés…" /> : null}
       {!reviewsLoading && reviewsError ? (
         <div>
@@ -1154,11 +1154,21 @@ function AccountWeeklyReviewsPage() {
         <p>Aucun bilan enregistré.</p>
       ) : null}
       {!reviewsLoading && reviewsVerified && reviews.length > 0 ? (
-        <ul>
+        <ul className="ak-list">
           {reviews.map((review) => (
             <li key={review.id}>
-              <button type="button" disabled={saving} onClick={() => selectWeek(review.week_start)}>
-                Semaine du {formatDayLabel(review.week_start)} — {changeLabels[review.wants_change]}
+              <button
+                type="button"
+                className="ak-row"
+                aria-label={`Semaine du ${formatDayLabel(review.week_start)} — ${changeLabels[review.wants_change]}`}
+                disabled={saving}
+                onClick={() => selectWeek(review.week_start)}
+              >
+                <span>
+                  <strong>Semaine du {formatDayLabel(review.week_start)}</strong>
+                  <small>Changer quelque chose : {changeLabels[review.wants_change]}</small>
+                </span>
+                <ChevronRightIcon size={18} />
               </button>
             </li>
           ))}

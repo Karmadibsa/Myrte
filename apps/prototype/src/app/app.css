@@ -2067,3 +2067,8 @@ body {
   font-size: var(--t-s);
   text-align: center;
 }
+
+/* Icône et texte ensemble, comme « C’est fait » juste au-dessus. */
+.mv .hero-act .later {
+  justify-content: flex-start;
+}

@@ -167,7 +167,9 @@ export function ChallengesTab() {
       ) : null}
       {!showAll && visible && visible.length > FIRST ? (
         <button type="button" className="link ak-aside" onClick={() => setShowAll(true)}>
-          Voir les {visible.length - FIRST} autres défis
+          {visible.length - FIRST === 1
+            ? 'Voir l’autre défi'
+            : `Voir les ${visible.length - FIRST} autres défis`}
         </button>
       ) : null}
     </div>

@@ -122,14 +122,21 @@ function Shell() {
 
 function NotFoundPage() {
   return (
-    <section aria-labelledby="not-found-title">
-      <h1 id="not-found-title">Page introuvable</h1>
-      <p>Cette adresse ne correspond à aucune page de Myrte.</p>
-      <p>
-        <Link to="/accueil">Retourner à l’accueil</Link>
-        {' · '}
-        <Link to="/aide">Consulter l’aide</Link>
-      </p>
+    <section className="ak-page" aria-labelledby="not-found-title">
+      <header className="ak-head">
+        <h1 id="not-found-title" className="h1">
+          Page introuvable
+        </h1>
+        <p className="lead">Cette adresse ne correspond à aucune page de Myrte.</p>
+      </header>
+      <div className="ak-actions">
+        <Link className="btn now big" to="/accueil">
+          Retourner à l’accueil
+        </Link>
+        <Link className="btn soft big" to="/aide">
+          Consulter l’aide
+        </Link>
+      </div>
     </section>
   );
 }

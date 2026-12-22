@@ -121,13 +121,13 @@
 
 /* Contrôle segmenté. */
 .mv .k-seg {
-  --k-pad: 2px;
+  --k-pad: 4px;
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--k-n), minmax(0, 1fr));
   padding: var(--k-pad);
   background: var(--off);
-  border-radius: 10px;
+  border-radius: 16px;
   isolation: isolate;
 }
 .mv .k-seg--m {
@@ -144,10 +144,7 @@
   left: var(--k-pad);
   width: calc((100% - 2 * var(--k-pad)) / var(--k-n));
   background: var(--card);
-  border-radius: 8px;
-  box-shadow:
-    0 1px 3px var(--line),
-    0 0 0 1px var(--dim);
+  border-radius: 12px;
   transform: translateX(calc(var(--k-i) * 100%));
   transition: transform var(--m-dur-base) var(--m-ease-out);
 }
@@ -156,11 +153,14 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  padding: 0 12px;
+  padding: 0 8px;
   font-family: var(--f-body);
   font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
   color: var(--soft);
-  border-radius: 8px;
+  border-radius: 12px;
   min-height: 44px;
   transition: opacity var(--m-dur-fast) var(--m-ease-standard);
 }
@@ -175,8 +175,7 @@
   }
 }
 .mv .k-seg-opt[aria-checked='true'] {
-  color: var(--ink);
-  font-weight: 700;
+  color: var(--now-line);
 }
 .mv .k-seg-opt:active {
   background: var(--dim);

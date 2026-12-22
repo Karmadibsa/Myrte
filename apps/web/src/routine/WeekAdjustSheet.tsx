@@ -63,7 +63,7 @@ export function WeekAdjustSheet({ open, onClose, contract, onSaved }: WeekAdjust
                 <button
                   key={count}
                   type="button"
-                  className="ak-pill"
+                  className="ak-pill ak-pill-plain"
                   aria-pressed={contract.target_count === count}
                   disabled={busy}
                   onClick={() => void choose(false, count)}

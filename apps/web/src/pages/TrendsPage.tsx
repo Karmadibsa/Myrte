@@ -9,6 +9,8 @@ import {
 } from '@myrte/database';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
+import { formatDayLabel } from '../lib/format-planned';
+import { planningLabel, trendBasis, trendSentence } from '../trends/trend-text';
 import { visibleAccountState } from '../lib/account-state';
 import { publicErrorMessage } from '../lib/user-errors';
 import { authSessionInstanceKey } from '../lib/auth-session-instance';
@@ -31,6 +33,8 @@ function trendStatusLabel(status: string) {
   if (status === 'viewed') return 'Vu, sans avis enregistré';
   return 'À regarder';
 }
+
+const FEEDBACK = ['relevant', 'not_relevant', 'unsure'] as const;
 
 type TrendsViewState = {
   userId: string | null;
@@ -302,7 +306,12 @@ function AccountTrendsPage() {
       {error ? (
         <div>
           <p role="alert">{error}</p>
-          <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>
+          <button
+            type="button"
+            className="btn soft"
+            disabled={busy}
+            onClick={() => setReload((value) => value + 1)}
+          >
             Réessayer le chargement
           </button>
         </div>
@@ -329,17 +338,30 @@ function AccountTrendsPage() {
             const evidenceFailed = evidenceErrorId === trend.id;
             return (
               <li key={trend.id} className="ak-card">
-                <strong className="h3">{trend.title}</strong>
-                <p>{trend.statement}</p>
-                <p>
-                  Base du constat : {trend.numerator ?? '—'}
-                  {trend.denominator ? ` / ${trend.denominator}` : ''}
-                </p>
-                <p>
+                <h2 className="h3">{trend.title}</h2>
+                <p>{trendSentence(trend.statement)}</p>
+                <p className="ak-fine">
+                  {trendBasis(trend.numerator, trend.denominator)}
                   Votre avis : <strong>{trendStatusLabel(trend.status)}</strong>
                 </p>
+                <div className="ak-pills" role="group" aria-label="Ce constat vous parle-t-il ?">
+                  {FEEDBACK.map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      className="ak-pill ak-pill-plain"
+                      aria-pressed={trend.status === status}
+                      disabled={busy || loading || Boolean(error)}
+                      onClick={() => mark(trend.id, status)}
+                    >
+                      {trendStatusLabel(status)}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
+                  className="link ak-aside"
+                  aria-expanded={open}
                   disabled={busy || evidenceLoading}
                   onClick={() => toggleEvidence(trend.id)}
                 >
@@ -348,27 +370,6 @@ function AccountTrendsPage() {
                     : open
                       ? 'Masquer les preuves'
                       : 'Voir les preuves'}
-                </button>{' '}
-                <button
-                  type="button"
-                  disabled={busy || loading || Boolean(error)}
-                  onClick={() => mark(trend.id, 'relevant')}
-                >
-                  Pertinent
-                </button>{' '}
-                <button
-                  type="button"
-                  disabled={busy || loading || Boolean(error)}
-                  onClick={() => mark(trend.id, 'not_relevant')}
-                >
-                  Pas pertinent
-                </button>{' '}
-                <button
-                  type="button"
-                  disabled={busy || loading || Boolean(error)}
-                  onClick={() => mark(trend.id, 'unsure')}
-                >
-                  Je ne sais pas encore
                 </button>
                 {open ? (
                   <section aria-label={`Preuves du constat : ${trend.title}`}>
@@ -382,6 +383,7 @@ function AccountTrendsPage() {
                         </p>
                         <button
                           type="button"
+                          className="btn soft"
                           onClick={() => {
                             if (userId) void loadEvidence(userId, lifecycleRef.current, trend.id);
                           }}
@@ -394,19 +396,19 @@ function AccountTrendsPage() {
                       <p>Aucun détail de preuve disponible.</p>
                     ) : null}
                     {evidence && evidence.length > 0 ? (
-                      <ul>
+                      <ul className="ak-friends">
                         {evidence.map((item) => (
                           <li key={item.evidence_id}>
-                            {item.session_date
-                              ? new Date(`${item.session_date}T12:00:00`).toLocaleDateString(
-                                  'fr-FR',
-                                )
-                              : 'Date non disponible'}
-                            {item.activity_label ? ` — ${item.activity_label}` : ''}
-                            {item.reason_label ? ` — raison : ${item.reason_label}` : ''}
-                            {item.planning_event_type
-                              ? ` — organisation : ${item.planning_event_type}`
-                              : ''}
+                            {[
+                              item.session_date
+                                ? formatDayLabel(item.session_date)
+                                : 'Date non disponible',
+                              item.activity_label,
+                              item.reason_label,
+                              planningLabel(item.planning_event_type),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
                           </li>
                         ))}
                       </ul>

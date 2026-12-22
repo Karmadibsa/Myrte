@@ -55,7 +55,7 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'sos',
     title: 'Coup de mou : demande un mot à un ami proche.',
-    hint: 'Descends dans l’onglet « Cercle », jusqu’à « J’aurais bien besoin d’un encouragement ».',
+    hint: 'Dans l’onglet « Cercle », sous tes amis, ouvre « Demander un encouragement ».',
     done: (e) => e === 'sos.sent',
   },
   {
@@ -67,7 +67,7 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'encourage',
     title: 'Un proche demande un encouragement : réponds-lui.',
-    hint: 'Regarde les demandes reçues, dans l’onglet « Cercle ».',
+    hint: 'En haut de l’onglet « Cercle », touche « Répondre ».',
     done: (e) => e === 'sos.reply',
   },
   {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openAddFriend } from './circle-helpers';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 
@@ -48,6 +49,7 @@ test.describe('le Cercle sur l’accueil', () => {
     await expect(page.getByRole('heading', { name: /est annulée$/ })).toHaveCount(0);
     await expect(page.getByText('Prisca M. a bougé aujourd’hui · Course')).toBeVisible();
     await expect(page.getByRole('link', { name: '2 nouveaux commentaires' })).toBeVisible();
+    await page.getByRole('button', { name: 'Répondre à Prisca M.' }).click();
     await page.getByRole('button', { name: /^Je suis avec toi/ }).click();
     await expect(page.getByText('Message envoyé à Prisca M.')).toBeVisible();
     await expect(page.getByRole('heading', { name: /coup de mou$/ })).toHaveCount(0);
@@ -111,7 +113,7 @@ test.describe('le Cercle sur l’accueil', () => {
 
     await login(page, 'ptest04@myrte.local');
     await page.goto('/cercle');
-    await page.getByText('Ajouter un ami', { exact: true }).click();
+    await openAddFriend(page);
     const search = page.getByRole('searchbox', { name: 'Prénom ou nom' });
     await search.fill(name);
     await expect(page.getByText(/^Personne à ce nom/)).toBeVisible();

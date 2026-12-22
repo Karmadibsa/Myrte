@@ -13,6 +13,7 @@ import { authSessionInstanceKey } from '../lib/auth-session-instance';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { BlockedPeople } from '../social/BlockedPeople';
+import { CommentModeSwitch } from '../social/CommentModeSwitch';
 import { NameSearchSwitch } from '../social/NameSearchSwitch';
 import {
   requireSharingPresets,
@@ -341,11 +342,12 @@ function ScopedPrivacySettingsPage() {
         </p>
       ) : null}
       <div {...tabPanel('privacy', 'rules', tab)}>
-        <section className="ak-block" aria-labelledby="name-search-title">
-          <h2 id="name-search-title" className="h3">
-            Recherche par nom
+        <section className="ak-block" aria-labelledby="visible-title">
+          <h2 id="visible-title" className="h3">
+            Dans le Cercle
           </h2>
           <NameSearchSwitch />
+          <CommentModeSwitch />
         </section>
         <BlockedPeople />
         <section className="ak-block" aria-labelledby="rules-title">
@@ -364,13 +366,9 @@ function ScopedPrivacySettingsPage() {
             </div>
           ) : null}
           <p>
-            Ce sont vos réglages généraux, hors exceptions individuelles : vous pouvez en définir
-            depuis le Cercle ou séance par séance. Aucun changement n’est appliqué avant la
-            confirmation du serveur.
-          </p>
-          <p>
-            Une règle « Amis proches » explicite peut être plus restrictive ou plus permissive que
-            la règle « Amis ». Sans règle spécifique, les amis proches héritent du réglage « Amis ».
+            Vous pouvez faire autrement pour une personne, depuis sa fiche dans le Cercle, ou pour
+            une séance. Tant que rien n’est réglé pour vos amis proches, ils voient la même chose
+            que vos amis.
           </p>
         </section>
         <details className="more-details">

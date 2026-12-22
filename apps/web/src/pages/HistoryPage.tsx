@@ -136,17 +136,25 @@ export function HistoryPage() {
       </header>
       {loading ? <LoadingState label="Chargement de l’historique…" /> : null}
       {error ? (
-        <div>
+        <div className="ak-stack">
           <p role="alert">{error}</p>
-          <p>
-            L’historique n’a pas pu être vérifié. Cela ne signifie pas qu’aucune séance n’existe.
-          </p>
-          <button type="button" onClick={retry}>
+          <p>Vos séances ne sont pas perdues.</p>
+          <button type="button" className="btn soft" onClick={retry}>
             Réessayer le chargement
           </button>
         </div>
       ) : null}
-      {!loading && !error && rows?.length === 0 ? <p>Aucune séance enregistrée.</p> : null}
+      {!loading && !error && rows?.length === 0 ? (
+        <div className="ak-card ak-empty">
+          <h2 className="h2">Aucune séance enregistrée.</h2>
+          <p className="muted">
+            Une séance arrive ici dès que vous dites comment elle s’est passée.
+          </p>
+          <Link className="btn now big" to="/seances/spontanee">
+            Noter une activité déjà réalisée
+          </Link>
+        </div>
+      ) : null}
       {!loading && !error && rows && rows.length > 0 ? (
         <div className="filters">
           <SegmentedControl
@@ -250,10 +258,8 @@ export function HistoryPage() {
                       >
                         <StatusMark state={resultMark[row.result_status]} />
                         <span>
-                          <span className="ak-line">
-                            <strong>{row.activity_label}</strong>
-                            {measures.length > 0 ? ` · ${measures.join(' · ')}` : ''}
-                          </span>
+                          <strong>{row.activity_label}</strong>
+                          {measures.length > 0 ? <small>{measures.join(' · ')}</small> : null}
                           <small>
                             {dayFormat.format(new Date(`${row.display_date}T12:00:00Z`))} ·{' '}
                             {resultLabels[row.result_status]}

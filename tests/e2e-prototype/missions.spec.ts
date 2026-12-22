@@ -111,6 +111,7 @@ test('missions 2 à 8 : chaque action de la vraie application est reconnue', asy
   await succeed(page, 3);
 
   await goTo(frame, 'Cercle');
+  await frame.getByText('Demander un encouragement', { exact: true }).click();
   await frame.getByRole('checkbox', { name: 'Prisca' }).check();
   await frame.getByRole('button', { name: 'Envoyer la demande' }).click();
   await succeed(page, 4);
@@ -123,8 +124,9 @@ test('missions 2 à 8 : chaque action de la vraie application est reconnue', asy
   await frame
     .getByRole('listitem')
     .filter({ hasText: 'a demandé un encouragement' })
-    .getByRole('button', { name: 'Courage' })
+    .getByRole('button', { name: /^Répondre à/ })
     .click();
+  await frame.getByRole('button', { name: 'Courage', exact: true }).click();
   await succeed(page, 6);
 
   await goTo(frame, 'Profil');

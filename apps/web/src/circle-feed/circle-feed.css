@@ -307,6 +307,10 @@ input:focus-visible + .cf-file-btn,
   align-items: center;
   gap: 6px;
 }
+#main-content .ak-page .cf-react {
+  padding: 0 10px;
+  font-size: 0.8125rem;
+}
 /* L'icône dit déjà le choix : pas de « + » ni de coche en plus. */
 #main-content .cf-react::before {
   content: none;
@@ -321,4 +325,32 @@ input:focus-visible + .cf-file-btn,
 }
 .cf-reactions b {
   font-variant-numeric: tabular-nums;
+}
+
+/* Écrire dans le Fil : une ligne au repos, les options quand on commence. */
+.cf-composer[data-open='false'] {
+  padding: 8px;
+}
+
+.cf-page .cf-composer[data-open='false'] textarea {
+  min-height: 48px;
+  resize: none;
+  border-color: transparent;
+}
+
+.cf-composer .cf-row[hidden] {
+  display: none;
+}
+
+/* Réactions et commentaires tiennent sur la même ligne quand la place le permet. */
+#main-content .ak-page .cf-post-actions > div.cf-reactions {
+  display: contents;
+}
+
+#main-content .ak-page .cf-post-actions > ul.cf-reactions {
+  flex-basis: 100%;
+}
+
+#main-content .ak-page .cf-post-actions > button {
+  padding-inline: 8px;
 }

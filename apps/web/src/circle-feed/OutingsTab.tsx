@@ -183,7 +183,9 @@ export function OutingsTab() {
       ) : null}
       {!showAll && visible && visible.length > FIRST ? (
         <button type="button" className="link ak-aside" onClick={() => setShowAll(true)}>
-          Voir les {visible.length - FIRST} autres sorties
+          {visible.length - FIRST === 1
+            ? 'Voir l’autre sortie'
+            : `Voir les ${visible.length - FIRST} autres sorties`}
         </button>
       ) : null}
     </div>

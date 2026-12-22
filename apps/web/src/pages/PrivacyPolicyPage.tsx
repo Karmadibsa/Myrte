@@ -2,9 +2,11 @@ import { Link } from '../app/Link';
 
 export function PrivacyPolicyPage() {
   return (
-    <section aria-labelledby="privacy-policy-title">
-      <h1 id="privacy-policy-title">Politique de confidentialité</h1>
-      <p>Dernière mise à jour : 2026-12-21</p>
+    <section className="ak-page ak-text" aria-labelledby="privacy-policy-title">
+      <h1 id="privacy-policy-title" className="h1">
+        Politique de confidentialité
+      </h1>
+      <p>Dernière mise à jour : 21 décembre 2026</p>
 
       <h2>1. Responsable du traitement</h2>
       <p>

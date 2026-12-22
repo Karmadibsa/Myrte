@@ -44,7 +44,7 @@ const categories: Array<{ key: NotificationCategory; label: string; description:
   {
     key: 'support_request_received',
     label: 'Demandes d’encouragement',
-    description: 'Vos Amis proches peuvent vous demander un soutien.',
+    description: 'Vos amis proches peuvent vous demander un soutien.',
   },
   {
     key: 'friendship_action',

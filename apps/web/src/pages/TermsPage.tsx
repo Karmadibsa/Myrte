@@ -2,9 +2,11 @@ import { Link } from '../app/Link';
 
 export function TermsPage() {
   return (
-    <section aria-labelledby="terms-title">
-      <h1 id="terms-title">Conditions générales d’utilisation (CGU)</h1>
-      <p>Dernière mise à jour : 2026-11-27</p>
+    <section className="ak-page ak-text" aria-labelledby="terms-title">
+      <h1 id="terms-title" className="h1">
+        Conditions générales d’utilisation (CGU)
+      </h1>
+      <p>Dernière mise à jour : 27 novembre 2026</p>
 
       <h2>1. Objet du service</h2>
       <p>
