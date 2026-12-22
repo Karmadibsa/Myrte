@@ -139,9 +139,14 @@ language sql
 immutable
 set search_path = pg_catalog
 as $$
-  select e.event_type = 'moved_to_unscheduled'
-    or (e.event_type = 'rescheduled'
-      and not (e.previous_time is null and e.new_date is not distinct from e.previous_date))
+  select case e.event_type
+    when 'moved_to_unscheduled' then true
+    when 'rescheduled' then
+      not (e.previous_time is null and e.new_date is not distinct from e.previous_date)
+    -- Choisir un jour dans la semaine prévue n'est pas un report ; en sortir en est un.
+    when 'scheduled_from_unscheduled' then
+      date_trunc('week', e.new_date)::date is distinct from e.previous_week_start
+    else false end
 $$;
 revoke all on function private.is_real_move(public.session_planning_events)
   from public, anon, authenticated;
@@ -344,6 +349,84 @@ begin
     raise exception 'admin_h1_weekly_metrics : condition introuvable';
   end if;
   execute v_new;
+end;
+$patch$;
+
+-- 3. « Décalé » (CDC V2 §7.1 : un déplacement). 0110 horodatait aussi le premier jour ou la
+-- première heure donnés à une séance, que le Sankey comptait alors comme « décalée ».
+create or replace function private.sessions_stamp_rescheduled()
+returns trigger
+language plpgsql
+set search_path = public, pg_catalog
+as $$
+begin
+  if old.origin = 'planned'
+     and old.result_status is null
+     and (old.planned_date is not null or old.planned_week_start is not null)
+     and (
+       old.planned_date is distinct from new.planned_date
+       or old.planned_time is distinct from new.planned_time
+       or old.planned_week_start is distinct from new.planned_week_start
+       or old.planning_precision is distinct from new.planning_precision
+     )
+     -- Première heure, le même jour.
+     and not (old.planned_date is not null and old.planned_time is null
+       and new.planned_date is not distinct from old.planned_date)
+     -- Premier jour, dans la semaine prévue.
+     and not (old.planning_precision = 'week' and new.planned_date is not null
+       and date_trunc('week', new.planned_date)::date = old.planned_week_start) then
+    new.rescheduled_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+-- CDC V2 §7.1 : « Décalé » reste à l'intérieur de la semaine. Une séance sortie de sa semaine
+-- d'origine n'est pas une replanification réussie.
+create or replace function private.left_its_week(p_session uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_catalog
+as $$
+  select coalesce((
+    select coalesce(e.previous_week_start, date_trunc('week', e.previous_date)::date)
+      is distinct from coalesce(s.planned_week_start, date_trunc('week', s.planned_date)::date)
+    from public.sessions s
+    join public.session_planning_events e on e.session_id = s.id and e.event_type <> 'created'
+    where s.id = p_session
+    order by e.occurred_at, e.id limit 1), false)
+$$;
+revoke all on function private.left_its_week(uuid) from public, anon, authenticated;
+
+do $patch$
+declare
+  v_patch record;
+  v_old text;
+  v_new text;
+begin
+  for v_patch in select * from (values
+    -- Sankey de l'admin et Bilan : la même définition d'un report.
+    ('public.admin_group_sankey()', $a$e.event_type = 'rescheduled'$a$, 'private.is_real_move(e)'),
+    ('public.get_my_session_flow_summary(integer)', $a$e.event_type = 'rescheduled'$a$,
+      'private.is_real_move(e)'),
+    ('public.get_my_week_kpis(date)', 'and s.result_recorded_at < v_end',
+      'and s.result_recorded_at < v_end and not private.left_its_week(s.id)'),
+    -- CDC V2 §7.1 : A_actif ne dépasse jamais 100 %. Le plafond s'applique à chaque personne et
+    -- à chaque semaine : sinon, une semaine allégée dépassée cache les séances manquées ailleurs.
+    ('public.admin_contract_adherence()', 'sum(done) done,',
+      'sum(done) done, sum(least(done, initial_count)) done_i, sum(least(done, den_actif)) done_a,'),
+    ('public.admin_contract_adherence()', 't.done::numeric / t.den_i', 't.done_i::numeric / t.den_i'),
+    ('public.admin_contract_adherence()', 't.done::numeric / t.den_a', 't.done_a::numeric / t.den_a')
+  ) v(signature, old_text, new_text) loop
+    v_old := pg_get_functiondef(v_patch.signature::regprocedure);
+    v_new := replace(v_old, v_patch.old_text, v_patch.new_text);
+    if v_new = v_old then
+      raise exception '% : texte introuvable', v_patch.signature;
+    end if;
+    execute v_new;
+  end loop;
 end;
 $patch$;
 

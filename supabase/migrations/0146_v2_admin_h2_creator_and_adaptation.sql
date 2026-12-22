@@ -228,10 +228,8 @@ begin
 
   with weeks as (
     select sp.participant_code, sp.user_id, n + 1 as week_index,
-      (private.study_j1(sp.enrolled_at) + 7 * n)::date as week_start,
-      coalesce(p.timezone, 'Europe/Paris') as tz
+      (private.study_j1(sp.enrolled_at) + 7 * n)::date as week_start
     from private.study_participants sp
-    left join public.profiles p on p.user_id = sp.user_id
     cross join generate_series(0, 3) n
     where sp.research_data_allowed and sp.withdrawn_at is null
       and private.study_j1(sp.enrolled_at) + 7 * n + 7 <= v_today
@@ -243,7 +241,8 @@ begin
              where e.session_id = s.id and private.is_real_move(e)) as moved,
       coalesce(s.result_status::text in
           ('completed_as_planned', 'completed_plus', 'completed_adapted')
-        and s.result_recorded_at < ((w.week_start + 7)::timestamp at time zone w.tz), false)
+        and s.result_recorded_at < ((w.week_start + 7)::timestamp at time zone 'Europe/Paris')
+        and not private.left_its_week(s.id), false)
         as done_in_week
     from weeks w
     join public.sessions s on s.user_id = w.user_id and s.origin = 'planned'
@@ -273,6 +272,7 @@ begin
   summed as (
     select participant_code, count(*) as weeks,
       sum(active_contract) as active_contract, sum(adapted) as adapted,
+      sum(least(adapted, active_contract)) as adapted_capped,
       sum(adapted_minutes) as adapted_minutes, sum(adapted_meters) as adapted_meters,
       sum(moved) as moved, sum(moved_done) as moved_done,
       sum(plan_b) as plan_b, sum(plan_b_done) as plan_b_done
@@ -287,7 +287,7 @@ begin
       'moved', coalesce(moved, 0), 'moved_done', coalesce(moved_done, 0),
       'plan_b', coalesce(plan_b, 0), 'plan_b_done', coalesce(plan_b_done, 0),
       'd_adapt', case when active_contract > 0
-        then round(least(1, adapted::numeric / active_contract), 4) end,
+        then round(adapted_capped::numeric / active_contract, 4) end,
       'r_replan', case when moved > 0 then round(moved_done::numeric / moved, 4) end) as item
     from summed
   )

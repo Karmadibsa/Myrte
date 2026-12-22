@@ -1,5 +1,5 @@
 begin;
-select plan(48);
+select plan(56);
 
 -- Une personne fictive par règle de l'Annexe E.2 du Livrable 2.
 create function pg_temp.add_case(p_n int, p_code text, p_mid jsonb, p_final jsonb, p_pause jsonb,
@@ -226,5 +226,65 @@ select is(private.h1_verdict(0, 0, 5), 'undecided', 'only mixed cases is undecid
 select is(private.h1_verdict(3, 0, 3), 'undecided', 'exactly half favorable is not a majority');
 select is(private.h1_verdict(4, 0, 0), 'insufficient', 'fewer than 5 evaluable cases gives no verdict');
 
+-- « Décalé » : horodatage à la modification, sortie de semaine et plafond par personne.
+insert into auth.users(id, email) values ('33333333-3333-4333-8333-000000000144', 'move_0144@example.com');
+insert into public.profiles(user_id, display_name, social_handle)
+values ('33333333-3333-4333-8333-000000000144', 'Move 0144', 'move_0144') on conflict (user_id) do nothing;
+insert into public.sessions(id, user_id, activity_type_id, origin, planning_precision, planned_date,
+  planned_week_start, current_planning_state)
+select ('cccccccc-0000-4000-8000-00000000014' || n)::uuid, '33333333-3333-4333-8333-000000000144',
+  (select id from public.activity_types where canonical_key = 'running'), 'planned',
+  p::public.planning_precision, d, w, 'scheduled'
+from (values (1, 'week', null::date, date '2027-03-01'), (2, 'date', date '2027-03-03', null),
+             (3, 'date', date '2027-03-03', null), (4, 'week', null, date '2027-03-01')) v(n, p, d, w);
+update public.sessions set planning_precision = 'date', planned_date = '2027-03-04', planned_week_start = null
+where id = 'cccccccc-0000-4000-8000-000000000141';
+update public.sessions set planning_precision = 'datetime', planned_time = '18:00'
+where id = 'cccccccc-0000-4000-8000-000000000142';
+update public.sessions set planned_date = '2027-03-05' where id = 'cccccccc-0000-4000-8000-000000000143';
+update public.sessions set planning_precision = 'date', planned_date = '2027-03-10', planned_week_start = null
+where id = 'cccccccc-0000-4000-8000-000000000144';
+create function pg_temp.stamped(n int) returns boolean language sql as $$
+  select rescheduled_at is not null from public.sessions
+  where id = ('cccccccc-0000-4000-8000-00000000014' || n)::uuid
+$$;
+select ok(not pg_temp.stamped(1), 'a first day in the planned week is not a move');
+select ok(not pg_temp.stamped(2), 'a first hour on the same day is not a move');
+select ok(pg_temp.stamped(3), 'another day is a move');
+select ok(pg_temp.stamped(4), 'a day outside the planned week is a move');
+
+insert into public.session_planning_events(session_id, user_id, event_type, previous_precision,
+  previous_date, previous_week_start, new_precision, new_date)
+values ('cccccccc-0000-4000-8000-000000000143', '33333333-3333-4333-8333-000000000144', 'rescheduled',
+    'date', '2027-03-03', null, 'date', '2027-03-05'),
+  ('cccccccc-0000-4000-8000-000000000144', '33333333-3333-4333-8333-000000000144', 'scheduled_from_unscheduled',
+    'week', null, '2027-03-01', 'date', '2027-03-10');
+select ok(not private.left_its_week('cccccccc-0000-4000-8000-000000000143'), 'a move inside the week stays in it');
+select ok(private.left_its_week('cccccccc-0000-4000-8000-000000000144'), 'a move to the next week leaves it');
+select ok((select private.is_real_move(e) from public.session_planning_events e
+  where e.session_id = 'cccccccc-0000-4000-8000-000000000144'
+    and e.event_type = 'scheduled_from_unscheduled'), 'leaving the planned week is a real move');
+
+-- Deux personnes seules dans la cohorte : une semaine allégée à 1 et trois séances faites,
+-- et une semaine de 2 séances sans rien.
+update private.study_participants set research_data_allowed = false;
+insert into public.weekly_contracts(user_id, week_start, initial_count, revised_count, revised_manual)
+select sp.user_id, private.study_j1(sp.enrolled_at) + 14, 3, 1, true
+from private.study_participants sp where sp.participant_code = 'T151R2'
+on conflict (user_id, week_start) do update set initial_count = 3, revised_count = 1, revised_manual = true;
+insert into public.weekly_contracts(user_id, week_start, initial_count, revised_count, revised_manual)
+select sp.user_id, private.study_j1(sp.enrolled_at) + 14, 2, 2, true
+from private.study_participants sp where sp.participant_code = 'T151R4'
+on conflict (user_id, week_start) do update set initial_count = 2, revised_count = 2, revised_manual = true;
+select pg_temp.add_session(1, 'completed_as_planned', '', 15 + n) from generate_series(0, 2) n;
+update public.weekly_contracts c set initial_count = 3, revised_count = 1
+from private.study_participants sp where sp.user_id = c.user_id and sp.participant_code = 'T151R2'
+  and c.week_start = private.study_j1(sp.enrolled_at) + 14;
+update private.study_participants set research_data_allowed = true where participant_code in ('T151R2', 'T151R4');
+set local role authenticated;
+select is((select (w->>'a_actif')::numeric from jsonb_array_elements(public.admin_contract_adherence()->'weeks') w
+  where (w->>'week_index')::int = 3), 0.3333, 'one person over their contract never hides missed sessions elsewhere');
+
+reset role;
 select * from finish();
 rollback;

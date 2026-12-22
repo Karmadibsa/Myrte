@@ -385,6 +385,8 @@ export function buildAdherence(ps: DemoParticipant[], seed = DEMO_SEED): AdminCo
   const weeks: AdminContractAdherence['weeks'] = [];
   for (let w = 1; w <= 4; w += 1) {
     let done = 0,
+      doneInitial = 0,
+      doneActive = 0,
       initial = 0,
       active = 0,
       n = 0;
@@ -399,14 +401,18 @@ export function buildAdherence(ps: DemoParticipant[], seed = DEMO_SEED): AdminCo
       );
       n += 1;
       done += made;
+      // Plafond par personne, comme dans la migration 0144.
+      doneInitial += Math.min(made, target);
+      doneActive += Math.min(made, activeTarget);
       initial += target;
       active += activeTarget;
       rows.push({
         participant_code: p.code,
         week_index: w,
         paused,
-        a_initial: Math.round((made / target) * 100) / 100,
-        a_actif: activeTarget === 0 ? null : Math.round((made / activeTarget) * 100) / 100,
+        a_initial: Math.round(Math.min(1, made / target) * 100) / 100,
+        a_actif:
+          activeTarget === 0 ? null : Math.round(Math.min(1, made / activeTarget) * 100) / 100,
       });
     }
     if (n > 0) {
@@ -416,8 +422,8 @@ export function buildAdherence(ps: DemoParticipant[], seed = DEMO_SEED): AdminCo
         done,
         initial_contract: initial,
         active_contract: active,
-        a_initial: Math.round((done / initial) * 100) / 100,
-        a_actif: active === 0 ? null : Math.round((done / active) * 100) / 100,
+        a_initial: Math.round((doneInitial / initial) * 100) / 100,
+        a_actif: active === 0 ? null : Math.round((doneActive / active) * 100) / 100,
       });
     }
   }
