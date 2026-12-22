@@ -1291,3 +1291,12 @@
   padding: 10px 16px;
   text-align: left;
 }
+
+/* Un code QR se lit sombre sur clair, dans les deux thèmes. */
+.ak-code-image {
+  justify-self: center;
+  width: min(100%, 240px);
+  border-radius: 16px;
+  background: #fff;
+  fill: #000;
+}

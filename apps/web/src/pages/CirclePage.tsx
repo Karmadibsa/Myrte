@@ -1,4 +1,5 @@
 import { LoadingState, PlusIcon, StarIcon, useUndo } from '@myrte/ui';
+import { MyCode } from '../social/MyCode';
 import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -31,7 +32,7 @@ import { formatDayLabel, formatPlannedWeek, hourLabel } from '../lib/format-plan
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { socialErrorMessage } from '../lib/social-errors';
-import { normalizeFriendInviteToken } from '../lib/friend-invite';
+import { normalizeFriendHandle, normalizeFriendInviteToken } from '../lib/friend-invite';
 import { appUrl } from '../lib/base-path';
 import { useAuth } from '../auth/AuthProvider';
 
@@ -103,6 +104,11 @@ function inviteTokenFromHash() {
   );
 }
 
+function friendHandleFromHash() {
+  if (typeof window === 'undefined' || !window.location.hash.startsWith('#')) return '';
+  return normalizeFriendHandle(new URLSearchParams(window.location.hash.slice(1)).get('ami')) ?? '';
+}
+
 export function CirclePage() {
   const { user } = useAuth();
   // React remounts the entire private Circle state immediately for a
@@ -139,18 +145,24 @@ function AccountCircle({ userId }: { userId: string }) {
   const [newInviteToken, setNewInviteToken] = useState<string | null>(null);
   const [inviteToken, setInviteToken] = useState(inviteTokenFromHash);
   // Une invitation reçue ouvre tout de suite le volet « Ajouter un ami ».
-  const [addOpen, setAddOpen] = useState(() => inviteTokenFromHash() !== '');
+  const [addOpen, setAddOpen] = useState(
+    () => inviteTokenFromHash() !== '' || friendHandleFromHash() !== '',
+  );
+  const [friendHandle, setFriendHandle] = useState(friendHandleFromHash);
   useEffect(() => {
-    if (inviteToken) setAddOpen(true);
-  }, [inviteToken]);
+    if (inviteToken || friendHandle) setAddOpen(true);
+  }, [inviteToken, friendHandle]);
   const [busy, setBusy] = useState(false);
   // null = inconnu (chargement ou échec) : on n'affiche rien plutôt qu'une fausse alerte.
   const [needsHandle, setNeedsHandle] = useState<boolean | null>(null);
+  const [myHandle, setMyHandle] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     getMyProfile(supabase)
       .then((r) => {
-        if (alive && !r.error) setNeedsHandle(!r.data?.social_handle);
+        if (!alive || r.error) return;
+        setNeedsHandle(!r.data?.social_handle);
+        setMyHandle(r.data?.social_handle ?? null);
       })
       .catch(() => undefined);
     return () => {
@@ -238,9 +250,10 @@ function AccountCircle({ userId }: { userId: string }) {
   useEffect(() => {
     if (!location.hash.startsWith('#')) return;
     const params = new URLSearchParams(location.hash.slice(1));
-    if (!params.has('invite')) return;
-    const incoming = normalizeFriendInviteToken(params.get('invite')) ?? '';
-    setInviteToken(incoming);
+    if (!params.has('invite') && !params.has('ami')) return;
+    if (params.has('invite'))
+      setInviteToken(normalizeFriendInviteToken(params.get('invite')) ?? '');
+    else setFriendHandle(normalizeFriendHandle(params.get('ami')) ?? '');
     navigate(
       { pathname: location.pathname, search: location.search, hash: '' },
       {
@@ -339,14 +352,11 @@ function AccountCircle({ userId }: { userId: string }) {
 
   async function onFriendRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement);
-    const handle = String(form.get('socialHandle') ?? '');
     const succeeded = await runAction(
-      () => requestFriendship(supabase, { socialHandle: handle }),
+      () => requestFriendship(supabase, { socialHandle: friendHandle }),
       'Demande envoyée.',
     );
-    if (succeeded) formElement.reset();
+    if (succeeded) setFriendHandle('');
   }
 
   async function onCreateInvite() {
@@ -684,6 +694,27 @@ function AccountCircle({ userId }: { userId: string }) {
           onToggle={(event) => setAddOpen(event.currentTarget.open)}
         >
           <summary>Ajouter un ami</summary>
+          <form className="circle-card" onSubmit={onFriendRequest} aria-busy={busy}>
+            <h2>Ajouter par identifiant exact</h2>
+            <label>
+              Identifiant exact{' '}
+              <input
+                name="socialHandle"
+                value={friendHandle}
+                onChange={(event) => setFriendHandle(event.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+                minLength={3}
+                maxLength={30}
+              />
+            </label>{' '}
+            <button type="submit" disabled={busy}>
+              Envoyer une demande
+            </button>
+          </form>
+          {myHandle ? <MyCode handle={myHandle} /> : null}
           <section className="circle-card" aria-labelledby="private-invite-title">
             <h2 id="private-invite-title">Invitation privée</h2>
             <p>Le lien est privé, sert une seule fois et expire après 7 jours.</p>
@@ -778,16 +809,6 @@ function AccountCircle({ userId }: { userId: string }) {
               </button>
             </form>
           </section>
-
-          <form className="circle-card" onSubmit={onFriendRequest} aria-busy={busy}>
-            <h2>Ajouter par identifiant exact</h2>
-            <label>
-              Identifiant exact <input name="socialHandle" required minLength={3} maxLength={30} />
-            </label>{' '}
-            <button type="submit" disabled={busy}>
-              Envoyer une demande
-            </button>
-          </form>
         </details>
 
         {incoming.length > 0 ? (
