@@ -88,9 +88,7 @@ Avant de considérer le worker valide :
 
 ## Scheduler
 
-Le dépôt ne fixe pas encore volontairement une cadence de production.
-
-Le scheduler retenu devra :
+La migration 0148 appelle la fonction toutes les 5 minutes depuis la base, dès que ses deux secrets sont dans le coffre ([`MISE-EN-LIGNE.md`](MISE-EN-LIGNE.md)). Règles tenues :
 
 - appeler uniquement en POST ;
 - envoyer le worker secret depuis un secret store serveur ;
@@ -99,7 +97,7 @@ Le scheduler retenu devra :
 - accepter l'idempotence/reconciliation déjà prévue côté DB ;
 - exposer des logs de succès/échec sans données personnelles.
 
-Pour le MVP/test, commencer par des invocations manuelles. La cadence automatique ne doit être activée qu'après validation de #5.
+En local, les secrets du coffre n'existent pas : l'appel reste manuel.
 
 ## Validation navigateur
 

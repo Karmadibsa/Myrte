@@ -1,16 +1,19 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
+import { serverKey } from '../_shared/server-key.ts';
 
 // Worker serveur à serveur : vide la file `private.email_outbox` via Resend.
 // Configuration (secrets de fonction, jamais côté navigateur) :
 //   RESEND_API_KEY, EMAIL_FROM (ex. « Myrte <no-reply@votre-domaine.fr> »),
-//   APP_BASE_URL (ex. https://app.votre-domaine.fr), ADMIN_FEEDBACK_EMAIL,
+//   APP_BASE_URL (ex. https://app.votre-domaine.fr), ADMIN_BASE_URL (site admin), ADMIN_FEEDBACK_EMAIL,
 //   NOTIFICATION_WORKER_SECRET (même secret que send-notifications).
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const serviceRoleKey = serverKey();
 const resendApiKey = Deno.env.get('RESEND_API_KEY') ?? '';
 const emailFrom = Deno.env.get('EMAIL_FROM') ?? '';
 const appBaseUrl = (Deno.env.get('APP_BASE_URL') ?? '').replace(/\/+$/, '');
+// L'admin est un site à part : sans cette adresse, l'e-mail de retour part sans bouton.
+const adminBaseUrl = (Deno.env.get('ADMIN_BASE_URL') ?? '').replace(/\/+$/, '');
 const adminFeedbackEmail = Deno.env.get('ADMIN_FEEDBACK_EMAIL') ?? '';
 const workerSecret = Deno.env.get('NOTIFICATION_WORKER_SECRET') ?? '';
 
@@ -55,7 +58,7 @@ function render(item: Claimed): { to: string; subject: string; html: string } | 
       html: layout(
         p(`<strong>${esc(d.category)}</strong> sur <code>${esc(d.route_path)}</code>`) +
           p(esc(d.summary)),
-        appBaseUrl ? { href: `${appBaseUrl}/retours`, label: 'Ouvrir les retours' } : undefined,
+        adminBaseUrl ? { href: `${adminBaseUrl}/retours`, label: 'Ouvrir les retours' } : undefined,
       ),
     };
   }
@@ -144,6 +147,7 @@ Deno.serve(async (request) => {
     sent: 0,
     retried: 0,
     failed: 0,
+    stopped: null as string | null,
   };
 
   for (const item of (items ?? []) as Claimed[]) {
@@ -174,7 +178,14 @@ Deno.serve(async (request) => {
         success = response.ok;
         if (!success) {
           errorCode = `resend_${response.status}`;
-          retryable = response.status === 429 || response.status >= 500;
+          // Clé refusée, domaine non vérifié ou quota du jour atteint : le problème vient du service,
+          // pas de cet e-mail. On s'arrête sans consommer d'essai ; la file rend ces lignes
+          // après 10 minutes et l'envoi reprend quand le service répond.
+          if ([401, 403, 429].includes(response.status)) {
+            summary.stopped = errorCode;
+            break;
+          }
+          retryable = response.status >= 500;
         }
       } catch {
         errorCode = 'resend_unreachable';
