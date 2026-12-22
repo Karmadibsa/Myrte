@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dayConditionsSchema } from './day-conditions';
+import { dayMomentSchema } from './day-moments';
 import { feelingScaleSchema, isDoneResult, sessionResultSchema } from './session';
 
 const durationMinutes = z.number().int().min(1).max(10080);
@@ -13,6 +14,9 @@ const commonPlan = {
   plannedDurationMinutes: durationMinutes.nullable().optional(),
   plannedDistanceMeters: distanceMeters.nullable().optional(),
   intentionNote: z.string().max(500).nullable().optional(),
+  /** Repère de la journée, seulement pour une séance datée sans heure. */
+  plannedMoment: dayMomentSchema.nullable().optional(),
+  planBDescription: z.string().max(200).nullable().optional(),
 };
 
 export const createPlannedSessionSchema = z.discriminatedUnion('planningPrecision', [

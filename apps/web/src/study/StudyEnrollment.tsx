@@ -202,12 +202,12 @@ export function StudyEnrollment({
             </>
           ) : null}
           <p className="prose">
-            Dans l’étude, un code remplace votre nom et votre e-mail, y compris dans les fichiers
-            que le chercheur télécharge. Vous pouvez arrêter à tout moment depuis cette page, et
-            votre compte reste ouvert. Vous choisissez alors de supprimer vos réponses ou de les
-            laisser à l’étude sous un code, sans vos phrases libres ; sans choix de votre part,
-            elles sont supprimées au bout de 30 jours. Destinataires, durées de conservation et
-            droits : <Link to="/confidentialite">politique de confidentialité</Link>.
+            Un code remplace votre nom et votre e-mail, même dans les fichiers exportés. Vous pouvez
+            arrêter à tout moment ici, et votre compte reste ouvert. Vous choisissez alors de
+            supprimer vos réponses ou de les laisser à l’étude sous un code, sans vos phrases libres
+            ; sans choix de votre part, elles sont supprimées au bout de 30 jours. Destinataires,
+            durées de conservation et droits :{' '}
+            <Link to="/confidentialite">politique de confidentialité</Link>.
           </p>
           <label className="ak-consent">
             <input

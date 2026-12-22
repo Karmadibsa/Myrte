@@ -39,6 +39,8 @@ export function confirmedSessionEdit(
     saved.planned_week_start === expectedWeek &&
     saved.planned_duration_minutes === (input.plannedDurationMinutes ?? null) &&
     saved.planned_distance_meters === (input.plannedDistanceMeters ?? null) &&
-    saved.intention_note === (input.intentionNote?.trim() || null)
+    saved.intention_note === (input.intentionNote?.trim() || null) &&
+    (input.planBDescription === undefined || saved.plan_b_description === input.planBDescription) &&
+    (input.plannedMoment === undefined || saved.planned_moment === input.plannedMoment)
   );
 }

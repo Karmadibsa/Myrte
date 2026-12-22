@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CreatePlannedSessionInput } from '@myrte/domain';
+import { dayMomentSchema, type CreatePlannedSessionInput } from '@myrte/domain';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const time = z.union([z.literal(''), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)]);
@@ -15,6 +15,9 @@ export const plannedFormDraftSchema = z.object({
   duration: positiveInput,
   distance: positiveInput,
   intentionNote: z.string().max(500),
+  // Absents des brouillons enregistrés avant l'ajout du Plan B préparé.
+  plannedMoment: z.union([z.literal(''), dayMomentSchema]).optional(),
+  planB: z.string().max(200).optional(),
   // Persisted before a potentially successful network RPC, to prevent a
   // reload from silently repeating the same uncertain creation.
   potentiallySent: z.boolean().optional(),
@@ -29,12 +32,18 @@ export function plannedDraftToCreateInput(draft: PlannedFormDraft): CreatePlanne
     plannedDurationMinutes: draft.duration === '' ? undefined : Number(draft.duration),
     plannedDistanceMeters: draft.distance === '' ? undefined : Number(draft.distance),
     intentionNote: draft.intentionNote || undefined,
+    ...(draft.planB?.trim() ? { planBDescription: draft.planB.trim() } : {}),
   };
   switch (draft.precision) {
     case 'week':
       return { ...common, planningPrecision: 'week', plannedWeekStart: draft.weekStart };
     case 'date':
-      return { ...common, planningPrecision: 'date', plannedDate: draft.plannedDate };
+      return {
+        ...common,
+        ...(draft.plannedMoment ? { plannedMoment: draft.plannedMoment } : {}),
+        planningPrecision: 'date',
+        plannedDate: draft.plannedDate,
+      };
     case 'datetime':
       return {
         ...common,

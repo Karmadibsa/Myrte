@@ -361,6 +361,7 @@ function addSession(world: World, entry: Entry, index: number): void {
     planning_precision: spontaneous ? null : 'datetime',
     planned_date: spontaneous ? null : date,
     planned_time: spontaneous ? null : `${time}:00`,
+    planned_moment: null,
     planned_week_start: null,
     planned_duration_minutes: spontaneous ? null : entry.minutes,
     planned_distance_meters: spontaneous || !entry.km ? null : entry.km * 1000,
@@ -684,6 +685,9 @@ function emptyWorld(persona: DemoPersona, userId: string): World {
     moves: [],
     reviews: [],
     goals: [],
+    routine: [],
+    routine_weeks: [],
+    week_choices: [],
     trends: [],
     people: [],
     blocked: [],
@@ -717,6 +721,33 @@ function emptyWorld(persona: DemoPersona, userId: string): World {
     body: { consent: null, entries: [] },
     study: { participant: null, completed: [], deferred: [], due: null },
   };
+}
+
+/** Les créneaux de l'histoire. Les semaines jusqu'à la prochaine ont déjà leurs séances. */
+function seedRoutine(world: World, profile: Profile): void {
+  const sports = systemActivities();
+  world.routine = weekDays(profile.normal).map((day, index) => {
+    const slot = profile.slots[index % profile.slots.length]!;
+    const activity = sports.find((row) => row.canonical_key === slot.sport)!;
+    return {
+      id: demoId(20, index + 1),
+      activity_type_id: activity.id,
+      activity_label: activity.label,
+      weekday: day + 1,
+      moment: null,
+      fixed_time: slot.time ?? null,
+      planned_duration_minutes: slot.minutes,
+      planned_distance_meters: slot.km ? slot.km * 1000 : null,
+      company: slot.company ?? null,
+      plan_b_description: slot.planB ?? null,
+    };
+  });
+  world.routine_weeks = world.routine.map((slot) => ({
+    slot_id: slot.id,
+    week_start: addDays(monday(today()), 7),
+    session_id: null,
+    session_updated_at: null,
+  }));
 }
 
 export function seedWorld(persona: DemoPersona): World {
@@ -759,6 +790,7 @@ export function seedWorld(persona: DemoPersona): World {
   }));
   entriesFor(profile).forEach((entry, index) => addSession(world, entry, index));
   world.goals = seedGoals(profile.goals);
+  seedRoutine(world, profile);
   world.people = seedPeople(persona, profile.close);
   seedFeed(world, profile.close, persona);
   seedOutings(world, persona);
