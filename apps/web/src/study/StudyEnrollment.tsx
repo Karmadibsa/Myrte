@@ -111,6 +111,10 @@ export function StudyEnrollment({
         Le nombre de vos relations, encouragements et appels « Coup de mou », et votre participation
         à des sorties ou à des défis, jamais l’identité de vos proches.
       </li>
+      <li>
+        Les noms des étiquettes et des sports que vous créez. Le chercheur ne lit un nom que si au
+        moins trois participants ont créé le même ; les autres sont seulement comptés.
+      </li>
       <li>Le jour de votre dernière visite, pour repérer une pause de 14 jours.</li>
     </ul>
   );
