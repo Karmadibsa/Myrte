@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { settle } from './settle';
 
 const password = process.env.MYRTE_E2E_PASSWORD;
 const email = 'ptest02@myrte.local';
@@ -68,5 +69,59 @@ test.describe('semaine-type', () => {
     await page.goto('/semaine');
     await page.getByRole('button', { name: 'Semaine suivante' }).click();
     await expect(page.getByText('Aucune séance prévue ou réalisée cette semaine.')).toBeVisible();
+  });
+
+  test('propose de garder un peu plus dans la semaine-type après « J’ai fait plus »', async ({
+    page,
+  }) => {
+    test.slow(); // Un délai d’annulation de cinq secondes.
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill('ptest05@myrte.local');
+    await page.getByLabel('Mot de passe').fill(password!);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).not.toHaveURL(/\/connexion$/);
+
+    await page.goto('/semaine');
+    await page.getByRole('link', { name: /semaine-type/i }).click();
+    await page.getByRole('button', { name: 'Course', exact: true }).click();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await page
+      .getByRole('button', { name: /^(Course|Ajouter un créneau)$/ })
+      .first()
+      .click();
+    await page.getByLabel('Activité').selectOption({ label: 'Course' });
+    await page.getByRole('button', { name: 'Mercredi' }).click();
+    await page.getByRole('button', { name: 'Après le travail' }).click();
+    await page.getByText('Durée, distance, type, avec qui (facultatif)').click();
+    await page.getByLabel(/^Durée/).fill('33');
+    await page.getByRole('button', { name: 'Enregistrer ce créneau' }).click();
+    await expect(page.getByRole('button', { name: /Course Mercredi.*33 min/ })).toBeVisible();
+
+    await page.goto('/semaine');
+    await page.getByRole('button', { name: 'Semaine suivante' }).click();
+    await page
+      .getByRole('link', { name: /Course Après le travail/ })
+      .first()
+      .click();
+    await page.getByLabel(/J’ai fait plus/).check();
+    await page.getByLabel('Durée réelle (min)').fill('48');
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Passer à 48 min les prochaines semaines ?' }),
+    ).toBeVisible();
+    await settle(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole('button', { name: 'Mettre à jour' }).click();
+    await expect(page.getByText('Semaine-type mise à jour : 48 min.')).toBeVisible();
+
+    await page.goto('/semaine');
+    await page.getByRole('link', { name: 'Ma semaine-type' }).click();
+    await page.getByRole('button', { name: /Course Mercredi.*48 min/ }).click();
+    const removed = page.waitForResponse((response) =>
+      response.url().includes('delete_my_routine_slot'),
+    );
+    await page.getByRole('button', { name: 'Retirer ce créneau' }).click();
+    await page.mouse.move(0, 0);
+    expect((await removed).ok()).toBe(true);
   });
 });

@@ -53,6 +53,7 @@ import { CompanyPills } from '../session/CompanyPills';
 import { replacementOf, replacementPatch } from '../session/replace-planned';
 import { SessionHelpLinks } from '../session/SessionHelpLinks';
 import { todayInZone } from '../trends/weekly-bars';
+import { KeepMore } from '../routine/KeepMore';
 import { MeasuresAfterResult } from '../session/MeasuresAfterResult';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
@@ -1162,6 +1163,18 @@ function AccountSessionPage() {
           />
         ) : null}
         {measuresAdded ? <p role="status">Vos réponses sont ajoutées à la séance.</p> : null}
+        {saved && session.origin === 'planned' && detail.result_status === 'completed_plus' ? (
+          <KeepMore
+            done={{
+              activityTypeId: session.activity_type_id,
+              plannedDate: detail.planned_date,
+              plannedMinutes: detail.planned_duration_minutes,
+              plannedMeters: detail.planned_distance_meters,
+              actualMinutes: detail.actual_duration_minutes,
+              actualMeters: detail.actual_distance_meters,
+            }}
+          />
+        ) : null}
         {error ? <p role="alert">{error}</p> : null}
         {hasCompletedSessionDraft ? (
           <div>
