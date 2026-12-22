@@ -73,14 +73,6 @@ function buildMarkdownSummary(items) {
 export function myrteLocalFeedbackPlugin() {
   return {
     name: 'myrte-local-feedback',
-    /* Bouton « Un retour » flottant (serveur de développement seulement, jamais en production). */
-    transformIndexHtml: {
-      order: 'post',
-      handler(html, ctx) {
-        if (!ctx.server) return html;
-        return html.replace('</body>', '<script src="/quick-feedback.js" defer></script></body>');
-      },
-    },
     configureServer(server) {
       /* Sessions de test (missions) : un fichier JSON par session, réécrit à chaque envoi. */
       const TESTS_DIR = path.join(FEEDBACK_DIR, 'tests');

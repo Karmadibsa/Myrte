@@ -6,20 +6,15 @@ import { VitePWA } from 'vite-plugin-pwa';
 const source = (file: string) => fileURLToPath(new URL(`./src/${file}`, import.meta.url));
 
 /* Démo (`--mode demo`) : les mêmes écrans, avec un faux client de données à la place de Supabase.
-   Le remplacement (client de données, retour des testeurs) se fait ici, à la construction : l'application publiée ne contient ni les
+   Le remplacement se fait ici, à la construction : l'application publiée ne contient ni les
    données fictives ni le moindre test « suis-je une démo ? ». Voir src/demo/. */
 const demoPlugin: Plugin = {
   name: 'myrte-demo',
   enforce: 'pre',
   async resolveId(id, importer, options) {
-    const swaps: Array<[string, string, string]> = [
-      ['/supabase', 'lib/supabase.ts', 'demo/supabase.ts'],
-      ['/test-feedback', 'feedback/test-feedback.tsx', 'feedback/test-feedback.demo.tsx'],
-    ];
-    const swap = swaps.find(([suffix]) => id.endsWith(suffix));
-    if (!swap) return null;
+    if (!id.endsWith('/supabase')) return null;
     const found = await this.resolve(id, importer, { ...options, skipSelf: true });
-    return found?.id === source(swap[1]) ? source(swap[2]) : found;
+    return found?.id === source('lib/supabase.ts') ? source('demo/supabase.ts') : found;
   },
   transformIndexHtml: {
     order: 'pre',

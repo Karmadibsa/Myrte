@@ -6,6 +6,7 @@
   if (window.__myrteQuickFeedback) return;
   window.__myrteQuickFeedback = true;
 
+  var isLocal = ['localhost', '127.0.0.1', '[::1]'].indexOf(location.hostname) !== -1;
   var ROOT_ID = 'myrte-qf-root';
   var state = { picking: false, target: null, shot: '', sentCount: 0, hover: null };
 
@@ -182,15 +183,15 @@
       70,
     );
     var zone = sectionName(inter);
-    var r = inter.getBoundingClientRect();
+    var r = pageRect(inter);
     return {
       element_kind: kind,
       element_label: label,
       zone: zone,
       selector: cssPath(inter),
       rect: {
-        x: Math.round(r.x),
-        y: Math.round(r.y),
+        x: Math.round(r.left),
+        y: Math.round(r.top),
         w: Math.round(r.width),
         h: Math.round(r.height),
       },
@@ -321,8 +322,12 @@
   /* ---------- Panneau ---------- */
   function openPanel() {
     renderWhere();
-    note.textContent = state.shot ? 'Capture jointe.' : '';
+    note.textContent = state.shot
+      ? 'Capture jointe.'
+      : 'Ne mettez aucune donnée personnelle dans le message.';
     shotBtn.textContent = state.shot ? 'Retirer la capture' : 'Joindre une capture';
+    /* En ligne, le formulaire Netlify ne reçoit pas d'image : pas de capture proposée. */
+    shotBtn.style.display = isLocal ? '' : 'none';
     panel.classList.add('open');
     text.focus();
   }
@@ -411,6 +416,38 @@
       });
   });
 
+  /* En ligne : le formulaire Netlify « myrte-feedback » (voir public/__forms.html), champs existants. */
+  function netlifyBody(rec) {
+    var el0 = rec.element;
+    var fields = {
+      'form-name': 'myrte-feedback',
+      'bot-field': '',
+      feedback_type: 'retour',
+      title: rec.title,
+      description: rec.message,
+      details: '',
+      severity: '',
+      tester_name: '',
+      target_screen: rec.page_zone + ' · ' + rec.page_url + ' · ' + rec.page_screen,
+      target_type: el0 ? el0.element_kind : '',
+      target_label: el0 ? (el0.zone ? el0.zone + ' → ' : '') + el0.element_label : '',
+      target_selector: el0 ? el0.selector : '',
+      target_rect: el0 ? JSON.stringify(el0.rect) : '',
+      click_point: '',
+      screenshot_included: 'Non',
+      viewport_mode: rec.viewport,
+      theme: rec.theme,
+      persona: '',
+      diagnostics_summary: '',
+      app_version: 'maquette · retour rapide',
+    };
+    return Object.keys(fields)
+      .map(function (k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(fields[k]);
+      })
+      .join('&');
+  }
+
   send.addEventListener('click', function () {
     var msg = text.value.trim();
     if (!msg) {
@@ -439,11 +476,18 @@
         p.zone + ' → ' + p.screen + (t ? ' → ' + (t.element_label || t.element_kind) : ''),
     };
     if (state.shot) record.screenshot_data_url = state.shot;
-    fetch('/__local-feedback', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: 'quick', record: record }),
-    })
+    var request = isLocal
+      ? fetch('/__local-feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: 'quick', record: record }),
+        })
+      : fetch('/__forms.html', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: netlifyBody(record),
+        });
+    request
       .then(function (r) {
         if (!r.ok) throw new Error('http ' + r.status);
         state.sentCount += 1;
@@ -453,6 +497,7 @@
           /* stockage indisponible */
         }
         paintFab();
+        window.dispatchEvent(new CustomEvent('myrte:quick-feedback-sent', { detail: { id: id } }));
         text.value = '';
         state.target = null;
         state.shot = '';
@@ -462,7 +507,7 @@
         );
       })
       .catch(function () {
-        note.textContent = 'Envoi impossible : le site est-il lancé en local (LANCER-TOUT) ?';
+        note.textContent = 'Envoi impossible : vérifiez la connexion, puis réessayez.';
       })
       .then(function () {
         send.disabled = false;

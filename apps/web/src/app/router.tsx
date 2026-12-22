@@ -11,7 +11,6 @@ import { RequireAuth } from '../auth/RequireAuth';
 import { RequireOnboardingComplete, RequireOnboardingPending } from '../auth/OnboardingGate';
 import { SignInPage } from '../pages/SignInPage';
 import { BODY_METRICS_ENABLED } from '../body-metrics/enabled';
-import { TestFeedback } from '../feedback/test-feedback';
 import { PwaUpdatePrompt } from '../offline/PwaUpdatePrompt';
 import { StudyOfferFirst } from '../study/StudyOfferFirst';
 import { StudyGate } from '../study/StudyGate';
@@ -57,7 +56,6 @@ function Shell() {
             {user ? null : <span>Myrte</span>}
           </Link>
           {focused || arriving ? null : <AppNavigation />}
-          <TestFeedback />
         </header>
         <main id="main-content" className="web-main" tabIndex={-1}>
           <PwaUpdatePrompt />
