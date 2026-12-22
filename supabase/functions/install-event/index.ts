@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
+import { serverKey } from '../_shared/server-key.ts';
 
 // Compteurs agrégés de l'installation sur téléphone (migration 0135). Appelée par le navigateur
 // avec la clé publique ; la fonction utilise le rôle de service pour appeler la RPC, car `anon`
@@ -6,7 +7,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
 // Corps JSON : { event: 'gate_shown' | 'installed' }. Aucun identifiant, rien n'est journalisé.
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const serviceRoleKey = serverKey();
 const allowedOrigins = (
   Deno.env.get('INSTALL_EVENT_ALLOWED_ORIGINS') ??
   Deno.env.get('WAITLIST_ALLOWED_ORIGINS') ??
@@ -24,7 +25,7 @@ function corsHeaders(origin: string | null) {
   const allowed = origin && allowedOrigins.includes(origin) ? origin : (allowedOrigins[0] ?? '');
   return {
     'access-control-allow-origin': allowed,
-    'access-control-allow-headers': 'authorization, apikey, content-type',
+    'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
     'access-control-allow-methods': 'POST, OPTIONS',
     vary: 'origin',
   };

@@ -1,6 +1,7 @@
 import { ChevronLeftIcon, LoadingState } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link } from '../app/Link';
 import {
   deletePlannedSession,
   getReasonCatalog,

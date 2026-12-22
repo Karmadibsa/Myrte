@@ -1,4 +1,5 @@
 /** Séances, bilans, tendances et objectifs. */
+import { isDoneResult } from '@myrte/domain';
 import type { GoalRow } from '@myrte/database';
 import { reasonCatalog } from './catalog';
 import { addDays, isoWeekday, monday, nowIso, parisDay, parisInstant, today } from './dates';
@@ -296,24 +297,31 @@ export const sessionHandlers: Record<string, Handler> = {
       planned_total: planned.length,
       spontaneous_total: scoped.length - planned.length,
       as_planned: count((row) => row.result_status === 'completed_as_planned'),
+      plus: count((row) => row.result_status === 'completed_plus' && !row.used_plan_b),
       plan_b: count(
         (row) =>
           row.used_plan_b &&
           row.result_status !== 'completed_as_planned' &&
-          row.result_status !== 'cancelled',
+          row.result_status !== 'cancelled' &&
+          row.result_status !== 'rest_decision',
       ),
       adapted: count((row) => row.result_status === 'completed_adapted' && !row.used_plan_b),
       rescheduled: count(
         (row) => row.result_status === null && !row.used_plan_b && rescheduled(row),
       ),
       pending: count((row) => row.result_status === null && !row.used_plan_b && !rescheduled(row)),
+      rest: count((row) => row.result_status === 'rest_decision'),
       cancelled: count((row) => row.result_status === 'cancelled'),
       saved_counterfactual: scoped.filter((row) => row.counterfactual_saved).length,
     };
     return {
       ...summary,
       completed_total:
-        summary.as_planned + summary.plan_b + summary.adapted + summary.spontaneous_total,
+        summary.as_planned +
+        summary.plus +
+        summary.plan_b +
+        summary.adapted +
+        summary.spontaneous_total,
     };
   },
 
@@ -418,7 +426,7 @@ export const sessionHandlers: Record<string, Handler> = {
     if (known) return known;
     const row = pending(world, args);
     const status = text(args.p_result_status) as NonNullable<SessionRow['result_status']>;
-    const cancelled = status === 'cancelled';
+    const cancelled = !isDoneResult(status);
     const primary = numberOrNull(args.p_primary_reason_id);
     row.result_status = status;
     row.actual_started_at = cancelled ? null : textOrNull(args.p_actual_started_at);

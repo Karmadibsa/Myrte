@@ -19,7 +19,7 @@
   font-family: var(--f-body);
   color: var(--ink);
   background: transparent;
-  transition: background-color 160ms var(--ease);
+  transition: background-color var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv .k-opt:active {
   background: var(--dim);
@@ -81,8 +81,8 @@
   border: 2px solid var(--line);
   color: var(--on-now);
   transition:
-    background-color 160ms var(--ease),
-    border-color 160ms var(--ease);
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    border-color var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv .k-opt[aria-pressed='true'] .k-opt-dot {
   background: var(--now);
@@ -149,7 +149,7 @@
     0 1px 3px var(--line),
     0 0 0 1px var(--dim);
   transform: translateX(calc(var(--k-i) * 100%));
-  transition: transform 200ms var(--ease);
+  transition: transform var(--m-dur-base) var(--m-ease-out);
 }
 .mv .k-seg-opt {
   position: relative;
@@ -162,7 +162,7 @@
   color: var(--soft);
   border-radius: 8px;
   min-height: 44px;
-  transition: opacity 160ms var(--ease);
+  transition: opacity var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv .k-seg--s .k-seg-opt {
   font-size: 13px;

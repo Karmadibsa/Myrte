@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { openDraftTools } from './draft-tools';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -6,12 +7,6 @@ const sessionId = '11111111-1111-4111-8111-111111111111';
 const activityId = '22222222-2222-4222-8222-222222222222';
 
 /** « Mon brouillon » est replié : ses boutons n'apparaissent qu'une fois ouvert. */
-async function openDraftTools(page: Page) {
-  const tools = page.locator('details.ak-draft');
-  if (!(await tools.evaluate((node) => (node as HTMLDetailsElement).open)))
-    await tools.locator('summary').click();
-}
-
 test.describe('cross-tab draft version safety', () => {
   test.skip(!email || !password, 'Only local synthetic accounts are supported');
 

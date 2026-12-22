@@ -107,7 +107,7 @@ export function BilanPage() {
         </p>
       ) : null}
       {data && data.length > 0 && !(narrow && view === 'flow') ? (
-        <div className="ak-bilan-pair">
+        <div className="ak-bilan-pair" key={narrow ? view : 'pair'}>
           {shows('weeks') ? <WeeklyBars bars={buildWeeklyBars(data, today)} /> : null}
           {shows('company') ? (
             <CompanyCompare comparison={buildCompanyComparison(data, 28, today)} />

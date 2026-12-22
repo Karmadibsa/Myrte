@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 
 export function LegalNoticePage() {
   return (

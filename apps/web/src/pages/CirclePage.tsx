@@ -1,7 +1,8 @@
 import { LoadingState, useUndo } from '@myrte/ui';
 import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { Link } from '../app/Link';
 import {
   acceptFriendInvite,
   createFriendInvite,
@@ -65,6 +66,7 @@ type PlannedSocialSession = {
 };
 const RESULT_LABEL: Record<string, string> = {
   completed_as_planned: 'réalisée comme prévu',
+  completed_plus: 'réalisée, et plus que prévu',
   completed_adapted: 'réalisée avec adaptation',
   completed_spontaneous: 'spontanée',
   cancelled: 'annulée',

@@ -67,9 +67,9 @@
   font-weight: 650;
   cursor: pointer;
   transition:
-    background-color 160ms,
-    color 160ms,
-    border-color 160ms;
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    color var(--m-dur-fast) var(--m-ease-standard),
+    border-color var(--m-dur-fast) var(--m-ease-standard);
 }
 
 .web-bug-btn:hover {
@@ -99,8 +99,8 @@
   text-decoration: none;
   font-weight: 700;
   transition:
-    color 160ms,
-    background-color 160ms;
+    color var(--m-dur-fast) var(--m-ease-standard),
+    background-color var(--m-dur-fast) var(--m-ease-standard);
 }
 
 .web-nav a:hover {
@@ -229,6 +229,11 @@
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
 
+  /* Le pied de page dégage déjà la barre du bas : pas de vide en double au-dessus de lui. */
+  .web-shell:has(.web-nav) .web-main:has(+ .web-foot) {
+    padding-bottom: 16px;
+  }
+
   /* Clavier ouvert : la barre se retire sans déplacer le contenu. */
   .web-shell:has(
       .web-main
@@ -314,8 +319,8 @@
   font-size: 0.9375rem;
   font-weight: 650;
   transition:
-    background-color 160ms,
-    color 160ms;
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    color var(--m-dur-fast) var(--m-ease-standard);
 }
 
 .web-subnav a:hover {
@@ -599,7 +604,7 @@
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(45deg) translateY(-2px);
-  transition: transform 160ms ease;
+  transition: transform var(--m-dur-fast) var(--m-ease-standard);
 }
 .more-details[open] > summary::after {
   transform: rotate(-135deg) translateY(-2px);

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { localDatabaseReady } from './settle';
+import { openDraftTools } from './draft-tools';
 
 const email = process.env.MYRTE_E2E_EMAIL;
 const password = process.env.MYRTE_E2E_PASSWORD;
@@ -17,6 +18,7 @@ test.describe('resumable spontaneous activity', () => {
     await page.goto('/seances/spontanee');
     await expect(page.getByRole('combobox', { name: /^Activité/ })).toBeEnabled();
     await page.getByLabel('Durée réelle (min)').fill('27');
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toBeVisible();
 
@@ -54,6 +56,7 @@ test.describe('resumable spontaneous activity', () => {
     await page.getByLabel('Distance réelle (m)').fill('6400');
     await page.getByLabel('Ressenti après la séance (-5 à +5)').fill('3');
     // Force a durable save before an immediate page reload.
+    await openDraftTools(page);
     await page.getByRole('button', { name: 'Enregistrer le brouillon maintenant' }).click();
     await expect(page.getByText('Brouillon d’activité enregistré sur cet appareil.')).toBeVisible();
 

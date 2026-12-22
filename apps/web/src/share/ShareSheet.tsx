@@ -230,7 +230,7 @@ export function ShareSheet({
             />
           </label>
           <p className="muted small">
-            Ni ressenti, ni lieu, ni nom d’ami sur l’image. Les séances annulées n’y sont pas.
+            Ni ressenti, ni lieu, ni nom d’ami sur l’image. Seules les séances faites y sont.
           </p>
           <button type="button" className="link" disabled={busy} onClick={() => void postToFeed()}>
             Publier dans le fil de mes amis

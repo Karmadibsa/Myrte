@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
+import { Link } from '../app/Link';
 import { signOut } from '@myrte/database';
 import { LogOutIcon } from '@myrte/ui';
 import { useAuth } from '../auth/AuthProvider';
