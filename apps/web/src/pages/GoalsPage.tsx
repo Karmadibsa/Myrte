@@ -1,5 +1,7 @@
 import { GoalCurve } from '../goals/GoalCurve';
-import { useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { lazy, Suspense, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
+import { Tabs, tabPanel } from '../app/Tabs';
 import {
   CheckIcon,
   Collapse,
@@ -34,6 +36,59 @@ import {
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { usePrivateRead } from '../lib/usePrivateRead';
+
+const RoutinePanel = lazy(() =>
+  import('../routine/RoutinePanel').then((module) => ({ default: module.RoutinePanel })),
+);
+
+type Panel = 'goals' | 'week';
+const PANELS = [
+  { id: 'goals', label: 'Objectifs' },
+  { id: 'week', label: 'Semaine-type' },
+] as const;
+
+/** Onglet « Objectifs et routine » du cahier des charges (§9.4) : un volet à la fois. */
+export function GoalsPage() {
+  const [params, setParams] = useSearchParams();
+  const panel: Panel = params.get('volet') === 'semaine' ? 'week' : 'goals';
+  // Pendant une saisie, le titre et les volets s'effacent : une seule chose à l'écran.
+  const [focused, setFocused] = useState(false);
+  return (
+    <section className="ak-page ak-goals" aria-labelledby="goals-title">
+      <header className="ak-head" hidden={focused}>
+        <h1 id="goals-title" className="h1">
+          {panel === 'week' ? 'Ma semaine-type' : 'Objectifs'}
+        </h1>
+        <p className="lead">
+          {panel === 'week'
+            ? 'Vos séances habituelles, et leur Plan B.'
+            : 'Des repères pour vous. Aucun autre utilisateur ne les voit.'}
+        </p>
+      </header>
+      <div hidden={focused}>
+        <Tabs
+          name="goals"
+          label="Objectifs et semaine-type"
+          items={PANELS}
+          value={panel}
+          onChange={(next) =>
+            setParams(next === 'week' ? { volet: 'semaine' } : {}, { replace: true })
+          }
+        />
+      </div>
+      <div {...tabPanel<Panel>('goals', 'goals', panel)}>
+        <GoalList onEditing={setFocused} />
+      </div>
+      <div {...tabPanel<Panel>('goals', 'week', panel)}>
+        {panel === 'week' ? (
+          <Suspense fallback={<LoadingState label="Chargement de votre semaine-type…" />}>
+            <RoutinePanel onEditing={setFocused} />
+          </Suspense>
+        ) : null}
+      </div>
+    </section>
+  );
+}
 
 async function loadGoals(): Promise<GoalRow[]> {
   const result = await getMyGoals(supabase);
@@ -510,12 +565,16 @@ function GoalForm({
   );
 }
 
-export function GoalsPage() {
+function GoalList({ onEditing }: { onEditing: (editing: boolean) => void }) {
   const { data, error, phase, retry } = usePrivateRead(loadGoals, goalError);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAddingState] = useState(false);
+  const setAdding = (next: boolean) => {
+    setAddingState(next);
+    onEditing(next);
+  };
   const [hiddenIds, setHiddenIds] = useState<readonly string[]>([]);
   const undo = useUndo();
   const lock = useRef(false);
@@ -571,13 +630,7 @@ export function GoalsPage() {
   const showForm = formOpen || (adding && !data);
 
   return (
-    <section className="ak-page ak-goals" aria-labelledby="goals-title">
-      <header className="ak-head" hidden={adding && showForm}>
-        <h1 id="goals-title" className="h1">
-          Objectifs
-        </h1>
-        <p className="lead">Des repères pour vous. Aucun autre utilisateur ne les voit.</p>
-      </header>
+    <>
       {status ? <p role="status">{status}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
       {phase === 'loading' && !data && !adding ? (
@@ -642,6 +695,6 @@ export function GoalsPage() {
           </ul>
         </details>
       ) : null}
-    </section>
+    </>
   );
 }

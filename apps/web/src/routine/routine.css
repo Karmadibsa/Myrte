@@ -1,0 +1,88 @@
+/* Semaine-type et semaine adaptée. */
+.ak-slot-group {
+  display: grid;
+  gap: 8px;
+}
+
+.ak-slot-group > p {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* Sept jours sur une ligne, même à 320 px. */
+#main-content .ak-slot-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#main-content .ak-slot-days > .ak-pill {
+  width: 100%;
+  padding: 0;
+}
+
+/* Le contour marque le choix : pas la place pour une coche sur sept jours. */
+#main-content .ak-slot-days > .ak-pill::before {
+  content: none;
+}
+
+#main-content .ak-slot-days > .ak-pill[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--now);
+}
+
+#main-content .ak-slot-days > .ak-slot-free {
+  grid-column: 1 / -1;
+}
+
+.ak-row .ak-slot-planb {
+  color: var(--now-line);
+}
+
+.ak-adjust {
+  display: grid;
+  gap: 16px;
+}
+
+/* Le tiroir vit hors de la page : les pastilles y reprennent leur dessin. */
+.ak-adjust .ak-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ak-adjust .ak-pill {
+  min-width: 48px;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ak-adjust .ak-pill[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--now-wash);
+  color: var(--now-line);
+  box-shadow: inset 0 0 0 2px var(--now);
+}
+
+.ak-week-adjust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.ak-week-adjust:empty {
+  display: none;
+}
+
+.ak-week-adjust > .ak-tag {
+  flex: 0 0 auto;
+  margin: 0;
+}
