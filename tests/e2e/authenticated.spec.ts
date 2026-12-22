@@ -80,8 +80,8 @@ test.describe('authenticated product shell', () => {
       .getByRole('link', { name: 'Ma semaine' })
       .click();
     await expect(page).toHaveURL(/\/semaine$/);
-    // Attendre l'écran d'arrivée : l'adresse change avant lui, et l'onglet doit y rester annoncé.
-    await expect(page.getByRole('heading', { name: 'Ma semaine', exact: true })).toBeVisible();
+    // Écran affiché : sans cette attente, l'attribut pouvait se lire sur l'accueil encore visible.
+    await expect(page.getByRole('heading', { name: 'Semaine', exact: true })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Aujourd’hui' })).toHaveAttribute(
       'aria-current',
       'page',

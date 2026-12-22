@@ -144,7 +144,8 @@ export function AppNavigation() {
             const active = current?.id === id;
             return (
               <li key={id}>
-                {/* Link et non NavLink : NavLink retire aria-current sur les sous-pages (« Ma semaine »). */}
+                {/* Link et non NavLink : NavLink retire aria-current dès que l'adresse n'est pas la sienne
+                    (« Aujourd'hui » sur /semaine), alors que l'onglet reste celui de la rubrique. */}
                 <Link
                   to={to}
                   viewTransition

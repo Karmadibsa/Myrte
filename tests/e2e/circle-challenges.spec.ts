@@ -44,6 +44,22 @@ test.describe('défis et sorties du Cercle', () => {
     await expect(pressed).toHaveText('Sortie sociale');
   });
 
+  test('le créateur choisit son équipe, sans choix d’avance', async ({ page }) => {
+    await page.getByRole('radio', { name: 'Défis' }).click();
+    await page.getByRole('button', { name: 'Lancer un défi' }).click();
+    await page.getByRole('combobox', { name: /^Format/ }).selectOption('team_vs_team');
+    await page.getByLabel('Titre').fill(`E2E équipes ${Date.now()}`);
+    await page.getByLabel('Mon contrat (km)').fill('20');
+    await page.getByRole('button', { name: 'Lancer le défi' }).click();
+
+    const teams = page.getByRole('group', { name: 'Quelle est votre équipe ?' });
+    await expect(teams).toBeVisible();
+    await expect(page.getByText(/en moyenne/)).toHaveCount(0);
+    await teams.getByRole('button', { name: 'Équipe 2' }).click();
+    await expect(teams).toHaveCount(0);
+    await expect(page.getByText('Équipe 2 : 0 % en moyenne')).toBeVisible();
+  });
+
   test('proposer une sortie prend tout l’écran puis revient à la liste', async ({ page }) => {
     const title = `E2E sortie ${Date.now()}`;
     await page.getByRole('radio', { name: 'Sorties' }).click();
