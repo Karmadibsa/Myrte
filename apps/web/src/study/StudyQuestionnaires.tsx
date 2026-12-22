@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { deferMyQuestionnaire } from '@myrte/database';
 import { supabase } from '../lib/supabase';
 import { usePrivateRead } from '../lib/usePrivateRead';

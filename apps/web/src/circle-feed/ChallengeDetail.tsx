@@ -54,7 +54,7 @@ const CONTRACT_LABEL = {
 export function Bar({ pct, label }: { pct: number; label: string }) {
   return (
     <div className="cf-bar" role="img" aria-label={`${label} : ${pct} %`}>
-      <span style={{ width: `${Math.min(100, pct)}%` }} />
+      <span style={{ transform: `scaleX(${Math.min(100, pct) / 100})` }} />
     </div>
   );
 }

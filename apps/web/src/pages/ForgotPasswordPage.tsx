@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ActionButton, FormGroup, InlineNotice, TextFieldRow } from '@myrte/ui';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { emailSchema } from '@myrte/domain';
 import { requestPasswordReset } from '@myrte/database';
 import { supabase } from '../lib/supabase';

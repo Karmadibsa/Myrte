@@ -1,7 +1,8 @@
 import { LoadingState, useUndo } from '@myrte/ui';
 import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { Link } from '../app/Link';
 import {
   acceptFriendInvite,
   createFriendInvite,

@@ -1,6 +1,7 @@
 import { ChevronLeftIcon, LoadingState, ScaleSlider } from '@myrte/ui';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
+import { Link } from '../app/Link';
 import {
   createSpontaneousSession,
   findOwnSessionReceipt,

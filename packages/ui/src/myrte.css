@@ -398,8 +398,8 @@
   text-decoration: none;
   transition:
     transform var(--d-fast) ease-out,
-    background-color 0.2s,
-    box-shadow 0.2s;
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    box-shadow var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv .btn:active {
   transform: scale(0.96);
@@ -489,8 +489,8 @@
   color: var(--ink);
   box-shadow: inset 0 0 0 1.5px transparent;
   transition:
-    background-color 0.2s,
-    box-shadow 0.2s,
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    box-shadow var(--m-dur-fast) var(--m-ease-standard),
     transform var(--d-fast) ease-out;
 }
 .mv .chip:active {
@@ -622,7 +622,7 @@
   color: var(--soft);
   font-size: 0.9375rem;
   padding: 0 8px;
-  transition: color 0.25s;
+  transition: color var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv .seg button[aria-selected='true'] {
   color: var(--ink);
@@ -652,8 +652,8 @@
   padding: 10px 14px;
   font-size: 1rem;
   transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
+    border-color var(--m-dur-fast) var(--m-ease-standard),
+    box-shadow var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv textarea.input {
   min-height: 96px;
@@ -725,7 +725,7 @@
   border-radius: 14px;
   background: var(--line);
   flex: none;
-  transition: background-color 0.25s;
+  transition: background-color var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv .switch .knob::after {
   content: '';
@@ -737,7 +737,7 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px #0004;
-  transition: transform 0.3s var(--spring);
+  transition: transform var(--m-dur-base) var(--m-spring-snappy);
 }
 .mv .switch[aria-checked='true'] .knob {
   background: var(--now);
@@ -765,8 +765,8 @@
   font: 800 1.0625rem/1 var(--f-sport);
   font-variant-numeric: tabular-nums;
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color var(--m-dur-fast) var(--m-ease-standard),
+    color var(--m-dur-fast) var(--m-ease-standard);
 }
 .mv .scale button[aria-checked='true'] {
   background: var(--now);
@@ -1131,7 +1131,7 @@
   display: none;
 }
 .mv details.more > summary .ic {
-  transition: transform 0.3s var(--ease);
+  transition: transform var(--m-dur-base) var(--m-ease-out);
 }
 .mv details.more[open] > summary .ic {
   transform: rotate(180deg);

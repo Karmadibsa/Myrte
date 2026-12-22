@@ -9,7 +9,8 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { HomePlanBCard } from '../home/HomePlanBCard';
 import { formatDayLabel, formatPlanned, formatPlannedWeek } from '../lib/format-planned';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
+import { Link } from '../app/Link';
 
 /** Retour vers l'écran d'origine (Aujourd'hui, Ma semaine, Historique), sinon l'Historique. */
 function originOf(state: unknown): { to: string; label: string } {

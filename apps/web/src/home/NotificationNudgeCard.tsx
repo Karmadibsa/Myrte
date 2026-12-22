@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link } from '../app/Link';
 import { installPlatform, readInstallEnv } from '../app/install-gate';
 import { pushSupportState } from '../notifications/push';
 import { nudgeToShow, readLastDismissed, writeDismissed } from '../notifications/nudge';
