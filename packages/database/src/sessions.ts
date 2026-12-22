@@ -12,7 +12,7 @@ export async function createPlannedSession(
   client: SupabaseClient,
   input: CreatePlannedSessionInput,
 ) {
-  return client.rpc('create_planned_session', {
+  const plan = {
     p_activity_type_id: input.activityTypeId,
     p_planning_precision: input.planningPrecision,
     p_planned_date: input.plannedDate ?? null,
@@ -22,7 +22,15 @@ export async function createPlannedSession(
     p_planned_distance_meters: input.plannedDistanceMeters ?? null,
     p_intention_note: input.intentionNote ?? null,
     p_client_request_id: input.clientRequestId ?? null,
-  });
+  };
+  // Un Plan B ou un repère de la journée : même création, complétée dans la même transaction.
+  if (input.planBDescription || input.plannedMoment)
+    return client.rpc('create_prepared_session', {
+      ...plan,
+      p_planned_moment: input.plannedMoment ?? null,
+      p_plan_b_description: input.planBDescription ?? null,
+    });
+  return client.rpc('create_planned_session', plan);
 }
 
 export async function createSpontaneousSession(
@@ -54,7 +62,7 @@ export async function updatePlannedSession(
   client: SupabaseClient,
   input: UpdatePlannedSessionInput,
 ) {
-  return client.rpc('update_planned_session', {
+  const plan = {
     p_session_id: input.sessionId,
     p_expected_updated_at: input.expectedUpdatedAt,
     p_activity_type_id: input.activityTypeId,
@@ -68,7 +76,15 @@ export async function updatePlannedSession(
     p_primary_reason_id: input.primaryReasonId ?? null,
     p_secondary_reason_ids: input.secondaryReasonIds,
     p_reason_free_text: input.reasonFreeText ?? null,
-  });
+  };
+  // Absents : le Plan B et le repère de la séance restent comme ils sont.
+  if (input.planBDescription !== undefined || input.plannedMoment !== undefined)
+    return client.rpc('update_prepared_session', {
+      ...plan,
+      p_planned_moment: input.plannedMoment ?? null,
+      p_plan_b_description: input.planBDescription ?? null,
+    });
+  return client.rpc('update_planned_session', plan);
 }
 
 export async function deletePlannedSession(

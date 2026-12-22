@@ -9,6 +9,12 @@ insert into public.social_reaction_catalog(key,label_fr,sort_order) values
   ('boost_first_minutes','Lance juste les 5 premières minutes !',120),
   ('boost_with_you','Je suis avec toi. Tu peux aussi adapter la séance si tu en as besoin.',130);
 
+-- Créneau de Semaine-Type ajouté par « Je participe » (voir la fin de cette migration).
+alter table public.outing_participants
+  add column slot_id uuid references public.routine_slots(id) on delete set null;
+create index outing_participants_slot_idx on public.outing_participants(slot_id)
+  where slot_id is not null;
+
 -- Lecture seule. `p_since` vient de l'appareil : le serveur n'enregistre pas quand la personne
 -- a ouvert le Cercle. Le partage de chaque ami est respecté séance par séance.
 create function public.get_home_circle(p_since timestamptz default null)
@@ -107,6 +113,18 @@ as $$
         and r.created_at>me.since
         and private.can_view_post(r.user_id,p.id)
     ),
+    -- Sortie annulée par son organisateur, encore dans ma Semaine-Type : à moi de décider.
+    'cancelled_outings', coalesce((
+      select jsonb_agg(
+        jsonb_build_object(
+          'id',o.id,'title',o.title,'weekday',o.weekday,
+          'start_time',to_char(o.start_time,'HH24:MI')
+        ) order by o.cancelled_at desc
+      )
+      from public.outing_participants op
+      join public.outings o on o.id=op.outing_id
+      where op.user_id=me.user_id and op.slot_id is not null and o.cancelled_at is not null
+    ),'[]'::jsonb),
     'requests', (
       select count(*) from public.friendships f
       where f.addressee_user_id=me.user_id and f.status='pending'
@@ -611,6 +629,164 @@ begin
   );
   if v_new = v_old then
     raise exception 'export_my_data : point d''insertion introuvable';
+  end if;
+  execute v_new;
+end;
+$patch$;
+
+-- ---------------------------------------------------------------------------
+-- « Je participe » ajoute la sortie à la Semaine-Type (CDC V2, section 5.3). Une sortie revient
+-- chaque semaine au même jour et à la même heure : c'est un créneau à heure fixe. Les règles de
+-- 0143 s'appliquent, donc une semaine commencée ne change pas.
+-- ---------------------------------------------------------------------------
+-- Vrai si la sortie est dans la semaine de la personne. « Avec qui ? » reste vide : c'est à elle
+-- de le dire.
+create function private.plan_outing(p_user uuid, p_outing uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog
+as $$
+declare
+  v_outing public.outings;
+  v_slot uuid := gen_random_uuid();
+begin
+  select * into v_outing from public.outings o where o.id = p_outing;
+  perform pg_advisory_xact_lock(hashtextextended('routine:' || p_user::text, 0));
+  -- Déjà prévu, par cette sortie ou par la personne elle-même : rien en double.
+  if exists(
+    select 1 from public.routine_slots r
+    where r.user_id = p_user and r.activity_type_id = v_outing.activity_type_id
+      and r.weekday = v_outing.weekday and r.fixed_time = v_outing.start_time
+  ) then
+    return true;
+  end if;
+  -- Semaine-Type pleine, ou activité créée par l'organisateur pour lui seul.
+  if (select count(*) from public.routine_slots r where r.user_id = p_user) >= 14
+     or not exists(
+       select 1 from public.activity_types a
+       where a.id = v_outing.activity_type_id and a.hidden_at is null
+         and (a.is_system or a.owner_user_id = p_user)
+     ) then
+    return false;
+  end if;
+  perform public.save_my_routine_slot(
+    v_slot, v_outing.activity_type_id, v_outing.weekday, null, v_outing.start_time,
+    v_outing.duration_minutes, nullif(round(v_outing.distance_km * 1000)::integer, 0), null, null
+  );
+  update public.outing_participants op set slot_id = v_slot
+  where op.outing_id = p_outing and op.user_id = p_user;
+  return true;
+end;
+$$;
+revoke all on function private.plan_outing(uuid,uuid) from public, anon, authenticated;
+
+-- Retire le créneau, sauf si la personne l'a changé depuis : il est alors devenu le sien.
+create function private.unplan_outing(p_user uuid, p_outing uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog
+as $$
+declare
+  v_slot uuid;
+begin
+  select r.id into v_slot
+  from public.outing_participants op
+  join public.outings o on o.id = op.outing_id
+  join public.routine_slots r on r.id = op.slot_id
+  where op.outing_id = p_outing and op.user_id = p_user and r.user_id = p_user
+    and r.activity_type_id = o.activity_type_id
+    and r.weekday = o.weekday and r.fixed_time = o.start_time;
+  if v_slot is not null then
+    perform public.delete_my_routine_slot(v_slot);
+  end if;
+end;
+$$;
+revoke all on function private.unplan_outing(uuid,uuid) from public, anon, authenticated;
+
+create or replace function public.join_outing(p_outing_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_authenticated' using errcode = '28000'; end if;
+  if not private.can_view_outing(v_uid, p_outing_id)
+     or exists(select 1 from public.outings where id = p_outing_id and cancelled_at is not null) then
+    raise exception 'outing_not_found' using errcode = 'P0002';
+  end if;
+  insert into public.outing_participants(outing_id, user_id) values (p_outing_id, v_uid)
+  on conflict do nothing;
+  return private.plan_outing(v_uid, p_outing_id);
+end;
+$$;
+revoke all on function public.join_outing(uuid) from public, anon, authenticated;
+grant execute on function public.join_outing(uuid) to authenticated;
+
+-- p_keep_slot : ne plus participer, mais garder le créneau dans sa semaine.
+drop function public.leave_outing(uuid);
+create function public.leave_outing(p_outing_id uuid, p_keep_slot boolean default false)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_authenticated' using errcode = '28000'; end if;
+  if not coalesce(p_keep_slot, false) then
+    perform private.unplan_outing(v_uid, p_outing_id);
+  end if;
+  delete from public.outing_participants where outing_id = p_outing_id and user_id = v_uid;
+  return found;
+end;
+$$;
+revoke all on function public.leave_outing(uuid,boolean) from public, anon, authenticated;
+grant execute on function public.leave_outing(uuid,boolean) to authenticated;
+
+-- L'organisateur annule : le créneau quitte sa semaine. Celle des participants n'est pas changée
+-- à leur place, l'accueil le leur propose.
+create or replace function public.cancel_outing(p_outing_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_authenticated' using errcode = '28000'; end if;
+  update public.outings set cancelled_at = coalesce(cancelled_at, now())
+  where id = p_outing_id and organizer_user_id = v_uid;
+  if not found then raise exception 'outing_not_found' using errcode = 'P0002'; end if;
+  perform private.unplan_outing(v_uid, p_outing_id);
+  update public.outing_participants set slot_id = null
+  where outing_id = p_outing_id and user_id = v_uid;
+  return true;
+end;
+$$;
+revoke all on function public.cancel_outing(uuid) from public, anon, authenticated;
+grant execute on function public.cancel_outing(uuid) to authenticated;
+
+do $patch$
+declare
+  v_old text := pg_get_functiondef(
+    'public.create_outing(text,text,smallint,time,uuid,smallint,numeric,boolean)'::regprocedure);
+  v_new text;
+begin
+  v_new := replace(
+    v_old,
+    'insert into public.outing_participants(outing_id, user_id) values (v_id, v_uid);',
+    'insert into public.outing_participants(outing_id, user_id) values (v_id, v_uid);
+  perform private.plan_outing(v_uid, v_id);'
+  );
+  if v_new = v_old then
+    raise exception 'create_outing : point d''insertion introuvable';
   end if;
   execute v_new;
 end;

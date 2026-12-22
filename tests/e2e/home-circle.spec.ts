@@ -14,6 +14,7 @@ const circle = {
   support: [{ id: '90000000-0000-4000-8000-000000000001', name: 'Prisca M.' }],
   words: [{ name: 'Prisca M.', label: 'Bravo' }],
   active: [{ user_id: 'x', name: 'Prisca M.', activity_label: 'Course' }],
+  cancelled_outings: [{ id: 'o', title: 'Footing du midi', weekday: 3, start_time: '18:30' }],
   new_comments: 2,
   new_reactions: 0,
   requests: 0,
@@ -35,10 +36,16 @@ test.describe('le Cercle sur l’accueil', () => {
       answers.push(route.request().postDataJSON());
       await route.fulfill({ json: {} });
     });
+    await page.route('**/rpc/leave_outing', (route) => route.fulfill({ json: true }));
     await login(page, 'ptest04@myrte.local');
 
     await expect(page.getByRole('heading', { name: 'Prisca M. a un coup de mou' })).toBeVisible();
     await expect(page.getByText('Prisca M. : « Bravo »')).toBeVisible();
+    // Une sortie annulée par son organisateur : le créneau ne part que si on le demande.
+    const left = page.waitForRequest('**/rpc/leave_outing');
+    await page.getByRole('button', { name: 'Garder', exact: true }).click();
+    expect((await left).postDataJSON()).toEqual({ p_outing_id: 'o', p_keep_slot: true });
+    await expect(page.getByRole('heading', { name: /est annulée$/ })).toHaveCount(0);
     await expect(page.getByText('Prisca M. a bougé aujourd’hui · Course')).toBeVisible();
     await expect(page.getByRole('link', { name: '2 nouveaux commentaires' })).toBeVisible();
     await page.getByRole('button', { name: /^Je suis avec toi/ }).click();

@@ -55,6 +55,8 @@ export interface HomeCircle {
   words: { name: string; label: string }[];
   /** Amis proches qui ont bougé aujourd'hui, selon ce qu'ils partagent. */
   active: { user_id: string; name: string; activity_label: string | null }[];
+  /** Sorties annulées par leur organisateur, encore dans ma semaine-type. */
+  cancelled_outings: { id: string; title: string; weekday: number; start_time: string }[];
   new_comments: number;
   new_reactions: number;
   requests: number;

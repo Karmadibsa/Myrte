@@ -1,7 +1,14 @@
-import { getHomeCircle, respondSupportRequest, type HomeCircle } from '@myrte/database';
+import {
+  getHomeCircle,
+  leaveOuting,
+  respondSupportRequest,
+  type HomeCircle,
+} from '@myrte/database';
 import { ChevronRightIcon, StarIcon, ZapIcon } from '@myrte/ui';
 import { useState } from 'react';
 import { Link } from '../app/Link';
+import { weekdayLabel } from '../circle-feed/helpers';
+import { hourLabel } from '../lib/format-planned';
 import { socialErrorMessage } from '../lib/social-errors';
 import { supabase } from '../lib/supabase';
 import { lastCircleVisit } from './circle-visit';
@@ -34,6 +41,7 @@ export function HomeCircleCard({ circle: data }: { circle: HomeCircle }) {
   const [error, setError] = useState<string | null>(null);
 
   const call = data.support.find((request) => !answered.includes(request.id));
+  const cancelled = data.cancelled_outings.find((outing) => !answered.includes(outing.id));
   const active = activeSentence(data.active);
   const news = newsSentence(data);
 
@@ -48,8 +56,49 @@ export function HomeCircleCard({ circle: data }: { circle: HomeCircle }) {
     setStatus(`Message envoyé à ${name}`);
   }
 
+  async function settle(id: string, keepSlot: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await leaveOuting(supabase, id, keepSlot);
+    setBusy(false);
+    if (err) return setError(socialErrorMessage(err));
+    setAnswered((ids) => [...ids, id]);
+    setStatus(keepSlot ? 'Le créneau reste dans votre semaine.' : 'Créneau retiré.');
+  }
+
   return (
     <>
+      {cancelled ? (
+        <section className="ak-card" aria-labelledby="cancelled-outing-title">
+          <h2 id="cancelled-outing-title" className="h3">
+            « {cancelled.title} » est annulée
+          </h2>
+          <p>
+            Votre semaine-type garde le créneau du {weekdayLabel(cancelled.weekday).toLowerCase()} à{' '}
+            {hourLabel(cancelled.start_time)}.
+          </p>
+          <div className="ak-after-actions">
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy}
+              onClick={() => void settle(cancelled.id, false)}
+            >
+              Retirer
+            </button>
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy}
+              onClick={() => void settle(cancelled.id, true)}
+            >
+              Garder
+            </button>
+          </div>
+          {error && !call ? <p role="alert">{error}</p> : null}
+        </section>
+      ) : null}
       {call ? (
         <section className="ak-card ak-sos" aria-labelledby="sos-title">
           <h2 id="sos-title" className="h3">

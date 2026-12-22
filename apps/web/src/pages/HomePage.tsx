@@ -13,6 +13,7 @@ import { NotificationNudgeCard } from '../home/NotificationNudgeCard';
 import { HomeCircleCard, loadHomeCircle } from '../home/HomeCircleCard';
 import { HomeWeekStrip } from '../home/HomeWeekStrip';
 import { getHomeSummary } from '@myrte/database';
+import { dayMomentLabel } from '@myrte/domain';
 import { supabase } from '../lib/supabase';
 import { publicErrorMessage } from '../lib/user-errors';
 import { useAuth } from '../auth/AuthProvider';
@@ -42,7 +43,11 @@ const STUDY_ACTION_LABEL: Record<string, string> = {
 type Planned = HomeSummary['planned_next'][number];
 
 function whenLabel(session: Planned, today: string): string {
-  if (session.planned_date) return formatPlanned(session.planned_date, session.planned_time, today);
+  if (session.planned_date) {
+    const moment = dayMomentLabel(session.planned_moment).toLowerCase();
+    const when = formatPlanned(session.planned_date, session.planned_time, today);
+    return moment ? `${when}, ${moment}` : when;
+  }
   return session.planned_week_start ? formatPlannedWeek(session.planned_week_start) : 'Jour libre';
 }
 
@@ -68,7 +73,12 @@ function NextSession({ session, today }: { session: Planned; today: string }) {
       <div className="ak-hero" data-today={isToday}>
         <p className="kick">
           {isToday
-            ? `Aujourd’hui${session.planned_time ? ` · ${hourLabel(session.planned_time)}` : ''}`
+            ? [
+                'Aujourd’hui',
+                hourLabel(session.planned_time) || dayMomentLabel(session.planned_moment),
+              ]
+                .filter(Boolean)
+                .join(' · ')
             : `Prochaine séance · ${whenLabel(session, today)}`}
         </p>
         <h2 id="next-title" className="poster">

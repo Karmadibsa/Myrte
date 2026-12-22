@@ -156,4 +156,50 @@ test.describe('fil du Cercle', () => {
     await expect(page.getByLabel('Ville').first()).toHaveValue('Lunéville');
     await expect(page.getByLabel('Rayon')).toHaveValue('100');
   });
+
+  test('« Je participe » ajoute la sortie à la semaine-type, puis la retire', async ({ page }) => {
+    await login(page, authorEmail);
+    let joined = false;
+    await page.route('**/rpc/search_outings', (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: 'o',
+            title: 'Footing du midi',
+            commune_id: '54395',
+            commune_name: 'Nancy',
+            distance_km: 0,
+            weekday: 3,
+            start_time: '18:30',
+            activity_key: 'running',
+            activity_label: 'Course',
+            duration_minutes: 45,
+            route_km: 7,
+            is_public: true,
+            organizer_display: 'Prisca M.',
+            is_mine: false,
+            participants_count: 1,
+            joined,
+          },
+        ],
+      }),
+    );
+    await page.route('**/rpc/join_outing', (route) => {
+      joined = true;
+      return route.fulfill({ json: true });
+    });
+    await page.route('**/rpc/leave_outing', (route) => {
+      joined = false;
+      return route.fulfill({ json: true });
+    });
+    await page.goto('/cercle/fil');
+    await page.getByRole('radio', { name: 'Sorties' }).click();
+    const join = page.getByRole('button', { name: 'Je participe : Footing du midi' });
+    await join.click();
+    await expect(page.getByText(/est dans votre semaine-type, chaque mercredi à/)).toBeVisible();
+    await expect(join).toHaveAttribute('aria-pressed', 'true');
+    await join.click();
+    await expect(page.getByText('Vous ne participez plus à « Footing du midi ».')).toBeVisible();
+    await expect(join).toHaveAttribute('aria-pressed', 'false');
+  });
 });

@@ -1,5 +1,5 @@
 begin;
-select plan(54);
+select plan(72);
 
 insert into auth.users(id,email) values
  ('11111111-1111-4111-8111-111111110150','hc_a@example.com'),
@@ -154,6 +154,40 @@ insert into public.user_blocks(blocker_user_id,blocked_user_id) values ('7111111
 set local role authenticated;
 select is((select count(*)::int from public.find_people('eloise')), 0, 'someone who blocked A is not found');
 select throws_ok($q$select public.request_friendship_found('71111111-1111-4111-8111-111111110150')$q$, 'P0002', null, 'nor requested, without a hint');
+
+-- « Je participe » ajoute la sortie à la Semaine-Type.
+reset role;
+delete from public.user_blocks;
+create table public.zz_out(k text primary key, v uuid);
+grant all on table public.zz_out to authenticated;
+insert into public.activity_types(owner_user_id,label,is_system) values ('11111111-1111-4111-8111-111111110150','Slackline 150',false);
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
+insert into public.zz_out select 'run', public.create_outing('Footing du midi','54329',3::smallint,'18:30',(select id from public.activity_types where canonical_key='running'),45::smallint,7);
+insert into public.zz_out select 'own', public.create_outing('Slackline','54329',4::smallint,'10:00',(select id from public.activity_types where label='Slackline 150'),30::smallint);
+select is(jsonb_array_length(public.get_my_routine()->'slots'), 2, 'the organizer has both outings in their week');
+set local request.jwt.claim.sub = '21111111-1111-4111-8111-111111110150';
+select is(public.join_outing((select v from public.zz_out where k='run')), true, 'B joins and the week follows');
+select is(public.get_my_routine()->'slots'->0->>'fixed_time', '18:30', 'at the time of the outing');
+select is(public.get_my_routine()->'slots'->0->>'planned_distance_meters', '7000', 'with its distance');
+select is(public.get_my_routine()->'slots'->0->>'company', null, 'and nobody answers « Avec qui ? » for B');
+select is(public.join_outing((select v from public.zz_out where k='run')), true, 'joining twice is harmless');
+select is(jsonb_array_length(public.get_my_routine()->'slots'), 1, 'and adds nothing');
+select is(public.join_outing((select v from public.zz_out where k='own')), false, 'an activity private to the organizer cannot enter the week');
+select is(public.leave_outing((select v from public.zz_out where k='run')), true, 'B leaves');
+select is(jsonb_array_length(public.get_my_routine()->'slots'), 0, 'the week follows again');
+reset role;
+select is((select count(*)::int from public.sessions s where s.user_id='21111111-1111-4111-8111-111111110150' and s.origin='planned'), 0, 'no session is left behind');
+set local role authenticated;
+select lives_ok($q$select public.join_outing((select v from public.zz_out where k='run'))$q$, 'B joins again');
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111110150';
+select is(public.cancel_outing((select v from public.zz_out where k='run')), true, 'the organizer cancels');
+select is(jsonb_array_length(public.get_my_routine()->'slots'), 1, 'it leaves the organizer''s week');
+set local request.jwt.claim.sub = '21111111-1111-4111-8111-111111110150';
+select is(jsonb_array_length(public.get_my_routine()->'slots'), 1, 'B''s week is not changed for them');
+select is(public.get_home_circle()->'cancelled_outings'->0->>'title', 'Footing du midi', 'the home page tells B');
+select is(public.leave_outing((select v from public.zz_out where k='run'), true), true, 'B keeps the slot');
+select is(jsonb_array_length(public.get_my_routine()->'slots') || ' ' || jsonb_array_length(public.get_home_circle()->'cancelled_outings'), '1 0', 'the slot stays and the message goes');
 
 select * from finish();
 rollback;

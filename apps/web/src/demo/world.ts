@@ -1,5 +1,5 @@
 import type { SessionResult } from '@myrte/domain';
-import type { CommentMode, GoalRow, PostVisibility } from '@myrte/database';
+import type { CommentMode, GoalRow, PostVisibility, RoutineSlot } from '@myrte/database';
 import type { ActivityType } from './catalog';
 import { today } from './dates';
 
@@ -15,6 +15,7 @@ export type SessionRow = {
   planning_precision: 'datetime' | 'date' | 'week' | null;
   planned_date: string | null;
   planned_time: string | null;
+  planned_moment: string | null;
   planned_week_start: string | null;
   planned_duration_minutes: number | null;
   planned_distance_meters: number | null;
@@ -94,6 +95,7 @@ export type Outing = {
   is_public: boolean;
   organizer: string;
   others: number;
+  slot_id?: string | null;
   joined: boolean;
   cancelled: boolean;
 };
@@ -192,6 +194,15 @@ export type World = {
     updated_at: string;
   }>;
   goals: GoalRow[];
+  routine: RoutineSlot[];
+  /** Semaines déjà remplies : une séance retirée n'est pas refaite. */
+  routine_weeks: Array<{
+    slot_id: string;
+    week_start: string;
+    session_id: string | null;
+    session_updated_at: string | null;
+  }>;
+  week_choices: Array<{ week_start: string; paused: boolean; target_count: number | null }>;
   trends: Trend[];
   people: Person[];
   blocked: Array<{ blocked_user_id: string; display_name: string; blocked_at: string }>;

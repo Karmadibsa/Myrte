@@ -83,6 +83,146 @@ export type Database = {
         };
         Relationships: [];
       };
+      body_metric_entries: {
+        Row: {
+          created_at: string;
+          id: string;
+          metric: string;
+          recorded_on: string;
+          user_id: string;
+          value: number;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          metric: string;
+          recorded_on: string;
+          user_id: string;
+          value: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          metric?: string;
+          recorded_on?: string;
+          user_id?: string;
+          value?: number;
+        };
+        Relationships: [];
+      };
+      body_metrics_consents: {
+        Row: {
+          granted_at: string;
+          id: string;
+          notice_version: string;
+          user_id: string;
+          withdrawn_at: string | null;
+        };
+        Insert: {
+          granted_at?: string;
+          id?: string;
+          notice_version: string;
+          user_id: string;
+          withdrawn_at?: string | null;
+        };
+        Update: {
+          granted_at?: string;
+          id?: string;
+          notice_version?: string;
+          user_id?: string;
+          withdrawn_at?: string | null;
+        };
+        Relationships: [];
+      };
+      challenge_participants: {
+        Row: {
+          bingo_cells: number[];
+          challenge_id: string;
+          goal_label: string | null;
+          invited_at: string;
+          manual_pct: number;
+          responded_at: string | null;
+          status: string;
+          target_value: number | null;
+          team: number | null;
+          user_id: string;
+        };
+        Insert: {
+          bingo_cells?: number[];
+          challenge_id: string;
+          goal_label?: string | null;
+          invited_at?: string;
+          manual_pct?: number;
+          responded_at?: string | null;
+          status?: string;
+          target_value?: number | null;
+          team?: number | null;
+          user_id: string;
+        };
+        Update: {
+          bingo_cells?: number[];
+          challenge_id?: string;
+          goal_label?: string | null;
+          invited_at?: string;
+          manual_pct?: number;
+          responded_at?: string | null;
+          status?: string;
+          target_value?: number | null;
+          team?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'challenge_participants_challenge_id_fkey';
+            columns: ['challenge_id'];
+            isOneToOne: false;
+            referencedRelation: 'challenges';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      challenges: {
+        Row: {
+          cancelled_at: string | null;
+          created_at: string;
+          creator_user_id: string | null;
+          ends_on: string;
+          format: string;
+          id: string;
+          metric: string;
+          mode: string;
+          starts_on: string;
+          target_sessions: number | null;
+          title: string;
+        };
+        Insert: {
+          cancelled_at?: string | null;
+          created_at?: string;
+          creator_user_id?: string | null;
+          ends_on: string;
+          format: string;
+          id?: string;
+          metric?: string;
+          mode?: string;
+          starts_on: string;
+          target_sessions?: number | null;
+          title: string;
+        };
+        Update: {
+          cancelled_at?: string | null;
+          created_at?: string;
+          creator_user_id?: string | null;
+          ends_on?: string;
+          format?: string;
+          id?: string;
+          metric?: string;
+          mode?: string;
+          starts_on?: string;
+          target_sessions?: number | null;
+          title?: string;
+        };
+        Relationships: [];
+      };
       close_friend_flags: {
         Row: {
           enabled: boolean;
@@ -101,6 +241,77 @@ export type Database = {
           friend_user_id?: string;
           owner_user_id?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      comments: {
+        Row: {
+          author_user_id: string;
+          body: string;
+          created_at: string;
+          edited_at: string | null;
+          hidden_at: string | null;
+          id: string;
+          post_id: string;
+          private_to_post_author: boolean;
+        };
+        Insert: {
+          author_user_id: string;
+          body: string;
+          created_at?: string;
+          edited_at?: string | null;
+          hidden_at?: string | null;
+          id?: string;
+          post_id: string;
+          private_to_post_author?: boolean;
+        };
+        Update: {
+          author_user_id?: string;
+          body?: string;
+          created_at?: string;
+          edited_at?: string | null;
+          hidden_at?: string | null;
+          id?: string;
+          post_id?: string;
+          private_to_post_author?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'comments_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      communes: {
+        Row: {
+          department: string;
+          id: string;
+          lat: number;
+          lon: number;
+          name: string;
+          population: number | null;
+          search_name: string;
+        };
+        Insert: {
+          department: string;
+          id: string;
+          lat: number;
+          lon: number;
+          name: string;
+          population?: number | null;
+          search_name: string;
+        };
+        Update: {
+          department?: string;
+          id?: string;
+          lat?: number;
+          lon?: number;
+          name?: string;
+          population?: number | null;
+          search_name?: string;
         };
         Relationships: [];
       };
@@ -275,6 +486,92 @@ export type Database = {
         };
         Relationships: [];
       };
+      outing_participants: {
+        Row: {
+          joined_at: string;
+          outing_id: string;
+          user_id: string;
+        };
+        Insert: {
+          joined_at?: string;
+          outing_id: string;
+          user_id: string;
+        };
+        Update: {
+          joined_at?: string;
+          outing_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'outing_participants_outing_id_fkey';
+            columns: ['outing_id'];
+            isOneToOne: false;
+            referencedRelation: 'outings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      outings: {
+        Row: {
+          activity_type_id: string;
+          cancelled_at: string | null;
+          commune_id: string;
+          created_at: string;
+          distance_km: number | null;
+          duration_minutes: number;
+          id: string;
+          is_public: boolean;
+          organizer_user_id: string;
+          start_time: string;
+          title: string;
+          weekday: number;
+        };
+        Insert: {
+          activity_type_id: string;
+          cancelled_at?: string | null;
+          commune_id: string;
+          created_at?: string;
+          distance_km?: number | null;
+          duration_minutes: number;
+          id?: string;
+          is_public?: boolean;
+          organizer_user_id: string;
+          start_time: string;
+          title: string;
+          weekday: number;
+        };
+        Update: {
+          activity_type_id?: string;
+          cancelled_at?: string | null;
+          commune_id?: string;
+          created_at?: string;
+          distance_km?: number | null;
+          duration_minutes?: number;
+          id?: string;
+          is_public?: boolean;
+          organizer_user_id?: string;
+          start_time?: string;
+          title?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'outings_activity_type_id_fkey';
+            columns: ['activity_type_id'];
+            isOneToOne: false;
+            referencedRelation: 'activity_types';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'outings_commune_id_fkey';
+            columns: ['commune_id'];
+            isOneToOne: false;
+            referencedRelation: 'communes';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       planning_event_reasons: {
         Row: {
           created_at: string;
@@ -316,6 +613,39 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      posts: {
+        Row: {
+          author_user_id: string;
+          body: string;
+          created_at: string;
+          edited_at: string | null;
+          hidden_at: string | null;
+          id: string;
+          photo_path: string | null;
+          visibility: Database['public']['Enums']['post_visibility'];
+        };
+        Insert: {
+          author_user_id: string;
+          body?: string;
+          created_at?: string;
+          edited_at?: string | null;
+          hidden_at?: string | null;
+          id?: string;
+          photo_path?: string | null;
+          visibility?: Database['public']['Enums']['post_visibility'];
+        };
+        Update: {
+          author_user_id?: string;
+          body?: string;
+          created_at?: string;
+          edited_at?: string | null;
+          hidden_at?: string | null;
+          id?: string;
+          photo_path?: string | null;
+          visibility?: Database['public']['Enums']['post_visibility'];
+        };
+        Relationships: [];
       };
       practice_profile_changes: {
         Row: {
@@ -484,6 +814,89 @@ export type Database = {
           sort_order?: number;
         };
         Relationships: [];
+      };
+      routine_events: {
+        Row: {
+          change_type: string;
+          changed_at: string;
+          changed_fields: string[];
+          id: number;
+          is_initial: boolean;
+          slot_id: string;
+          user_id: string;
+        };
+        Insert: {
+          change_type: string;
+          changed_at?: string;
+          changed_fields?: string[];
+          id?: never;
+          is_initial: boolean;
+          slot_id: string;
+          user_id: string;
+        };
+        Update: {
+          change_type?: string;
+          changed_at?: string;
+          changed_fields?: string[];
+          id?: never;
+          is_initial?: boolean;
+          slot_id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      routine_slots: {
+        Row: {
+          activity_type_id: string;
+          company: Database['public']['Enums']['session_company'] | null;
+          created_at: string;
+          fixed_time: string | null;
+          id: string;
+          moment: string | null;
+          plan_b_description: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          updated_at: string;
+          user_id: string;
+          weekday: number | null;
+        };
+        Insert: {
+          activity_type_id: string;
+          company?: Database['public']['Enums']['session_company'] | null;
+          created_at?: string;
+          fixed_time?: string | null;
+          id?: string;
+          moment?: string | null;
+          plan_b_description?: string | null;
+          planned_distance_meters?: number | null;
+          planned_duration_minutes?: number | null;
+          updated_at?: string;
+          user_id: string;
+          weekday?: number | null;
+        };
+        Update: {
+          activity_type_id?: string;
+          company?: Database['public']['Enums']['session_company'] | null;
+          created_at?: string;
+          fixed_time?: string | null;
+          id?: string;
+          moment?: string | null;
+          plan_b_description?: string | null;
+          planned_distance_meters?: number | null;
+          planned_duration_minutes?: number | null;
+          updated_at?: string;
+          user_id?: string;
+          weekday?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'routine_slots_activity_type_id_fkey';
+            columns: ['activity_type_id'];
+            isOneToOne: false;
+            referencedRelation: 'activity_types';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       session_adaptations: {
         Row: {
@@ -693,6 +1106,7 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
           counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
@@ -705,9 +1119,11 @@ export type Database = {
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
+          planned_moment: string | null;
           planned_time: string | null;
           planned_week_start: string | null;
           planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
           result_client_request_id: string | null;
           result_recorded_at: string | null;
           result_request_fingerprint: string | null;
@@ -723,6 +1139,7 @@ export type Database = {
           actual_duration_minutes?: number | null;
           actual_started_at?: string | null;
           client_request_id?: string | null;
+          company?: Database['public']['Enums']['session_company'] | null;
           counterfactual_answer?: string | null;
           counterfactual_saved?: boolean;
           created_at?: string;
@@ -735,9 +1152,11 @@ export type Database = {
           planned_date?: string | null;
           planned_distance_meters?: number | null;
           planned_duration_minutes?: number | null;
+          planned_moment?: string | null;
           planned_time?: string | null;
           planned_week_start?: string | null;
           planning_precision?: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at?: string | null;
           result_client_request_id?: string | null;
           result_recorded_at?: string | null;
           result_request_fingerprint?: string | null;
@@ -753,6 +1172,7 @@ export type Database = {
           actual_duration_minutes?: number | null;
           actual_started_at?: string | null;
           client_request_id?: string | null;
+          company?: Database['public']['Enums']['session_company'] | null;
           counterfactual_answer?: string | null;
           counterfactual_saved?: boolean;
           created_at?: string;
@@ -765,9 +1185,11 @@ export type Database = {
           planned_date?: string | null;
           planned_distance_meters?: number | null;
           planned_duration_minutes?: number | null;
+          planned_moment?: string | null;
           planned_time?: string | null;
           planned_week_start?: string | null;
           planning_precision?: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at?: string | null;
           result_client_request_id?: string | null;
           result_recorded_at?: string | null;
           result_request_fingerprint?: string | null;
@@ -838,6 +1260,24 @@ export type Database = {
           owner_user_id?: string;
           permission_key?: Database['public']['Enums']['sharing_permission_key'];
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      social_preferences: {
+        Row: {
+          comment_mode: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          comment_mode?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          comment_mode?: string;
+          updated_at?: string;
+          user_id?: string;
         };
         Relationships: [];
       };
@@ -1253,6 +1693,39 @@ export type Database = {
           },
         ];
       };
+      weekly_contracts: {
+        Row: {
+          frozen_at: string;
+          initial_count: number;
+          paused: boolean;
+          revised_count: number;
+          revised_manual: boolean;
+          updated_at: string;
+          user_id: string;
+          week_start: string;
+        };
+        Insert: {
+          frozen_at?: string;
+          initial_count: number;
+          paused?: boolean;
+          revised_count: number;
+          revised_manual?: boolean;
+          updated_at?: string;
+          user_id: string;
+          week_start: string;
+        };
+        Update: {
+          frozen_at?: string;
+          initial_count?: number;
+          paused?: boolean;
+          revised_count?: number;
+          revised_manual?: boolean;
+          updated_at?: string;
+          user_id?: string;
+          week_start?: string;
+        };
+        Relationships: [];
+      };
       weekly_reviews: {
         Row: {
           completed_at: string;
@@ -1325,6 +1798,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      add_my_session_measures: {
+        Args: {
+          p_actual_distance_meters?: number;
+          p_actual_duration_minutes?: number;
+          p_feeling_score?: number;
+          p_session_id: string;
+        };
+        Returns: undefined;
+      };
+      admin_cancel_community_challenge: { Args: { p_challenge_id: string }; Returns: boolean };
+      admin_cancel_friend_request: { Args: { p_request_id: string }; Returns: boolean };
       admin_cohort_overview: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1338,7 +1822,21 @@ export type Database = {
           weekly_reviews_last_7_days_count: number;
         }[];
       };
+      admin_contract_adherence: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_create_community_challenge: {
+        Args: {
+          p_ends_on: string;
+          p_starts_on: string;
+          p_target_sessions: number;
+          p_title: string;
+        };
+        Returns: string;
+      };
       admin_export_research: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_get_account_signup_open: { Args: Record<PropertyKey, never>; Returns: boolean };
+      admin_goal_trajectories: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_group_sankey: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_h1_classification: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_h1_weekly_metrics: {
         Args: { p_week_start: string };
         Returns: {
@@ -1354,6 +1852,7 @@ export type Database = {
           weekly_review_completed: boolean;
         }[];
       };
+      admin_h2_mechanisms: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_h2_metrics: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1367,7 +1866,14 @@ export type Database = {
           support_requests_sent_count: number;
         }[];
       };
+      admin_install_funnel: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_list_community_challenges: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_list_feedback_reports: { Args: { p_limit?: number; p_status?: string }; Returns: Json };
+      admin_list_pending_social: { Args: { p_limit?: number }; Returns: Json };
+      admin_list_social_content: {
+        Args: { p_comments_before?: string; p_limit?: number; p_posts_before?: string };
+        Returns: Json;
+      };
       admin_notification_health: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1383,6 +1889,8 @@ export type Database = {
           stale_processing_count: number;
         }[];
       };
+      admin_notify_waitlist_open: { Args: Record<PropertyKey, never>; Returns: number };
+      admin_participant_followup: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_participant_list: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1411,6 +1919,7 @@ export type Database = {
           withdrawn_at: string;
         }[];
       };
+      admin_platform_activity: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_recent_technical_events: {
         Args: { p_limit?: number };
         Returns: {
@@ -1424,6 +1933,15 @@ export type Database = {
         }[];
       };
       admin_resolve_technical_event: { Args: { p_event_id: string }; Returns: boolean };
+      admin_revoke_invitation: { Args: { p_invitation_id: string }; Returns: boolean };
+      admin_set_account_signup_open: { Args: { p_open: boolean }; Returns: boolean };
+      admin_set_content_hidden: {
+        Args: { p_hidden: boolean; p_id: string; p_kind: string };
+        Returns: boolean;
+      };
+      admin_set_enrollment_open: { Args: { p_open: boolean }; Returns: boolean };
+      admin_set_waitlist_retention: { Args: { p_days: number }; Returns: number };
+      admin_study_funnel: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_study_status: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1447,11 +1965,19 @@ export type Database = {
         Args: { p_report_id: string; p_status: string };
         Returns: Json;
       };
+      admin_waitlist_overview: { Args: { p_limit?: number }; Returns: Json };
       block_user: { Args: { p_target_user_id: string }; Returns: boolean };
+      cancel_challenge: { Args: { p_challenge_id: string }; Returns: boolean };
       cancel_notification_job: {
         Args: { p_claim_token: string; p_error_code: string; p_job_id: string };
         Returns: boolean;
       };
+      cancel_outing: { Args: { p_outing_id: string }; Returns: boolean };
+      choose_my_challenge_team: {
+        Args: { p_challenge_id: string; p_team: number };
+        Returns: boolean;
+      };
+      choose_study_withdrawal_data: { Args: { p_choice: string }; Returns: Json };
       claim_due_notification_jobs: {
         Args: { p_limit?: number };
         Returns: {
@@ -1460,6 +1986,16 @@ export type Database = {
           due_at: string;
           job_id: string;
           user_id: string;
+        }[];
+      };
+      claim_email_outbox: {
+        Args: { p_limit?: number };
+        Returns: {
+          claim_token: string;
+          email_id: string;
+          kind: string;
+          payload: Json;
+          recipient: string;
         }[];
       };
       clear_person_notification_preference: {
@@ -1501,6 +2037,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      complete_email_outbox: {
+        Args: {
+          p_claim_token: string;
+          p_email_id: string;
+          p_error_code?: string;
+          p_retryable?: boolean;
+          p_success: boolean;
+        };
+        Returns: string;
+      };
       complete_notification_job: {
         Args: {
           p_claim_token: string;
@@ -1523,6 +2069,23 @@ export type Database = {
           p_why_text: string;
         };
         Returns: undefined;
+      };
+      create_challenge: {
+        Args: {
+          p_ends_on: string;
+          p_format: string;
+          p_goal_label?: string;
+          p_metric?: string;
+          p_mode?: string;
+          p_starts_on: string;
+          p_target_value?: number;
+          p_title: string;
+        };
+        Returns: string;
+      };
+      create_comment: {
+        Args: { p_body: string; p_post_id: string; p_private_to_post_author?: boolean };
+        Returns: string;
       };
       create_custom_activity: {
         Args: { p_label: string; p_supports_distance?: boolean; p_supports_duration?: boolean };
@@ -1565,6 +2128,19 @@ export type Database = {
         };
         Returns: Json;
       };
+      create_outing: {
+        Args: {
+          p_activity_type_id: string;
+          p_commune_id: string;
+          p_distance_km?: number;
+          p_duration_minutes: number;
+          p_is_public?: boolean;
+          p_start_time: string;
+          p_title: string;
+          p_weekday: number;
+        };
+        Returns: string;
+      };
       create_planned_session: {
         Args: {
           p_activity_type_id: string;
@@ -1584,6 +2160,8 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -1595,9 +2173,73 @@ export type Database = {
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
+          planned_moment: string | null;
           planned_time: string | null;
           planned_week_start: string | null;
           planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          used_plan_b: boolean;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      create_post: {
+        Args: {
+          p_body: string;
+          p_photo_path?: string;
+          p_visibility?: Database['public']['Enums']['post_visibility'];
+        };
+        Returns: string;
+      };
+      create_prepared_session: {
+        Args: {
+          p_activity_type_id: string;
+          p_client_request_id?: string;
+          p_intention_note?: string;
+          p_plan_b_description?: string;
+          p_planned_date?: string;
+          p_planned_distance_meters?: number;
+          p_planned_duration_minutes?: number;
+          p_planned_moment?: string;
+          p_planned_time?: string;
+          p_planned_week_start?: string;
+          p_planning_precision: Database['public']['Enums']['planning_precision'];
+        };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
+          counterfactual_saved: boolean;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_moment: string | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
           result_client_request_id: string | null;
           result_recorded_at: string | null;
           result_request_fingerprint: string | null;
@@ -1627,6 +2269,8 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -1638,9 +2282,11 @@ export type Database = {
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
+          planned_moment: string | null;
           planned_time: string | null;
           planned_week_start: string | null;
           planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
           result_client_request_id: string | null;
           result_recorded_at: string | null;
           result_request_fingerprint: string | null;
@@ -1672,6 +2318,8 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -1683,9 +2331,11 @@ export type Database = {
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
+          planned_moment: string | null;
           planned_time: string | null;
           planned_week_start: string | null;
           planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
           result_client_request_id: string | null;
           result_recorded_at: string | null;
           result_request_fingerprint: string | null;
@@ -1736,13 +2386,18 @@ export type Database = {
         };
       };
       defer_my_questionnaire: { Args: { p_milestone: string }; Returns: Json };
+      delete_comment: { Args: { p_comment_id: string }; Returns: boolean };
       delete_custom_tag: { Args: { p_tag_id: string }; Returns: Json };
+      delete_my_account: { Args: { p_confirmation: string }; Returns: Json };
       delete_my_body_metric: { Args: { p_metric: string; p_recorded_on: string }; Returns: Json };
       delete_my_goal: { Args: { p_goal_id: string }; Returns: Json };
+      delete_my_routine_slot: { Args: { p_id: string }; Returns: undefined };
       delete_planned_session: {
         Args: { p_expected_updated_at: string; p_session_id: string };
         Returns: string;
       };
+      delete_post: { Args: { p_post_id: string }; Returns: string };
+      enqueue_study_milestone_emails: { Args: Record<PropertyKey, never>; Returns: number };
       evaluate_trends:
         | {
             Args: Record<PropertyKey, never>;
@@ -1801,7 +2456,6 @@ export type Database = {
             };
           };
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
-      grant_my_body_metrics_consent: { Args: { p_notice_version?: string }; Returns: Json };
       get_active_friend_invites: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1812,6 +2466,7 @@ export type Database = {
           used_count: number;
         }[];
       };
+      get_challenge: { Args: { p_challenge_id: string }; Returns: Json };
       get_circle_relationships: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1845,6 +2500,7 @@ export type Database = {
           session_id: string;
         }[];
       };
+      get_feed: { Args: { p_before?: string; p_limit?: number }; Returns: Json };
       get_home_summary: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_admin_roles: { Args: Record<PropertyKey, never>; Returns: string[] };
       get_my_blocked_users: {
@@ -1855,9 +2511,9 @@ export type Database = {
           display_name: string;
         }[];
       };
+      get_my_body_metrics: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_custom_tags: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_feedback_reports: { Args: { p_limit?: number }; Returns: Json };
-      get_my_body_metrics: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_goals: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_notification_preferences: {
         Args: Record<PropertyKey, never>;
@@ -1893,6 +2549,7 @@ export type Database = {
           user_agent_summary: string;
         }[];
       };
+      get_my_routine: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_sent_support_requests: {
         Args: { p_limit?: number };
         Returns: {
@@ -1912,6 +2569,7 @@ export type Database = {
           actual_duration_minutes: number;
           adaptation_labels: string[];
           adaptation_other_text: string;
+          company: Database['public']['Enums']['session_company'];
           display_date: string;
           feeling_score: number;
           intention_note: string;
@@ -1928,31 +2586,15 @@ export type Database = {
           result_status: Database['public']['Enums']['session_result_status'];
           secondary_reason_labels: string[];
           session_id: string;
-          company: Database['public']['Enums']['session_company'] | null;
           was_moved: boolean;
         }[];
-      };
-      add_my_session_measures: {
-        Args: {
-          p_session_id: string;
-          p_feeling_score?: number | null;
-          p_actual_duration_minutes?: number | null;
-          p_actual_distance_meters?: number | null;
-        };
-        Returns: undefined;
-      };
-      set_my_session_company: {
-        Args: {
-          p_session_id: string;
-          p_company: Database['public']['Enums']['session_company'];
-        };
-        Returns: undefined;
       };
       get_my_session_flow_summary: { Args: { p_days?: number }; Returns: Json };
       get_my_session_history: {
         Args: { p_limit?: number };
         Returns: {
           activity_label: string;
+          company: Database['public']['Enums']['session_company'];
           display_date: string;
           distance_meters: number;
           duration_minutes: number;
@@ -1962,9 +2604,8 @@ export type Database = {
           result_recorded_at: string;
           result_status: Database['public']['Enums']['session_result_status'];
           session_id: string;
-          was_moved: boolean;
-          company: Database['public']['Enums']['session_company'] | null;
           used_plan_b: boolean;
+          was_moved: boolean;
         }[];
       };
       get_my_session_sharing_overrides: {
@@ -2010,6 +2651,10 @@ export type Database = {
         }[];
       };
       get_my_study_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_my_week_contract: { Args: { p_week_start: string }; Returns: Json };
+      get_my_week_kpis: { Args: { p_week_start: string }; Returns: Json };
+      get_my_withdrawal_status: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_post_comments: { Args: { p_post_id: string }; Returns: Json };
       get_social_planned_sessions: {
         Args: { p_limit?: number };
         Returns: {
@@ -2081,6 +2726,8 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -2092,9 +2739,11 @@ export type Database = {
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
+          planned_moment: string | null;
           planned_time: string | null;
           planned_week_start: string | null;
           planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
           result_client_request_id: string | null;
           result_recorded_at: string | null;
           result_request_fingerprint: string | null;
@@ -2110,7 +2759,15 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      grant_my_body_metrics_consent: { Args: { p_notice_version?: string }; Returns: Json };
       hide_custom_activity: { Args: { p_activity_type_id: string }; Returns: boolean };
+      hook_before_user_created: { Args: { event: Json }; Returns: Json };
+      invite_to_challenge: {
+        Args: { p_challenge_id: string; p_team?: number; p_user_id: string };
+        Returns: boolean;
+      };
+      join_community_challenge: { Args: { p_challenge_id: string }; Returns: boolean };
+      join_outing: { Args: { p_outing_id: string }; Returns: boolean };
       join_study: {
         Args: {
           p_adult_and_informed: boolean;
@@ -2120,10 +2777,34 @@ export type Database = {
         };
         Returns: Json;
       };
+      join_waitlist: {
+        Args: {
+          p_consent: boolean;
+          p_email: string;
+          p_notice_version?: string;
+          p_source?: string;
+          p_study_interest?: boolean;
+        };
+        Returns: Json;
+      };
+      leave_challenge: { Args: { p_challenge_id: string }; Returns: boolean };
+      leave_outing: { Args: { p_outing_id: string; p_keep_slot?: boolean }; Returns: boolean };
+      leave_waitlist: { Args: { p_token: string }; Returns: Json };
+      list_my_challenges: { Args: Record<PropertyKey, never>; Returns: Json };
+      list_orphan_post_photos: {
+        Args: { p_older_than?: string };
+        Returns: {
+          name: string;
+        }[];
+      };
       notification_job_still_deliverable: {
         Args: { p_claim_token: string; p_job_id: string };
         Returns: boolean;
       };
+      purge_unanswered_study_withdrawals: { Args: Record<PropertyKey, never>; Returns: number };
+      purge_waitlist: { Args: Record<PropertyKey, never>; Returns: number };
+      queue_circle_invite_email: { Args: { p_email: string; p_token: string }; Returns: Json };
+      record_install_event: { Args: { p_event: string }; Returns: undefined };
       record_my_body_metric: {
         Args: { p_metric: string; p_recorded_on?: string; p_value: number };
         Returns: Json;
@@ -2157,6 +2838,8 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -2168,9 +2851,11 @@ export type Database = {
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
+          planned_moment: string | null;
           planned_time: string | null;
           planned_week_start: string | null;
           planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
           result_client_request_id: string | null;
           result_recorded_at: string | null;
           result_request_fingerprint: string | null;
@@ -2216,6 +2901,8 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -2227,9 +2914,11 @@ export type Database = {
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
+          planned_moment: string | null;
           planned_time: string | null;
           planned_week_start: string | null;
           planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
           result_client_request_id: string | null;
           result_recorded_at: string | null;
           result_request_fingerprint: string | null;
@@ -2300,6 +2989,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      remove_post_photo: { Args: { p_post_id: string }; Returns: string };
       request_friendship_by_handle: {
         Args: { p_social_handle: string };
         Returns: {
@@ -2335,6 +3025,8 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -2346,9 +3038,11 @@ export type Database = {
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
+          planned_moment: string | null;
           planned_time: string | null;
           planned_week_start: string | null;
           planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
           result_client_request_id: string | null;
           result_recorded_at: string | null;
           result_request_fingerprint: string | null;
@@ -2370,6 +3064,15 @@ export type Database = {
           p_permission_key: Database['public']['Enums']['sharing_permission_key'];
           p_session_id: string;
           p_viewer_user_id: string;
+        };
+        Returns: boolean;
+      };
+      respond_challenge: {
+        Args: {
+          p_accept: boolean;
+          p_challenge_id: string;
+          p_goal_label?: string;
+          p_target_value?: number;
         };
         Returns: boolean;
       };
@@ -2414,10 +3117,26 @@ export type Database = {
       revoke_all_push_subscriptions: { Args: Record<PropertyKey, never>; Returns: number };
       revoke_friend_invite: { Args: { p_invite_id: string }; Returns: boolean };
       revoke_push_subscription: { Args: { p_endpoint: string }; Returns: boolean };
+      save_my_routine_slot: {
+        Args: {
+          p_activity_type_id: string;
+          p_company?: Database['public']['Enums']['session_company'];
+          p_fixed_time?: string;
+          p_id: string;
+          p_moment?: string;
+          p_plan_b_description?: string;
+          p_planned_distance_meters?: number;
+          p_planned_duration_minutes?: number;
+          p_weekday?: number;
+        };
+        Returns: Json;
+      };
       schedule_weekly_review_reminders: {
         Args: { p_as_of?: string; p_weeks_ahead?: number };
         Returns: number;
       };
+      search_communes: { Args: { p_limit?: number; p_query: string }; Returns: Json };
+      search_outings: { Args: { p_commune_id: string; p_radius_km: number }; Returns: Json };
       send_encouragement: {
         Args: { p_reaction_key: string; p_recipient_user_id: string; p_session_id?: string };
         Returns: {
@@ -2465,11 +3184,43 @@ export type Database = {
         Args: { p_activity_type_id: string; p_enabled: boolean; p_sort_order?: number };
         Returns: boolean;
       };
+      set_bingo_cell: {
+        Args: { p_cell: number; p_challenge_id: string; p_done: boolean };
+        Returns: number[];
+      };
+      set_challenge_cap_progress: {
+        Args: { p_challenge_id: string; p_pct: number };
+        Returns: boolean;
+      };
       set_close_friend: {
         Args: { p_enabled: boolean; p_friend_user_id: string };
         Returns: boolean;
       };
+      set_comment_mode: { Args: { p_mode: string }; Returns: string };
       set_my_goal_status: { Args: { p_goal_id: string; p_status: string }; Returns: Json };
+      set_my_session_company: {
+        Args: { p_company: Database['public']['Enums']['session_company']; p_session_id: string };
+        Returns: undefined;
+      };
+      set_my_week_pause: {
+        Args: { p_paused: boolean; p_target_count?: number; p_week_start: string };
+        Returns: {
+          frozen_at: string;
+          initial_count: number;
+          paused: boolean;
+          revised_count: number;
+          revised_manual: boolean;
+          updated_at: string;
+          user_id: string;
+          week_start: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'weekly_contracts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       set_notification_preference: {
         Args: {
           p_category: Database['public']['Enums']['notification_category'];
@@ -2511,6 +3262,11 @@ export type Database = {
           p_viewer_user_id: string;
         };
         Returns: boolean;
+      };
+      set_post_photo: { Args: { p_photo_path: string; p_post_id: string }; Returns: string };
+      set_session_day_conditions: {
+        Args: { p_conditions: string[]; p_session_id: string };
+        Returns: Json;
       };
       set_session_plan_b: {
         Args: { p_plan_b_description: string; p_session_id: string };
@@ -2642,6 +3398,7 @@ export type Database = {
             };
           };
       unblock_user: { Args: { p_target_user_id: string }; Returns: boolean };
+      update_comment: { Args: { p_body: string; p_comment_id: string }; Returns: boolean };
       update_planned_session: {
         Args: {
           p_activity_type_id: string;
@@ -2665,6 +3422,8 @@ export type Database = {
           actual_duration_minutes: number | null;
           actual_started_at: string | null;
           client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
           counterfactual_saved: boolean;
           created_at: string;
           current_planning_state: Database['public']['Enums']['planning_state'];
@@ -2676,9 +3435,77 @@ export type Database = {
           planned_date: string | null;
           planned_distance_meters: number | null;
           planned_duration_minutes: number | null;
+          planned_moment: string | null;
           planned_time: string | null;
           planned_week_start: string | null;
           planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
+          result_client_request_id: string | null;
+          result_recorded_at: string | null;
+          result_request_fingerprint: string | null;
+          result_status: Database['public']['Enums']['session_result_status'] | null;
+          updated_at: string;
+          used_plan_b: boolean;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'sessions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      update_post: {
+        Args: {
+          p_body?: string;
+          p_post_id: string;
+          p_visibility?: Database['public']['Enums']['post_visibility'];
+        };
+        Returns: boolean;
+      };
+      update_prepared_session: {
+        Args: {
+          p_activity_type_id: string;
+          p_expected_updated_at: string;
+          p_intention_note?: string;
+          p_plan_b_description?: string;
+          p_planned_date?: string;
+          p_planned_distance_meters?: number;
+          p_planned_duration_minutes?: number;
+          p_planned_moment?: string;
+          p_planned_time?: string;
+          p_planned_week_start?: string;
+          p_planning_precision: Database['public']['Enums']['planning_precision'];
+          p_primary_reason_id?: number;
+          p_reason_free_text?: string;
+          p_secondary_reason_ids?: number[];
+          p_session_id: string;
+        };
+        Returns: {
+          activity_type_id: string;
+          actual_activity_type_id: string | null;
+          actual_distance_meters: number | null;
+          actual_duration_minutes: number | null;
+          actual_started_at: string | null;
+          client_request_id: string | null;
+          company: Database['public']['Enums']['session_company'] | null;
+          counterfactual_answer: string | null;
+          counterfactual_saved: boolean;
+          created_at: string;
+          current_planning_state: Database['public']['Enums']['planning_state'];
+          day_conditions: string[];
+          id: string;
+          intention_note: string | null;
+          origin: Database['public']['Enums']['session_origin'];
+          plan_b_description: string | null;
+          planned_date: string | null;
+          planned_distance_meters: number | null;
+          planned_duration_minutes: number | null;
+          planned_moment: string | null;
+          planned_time: string | null;
+          planned_week_start: string | null;
+          planning_precision: Database['public']['Enums']['planning_precision'] | null;
+          rescheduled_at: string | null;
           result_client_request_id: string | null;
           result_recorded_at: string | null;
           result_request_fingerprint: string | null;
@@ -2724,7 +3551,11 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      withdraw_my_body_metrics_consent: { Args: Record<PropertyKey, never>; Returns: Json };
+      viewer_can_see_challenge: { Args: { p_challenge_id: string }; Returns: boolean };
+      viewer_can_see_comment: { Args: { p_comment_id: string }; Returns: boolean };
+      viewer_can_see_outing: { Args: { p_outing_id: string }; Returns: boolean };
+      viewer_can_see_photo: { Args: { p_path: string }; Returns: boolean };
+      viewer_can_see_post: { Args: { p_post_id: string }; Returns: boolean };
       withdraw_from_study: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2732,6 +3563,7 @@ export type Database = {
           withdrawn_at: string;
         }[];
       };
+      withdraw_my_body_metrics_consent: { Args: Record<PropertyKey, never>; Returns: Json };
     };
     Enums: {
       adjustment_type:
@@ -2748,17 +3580,18 @@ export type Database = {
         'created' | 'rescheduled' | 'moved_to_unscheduled' | 'scheduled_from_unscheduled';
       planning_precision: 'datetime' | 'date' | 'week';
       planning_state: 'scheduled' | 'to_place' | 'none';
+      post_visibility: 'friends' | 'close_friends' | 'private';
       practice_change_source: 'onboarding' | 'settings' | 'weekly_review' | 'trend_adjustment';
       reason_priority: 'primary' | 'secondary';
       session_company: 'solo' | 'duo' | 'group';
       session_origin: 'planned' | 'spontaneous';
       session_result_status:
         | 'completed_as_planned'
-        | 'completed_plus'
         | 'completed_adapted'
-        | 'rest_decision'
         | 'completed_spontaneous'
-        | 'cancelled';
+        | 'cancelled'
+        | 'completed_plus'
+        | 'rest_decision';
       sharing_audience: 'friend' | 'close_friend';
       sharing_permission_key:
         | 'completed_activity'
@@ -2916,17 +3749,18 @@ export const Constants = {
       ],
       planning_precision: ['datetime', 'date', 'week'],
       planning_state: ['scheduled', 'to_place', 'none'],
+      post_visibility: ['friends', 'close_friends', 'private'],
       practice_change_source: ['onboarding', 'settings', 'weekly_review', 'trend_adjustment'],
       reason_priority: ['primary', 'secondary'],
       session_company: ['solo', 'duo', 'group'],
       session_origin: ['planned', 'spontaneous'],
       session_result_status: [
         'completed_as_planned',
-        'completed_plus',
         'completed_adapted',
-        'rest_decision',
         'completed_spontaneous',
         'cancelled',
+        'completed_plus',
+        'rest_decision',
       ],
       sharing_audience: ['friend', 'close_friend'],
       sharing_permission_key: [

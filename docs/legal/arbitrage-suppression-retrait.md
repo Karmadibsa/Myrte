@@ -1,6 +1,6 @@
 # Arbitrage : suppression du compte, retrait de l'étude, conservation recherche
 
-Issue #8. **Le point A est arrêté par Axel ; le reste reste à valider, puis le tout par le référent ou DPO.** Ce document n'est pas un avis juridique. **État au 21/12/2026 :** les points A, B, C (côté application) et F sont en place (migrations 0111 et 0137) ; le point D (inactivité) n'est pas automatisé. Le tableau ci-dessous décrit la situation d'avant ces migrations. Les durées viennent du CDC V2 (§ RGPD, « Durées de conservation dissociées »).
+Issue #8. **Le point A est arrêté par Axel ; le reste reste à valider, puis le tout par le référent ou DPO.** Ce document n'est pas un avis juridique. **État au 21/12/2026 :** les points A, B, C (côté application) et F sont en place (migrations 0111 et 0137) ; le point D (inactivité) est codé depuis le 22/12/2026 (migration 0142), avec le rappel un mois avant. Le tableau ci-dessous décrit la situation d'avant ces migrations. Les durées viennent du CDC V2 (§ RGPD, « Durées de conservation dissociées »).
 
 ## 1. Deux actions distinctes
 
@@ -36,7 +36,7 @@ Vérification RGPD (à confirmer par le référent ou DPO) :
 
 **C. Délais.** Proposition : effacement immédiat côté application (en un clic, comme l'AIPD l'annonce), puis purge des sauvegardes Supabase à leur rotation (durée à reporter dans la notice), au plus tard un mois après la demande.
 
-**D. Inactivité.** Le CDC prévoit la suppression après 12 mois d'inactivité totale. Il faut décider de l'e-mail d'avertissement préalable (proposé : un rappel sobre un mois avant).
+**D. Inactivité.** Le CDC prévoit la suppression après 12 mois d'inactivité totale. Il faut décider de l'e-mail d'avertissement préalable (proposé : un rappel sobre un mois avant). **Codé ainsi (migration 0142)** : rappel à 11 mois, suppression à 12 mois et au moins 30 jours après le rappel.
 
 **E. Exports et audit.** L'export JSON personnel reste disponible avant suppression, avec un rappel proposé avant la confirmation. Les journaux d'administration gardent l'action « compte supprimé » sans donnée personnelle.
 

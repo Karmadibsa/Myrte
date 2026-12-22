@@ -32,21 +32,21 @@ La colonne « Suite » dit quel chantier prend l'écart. Les numéros sont ceux 
 
 ## Social (CDC §5, §8.3, §8.4 et §10)
 
-| §         | Exigence                                    | État    | Preuve ou manque                                                                                            | Suite             |
-| --------- | ------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- | ----------------- |
-| 5.1       | Amis et relation réciproque                 | Livré   | `CirclePage.tsx`, `friendship-lifecycle.spec.ts`                                                            |                   |
-| 5.1       | Ami proche mutuel                           | Partiel | Le choix est à sens unique                                                                                  | 0148-0149         |
-| 5.2       | Cartes à partager, photos WebP de 100 Ko    | Livré   | `src/share`, `0126`                                                                                         |                   |
-| 5.2, 10.3 | Publications et commentaires en trois modes | Partiel | Création, visibilité et suppression livrées ; pas de réaction, ni de correction d'un texte ou d'une photo   | 0148-0149         |
-| 5.3       | Six formats de défis, plafonds 110 et 115 % | Livré   | `0128`, `0130`, `circle-challenges.spec.ts`                                                                 |                   |
-| 5.3       | Équipes équilibrées                         | Partiel | Aucune proposition d'équilibrage                                                                            | 0148-0149         |
-| 5.3       | Sorties par ville et rayon, sans GPS        | Partiel | Recherche livrée (`0127`, `0131`) ; participer n'ajoute pas la séance à la semaine                          | 0148-0149         |
-| 10.1      | Cycle de vie d'un défi ou d'une sortie      | Partiel | Pas de bouton pour annuler, ni de choix de durée et de départ                                               | 0148-0149         |
-| 8.3       | Recherche par nom, QR code, amis en commun  | Livré   | Recherche et amis en commun limités à ceux qui l'ont accepté (décision du 22/12) ; code QR personnel        | 0150              |
-| 8.3       | Recherche par nom, QR code, amis en commun  | Livré   | Recherche et amis en commun limités à ceux qui l'ont accepté (décision du 22/12) ; code QR personnel        | 0150              |
-| 8.4       | Visibilité par publication                  | Livré   | Trois niveaux dans le fil                                                                                   |                   |
-| 8.4       | Visibilité par séance                       | Partiel | Fonctions en base, aucun réglage sur la séance ; les réglages généraux existent (`PrivacySettingsPage.tsx`) | Interface sociale |
-| 8.4       | Visibilité par objectif                     | Absent  | Les objectifs restent tous privés                                                                           | Objectifs         |
+| §         | Exigence                                    | État    | Preuve ou manque                                                                                                 | Suite             |
+| --------- | ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- | ----------------- |
+| 5.1       | Amis et relation réciproque                 | Livré   | `CirclePage.tsx`, `friendship-lifecycle.spec.ts`                                                                 |                   |
+| 5.1       | Ami proche mutuel                           | Partiel | Le choix est à sens unique                                                                                       | 0148-0149         |
+| 5.2       | Cartes à partager, photos WebP de 100 Ko    | Livré   | `src/share`, `0126`                                                                                              |                   |
+| 5.2, 10.3 | Publications et commentaires en trois modes | Partiel | Création, visibilité et suppression livrées ; pas de réaction, ni de correction d'un texte ou d'une photo        | 0148-0149         |
+| 5.3       | Six formats de défis, plafonds 110 et 115 % | Livré   | `0128`, `0130`, `circle-challenges.spec.ts`                                                                      |                   |
+| 5.3       | Équipes équilibrées                         | Partiel | Aucune proposition d'équilibrage                                                                                 | 0148-0149         |
+| 5.3       | Sorties par ville et rayon, sans GPS        | Livré   | Recherche (`0127`, `0131`) ; « Je participe » ajoute un créneau à la semaine-type, retiré si on quitte la sortie | 0150              |
+| 10.1      | Cycle de vie d'un défi ou d'une sortie      | Partiel | Pas de bouton pour annuler, ni de choix de durée et de départ                                                    | 0148-0149         |
+| 8.3       | Recherche par nom, QR code, amis en commun  | Livré   | Recherche et amis en commun limités à ceux qui l'ont accepté (décision du 22/12) ; code QR personnel             | 0150              |
+| 8.3       | Recherche par nom, QR code, amis en commun  | Livré   | Recherche et amis en commun limités à ceux qui l'ont accepté (décision du 22/12) ; code QR personnel             | 0150              |
+| 8.4       | Visibilité par publication                  | Livré   | Trois niveaux dans le fil                                                                                        |                   |
+| 8.4       | Visibilité par séance                       | Partiel | Fonctions en base, aucun réglage sur la séance ; les réglages généraux existent (`PrivacySettingsPage.tsx`)      | Interface sociale |
+| 8.4       | Visibilité par objectif                     | Absent  | Les objectifs restent tous privés                                                                                | Objectifs         |
 
 ## Étude et questionnaires (CDC §6)
 

@@ -195,12 +195,14 @@ export async function createOuting(
   });
 }
 
+/** Vrai si la sortie est maintenant dans ma semaine-type. */
 export async function joinOuting(client: SupabaseClient, outingId: string) {
   return client.rpc('join_outing', { p_outing_id: outingId });
 }
 
-export async function leaveOuting(client: SupabaseClient, outingId: string) {
-  return client.rpc('leave_outing', { p_outing_id: outingId });
+/** Le créneau quitte aussi ma semaine-type, sauf avec `keepSlot`. */
+export async function leaveOuting(client: SupabaseClient, outingId: string, keepSlot = false) {
+  return client.rpc('leave_outing', { p_outing_id: outingId, p_keep_slot: keepSlot });
 }
 
 export async function cancelOuting(client: SupabaseClient, outingId: string) {

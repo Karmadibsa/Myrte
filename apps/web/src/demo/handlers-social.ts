@@ -13,6 +13,7 @@ import {
   textOrNull,
   type Handler,
 } from './rpc';
+import { planOuting, unplanOuting } from './handlers-routine';
 import type { Challenge, Outing, Participant, Person, Post, World } from './world';
 
 const friend = (world: World, userId: unknown): Person => {
@@ -443,6 +444,7 @@ export const socialHandlers: Record<string, Handler> = {
             ]
           : [];
       }),
+      cancelled_outings: [],
       new_comments: world.comments.filter(
         (row) => mine.has(row.post_id) && row.author !== world.user_id && row.created_at > since,
       ).length,
@@ -679,18 +681,24 @@ export const socialHandlers: Record<string, Handler> = {
       cancelled: false,
     };
     world.outings.push(row);
+    planOuting(world, row);
     return row.id;
   },
   join_outing: (world, args) => {
-    outing(world, args.p_outing_id).joined = true;
-    return true;
+    const row = outing(world, args.p_outing_id);
+    row.joined = true;
+    return planOuting(world, row);
   },
   leave_outing: (world, args) => {
-    outing(world, args.p_outing_id).joined = false;
+    const row = outing(world, args.p_outing_id);
+    if (args.p_keep_slot !== true) unplanOuting(world, row);
+    row.joined = false;
     return true;
   },
   cancel_outing: (world, args) => {
-    outing(world, args.p_outing_id).cancelled = true;
+    const row = outing(world, args.p_outing_id);
+    unplanOuting(world, row);
+    row.cancelled = true;
     return true;
   },
 

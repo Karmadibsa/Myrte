@@ -99,6 +99,7 @@ const pgTapAssertionNames = [
   'throws_ok',
   'lives_ok',
   'is_empty',
+  'results_eq',
   'isnt_empty',
   'has_function',
   'has_table',

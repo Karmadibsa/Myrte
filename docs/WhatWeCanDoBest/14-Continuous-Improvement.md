@@ -24,6 +24,8 @@
 
 ## Journal des décisions (reprises sans les rouvrir)
 
+> Journal arrêté au 19/12/2026. La suite, avec les options et les justifications, est dans le [registre des décisions](../memoire/REGISTRE-DECISIONS.md).
+
 | Date       | Décision                                                                                                                    | Source       | Conséquence                                   |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------- | ------------ | --------------------------------------------- |
 | 18/12/2026 | Maquette = finition de production ; testeurs d'abord, appli réelle ensuite                                                  | Axel         | Priorité du fil maquette                      |
