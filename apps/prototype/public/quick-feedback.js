@@ -81,12 +81,6 @@
     fab.setAttribute('aria-label', 'Laisser un retour (' + getCount() + ' déjà envoyés)');
   }
   paintFab();
-  function syncVisibility() {
-    fab.style.display = allowedHere() ? '' : 'none';
-    if (!allowedHere()) panel.classList.remove('open');
-  }
-  syncVisibility();
-  setInterval(syncVisibility, 700);
   var hl = el('div', { class: 'qf-hl' });
   var banner = el('div', { class: 'qf-banner', role: 'status' });
   var bannerText = el('span', { text: 'Touchez l’élément concerné' });
@@ -544,4 +538,12 @@
         send.disabled = false;
       });
   });
+
+  /* Une fois le panneau créé : masquer l'onglet hors de la maquette (site publié). */
+  function syncVisibility() {
+    fab.style.display = allowedHere() ? '' : 'none';
+    if (!allowedHere()) panel.classList.remove('open');
+  }
+  syncVisibility();
+  setInterval(syncVisibility, 700);
 })();
