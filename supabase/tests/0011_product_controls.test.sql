@@ -30,6 +30,10 @@ select is((select participant_code from public.get_my_study_context()),'PTEST04'
 select ok(public.get_home_summary() ? 'study_actions','home summary exposes participant study actions as a separate task list');
 
 set local request.jwt.claim.sub = '00000000-0000-4000-8000-000000000005';
+-- Une seule personne suffit à mettre fin à l'accord d'amis proches, pour les deux (0149).
+do $$ begin
+  perform public.set_close_friend('00000000-0000-4000-8000-000000000004'::uuid,false);
+end $$;
 select throws_ok(
   $$select public.create_support_request_idempotent(array['00000000-0000-4000-8000-000000000004'::uuid], '11111111-0000-4000-8000-000000000011'::uuid)$$,
   '23514','close_friend_required',

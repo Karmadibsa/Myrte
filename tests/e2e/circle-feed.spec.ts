@@ -91,6 +91,57 @@ test.describe('fil du Cercle', () => {
     await expect(post).toHaveCount(0);
   });
 
+  test('close friends need both agreements, then a friend reacts to a post', async ({
+    browser,
+    page,
+    baseURL,
+  }) => {
+    const relation = '/cercle/40000000-0000-4000-8000-000000000001';
+    await login(page, authorEmail);
+    await page.goto(relation);
+    // Repartir de simples amis, quel que soit l'état laissé par un autre essai.
+    const reset = page.getByRole('button', {
+      name: /^(Redevenir simples amis|Retirer ma demande)$/,
+    });
+    const ask = page.getByRole('button', { name: 'Envoyer la demande' });
+    await expect(reset.or(ask)).toBeVisible();
+    if (await reset.isVisible()) await reset.click();
+    await ask.click();
+    await expect(page.getByRole('heading', { name: 'Demande envoyée' })).toBeVisible();
+
+    const text = `Réaction e2e ${Date.now()}`;
+    await page.goto('/cercle/fil');
+    await page.getByLabel('Partager quelque chose').fill(text);
+    await page.getByLabel('Visible par').first().selectOption('close_friends');
+    await page.getByRole('button', { name: 'Publier' }).first().click();
+    const own = page.getByRole('article').filter({ hasText: text });
+    await expect(own).toBeVisible();
+
+    const friendContext = await browser.newContext(baseURL ? { baseURL } : {});
+    const friend = await friendContext.newPage();
+    await login(friend, friendEmail);
+    await friend.goto('/cercle/fil');
+    await expect(friend.getByRole('heading', { name: 'Fil, défis et sorties' })).toBeVisible();
+    await expect(friend.getByRole('article').filter({ hasText: text })).toHaveCount(0);
+    await friend.goto('/cercle');
+    await friend.getByRole('button', { name: 'Accepter' }).click();
+    await expect(friend.getByText('êtes amis proches.')).toBeVisible();
+
+    await friend.goto('/cercle/fil');
+    const seen = friend.getByRole('article').filter({ hasText: text });
+    await seen.getByRole('button', { name: 'Réagir' }).click();
+    const saved = friend.waitForResponse((r) => r.url().endsWith('/rpc/react_to_post'));
+    await seen.getByRole('button', { name: 'Ça me motive' }).click();
+    expect((await saved).ok()).toBe(true);
+    await expect(seen.getByRole('button', { name: /Ça me motive/, pressed: true })).toBeVisible();
+    await friendContext.close();
+
+    await page.reload();
+    await expect(own.getByRole('list', { name: 'Réactions reçues' })).toContainText(
+      'Ça me motive 1',
+    );
+  });
+
   test('outings are searched by city and radius, with no location prompt', async ({ page }) => {
     await login(page, authorEmail);
     await page.goto('/cercle/fil');

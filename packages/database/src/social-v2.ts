@@ -5,6 +5,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export type PostVisibility = 'friends' | 'close_friends' | 'private';
 export type CommentMode = 'salon' | 'cloisonne';
 
+export type PostReactionKey = 'motivating' | 'steady' | 'well_adapted' | 'milestone';
+
 export interface FeedPost {
   id: string;
   author_user_id: string;
@@ -17,6 +19,9 @@ export interface FeedPost {
   created_at: string;
   edited_at: string | null;
   comment_count: number;
+  /** Totaux par réaction ; on ne sait jamais qui a réagi. */
+  reactions: Partial<Record<PostReactionKey, number>>;
+  my_reaction: PostReactionKey | null;
 }
 
 export interface PostComment {
@@ -77,6 +82,15 @@ export async function createComment(
     p_body: input.body,
     p_private_to_post_author: input.privateToPostAuthor ?? false,
   });
+}
+
+/** Une réaction par personne : une autre la remplace, null la retire. */
+export async function reactToPost(
+  client: SupabaseClient,
+  postId: string,
+  key: PostReactionKey | null,
+) {
+  return client.rpc('react_to_post', { p_post_id: postId, p_reaction_key: key });
 }
 
 export async function updateComment(client: SupabaseClient, commentId: string, body: string) {

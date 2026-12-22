@@ -21,6 +21,21 @@ export async function removeFriendship(client: SupabaseClient, friendshipId: str
   return client.rpc('remove_friendship', { p_friendship_id: friendshipId });
 }
 
+export interface CloseFriendRequest {
+  other_user_id: string;
+  direction: 'incoming' | 'outgoing';
+  created_at: string;
+}
+
+/** Demandes d'ami proche en attente, envoyées et reçues. */
+export async function getCloseFriendRequests(client: SupabaseClient) {
+  return client.rpc('get_close_friend_requests');
+}
+
+/**
+ * Ami proche est un accord : `true` demande ou accepte, `false` retire, refuse ou met fin pour
+ * les deux. Renvoie vrai si l'accord existe à la sortie.
+ */
 export async function setCloseFriend(
   client: SupabaseClient,
   friendUserId: string,

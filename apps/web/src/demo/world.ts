@@ -55,6 +55,8 @@ export type Person = {
   status: 'accepted' | 'pending';
   direction: 'incoming' | 'outgoing' | 'none';
   close: boolean;
+  /** Demande d'ami proche en attente. */
+  close_request?: 'incoming' | 'outgoing' | null;
   /** Accepte de recevoir une demande de coup de mou. */
   support: boolean;
   goal: string | null;
@@ -67,6 +69,9 @@ export type Post = {
   photo_path: string | null;
   created_at: string;
   edited_at: string | null;
+  /** Réactions des autres ; la mienne est à part. */
+  reactions?: Record<string, number>;
+  my_reaction?: string | null;
 };
 export type Comment = {
   id: string;

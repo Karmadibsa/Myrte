@@ -237,10 +237,24 @@ export const socialHandlers: Record<string, Handler> = {
   },
   set_close_friend: (world, args) => {
     const person = friend(world, args.p_friend_user_id);
-    person.close = Boolean(args.p_enabled);
+    if (!args.p_enabled) {
+      person.close = false;
+      person.close_request = null;
+    } else if (person.close || person.close_request === 'incoming') {
+      person.close = true;
+      person.close_request = null;
+    } else person.close_request = 'outgoing';
     person.support = person.close;
-    return true;
+    return person.close;
   },
+  get_close_friend_requests: (world) =>
+    world.people
+      .filter((person) => person.status === 'accepted' && person.close_request)
+      .map((person) => ({
+        other_user_id: person.user_id,
+        direction: person.close_request,
+        created_at: nowIso(),
+      })),
   block_user: (world, args) => {
     const person = friend(world, args.p_target_user_id);
     world.people = world.people.filter((row) => row !== person);
@@ -388,6 +402,13 @@ export const socialHandlers: Record<string, Handler> = {
         created_at: row.created_at,
         edited_at: row.edited_at,
         comment_count: world.comments.filter((comment) => comment.post_id === row.id).length,
+        reactions: row.my_reaction
+          ? {
+              ...row.reactions,
+              [row.my_reaction]: (row.reactions?.[row.my_reaction] ?? 0) + 1,
+            }
+          : (row.reactions ?? {}),
+        my_reaction: row.my_reaction ?? null,
       }));
   },
   create_post: (world, args) => {
@@ -411,6 +432,12 @@ export const socialHandlers: Record<string, Handler> = {
     }
     if (args.p_visibility) row.visibility = text(args.p_visibility) as Post['visibility'];
     return true;
+  },
+  react_to_post: (world, args) => {
+    const row = post(world, args.p_post_id);
+    if (row.author === world.user_id) throw invalid('cannot_react_to_own_post');
+    row.my_reaction = textOrNull(args.p_reaction_key);
+    return row.my_reaction;
   },
   delete_post: (world, args) => {
     const row = ownPost(world, args.p_post_id);

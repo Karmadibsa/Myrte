@@ -998,7 +998,7 @@
   gap: 12px;
 }
 
-#main-content .ak-friend > a {
+#main-content .ak-friend > a:first-child {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -1202,4 +1202,43 @@
 /* Au doigt, une ligne touchée répond avant même que l'écran suivant arrive. */
 #main-content a.ak-row:active {
   background: var(--dim);
+}
+
+#main-content .ak-friend > .ak-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.ak-close-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ak-close-title > svg {
+  flex: none;
+  color: var(--now-line);
+}
+
+/* Une ligne par information partagée : ce qui est visible, et le réglage pour cette personne. */
+.ak-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 8px 6px 16px;
+}
+
+.ak-rule > span {
+  display: grid;
+}
+
+.ak-rule small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
 }

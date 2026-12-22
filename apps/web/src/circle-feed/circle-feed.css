@@ -292,3 +292,33 @@ input:focus-visible + .cf-file-btn,
 .cf-editor textarea {
   scroll-margin-block: 160px 120px;
 }
+
+#main-content .ak-page .cf-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-reaction,
+.cf-react {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* L'icône dit déjà le choix : pas de « + » ni de coche en plus. */
+#main-content .cf-react::before {
+  content: none;
+}
+#main-content .ak-page .cf-reactions > .cf-reaction {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.cf-reactions b {
+  font-variant-numeric: tabular-nums;
+}

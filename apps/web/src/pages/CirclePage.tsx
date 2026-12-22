@@ -1,4 +1,4 @@
-import { LoadingState, useUndo } from '@myrte/ui';
+import { LoadingState, PlusIcon, StarIcon, useUndo } from '@myrte/ui';
 import { InviteByEmail } from '../social/InviteByEmail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -12,6 +12,7 @@ import {
   getCircleRelationships,
   getEncouragementInbox,
   getMyProfile,
+  getCloseFriendRequests,
   getSocialReactionCatalog,
   getSocialRecentActivity,
   getSocialPlannedSessions,
@@ -23,6 +24,7 @@ import {
   respondSupportRequest,
   sendEncouragement,
   setCloseFriend,
+  type CloseFriendRequest,
 } from '@myrte/database';
 import { formatDayLabel, formatPlannedWeek, hourLabel } from '../lib/format-planned';
 import { supabase } from '../lib/supabase';
@@ -112,6 +114,7 @@ function AccountCircle({ userId }: { userId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [relationships, setRelationships] = useState<Relationship[]>([]);
+  const [closeRequests, setCloseRequests] = useState<CloseFriendRequest[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [plannedSessions, setPlannedSessions] = useState<PlannedSocialSession[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
@@ -180,6 +183,7 @@ function AccountCircle({ userId }: { userId: string }) {
         sentSupportResult,
         encouragementResult,
         invitesResult,
+        closeResult,
       ] = await Promise.all([
         getCircleRelationships(supabase),
         getSocialRecentActivity(supabase),
@@ -189,6 +193,7 @@ function AccountCircle({ userId }: { userId: string }) {
         getMySentSupportRequests(supabase),
         getEncouragementInbox(supabase),
         getActiveFriendInvites(supabase),
+        getCloseFriendRequests(supabase),
       ]);
       if (!activeRef.current || version !== refreshVersionRef.current) return false;
       const failed = [
@@ -200,6 +205,7 @@ function AccountCircle({ userId }: { userId: string }) {
         sentSupportResult,
         encouragementResult,
         invitesResult,
+        closeResult,
       ].find((result) => result.error);
       if (failed?.error) {
         setError(publicErrorMessage(failed.error, 'social'));
@@ -208,6 +214,7 @@ function AccountCircle({ userId }: { userId: string }) {
       // Never mix newly loaded records from B with partial/stale records
       // from A. A failed projection blocks the complete private dashboard.
       setRelationships((relationshipResult.data ?? []) as Relationship[]);
+      setCloseRequests((closeResult.data ?? []) as CloseFriendRequest[]);
       setActivity((activityResult.data ?? []) as Activity[]);
       setPlannedSessions((plannedResult.data ?? []) as PlannedSocialSession[]);
       setReactions((reactionResult.data ?? []) as Reaction[]);
@@ -509,6 +516,26 @@ function AccountCircle({ userId }: { userId: string }) {
       </section>
     );
 
+  const closeAsked = (relationship: Relationship) =>
+    closeRequests.some(
+      (r) => r.direction === 'outgoing' && r.other_user_id === relationship.other_user_id,
+    );
+  const closeIncoming = accepted.filter((relationship) =>
+    closeRequests.some(
+      (r) => r.direction === 'incoming' && r.other_user_id === relationship.other_user_id,
+    ),
+  );
+  const askClose = (relationship: Relationship, enabled: boolean) => {
+    const answering = closeIncoming.includes(relationship);
+    void runAction(
+      () => setCloseFriend(supabase, relationship.other_user_id, enabled),
+      !answering
+        ? `Demande envoyée à ${relationship.display_name}.`
+        : enabled
+          ? `${relationship.display_name} et vous êtes amis proches.`
+          : 'Vous restez simples amis.',
+    );
+  };
   const reactionLabel = (key: string) =>
     reactions.find((reaction) => reaction.key === key)?.label_fr ?? key;
   const quiet =
@@ -542,6 +569,38 @@ function AccountCircle({ userId }: { userId: string }) {
       {statusMessage ? <p role="status">{statusMessage}</p> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
 
+      {closeIncoming.map((relationship) => (
+        <section
+          key={relationship.friendship_id}
+          className="ak-card"
+          aria-label={`${relationship.display_name} vous propose de devenir amis proches`}
+        >
+          <h2 className="h3">{relationship.display_name} vous propose de devenir amis proches</h2>
+          <p>
+            Chacun verra ce que l’autre réserve à ses amis proches, et pourra lui demander un coup
+            de pouce.
+          </p>
+          <div className="ak-after-actions">
+            <button
+              type="button"
+              className="btn now"
+              disabled={busy}
+              onClick={() => askClose(relationship, true)}
+            >
+              Accepter
+            </button>
+            <button
+              type="button"
+              className="btn soft"
+              disabled={busy}
+              onClick={() => askClose(relationship, false)}
+            >
+              Refuser
+            </button>
+          </div>
+        </section>
+      ))}
+
       <div className="circle-grid">
         <section className="circle-card" aria-labelledby="friends-title">
           <h2 id="friends-title">Amis</h2>
@@ -569,28 +628,27 @@ function AccountCircle({ userId }: { userId: string }) {
                       </span>
                       {relationship.display_name}
                     </Link>
-                    <button
-                      type="button"
-                      className="ak-pill"
-                      aria-pressed={relationship.is_close_friend}
-                      aria-label={`Ami proche : ${relationship.display_name}`}
-                      disabled={busy}
-                      onClick={() =>
-                        void runAction(
-                          () =>
-                            setCloseFriend(
-                              supabase,
-                              relationship.other_user_id,
-                              !relationship.is_close_friend,
-                            ),
-                          relationship.is_close_friend
-                            ? 'Retiré des Amis proches.'
-                            : 'Ajouté aux Amis proches.',
-                        )
-                      }
-                    >
-                      Ami proche
-                    </button>
+                    {relationship.is_close_friend || closeAsked(relationship) ? (
+                      <Link
+                        to={`/cercle/${relationship.friendship_id}`}
+                        className="ak-pill ak-close"
+                        aria-label={`${relationship.is_close_friend ? 'Ami proche' : 'Demande envoyée'} : gérer avec ${relationship.display_name}`}
+                      >
+                        {relationship.is_close_friend ? <StarIcon size={16} /> : null}
+                        {relationship.is_close_friend ? 'Ami proche' : 'Demande envoyée'}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ak-pill"
+                        aria-label={`Ami proche : proposer à ${relationship.display_name}`}
+                        disabled={busy}
+                        onClick={() => askClose(relationship, true)}
+                      >
+                        <PlusIcon size={16} />
+                        Ami proche
+                      </button>
+                    )}
                   </div>
                   <div
                     className="ak-pills"

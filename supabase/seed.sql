@@ -106,11 +106,12 @@ insert into public.sessions(id,user_id,activity_type_id,actual_activity_type_id,
 select '30000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003',a.id,a.id,'spontaneous','none','completed_spontaneous',now()-interval '2 days',45,now()-interval '2 days'
 from public.activity_types a where a.canonical_key='walking_hiking';
 
--- PTEST04 <-> PTEST05: accepted friendship, PTEST04 classifies PTEST05 as close friend and shares activity.
+-- PTEST04 <-> PTEST05: accepted friendship, mutual close friends, PTEST04 shares activity.
 insert into public.friendships(id,requester_user_id,addressee_user_id,status,responded_at)
 values('40000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000005','accepted',now()-interval '10 days');
 insert into public.close_friend_flags(owner_user_id,friend_user_id,enabled)
-values('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000005',true);
+values('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000005',true),
+('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000004',true);
 insert into public.sharing_presets(owner_user_id,audience,permission_key,allowed) values
 ('00000000-0000-4000-8000-000000000004','friend','completed_activity',true),
 ('00000000-0000-4000-8000-000000000004','friend','activity_type',true),
