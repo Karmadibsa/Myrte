@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dayConditionsSchema, type RecordSessionResultInput } from '@myrte/domain';
+import { dayConditionsSchema, isDoneResult, type RecordSessionResultInput } from '@myrte/domain';
 
 const uuid = z.string().uuid();
 const digits = z.string().regex(/^\d{0,8}$/);
@@ -10,7 +10,14 @@ export const sessionResultFormDraftSchema = z.object({
   sessionId: uuid,
   expectedUpdatedAt: z.string().datetime({ offset: true }),
   clientRequestId: uuid,
-  status: z.enum(['completed_as_planned', 'completed_adapted', 'moved', 'cancelled']),
+  status: z.enum([
+    'completed_as_planned',
+    'completed_plus',
+    'completed_adapted',
+    'moved',
+    'rest_decision',
+    'cancelled',
+  ]),
   actualDuration: digits,
   actualDistance: digits,
   feeling,
@@ -75,6 +82,8 @@ export function readSessionResultFormDraft(value: unknown): SessionResultFormDra
 /** Pure conversion: unused invisible fields never leak into the server payload. */
 export function toSessionResultInput(draft: SessionResultFormDraft): RecordSessionResultInput {
   if (draft.status === 'moved') throw new Error('moved_session_uses_reschedule_route');
+  const done = isDoneResult(draft.status);
+  const withReasons = draft.status === 'completed_adapted' || draft.status === 'cancelled';
   return {
     sessionId: draft.sessionId,
     expectedUpdatedAt: draft.expectedUpdatedAt,
@@ -82,27 +91,17 @@ export function toSessionResultInput(draft: SessionResultFormDraft): RecordSessi
     resultStatus: draft.status,
     actualStartedAt: undefined,
     actualDurationMinutes:
-      draft.status === 'cancelled' || !draft.actualDuration
-        ? undefined
-        : Number(draft.actualDuration),
-    actualDistanceMeters:
-      draft.status === 'cancelled' || !draft.actualDistance
-        ? undefined
-        : Number(draft.actualDistance),
-    feelingScore:
-      draft.status === 'cancelled' || draft.feeling === '' ? undefined : Number(draft.feeling),
+      !done || !draft.actualDuration ? undefined : Number(draft.actualDuration),
+    actualDistanceMeters: !done || !draft.actualDistance ? undefined : Number(draft.actualDistance),
+    feelingScore: !done || draft.feeling === '' ? undefined : Number(draft.feeling),
     actualActivityTypeId:
       draft.status === 'completed_adapted' && draft.changedActivity
         ? draft.actualActivityTypeId || undefined
         : undefined,
-    primaryReasonId:
-      draft.status === 'completed_as_planned' || !draft.primaryReason
-        ? undefined
-        : Number(draft.primaryReason),
-    secondaryReasonIds: draft.status === 'completed_as_planned' ? [] : draft.secondaryReasons,
-    reasonFreeText:
-      draft.status === 'completed_as_planned' ? undefined : draft.reasonFreeText || undefined,
-    dayConditions: draft.dayConditions,
+    primaryReasonId: !withReasons || !draft.primaryReason ? undefined : Number(draft.primaryReason),
+    secondaryReasonIds: withReasons ? draft.secondaryReasons : [],
+    reasonFreeText: withReasons ? draft.reasonFreeText || undefined : undefined,
+    dayConditions: draft.status === 'rest_decision' ? [] : draft.dayConditions,
     adaptation:
       draft.status === 'completed_adapted'
         ? {

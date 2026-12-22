@@ -30,10 +30,12 @@ export interface SessionFlowSummary {
   planned_total: number;
   spontaneous_total: number;
   as_planned: number;
+  plus: number;
   plan_b: number;
   adapted: number;
   rescheduled: number;
   pending: number;
+  rest: number;
   cancelled: number;
   completed_total: number;
   saved_counterfactual: number;

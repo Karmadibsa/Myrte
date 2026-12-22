@@ -1,3 +1,4 @@
+import { isDoneResult } from '@myrte/domain';
 import type { HistoryRow } from '../history/read-contract';
 
 /** Étapes du Sankey que l'historique permet de retrouver séance par séance. */
@@ -6,17 +7,20 @@ const MATCHERS: Record<string, (row: HistoryRow) => boolean> = {
   src_spontaneous: (r) => r.origin === 'spontaneous',
   mid_spontaneous: (r) => r.origin === 'spontaneous',
   mid_as_planned: (r) => r.origin === 'planned' && r.result_status === 'completed_as_planned',
+  mid_plus: (r) => r.result_status === 'completed_plus' && !r.used_plan_b,
   // Même prédicat que le résumé du diagramme : Plan B et adaptées s'excluent.
   mid_plan_b: (r) =>
     r.origin === 'planned' &&
     r.used_plan_b &&
     r.result_status !== 'completed_as_planned' &&
-    r.result_status !== 'cancelled',
+    isDoneResult(r.result_status),
   mid_adapted: (r) =>
     r.origin === 'planned' && r.result_status === 'completed_adapted' && !r.used_plan_b,
   mid_cancelled: (r) => r.origin === 'planned' && r.result_status === 'cancelled',
+  mid_rest: (r) => r.result_status === 'rest_decision',
+  out_rest: (r) => r.result_status === 'rest_decision',
   out_cancelled: (r) => r.origin === 'planned' && r.result_status === 'cancelled',
-  out_completed: (r) => r.result_status !== 'cancelled',
+  out_completed: (r) => isDoneResult(r.result_status),
 };
 
 /** Séances de l'historique sur `days` jours qui correspondent à une étape, ou `null` si l'étape

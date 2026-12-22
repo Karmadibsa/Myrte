@@ -126,4 +126,29 @@ test.describe('téléphone', () => {
     await dialog.getByRole('button', { name: 'Publier dans le fil de mes amis' }).click();
     await expect(dialog.getByText('Publié dans le fil')).toBeVisible();
   });
+
+  test('« J’ai fait plus » demande une mesure plus grande que prévu', async ({ page }) => {
+    const frame = await openDemo(page);
+    await frame.getByRole('link', { name: /^Noter :/ }).click();
+    await frame.getByRole('radio', { name: /^J’ai fait plus/ }).click();
+    await frame.getByLabel('Durée réelle (min)').fill('1');
+    await frame.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(frame.getByRole('alert')).toContainText('plus grande');
+    await frame.getByLabel('Durée réelle (min)').fill('300');
+    await frame.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(frame.getByText('Réalisée, et plus que prévu')).toBeVisible();
+  });
+
+  test('« Repos choisi » ne demande ni raison ni ressenti, et se lit dans l’historique', async ({
+    page,
+  }) => {
+    const frame = await openDemo(page);
+    await frame.getByRole('link', { name: /^Noter :/ }).click();
+    await frame.getByRole('radio', { name: /^Repos choisi/ }).click();
+    await expect(frame.getByLabel(/Raison principale/)).toHaveCount(0);
+    await expect(frame.getByLabel('Durée réelle (min)')).toHaveCount(0);
+    await frame.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(frame.getByText('Repos choisi').first()).toBeVisible();
+    await expect(frame.getByText('Comment c’était ?')).toHaveCount(0);
+  });
 });

@@ -425,6 +425,14 @@
   }
 }
 
+/* Six réponses tiennent au-dessus de la barre du téléphone (cibles de 52 px). */
+@media (max-width: 599px) {
+  #main-content .ak-outcomes > .ak-choice {
+    min-height: 52px;
+    padding-block: 5px;
+  }
+}
+
 #main-content .ak-choice > input {
   position: absolute;
   inset: 0;
@@ -805,6 +813,7 @@
   --flow-indigo: #8a94e8;
   --flow-amber: #d98a0b;
   --flow-coral: #e0594d;
+  --flow-slate: #5d6885;
   --flow-neutral: #8b8ba3;
 }
 
@@ -825,6 +834,9 @@
 }
 .ak-page .tone-coral {
   --flow: var(--flow-coral);
+}
+.ak-page .tone-slate {
+  --flow: var(--flow-slate);
 }
 .ak-page .tone-neutral {
   --flow: var(--flow-neutral);

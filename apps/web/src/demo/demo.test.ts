@@ -141,7 +141,16 @@ describe.each(SEEDED)('monde de %s', (persona) => {
       string,
       number
     >;
-    const parts = ['as_planned', 'plan_b', 'adapted', 'rescheduled', 'pending', 'cancelled'];
+    const parts = [
+      'as_planned',
+      'plus',
+      'plan_b',
+      'adapted',
+      'rescheduled',
+      'pending',
+      'rest',
+      'cancelled',
+    ];
     expect(parts.reduce((sum, key) => sum + flow[key]!, 0)).toBe(flow.planned_total);
     expect(flow.plan_b).toBeGreaterThan(0);
   });
@@ -153,8 +162,10 @@ it('raconte les quatre semaines d’Axel avec tous les cas, quel que soit le jou
   expect(results).toEqual(
     new Set([
       'completed_as_planned',
+      'completed_plus',
       'completed_adapted',
       'completed_spontaneous',
+      'rest_decision',
       'cancelled',
       null,
     ]),

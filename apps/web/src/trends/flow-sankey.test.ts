@@ -7,6 +7,8 @@ const emptySummary: SessionFlowSummary = {
   planned_total: 0,
   spontaneous_total: 0,
   as_planned: 0,
+  plus: 0,
+  rest: 0,
   plan_b: 0,
   adapted: 0,
   rescheduled: 0,
@@ -30,6 +32,8 @@ describe('buildSessionFlowSankey', () => {
       planned_total: 6,
       spontaneous_total: 2,
       as_planned: 2,
+      plus: 0,
+      rest: 0,
       plan_b: 2,
       adapted: 1,
       rescheduled: 0,
@@ -51,15 +55,17 @@ describe('buildSessionFlowSankey', () => {
   it('garde une seule échelle et reste dans le cadre, même avec toutes les étapes', () => {
     const full: SessionFlowSummary = {
       window_days: 28,
-      planned_total: 26,
+      planned_total: 28,
       spontaneous_total: 1,
       as_planned: 20,
+      plus: 1,
+      rest: 1,
       plan_b: 1,
       adapted: 1,
       rescheduled: 1,
       pending: 1,
       cancelled: 2,
-      completed_total: 23,
+      completed_total: 24,
       saved_counterfactual: 0,
     };
     for (const narrow of [false, true]) {

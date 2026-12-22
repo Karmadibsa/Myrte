@@ -227,3 +227,27 @@ describe('spontaneous session rules', () => {
     ).toBe(false);
   });
 });
+
+describe('« J’ai fait plus » et « Repos choisi »', () => {
+  const base = {
+    sessionId,
+    expectedUpdatedAt: '2026-10-05T14:00:00+02:00',
+    clientRequestId: '33333333-3333-4333-8333-333333333334',
+  };
+  const ok = (extra: object) => recordSessionResultSchema.safeParse({ ...base, ...extra }).success;
+
+  it('demande une mesure réelle pour « J’ai fait plus »', () => {
+    expect(ok({ resultStatus: 'completed_plus' })).toBe(false);
+    expect(ok({ resultStatus: 'completed_plus', actualDistanceMeters: 8000 })).toBe(true);
+    expect(
+      ok({ resultStatus: 'completed_plus', actualDurationMinutes: 50, primaryReasonId: 1 }),
+    ).toBe(false);
+  });
+
+  it('ne garde ni motif, ni condition, ni ressenti pour un repos', () => {
+    expect(ok({ resultStatus: 'rest_decision' })).toBe(true);
+    expect(ok({ resultStatus: 'rest_decision', primaryReasonId: 1 })).toBe(false);
+    expect(ok({ resultStatus: 'rest_decision', dayConditions: ['fatigue'] })).toBe(false);
+    expect(ok({ resultStatus: 'rest_decision', feelingScore: 1 })).toBe(false);
+  });
+});

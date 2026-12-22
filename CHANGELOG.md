@@ -6,6 +6,7 @@ Toutes les évolutions notables de **Myrte** sont consignées ici selon le forma
 
 ### Added
 
+- **« J'ai fait plus » et « Repos choisi » (`apps/web`, `apps/admin`, migration 0141, CDC V2 §5.2) :** deux réponses de plus à une séance prévue, lues par le Bilan, l'Historique, les tendances et H1. Un repos n'est jamais montré aux amis et ne compte pas comme une séance manquée.
 - **Aides autour d'une séance et partage (`apps/web`, CDC V2 §5.2, §9.4, §12.1) :** fiches « Comprendre » par sport, « Coup de mou » sur la séance du jour, et cartes à partager (séance, semaine, 4 semaines) créées sur l'appareil, sans ressenti, lieu, ami ni séance annulée. Aucune mesure de l'étude ne change.
 - **Profil & Audit 360° :** ajout de `.agents/profile.md` et du rapport d'audit complet `docs/audit/2026-11-27-rapport.md` (incluant passe visuelle Anti-Slop IA).
 - **Socle juridique & RGPD (`apps/web` + `docs/legal/`) :** routes publiques `/mentions-legales`, `/confidentialite` et `/cgu`, pied de page légal, mention RGPD sur `SignUpPage`, registre des traitements (`docs/legal/registre-traitements.md`) et brouillon structuré d'AIPD (`docs/legal/aipd.md`).
